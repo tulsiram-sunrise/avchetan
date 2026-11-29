@@ -38,6 +38,7 @@ Short records of significant decisions: context, decision, consequences. Accepte
 | [0032](0032-sync-tolerates-unknown-values.md) | Sync passes on values it doesn't know, and sets aside rows it can't read | Accepted |
 | [0033](0033-hub-proves-itself-before-the-token.md) | The hub proves it holds the token before a device sends it | Accepted |
 | [0034](0034-two-device-edits-keep-the-loser.md) | Edits made on two devices keep the losing version, and say so | Accepted |
+| [0035](0035-protocol-2-encrypted-envelope.md) | Protocol 2: every request and reply sealed between the device's key and the hub's | Accepted |
 
 ## Template
 
