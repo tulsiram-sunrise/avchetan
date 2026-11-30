@@ -7,7 +7,35 @@ import {
 } from '@avchetan/shared';
 import { z } from 'zod';
 
+export { fromBase64Url, toBase64Url } from './base64url';
+export {
+  decodeKey,
+  deviceSession,
+  ENVELOPE_VERSION,
+  type EnvelopeFailure,
+  encodeKey,
+  hubSession,
+  type KeyPair,
+  newKeyPair,
+  openReply,
+  openRequest,
+  publicKeyOf,
+  publicKeySchema,
+  type ReplyFrame,
+  type RequestMeta,
+  type SessionIds,
+  type SessionKeys,
+  sealReply,
+  sealRequest,
+} from './envelope';
+export {
+  type HealthChallenge,
+  hubKeyProof,
+  hubKeyProofMatches,
+  newHealthChallenge,
+} from './hub-key-proof';
 export { CHALLENGE_PATTERN, hubProof, newChallenge, proofMatches, tokenKey } from './hub-proof';
+export { ReplayGuard } from './replay-guard';
 export { isSyncedTable, SYNCED_ROW_SCHEMAS } from './rows';
 
 /** Major version, sent as `X-Avchetan-Protocol`. The server answers others with 426. */

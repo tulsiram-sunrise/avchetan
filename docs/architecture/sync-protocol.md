@@ -128,6 +128,15 @@ Failures: exponential backoff 2 s → 5 min with jitter; reset on success or net
 - **The order to roll out a new value:** ship the code that reads it everywhere first, then a release that writes it. Devices from before ADR-0032 (v0.4.x and older) still break on any unknown value, so v0.5.0 adds none.
 - The protocol has a version header `X-Avchetan-Protocol: 1`; server rejects unsupported majors with 426.
 
+## Protocol 2 (v0.6.0)
+
+**In progress** ([v0.6.0](../product/security-v0.6.0.md), Days 3–8, released together). Decided in [ADR-0035](../decisions/0035-protocol-2-encrypted-envelope.md); the envelope is built (Day 3, `packages/sync/src/protocol/envelope.ts`), the routes above move to it on Days 4–6.
+- No token. Each device has its own X25519 key pair; the hub's public key comes in the pairing QR, the device's goes to the hub when it pairs.
+- Every signed-in call is `POST /v2/<route>` with its body (query parameters included) sealed with XChaCha20-Poly1305 under a key only that device and the hub can derive; the device, sent-at time, request ID, method and path travel in headers and are bound to the ciphertext. Replies are sealed the same way, one frame each (Ask streams numbered frames, the last marked final).
+- The hub opens a request before it checks that it is within 5 minutes and that its request ID is new, and answers every refusal with the same `401`.
+- `GET /v2/health?challenge=` stays open; the hub proves it holds the private half of the key from the QR.
+- The hub sets `updated_by_device` from the device that signed the request (Day 5).
+
 ## Tests required
 
 See also [testing](../conventions/testing.md).
