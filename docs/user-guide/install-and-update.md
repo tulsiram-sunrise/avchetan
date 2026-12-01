@@ -53,6 +53,14 @@ Avchetan doesn't check for updates by itself yet. To hear about new versions, op
 
 Update every device that syncs together to the same version. Your version is shown in **Settings → General → About** on Windows and at the bottom of **More** on Android.
 
+### Updating to v0.6.0
+
+v0.6.0 gives each device its own key, and everything a device and your hub send each other is encrypted with it. A hub on v0.6.0 no longer talks to devices on v0.5, so update in this order:
+
+1. **The hub first:** the PC whose desktop app runs it, or your hub in Docker or your cloud server (pull the new image or deploy again).
+2. **Then each device.** The PC that runs the hub pairs with it by itself.
+3. **Then pair each other device again**, once ([Pair your phone](pair-your-phone.md#coming-from-v05)). Until it is paired, a device says *Avchetan now gives each device its own key. Pair this device again.*, and a device still on v0.5 says to update. Nothing is lost: entries wait on each device and sync once it is paired.
+
 ## Uninstall
 
 - **Windows:** **Settings → Apps → Installed apps**, find **Avchetan**, then **⋯ → Uninstall**. The uninstaller asks whether to delete the app's data as well. Leave that unticked to keep your entries for a later install. The tokens and API keys Avchetan saved stay in Windows' Credential Manager under `app.avchetan`. Remove them there if you won't install Avchetan again.

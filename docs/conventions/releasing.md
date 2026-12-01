@@ -15,7 +15,7 @@ The release notes start with [`.github/release-notes.md`](../../.github/release-
 
 ## Versions
 
-Every app has the same version: the desktop app (`package.json`, `Cargo.toml`, `Cargo.lock`), the phone app (`package.json`, `app.json`) and the server (`package.json`, shown in `/v1/health`). Users see it in **Settings → About** and at the bottom of **More**.
+Every app has the same version: the desktop app (`package.json`, `Cargo.toml`, `Cargo.lock`), the phone app (`package.json`, `app.json`) and the server (`package.json`, shown in `/v2/health`). Users see it in **Settings → About** and at the bottom of **More**.
 
 - `pnpm version:set 0.2.0` writes it everywhere. `pnpm version:check` fails if the files disagree.
 - The release workflow runs `version:check v0.2.0` on a tag and fails if the tag doesn't match the files.

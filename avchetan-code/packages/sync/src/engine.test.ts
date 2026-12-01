@@ -259,7 +259,7 @@ describe('a sync', () => {
     await device.engine.syncNow();
 
     expect(device.server.calls).toEqual([]);
-    expect(await device.status()).toMatchObject({ state: 'unauthorized' });
+    expect(await device.status()).toMatchObject({ state: 'unauthorized', errorCode: 'pair_again' });
   });
 
   it('stops when the hub refuses this device, and does not retry until asked', async () => {

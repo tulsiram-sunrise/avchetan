@@ -11,7 +11,7 @@ Start with the **Setup check**. It tests everything and tells you what to fix.
 
 It checks:
 
-- **Sync:** whether each saved address of your hub or server answers, whether it accepts this device's token, and whether this device's clock matches the server's. When the hub's PC got a new address (for example after joining a phone hotspot again), the check looks for the hub the way sync does and says so: *"The saved address doesn't answer"* with *"Reaches your hub at …"* needs no fixing.
+- **Sync:** whether each saved address of your hub or server answers, whether it knows this device's key, and whether this device's clock matches the server's. When the hub's PC got a new address (for example after joining a phone hotspot again), the check looks for the hub the way sync does and says so: *"The saved address doesn't answer"* with *"Reaches your hub at …"* needs no fixing.
 - **AI:** whether the models this device uses can work: Ollama running, the model downloaded, or the API key saved. A phone that lets the hub organize or answer also sees the hub's own models, so it can tell you when Ollama has stopped on the PC, and whether the hub keeps up with organizing ([hub_not_organizing](#hub_not_organizing)).
 - **Home Hub on this PC** (Windows, when the hub is on): the hub running, its models in Ollama, the network Private, the firewall rules, Tailscale, and the paired phones.
 
@@ -32,10 +32,10 @@ Problems come first, each with its fix and a **Help** link to its section below.
 **"This device's clock is wrong"** or **"This device's clock is … minutes behind (or ahead of) the server's."** The server refuses changes stamped more than 5 minutes in its future. Turn on automatic date & time in the device settings: on Android, the Setup check's **Open date & time settings** goes there; on Windows, **Settings → Time & language → Date & time → Set time automatically**. If the device's clock is right, the server's is wrong: fix it on the hub's PC or server the same way.
 
 ## untrusted_local_network
-**"Turn on Trust this home network to use this address."** The address is on your home network and uses plain `http://`, so your sync token travels unencrypted on that Wi-Fi. Turn on **Trust this home network** if you trust everyone on it, or connect through [Tailscale](remote-access-tailscale.md), which encrypts it.
+**"Turn on Trust this home network to use this address."** The address is on your home network and uses plain `http://`. What your devices send is encrypted with their own keys either way, but anyone on that Wi-Fi can see when and how much they sync, and Avchetan talks to a plain address only where you said so. Turn on **Trust this home network** if you trust everyone on it, or connect through [Tailscale](remote-access-tailscale.md).
 
 ## insecure_server_url
-**"This address needs https://."** Plain `http://` only works on this device, on a home network or through Tailscale. Anywhere else your token would cross the internet unprotected, so use the server's `https://` address.
+**"This address needs https://."** Plain `http://` only works on this device, on a home network or through Tailscale. Anywhere else, use the server's `https://` address.
 
 ## insecure_model_url
 **"This address needs https://."**, when you save an Ollama address in **AI models**. Avchetan sends your entries to that address, so plain `http://` only works on this device, on a home network or through Tailscale. For an Ollama elsewhere on the internet, put it behind `https://`, or reach it through [Tailscale](remote-access-tailscale.md).
@@ -47,7 +47,7 @@ Problems come first, each with its fix and a **Help** link to its section below.
 **"Changes from another device can't be read here. Update Avchetan on this device."** Another device sent something this version of Avchetan doesn't understand yet, usually because that device runs a newer version. Sync carries on with everything else, and the changes are kept on this device, not lost. Update Avchetan here ([install and update](install-and-update.md)) and they show up at the next sync. If every device already runs the same version, report it.
 
 ## not_configured
-**"Set up Sync on this device first."** Pairing a phone, changing the token and asking your hub all need this device connected to a hub or server. On the PC, fill in **Settings → Hub & sync → Sync**; on the phone, use **More → Sync → Scan pairing code** ([Pair your phone](pair-your-phone.md)).
+**"Set up Sync on this device first."** Pairing another device and asking your hub both need this device connected to a hub or server. On the PC, fill in **Settings → Hub & sync → Sync**; on the phone, use **More → Sync → Scan pairing code** ([Pair your phone](pair-your-phone.md)).
 
 ## invalid_pairing_code
 **"This isn't an Avchetan pairing code."** The camera read a different QR code. **"This code is from an older Avchetan."** The PC showing the code still runs a version from before v0.6.0: update Avchetan on that PC first, then show a new code. On the PC, open **Settings → Hub & sync → Sync → Pair a phone** (or the checklist in **Home Hub on this PC**) and scan the code shown there.
@@ -55,19 +55,13 @@ Problems come first, each with its fix and a **Help** link to its section below.
 ## wrong_server
 **"A different Avchetan server answered at that address."** When pairing: the address in the pairing code now belongs to another Avchetan hub, for example after you set up a new hub on another PC that got the same address. Show the pairing code again on the PC whose hub you want, and scan that one.
 
-**"A different server answered at this address. Pair again."** In the sync status: another server answered at your hub's saved address, so this device sent it nothing, not even its sync token. On someone else's Wi-Fi (a café, a hotel, an office) that address can belong to another machine; sync carries on when you are back on your own network. If you replaced your hub or moved to a new server on purpose, pair this device again ([Pair your phone](pair-your-phone.md)), or on the PC save the connection again in **Settings → Hub & sync → Sync**, even if the address is the same.
+**"A different server answered at this address. Pair again."** In the sync status: another server answered at your hub's saved address, so this device sent it nothing. On someone else's Wi-Fi (a café, a hotel, an office) that address can belong to another machine; sync carries on when you are back on your own network. If you replaced your hub or moved to a new server on purpose, pair this device again ([Pair your phone](pair-your-phone.md)).
 
 ## no_pairing_address
 **"The hub doesn't know an address a phone can reach."** The hub found no Wi-Fi or Tailscale address on its PC. Check that the PC is connected to your home Wi-Fi (or Ethernet), then show the code again. Away from home, start Tailscale on the PC first ([Use your phone away from home](remote-access-tailscale.md)).
 
-## token_from_env
-**"This server's token is set in its SYNC_TOKEN setting."** A server you run yourself (cloud, or `start:hub` from the source code) takes its token from the `SYNC_TOKEN` setting, so **Change token** can't replace it. Put a new token into `SYNC_TOKEN` where the server is set up, restart the server, then pair every device again ([If your sync token leaked](#token_stolen)).
-
-## token_rotate_remote
-**"Change the token on the hub's own computer."** A new sync token can only be made on the computer the hub runs on, so someone who got hold of the token can't lock you out with a new one. With the hub built into the desktop app, click **Change token** on that PC. For a hub in Docker or a server in the cloud, set a new `SYNC_TOKEN` where it is set up (see [If your sync token leaked](#token_stolen)).
-
 ## device_limit
-**"Your hub or server has as many devices as it takes."** A server accepts 50 devices, so a leaked token can't register thousands. Each install of the app counts once, however often it is reinstalled with its data kept. If you reached it with your own devices, report it; removing old devices comes in a later version.
+**"Your hub or server has as many devices as it takes."** A server accepts 50 devices, so a leaked setup secret can't register thousands. Each install of the app counts once, however often it is reinstalled with its data kept. If you reached it with your own devices, report it; removing old devices comes in a later version.
 
 ## pairing_code_refused
 **"This pairing code has expired or was already used. Make a new one on a paired PC."** A pairing code works once, for 10 minutes, so a photo of an old code can't add a device. Show a new code on a PC that is already paired with your hub and scan it straight away.
@@ -79,13 +73,20 @@ Problems come first, each with its fix and a **Help** link to its section below.
 **"That isn't a server key. Copy it again."** The server key is the 43-character public key the server's setup guide shows; copy it whole. **"The server's setup secret doesn't match."** The first PC pairs with a hub in Docker or a cloud server using its setup secret, the `SYNC_TOKEN` value it was set up with (or, if none was set, the one the server saved in `/secrets/sync-token.txt`). Copy it again from where the server is set up, without spaces or line breaks. Only a PC can pair this way; phones pair with a code shown on a PC.
 
 ## hub_key_invalid
-**"HUB_SECRET_KEY is not a 32-byte key"** or **"The hub key file … is damaged"** in the hub's log. The hub's key is what every paired device checks it by, so the hub won't start with a damaged one rather than quietly make a new key. With the hub built into the desktop app, Avchetan keeps the key in Windows Credential Manager and makes it itself; if this shows there, report it. If you set `HUB_SECRET_KEY` yourself, copy it again exactly (43 characters). If the file is damaged, restore it from a copy of the server's `/secrets` folder; if there is none, delete the file, start the hub (it makes a new key) and pair every device again.
+**"HUB_SECRET_KEY is not a key"** or **"The hub key file … is damaged"** in the hub's log. The hub's key is what every paired device checks it by, so the hub won't start with a damaged one rather than quietly make a new key. With the hub built into the desktop app, Avchetan keeps the key in Windows Credential Manager and makes it itself; if this shows there, report it. If you set `HUB_SECRET_KEY` yourself, it is either a key Avchetan made (43 characters: copy it again exactly) or at least 32 random characters, such as the value Render's **Generate** makes. Changing it gives the hub a new key, and every device then has to pair again. If the file is damaged, restore it from a copy of the server's `/secrets` folder; if there is none, delete the file, start the hub (it makes a new key) and pair every device again.
 
-## token_stolen
-**If your sync token leaked** (a screenshot of the pairing code, a shared `.env` file, a lost phone):
-1. Make a new token on the hub's own computer. With the hub built into the desktop app: **Settings → Hub & sync → Sync → Change token** on that PC. For a hub in Docker or a cloud server: put a new random `SYNC_TOKEN` (at least 32 characters, for example from `openssl rand -base64 32`) where it is set up, and restart it.
-2. Pair every device again ([Pair your phone](pair-your-phone.md)). The old token stops working at once.
-3. If you run the server yourself, look in its log for `push deletes many rows` or `sign-in failed`: they show a device deleting a lot at once, or someone guessing tokens.
+## secret_leaked
+**If your setup secret leaked** (a shared `.env` file, a screenshot of the server's settings): it can pair a new PC with your server, so replace it. Paired devices keep working, since each signs in with its own key.
+1. For a hub in Docker or a cloud server: put a new random `SYNC_TOKEN` (at least 32 characters, for example from `openssl rand -base64 32`) where it is set up, and restart it. With the hub built into the desktop app there is nothing to do: Avchetan makes a new setup secret each time it turns the hub on, and never shows it.
+2. If you run the server yourself, look in its log for `push deletes many rows` or `sign-in failed`: they show a device deleting a lot at once, or someone trying to sign in.
+
+**A pairing code** works once, for 10 minutes, so an old one (a photo, a code you sent yourself) can't pair anything. If someone could have used one while it was fresh, look at the paired phones in the hub's checklist (**Settings → Hub & sync → Home Hub on this PC**, on the PC that runs it).
+
+## pair_again
+**"Avchetan now gives each device its own key. Pair this device again."** This device synced with your hub before v0.6.0, when every device shared one sync token. Since v0.6.0 each device has its own key, made when it pairs, so it pairs once more. Nothing is lost: its entries wait on it and sync once it is paired.
+1. Update Avchetan on the hub's PC (or the server) first, then on this device ([install and update](install-and-update.md#updating-to-v060)).
+2. On a PC that is already paired with the hub, open **Settings → Hub & sync → Sync → Pair a phone or PC**.
+3. On a phone, scan the code (**More → Sync → Scan pairing code**). On another PC, click **Copy as text** there, and paste the code here under **Pair with a code**. The PC whose desktop app runs the hub pairs with it by itself. A PC whose hub runs in Docker or the cloud pairs with the server's address, key and setup secret ([details](pair-your-phone.md#a-pc-with-a-hub-in-docker-or-in-the-cloud)).
 
 ## protocol_unsupported
 **"This app and your hub or server are different versions. Update the older one."** Install the latest Avchetan on every device, and update the server if you run one yourself. Your entries wait on each device until they can sync.
@@ -97,7 +98,7 @@ Problems come first, each with its fix and a **Help** link to its section below.
 **"Your hub or server answered with an error"**, **"Your hub or server sent something unexpected"**, **"Your hub or server didn't accept the request"** or **"Your hub or server can't reach its database."**
 - Check that every device and the server run the same version of Avchetan.
 - Home Hub: open **Settings → Hub & sync → Home Hub on this PC → Recent hub log** on the PC for the reason.
-- Cloud: open the server's log, and `https://<your-domain>/v1/health` in a browser.
+- Cloud: open the server's log, and `https://<your-domain>/v2/health` in a browser.
 - Your changes wait on the device and sync once the server answers normally.
 
 ## ask_unavailable
@@ -192,7 +193,7 @@ If the lock was on and you removed the device's lock, Avchetan turned the app lo
 **"Your data was saved by a newer Avchetan. Install the latest version."** A newer version of Avchetan updated this device's database, and this older version can't read it safely, so it doesn't touch it. Install the latest version of Avchetan; your entries are all there. If you restored an older app on purpose, keep the newer one instead.
 
 ## secret_store_failed
-**"Couldn't reach this device's password store, where Avchetan keeps keys and tokens."** Avchetan keeps API keys and the sync token in Windows Credential Manager (on Android, the phone's keystore), never in its own files. Restart Avchetan. On Windows, if it keeps failing, restart the PC: the Credential Manager service may have stopped. Nothing is lost, but sync and cloud models wait until the key or token can be read.
+**"Couldn't reach this device's password store, where Avchetan keeps keys and tokens."** Avchetan keeps API keys and this device's sync key in Windows Credential Manager (on Android, the phone's keystore), never in its own files. Restart Avchetan. On Windows, if it keeps failing, restart the PC: the Credential Manager service may have stopped. Nothing is lost, but sync and cloud models wait until the keys can be read.
 
 ## dock_unavailable
 **"The capture box isn't responding."** Your change wasn't saved. Right-click the tray icon → **Quit Avchetan**, start it again, and repeat the change.
@@ -233,7 +234,7 @@ If the lock was on and you removed the device's lock, Avchetan turned the app lo
 **"The hub program isn't installed with this copy of Avchetan."** Install Avchetan again from the installer. In a development copy, build it first: `pnpm --filter @avchetan/server build:sidecar`.
 
 ## hub_token_missing
-**"The hub has no sync token yet."** Turn the hub off and on again in **Settings → Hub & sync → Home Hub on this PC**. Avchetan makes a token when it turns the hub on.
+**"The hub has no setup secret yet."** Turn the hub off and on again in **Settings → Hub & sync → Home Hub on this PC**. Avchetan makes a new setup secret when it turns the hub on, and pairs this PC with it.
 
 ## hub_config_failed
 **"Couldn't save the hub's settings."** Avchetan writes them to `%APPDATA%\app.avchetan\hub\hub.json`. Check that the disk isn't full, and that a backup or sync tool (OneDrive, Dropbox) isn't locking that folder. Then try again.

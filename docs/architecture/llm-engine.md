@@ -19,7 +19,7 @@ Each provider is a `ProviderAdapter` (`packages/core/src/providers/adapters/`) r
 
 Besides real providers, a slot can be set to a **routing mode** for devices that can't or shouldn't call a model themselves ([deployment-modes](deployment-modes.md#llm-work-for-the-phone-delegate-to-hub)):
 - extraction `delegate` — this device never extracts; the server does it immediately after sync;
-- analysis `hub` — Ask questions go to the server's `POST /v1/ask`, which runs the analysis model with server-side tools and streams the answer.
+- analysis `hub` — Ask questions go to the server's `POST /v2/ask`, which runs the analysis model with server-side tools and streams the answer.
 
 `createModel(slotConfig, deps)` in `packages/core/src/providers/registry.ts` is the **only** factory. It receives an injected `fetch` (desktop passes the `tauri-plugin-http` fetch so calls don't hit webview CORS; mobile passes `expo/fetch`; server passes Node fetch) and an injected `SecretStore`.
 
@@ -43,7 +43,7 @@ Slot config (non-secret, stored in `settings`):
 
 ## Secrets
 
-`SecretStore` interface: `get(name)`, `set(name, value)`, `delete(name)`; names like `provider:anthropic:apiKey`, `sync:token`.
+`SecretStore` interface: `get(name)`, `set(name, value)`, `delete(name)`; names like `provider:anthropic:apiKey`, `sync:deviceKey`.
 - Desktop: Rust commands backed by the `keyring` crate (Windows Credential Manager / macOS Keychain / Secret Service). The webview never persists keys; it fetches them per call and does not cache beyond the call.
 - Mobile: `expo-secure-store` (Android Keystore-backed).
 - Server: env vars `GROQ_API_KEY`, `GOOGLE_API_KEY`, … read once at startup through the validated env schema.
@@ -67,7 +67,7 @@ Slot config (non-secret, stored in `settings`):
 
 Uses `generateText` with tools and multi-step tool calling (max ~6 steps), streaming the final text to the UI.
 
-Read-only tools (Zod-defined in `packages/core/src/analysis/tools/`, implementations injected per app — SQLite implementations on clients, Postgres implementations on the server for `/v1/ask`). `category` arguments are category slugs; `list_categories` lets the model discover them.
+Read-only tools (Zod-defined in `packages/core/src/analysis/tools/`, implementations injected per app — SQLite implementations on clients, Postgres implementations on the server for `/v2/ask`). `category` arguments are category slugs; `list_categories` lets the model discover them.
 
 | Tool | Args | Backing |
 |---|---|---|
@@ -77,7 +77,7 @@ Read-only tools (Zod-defined in `packages/core/src/analysis/tools/`, implementat
 | `list_tags` | `prefix?` | local SQL |
 | `list_categories` | — | local SQL |
 | `streaks` | `category?` / `tag?` | local SQL |
-| `search_history` | `query`, `from?`, `to?`, `category?`, `limit ≤ 15` | server `/v1/search` (semantic); returns `unavailable` offline |
+| `search_history` | `query`, `from?`, `to?`, `category?`, `limit ≤ 15` | server `/v2/search` (semantic); returns `unavailable` offline |
 | `query_entities` | `name?`, `kind?`, `topic?` | local SQL (Phase 7, [people and promises](../product/people-and-promises.md#ask)) |
 | `query_commitments` | `person?`, `direction` (`i_owe/owed_to_me/both`), `status` (`open/done/overdue`) | local SQL (Phase 7) |
 | `search_entries` | `text`, `from?`, `to?`, `limit` | the local search index ([ADR-0029](../decisions/0029-local-search-index.md)): every word, each from its start, over the original text, including entries that were never organized |

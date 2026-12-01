@@ -30,6 +30,36 @@ describe('loadHubKey', () => {
     await expect(stat(file)).rejects.toThrow();
   });
 
+  it('derives a lasting key from a value a host generated (Render: 256 bits in base64)', async () => {
+    const generated = Buffer.from(newKeyPair().secretKey).toString('base64');
+    const file = join(dir, 'hub-secret-key.txt');
+
+    const first = await loadHubKey({ configured: generated, file });
+    const again = await loadHubKey({
+      configured: `${generated}
+`,
+      file,
+    });
+    const other = await loadHubKey({ configured: `x${generated.slice(1)}`, file });
+
+    expect(generated).toHaveLength(44);
+    expect(first.source).toBe('env');
+    expect(again.publicKey).toEqual(first.publicKey);
+    expect(other.publicKey).not.toEqual(first.publicKey);
+    await expect(stat(file)).rejects.toThrow();
+  });
+
+  it.each(['too-short', 'a'.repeat(31), `${'!'.repeat(43)}`])(
+    'refuses HUB_SECRET_KEY %s',
+    async (configured) => {
+      const error = await loadHubKey({ configured, file: join(dir, 'k.txt') }).catch(
+        (e: unknown) => e,
+      );
+
+      expect((error as AppError).code).toBe('hub_key_invalid');
+    },
+  );
+
   it('makes a key on the first start and reads the same one afterwards', async () => {
     const file = join(dir, 'secrets', 'hub-secret-key.txt');
 

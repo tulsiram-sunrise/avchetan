@@ -75,6 +75,12 @@ describe('pairing links', () => {
     });
   });
 
+  it('reads a pasted code that a chat or mail app wrapped over lines', () => {
+    const wrapped = ` ${link.slice(0, 40)}\r\n${link.slice(40, 90)} \n\t${link.slice(90)}\n`;
+
+    expect(parsePairingLink(wrapped)).toEqual(parsePairingLink(link));
+  });
+
   it('carries no sync token: only the hub, its key and a one-time code (ADR-0035)', () => {
     const fields = [...new URL(link).searchParams.keys()].sort();
 

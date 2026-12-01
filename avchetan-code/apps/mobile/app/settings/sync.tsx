@@ -87,9 +87,16 @@ export default function SyncScreen() {
               </Text>
             </View>
           </>
+        ) : connected ? (
+          <Text className="text-sm text-ink">
+            Avchetan now gives each device its own key, so this phone pairs with your hub once more.
+            Nothing is lost: entries made here wait on this phone and sync after it pairs.{' '}
+            <HelpLink code="pair_again" />
+          </Text>
         ) : (
           <Text className="text-sm text-inkMuted">
-            A phone pairs by scanning a code from a PC that is already paired with your hub.
+            A phone pairs with a code from a PC that is already paired with your hub: scan it, or
+            paste it from Scan pairing code → Paste the code instead.
           </Text>
         )}
         <View className="flex-row flex-wrap gap-2">

@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { HelpLink } from '../help-link';
 import { useServices } from '../services-context';
-import { PairPhone } from './pair-phone';
+import { PairDevice } from './pair-device';
 import { ActionError, QuietButton } from './ui';
 
 const OLLAMA_KEY = ['ollama', 'models'] as const;
@@ -260,7 +260,7 @@ function PhonesRow() {
       <span className="text-ink-muted">
         Show the code, then scan it on the phone in More → Sync → Scan pairing code.
       </span>
-      <PairPhone />
+      <PairDevice />
     </Row>
   );
 }

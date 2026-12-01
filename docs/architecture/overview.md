@@ -11,14 +11,14 @@
 │ apps/desktop (Tauri v2)  │ │ apps/mobile (Expo)       │ │ apps/server (Hono, Node)   │
 │ • Rust: window, hotkeys, │ │ • Android first          │ │ • Sync push/pull           │
 │   tray, keychain, active │ │ • expo-sqlite (Drizzle)  │ │ • Postgres or PGlite       │
-│   window, hub sidecar    │ │ • QR pairing             │ │   (+ vector), /v1/ask      │
+│   window, hub sidecar    │ │ • QR pairing             │ │   (+ vector), /v2/ask      │
 │   window, audio (later)  │ │ • expo-secure-store      │ │ • Embedding worker         │
 │ • Webview: React, Drizzle│ │ • NetInfo, bg tasks      │ │ • Fallback extraction      │
 │   over own SQLite cmds   │ │ • Extraction on device   │ │ • Semantic search API      │
 │ • Extraction on device   │ │                          │ │ • Fallback daily brief     │
 └───────────────┬──────────┘ └──────────┬───────────────┘ └─────▲──────────────────────┘
-                │   HTTPS: /v1/sync/push, /v1/sync/pull,        │
-                └──────────── /v1/search (bearer token) ────────┘
+                │   HTTPS: /v2/sync/push, /v2/sync/pull,        │
+                └──────────── /v2/search (device keys)──────────┘
                          LLM providers called directly from each node
                          (BYOK; Ollama on LAN/localhost)
 ```
@@ -89,7 +89,7 @@ server → shared, db, core, sync (the wire schemas, and the sync engine for its
 | Sync | Client-initiated push then pull ([sync-protocol.md](sync-protocol.md)) |
 | Embeddings | Server only |
 | Deterministic queries (SQL) | Client, local DB |
-| Semantic search | Server `/v1/search`, called by client analysis tools |
+| Semantic search | Server `/v2/search`, called by client analysis tools |
 | Analysis / Ask | Client (analysis slot), with local SQL tools + remote search tool |
 | Daily brief | Any awake client at configured time; server fallback |
 

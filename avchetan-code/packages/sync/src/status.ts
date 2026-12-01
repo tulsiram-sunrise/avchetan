@@ -105,6 +105,9 @@ export function describeSync(status: SyncStatus): SyncSummary {
     };
   }
   if (status.state === 'failed') return describeFailure(status.errorCode);
+  if (status.state === 'unauthorized' && status.errorCode === 'pair_again') {
+    return { text: `${errorMessage('pair_again')}.`, helpCode: 'pair_again' };
+  }
   return STATE_TEXT[status.state];
 }
 

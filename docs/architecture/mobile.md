@@ -7,7 +7,7 @@
 - Expo (latest stable SDK at scaffold time — not 52 as in the original spec) with **development builds** (Expo Go can't host all native modules we need).
 - Expo Router (file-based routes in `app/`).
 - `expo-sqlite` (async API) wrapped as a `SqliteExecutor` (`run` + `values`) and passed to `openClientStore` from `@avchetan/db/sqlite`. Like desktop, it uses Drizzle's proxy driver, so both clients share one database type and transaction model; migrations come bundled in `@avchetan/db`.
-- `expo-secure-store` for API keys and sync token.
+- `expo-secure-store` for API keys and the device's sync key.
 - `@react-native-community/netinfo` for connectivity.
 - `expo-background-task` for periodic sync/processing (best-effort, ~15 min minimum on Android).
 - `expo-notifications` for the daily brief reminder: a local notification at the brief time, scheduled once the day has an entry (`src/services/brief-reminder.ts`). The brief itself is made when the app is open, not in the background ([daily brief](../product/daily-brief.md)).
@@ -49,8 +49,8 @@ An edit replaces the raw log with a new one, so the entry screen moves to the ne
 ## Connecting to a server
 
 - First run: until the phone can organize entries, Today shows a setup card: *Pair with the hub on my PC* (scan the QR code) or *Use an AI provider on this phone*. The Sync screen also offers *Scan pairing code* above the manual address and token. (The full first-run wizard is Phase 5b.)
-- QR scan via `expo-camera`; token → secure store; URLs → `sync.serverUrls` (tried in order, LAN first, then Tailscale).
-- Settings show which URL is in use, last sync, and hub status (`/v1/status`).
+- QR scan via `expo-camera`, or the same code pasted as text; the device makes its key pair (private key → secure store); URLs → `sync.serverUrls` (tried in order, LAN first, then Tailscale).
+- Settings show which URL is in use, last sync, and hub status (`/v2/status`).
 
 ## Android home-screen widget (Phase 6–7)
 

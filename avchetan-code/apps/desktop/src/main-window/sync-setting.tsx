@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react';
 import { HelpLink, SetupCheckLink } from '../help-link';
 import {
   useConnection,
+  usePairWithCode,
   usePairWithServer,
   useRemoveConnection,
   useSaveAddresses,
   useSyncNow,
   useSyncStatus,
 } from '../queries/sync';
-import { PairPhone } from './pair-phone';
+import { PairDevice } from './pair-device';
 import { ActionError, fieldClass, QuietButton } from './ui';
 
 function SyncStatusLine() {
@@ -28,6 +29,45 @@ function SyncStatusLine() {
   );
 }
 
+/** Pairs this PC with a code copied from a PC already paired with the hub (security spec §4). */
+function PairWithCode() {
+  const pair = usePairWithCode();
+  const [code, setCode] = useState('');
+
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="text-sm font-medium">Pair with a code</h3>
+      <p className="text-sm text-ink-muted">
+        For a hub that runs in Avchetan on another PC: on that PC, open Settings → Hub & sync → Sync
+        → Pair a phone or PC → Copy as text, and paste the code here.
+      </p>
+      <label className="flex flex-col gap-1 text-sm">
+        Pairing code
+        <textarea
+          aria-label="Pairing code"
+          className={fieldClass}
+          rows={3}
+          value={code}
+          spellCheck={false}
+          onChange={(event) => setCode(event.target.value)}
+          placeholder="avchetan://pair?v=2&…"
+        />
+      </label>
+      <div>
+        <button
+          type="button"
+          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-white disabled:opacity-50"
+          disabled={!code.trim() || pair.isPending}
+          onClick={() => pair.mutate(code, { onSuccess: () => setCode('') })}
+        >
+          {pair.isPending ? 'Checking the hub…' : 'Pair this PC'}
+        </button>
+      </div>
+      <ActionError errors={[pair.error]} />
+    </div>
+  );
+}
+
 /** Pairs this PC with a hub in Docker or a server in the cloud (security spec §4). */
 function PairWithServer() {
   const pair = usePairWithServer();
@@ -39,6 +79,7 @@ function PairWithServer() {
 
   return (
     <div className="flex flex-col gap-2">
+      <h3 className="text-sm font-medium">Pair with a server</h3>
       <p className="text-sm text-ink-muted">
         For a hub in Docker or a server in the cloud: its address, and the server key and setup
         secret from where it was set up. For the hub on this PC, turn it on in Home Hub on this PC
@@ -152,7 +193,27 @@ function Addresses({ saved }: { saved: readonly string[] }) {
         </QuietButton>
       </div>
       <ActionError errors={[save.error, remove.error]} />
-      <PairPhone />
+      <PairDevice />
+    </div>
+  );
+}
+
+/**
+ * The ways a PC pairs. `pairAgain`: it synced before v0.6.0 and has addresses but no key
+ * (security spec §3); its entries wait on this PC until it pairs.
+ */
+function NotPaired({ pairAgain }: { pairAgain: boolean }) {
+  return (
+    <div className="flex flex-col gap-4">
+      {pairAgain ? (
+        <p className="text-sm">
+          Avchetan now gives each device its own key, so this PC pairs with your hub once more.
+          Nothing is lost: entries made here wait on this PC and sync after it pairs.{' '}
+          <HelpLink code="pair_again" />
+        </p>
+      ) : null}
+      <PairWithCode />
+      <PairWithServer />
     </div>
   );
 }
@@ -170,7 +231,13 @@ export function SyncSetting() {
         on this PC.
       </p>
       <SyncStatusLine />
-      {connection.data ? paired ? <Addresses saved={urls} /> : <PairWithServer /> : null}
+      {connection.data ? (
+        paired ? (
+          <Addresses saved={urls} />
+        ) : (
+          <NotPaired pairAgain={urls.length > 0} />
+        )
+      ) : null}
     </section>
   );
 }

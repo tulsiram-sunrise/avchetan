@@ -403,7 +403,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     const credentials = await loadCredentials(store, secrets);
     if (!credentials) {
       // Addresses but no key: a device that synced with protocol 1 (v0.5) and must pair again.
-      await report('unauthorized', { errorCode: 'unauthorized' });
+      await report('unauthorized', { errorCode: 'pair_again' });
       return 'idle';
     }
     if (!network.isOnline()) {

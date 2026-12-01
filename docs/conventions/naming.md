@@ -22,7 +22,7 @@
 | Enum values | lowercase `snake_case` strings | `pending_llm`, `owed_to` |
 | Metric keys | `snake_case` with unit suffix | `duration_min`, `weight_kg` |
 | Tags | lowercase `kebab-case`, `/` for hierarchy | `health/injuries/shoulder-pain` |
-| HTTP paths | `/v1/<resource>/<action>` kebab | `/v1/sync/push` |
+| HTTP paths | `/v2/<resource>/<action>` kebab | `/v2/sync/push` |
 | JSON on the wire | `camelCase` keys | `updatedByDevice` |
 | Env vars | `SCREAMING_SNAKE_CASE` | `SYNC_TOKEN` |
 | Events (in-app bus / Tauri) | `domain:event` | `logs:changed`, `sync:done`, `dock:shown` |

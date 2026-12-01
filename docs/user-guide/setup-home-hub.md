@@ -33,7 +33,7 @@ The hub also organizes the entries you type on this PC and answers its questions
 
 ## Part 2 — Connect your phone
 
-The checklist's last line says **No phone is paired with the hub yet**. Click **Pair a phone** there, and on the phone open **More → Sync → Scan pairing code** (on a new phone: **Connect to my hub or server**, then **Scan the pairing code**). When the phone has synced, the line says **A phone is paired**, with its name and when it last synced. Details: [Pair your phone](pair-your-phone.md).
+The checklist's last line says **No phone is paired with the hub yet**. Click **Pair a phone or PC** there, and on the phone open **More → Sync → Scan pairing code** (on a new phone: **Connect to my hub or server**, then **Scan the pairing code**). When the phone has synced, the line says **A phone is paired**, with its name and when it last synced. Details: [Pair your phone](pair-your-phone.md).
 
 The code works once, for 10 minutes: make a new one for each phone.
 

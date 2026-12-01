@@ -71,7 +71,7 @@ export default function SetupScreen() {
     onSuccess: () => router.replace('/'),
   });
 
-  const paired = (connection.data?.urls.length ?? 0) > 0;
+  const paired = connection.data?.paired ?? false;
   const done = (chosen: SetupMode | null, next: '/' | '/settings/ai-models') =>
     finish.mutate(chosen, { onSuccess: () => router.replace(next) });
 
@@ -100,8 +100,8 @@ export default function SetupScreen() {
           <>
             <Text className="text-lg font-semibold text-ink">Connect to your hub or server</Text>
             <Text className="text-sm text-inkMuted">
-              On your PC, open Avchetan’s Settings and click Pair a phone, then scan the code it
-              shows.
+              On your PC, open Avchetan’s Settings and click Pair a phone or PC, then scan the code
+              it shows.
             </Text>
             <Button
               primary
@@ -109,8 +109,8 @@ export default function SetupScreen() {
               onPress={() => router.push('/settings/pair')}
             />
             <Button
-              label="Enter the address and token instead"
-              onPress={() => router.push('/settings/sync')}
+              label="Paste a code instead"
+              onPress={() => router.push('/settings/pair?paste=1')}
             />
           </>
         )}
