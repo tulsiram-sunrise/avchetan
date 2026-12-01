@@ -13,8 +13,8 @@ Hono (`@hono/node-server`), Drizzle (`node-postgres` or `pglite` driver, same `p
 | `GET /v1/health` | Liveness + DB check + version + `serverId` (stable identity for pairing / multi-URL); no auth |
 | `POST /v1/devices/register` | `{ deviceId, name, platform, extractionMode, timeZone?, briefTime? }` → upsert device (`extractionMode`: `self` \| `delegate`; `timeZone` and `briefTime` tell the brief fallback when a day ends, Phase 6) |
 | `POST /v1/brief` | `{ date, timeZone }`: makes that day's [daily brief](../product/daily-brief.md) on the server device unless it exists, then the device syncs it back. 503 `ask_unavailable` without `ANALYSIS_PROVIDER`. Used by devices with `analysis.mode = hub` (Phase 6) |
-| `POST /v1/sync/push` | See [sync-protocol](sync-protocol.md#push--post-v1syncpush) |
-| `GET /v1/sync/pull` | See [sync-protocol](sync-protocol.md#pull--get-v1syncpullcursornlimit500) |
+| `POST /v1/sync/push` | See [sync-protocol](sync-protocol.md#push--post-v2syncpush) |
+| `GET /v1/sync/pull` | See [sync-protocol](sync-protocol.md#pull--post-v2syncpull-with--cursor-n-limit-500-) |
 | `POST /v1/search` | Semantic search ([retrieval](retrieval.md#search-api)) |
 | `POST /v1/ask` | `{ question, timeZone }`: runs the apps' Ask on the server device's copy with the hub's model ([ADR-0022](../decisions/0022-hub-answers-on-its-device.md)); streams `text`, then `done` with cited raw log IDs, or `error` (text/event-stream). 503 `ask_unavailable` without `ANALYSIS_PROVIDER`. Used by devices with `analysis.mode = hub` |
 | `POST /v1/command` | `{ input, examples }`: reads what the user typed after `/` as one of the app's commands with the hub's answers model and returns `{ command, text }` (`command` null for none; the device checks it against its own list). Gets only the typed words and the device's earlier confirmed readings, never entries. 503 `ask_unavailable` without `ANALYSIS_PROVIDER`; an older hub answers 404, which devices show as `hub_outdated`. Used by desktops with `analysis.mode = hub` |

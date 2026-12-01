@@ -1,6 +1,6 @@
 import type { LlmDeps } from '@avchetan/core';
 import { createMonotonicClock } from '@avchetan/shared';
-import { commandResponseSchema, HEADERS, PROTOCOL_VERSION } from '@avchetan/sync/protocol';
+import { commandResponseSchema, newKeyPair } from '@avchetan/sync/protocol';
 import type { LanguageModel } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -8,10 +8,10 @@ import { type AppDeps, createApp } from '../app';
 import { loadServerIdentity } from '../auth';
 import type { ServerDatabase } from '../db/client';
 import { openTestDatabase } from '../db/testing';
+import { RawDevice, SETUP_SECRET } from '../test-devices';
 import { createHubCommand } from './hub-command';
 
-const TOKEN = 'test-token-that-is-long-enough-to-pass-32';
-const DEVICE = '0192a000-0000-7000-8000-000000000001';
+const hubKey = newKeyPair();
 const NOW = '2026-11-09T10:00:00.000Z';
 
 let database: ServerDatabase;
@@ -38,31 +38,28 @@ function mockLlm(reply: string): LlmDeps {
   };
 }
 
+/** The hub with this command reader, and a PC paired with it. */
 async function appWith(command: AppDeps['command']) {
   const clock = createMonotonicClock({ source: () => Date.parse(NOW) });
-  return createApp({
+  const identity = await loadServerIdentity(database.db, SETUP_SECRET);
+  const app = createApp({
     db: database.db,
-    identity: await loadServerIdentity(database.db, TOKEN),
+    hubKey,
+    identity,
     clock,
     version: 'test',
     profile: 'hub',
     ...(command ? { command } : {}),
   });
+  const fetch = (input: RequestInfo | URL, init?: RequestInit) =>
+    Promise.resolve(app.fetch(new Request(input, init)));
+  const hub = { db: database.db, serverId: identity.serverId, hubKey };
+  return RawDevice.paired(hub, fetch, { now: () => clock.now() });
 }
 
-async function send(app: ReturnType<typeof createApp>, body: unknown) {
-  const headers = {
-    Authorization: `Bearer ${TOKEN}`,
-    [HEADERS.device]: DEVICE,
-    [HEADERS.protocol]: String(PROTOCOL_VERSION),
-    'Content-Type': 'application/json',
-  };
-  await app.request('/v1/devices/register', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ deviceId: DEVICE, name: 'Test', platform: 'windows' }),
-  });
-  return app.request('/v1/command', { method: 'POST', headers, body: JSON.stringify(body) });
+async function send(device: RawDevice, body: unknown) {
+  const { status, body: reply } = await device.post('/command', body);
+  return { status, json: async () => reply };
 }
 
 beforeEach(async () => {
@@ -73,7 +70,7 @@ beforeEach(async () => {
 
 afterEach(() => database.close());
 
-describe('POST /v1/command', () => {
+describe('POST /v2/command', () => {
   const model = { provider: 'ollama', model: 'answer-model' } as const;
 
   it("reads the typed words as a command with the hub's model", async () => {

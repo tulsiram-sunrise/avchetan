@@ -28,7 +28,7 @@ If your phone syncs with a hub on your PC, the PC can organize the phone's entri
 
 New entries show **Pending** until they sync, then come back organized a few seconds later. Entries already waiting are picked up at the next sync. To go back, tap **This phone**; the model you chose before is still there.
 
-If the screen says the phone isn't connected to a hub, set up [Sync](pair-your-phone.md#connect-by-hand) first. Entries wait on the phone until it can reach the hub.
+If the screen says the phone isn't connected to a hub, set up [Sync](pair-your-phone.md) first. Entries wait on the phone until it can reach the hub.
 
 **On a PC** that syncs with a hub, **Settings → AI → AI models** has the same two choices, **Who organizes your entries?** and **Who answers your questions?**, each **This PC** or **My hub**. **My hub** says which of the hub's models does the job; **This PC** shows the model form. Turning on the [hub on this PC](setup-home-hub.md) starts on **My hub** when the PC has no model of its own. Choose **This PC** to use a different model on the PC, for example a fast cloud model while the hub keeps Ollama for your phone. Saving a model alone doesn't switch.
 

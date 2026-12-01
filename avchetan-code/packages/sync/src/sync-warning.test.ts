@@ -1,7 +1,6 @@
 import { openTestStore } from '@avchetan/db/testing';
-import { MemorySecretStore } from '@avchetan/shared/testing';
 import { describe, expect, it } from 'vitest';
-import { saveConnection } from './config';
+import { saveServerUrls } from './config';
 import {
   loadSyncWarning,
   SYNC_WARNING_AFTER_MS,
@@ -45,7 +44,7 @@ describe('syncWarning', () => {
   it('names the fix the last sync result points to, not the Wi-Fi', () => {
     const refused = syncWarning({ ...base, status: { ...base.status, state: 'unauthorized' } });
     expect(refused).toMatchObject({ helpCode: 'unauthorized' });
-    expect(refused?.fix).toMatch(/refused this device.s sync token/);
+    expect(refused?.fix).toMatch(/doesn.t know this device/);
     const clock = syncWarning({ ...base, status: { ...base.status, clockSkew: true } });
     expect(clock).toMatchObject({ helpCode: 'clock_skew' });
     const stuck = syncWarning({ ...base, status: { ...base.status, stuck: 3 } });
@@ -110,11 +109,7 @@ describe('loadSyncWarning', () => {
     // Standalone: never.
     expect(await loadSyncWarning(store, dayLater)).toBe(null);
 
-    await saveConnection(store, new MemorySecretStore(), {
-      urls: ['http://192.168.1.5:8787'],
-      token: 'a-sync-token-that-is-long-enough-to-pass',
-      trustLocalNetwork: true,
-    });
+    await saveServerUrls(store, ['http://192.168.1.5:8787'], true);
     expect(await loadSyncWarning(store, dayLater)).toEqual({
       lastSyncedAt: null,
       waiting: 1,

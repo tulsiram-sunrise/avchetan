@@ -1,14 +1,14 @@
 import {
-  type Connection,
+  isPaired,
   loadServerUrls,
   loadSyncStatus,
   loadSyncWarning,
   pairWithLink,
   removeConnection,
-  SYNC_TOKEN_SECRET,
-  saveConnection,
+  saveServerUrls,
 } from '@avchetan/sync';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { thisPhone } from '../services/sync';
 import { useServices } from '../services-context';
 
 const connectionQuery = ['settings', 'sync.connection'] as const;
@@ -21,7 +21,7 @@ export function useConnection() {
     queryKey: connectionQuery,
     queryFn: async () => ({
       urls: await loadServerUrls(store),
-      hasToken: (await platform.secrets.get(SYNC_TOKEN_SECRET)) !== null,
+      paired: await isPaired(store, platform.secrets),
     }),
   });
 }
@@ -48,11 +48,13 @@ export function useSyncWarning() {
   });
 }
 
-export function useSaveConnection() {
-  const { store, platform, sync } = useServices();
+/** New addresses for the hub this phone is paired with. */
+export function useSaveAddresses() {
+  const { store, sync } = useServices();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (connection: Connection) => saveConnection(store, platform.secrets, connection),
+    mutationFn: ({ urls, trustLocalNetwork }: { urls: string[]; trustLocalNetwork: boolean }) =>
+      saveServerUrls(store, urls, trustLocalNetwork),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: connectionQuery });
       void sync.syncNow();
@@ -83,7 +85,15 @@ export function usePair() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (code: string) =>
-      pairWithLink({ store, fetch: platform.fetch, secrets: platform.secrets }, code),
+      pairWithLink(
+        {
+          store,
+          fetch: platform.fetch,
+          secrets: platform.secrets,
+          device: () => thisPhone(store),
+        },
+        code,
+      ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: connectionQuery });
       void sync.syncNow();

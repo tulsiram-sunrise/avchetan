@@ -1,20 +1,19 @@
 import { createLogger } from '@avchetan/shared';
 import {
-  type Connection,
   describeSync,
   hubDot,
+  isPaired,
   loadPairingLink,
   loadServerUrls,
   loadSyncStatus,
   loadSyncWarning,
+  pairWithSetupSecret,
   removeConnection,
-  rotateServerToken,
-  SYNC_TOKEN_SECRET,
-  saveConnection,
+  saveServerUrls,
 } from '@avchetan/sync';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { emitAppEvent } from '../native/events';
-import { changeOwnHubToken, syncsWithOwnHub } from '../services/hub';
+import { thisPc } from '../services/sync';
 import { useServices } from '../services-context';
 
 const log = createLogger('queries');
@@ -36,7 +35,7 @@ export function useConnection() {
     queryKey: connectionQuery,
     queryFn: async () => ({
       urls: await loadServerUrls(store),
-      hasToken: (await platform.secrets.get(SYNC_TOKEN_SECRET)) !== null,
+      paired: await isPaired(store, platform.secrets),
     }),
   });
 }
@@ -63,11 +62,38 @@ export function useSyncWarning() {
   });
 }
 
-export function useSaveConnection() {
+/** New addresses for the hub this PC is paired with. */
+export function useSaveAddresses() {
+  const { store } = useServices();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ urls, trustLocalNetwork }: { urls: string[]; trustLocalNetwork: boolean }) =>
+      saveServerUrls(store, urls, trustLocalNetwork),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: connectionQuery });
+      void askDockToSync();
+    },
+  });
+}
+
+/**
+ * Pairs this PC with a hub in Docker or a server in the cloud: its address, the server key from
+ * its setup guide and its setup secret (security spec §2, §4).
+ */
+export function usePairWithServer() {
   const { store, platform } = useServices();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (connection: Connection) => saveConnection(store, platform.secrets, connection),
+    mutationFn: (server: {
+      url: string;
+      hubPublicKey: string;
+      secret: string;
+      trustLocalNetwork: boolean;
+    }) =>
+      pairWithSetupSecret(
+        { store, fetch: platform.fetch, secrets: platform.secrets, device: () => thisPc(store) },
+        server,
+      ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: connectionQuery });
       void askDockToSync();
@@ -91,30 +117,11 @@ export function useSyncNow() {
   return useMutation({ mutationFn: askDockToSync });
 }
 
-/** Made on demand and kept only in memory: the code carries the sync token. */
+/** Made on demand and kept only in memory: the code in it works once, for 10 minutes. */
 export function usePairingCode() {
   const { store, platform } = useServices();
   return useMutation({
     mutationFn: () => loadPairingLink({ store, fetch: platform.fetch, secrets: platform.secrets }),
-  });
-}
-
-export function useRotateToken() {
-  const { store, platform } = useServices();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      const [hub, urls] = await Promise.all([platform.hub.status(), loadServerUrls(store)]);
-      if (syncsWithOwnHub(hub, urls)) {
-        await changeOwnHubToken(platform);
-        return;
-      }
-      await rotateServerToken({ store, fetch: platform.fetch, secrets: platform.secrets });
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['native', 'hub'] });
-      void askDockToSync();
-    },
   });
 }
 

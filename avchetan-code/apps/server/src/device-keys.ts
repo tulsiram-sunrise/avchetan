@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { DevicePlatform, ExtractionMode } from '@avchetan/db';
 import { devices, pairingCodes } from '@avchetan/db/pg';
-import type { Clock } from '@avchetan/shared';
+import { type Clock, derivedId } from '@avchetan/shared';
 import { decodeKey, encodeKey, hubSession } from '@avchetan/sync/protocol';
 import { and, count, eq, gt, isNotNull, isNull, lte, or } from 'drizzle-orm';
 import { ApiError } from './api-error';
@@ -30,8 +30,8 @@ export type PairDeviceRequest = {
   name: string;
   platform: DevicePlatform;
   extractionMode: ExtractionMode;
-  timeZone?: string | null;
-  briefTime?: string | null;
+  timeZone?: string | null | undefined;
+  briefTime?: string | null | undefined;
 };
 
 type PairingDeps = {
@@ -135,7 +135,8 @@ export async function pairDevice(
       })
       .onConflictDoUpdate({
         target: devices.id,
-        set: { name, platform, extractionMode, ...brief, publicKey, lastSeenAt: now },
+        // The platform stays the one it first paired with: a phone can't pair again as a PC.
+        set: { name, extractionMode, ...brief, publicKey, lastSeenAt: now },
       });
     return { deviceId: request.deviceId, serverTime: now };
   });
@@ -173,4 +174,31 @@ async function useCredential(
       'This pairing code has expired or was already used. Make a new one on a paired PC',
     );
   }
+}
+
+/** The server's own device: the same ID on every start, so it is one device however often it restarts. */
+export const serverDeviceIdOf = (serverId: string) => derivedId('server-device', serverId);
+
+/**
+ * The server's own device (fallback/server-device.ts) pairs without a code: it runs inside the
+ * hub. It makes a new key on every start, held only in memory, and this keeps its public half.
+ */
+export async function registerServerDevice(
+  { db, clock }: Pick<PairingDeps, 'db' | 'clock'>,
+  device: { deviceId: string; publicKey: Uint8Array },
+): Promise<void> {
+  const now = clock.now();
+  const publicKey = encodeKey(device.publicKey);
+  await db
+    .insert(devices)
+    .values({
+      id: device.deviceId,
+      name: 'Server',
+      platform: 'server',
+      extractionMode: 'self',
+      publicKey,
+      createdAt: now,
+      lastSeenAt: now,
+    })
+    .onConflictDoUpdate({ target: devices.id, set: { publicKey, lastSeenAt: now } });
 }

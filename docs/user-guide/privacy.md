@@ -23,7 +23,7 @@ Avchetan is made to keep your entries yours. This page says what leaves your dev
 
 **Private entries** (`!private`, or a [private tag](ai-models.md#private-entries)) never go to a cloud AI provider, for any job. They do sync to your own hub or server.
 
-API keys and sync tokens are stored in Windows' Credential Manager or Android's secure storage, never in plain files. Avchetan's own logs record counts and durations, never what you wrote.
+API keys and each device's own sync key are stored in Windows' Credential Manager or Android's secure storage, never in plain files. Since v0.6.0 everything a device and your hub send each other is encrypted with that device's key, even on a home network without `https://`. Avchetan's own logs record counts and durations, never what you wrote.
 
 ## Your data on your devices
 

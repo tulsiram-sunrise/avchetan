@@ -14,7 +14,7 @@ export function statusRoutes({
   checkAi,
   organizing,
 }: AppDeps) {
-  return new Hono<AppEnv>().get('/status', async (c) => {
+  return new Hono<AppEnv>().post('/status', async (c) => {
     const deviceRows = await db
       .select({
         id: devices.id,

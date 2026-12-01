@@ -2,7 +2,7 @@
 
 **Goal:** let your phone sync with your Home Hub from anywhere (mobile data, office Wi-Fi), safely and without changing router settings.
 
-Tailscale creates a private, encrypted network between your own devices. It's free for personal use. Avchetan sends the sync token over Tailscale without `https://`, because Tailscale already encrypts everything between your devices.
+Tailscale creates a private, encrypted network between your own devices. It's free for personal use. Avchetan talks to your hub over Tailscale without `https://`, because Tailscale already encrypts everything between your devices.
 
 1. On the PC: install [Tailscale](https://tailscale.com/download) and sign in.
 2. On the phone: install **Tailscale** from the Play Store and sign in with the **same account**. Turn it on.

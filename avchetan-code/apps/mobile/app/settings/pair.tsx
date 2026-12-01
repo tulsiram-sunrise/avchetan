@@ -25,8 +25,8 @@ export default function PairScreen() {
         ) : (
           <>
             <Text className="text-sm text-inkMuted">
-              The camera is turned off for Avchetan. Turn it on in the phone's settings, or type the
-              hub's address and token on the Sync screen instead.
+              The camera is turned off for Avchetan. Turn it on in the phone's settings to scan the
+              code.
             </Text>
             <Button label="Open phone settings" onPress={() => void Linking.openSettings()} />
           </>
@@ -71,10 +71,9 @@ export default function PairScreen() {
             On your PC, open Avchetan → Settings → Sync → Pair a phone, and point the camera at the
             code.
           </Text>
-          {/* Pairing trusts the home network (pairWithLink), as the PC's wizard says. */}
           <Text accessibilityRole="text" className="p-4 text-sm text-inkMuted">
-            Pairing trusts this home network: at home, the sync token travels unencrypted on this
-            Wi-Fi. Pair only on your own Wi-Fi, never on a café's or a hotel's.
+            The code works once, for 10 minutes. Pairing makes this phone its own key: everything it
+            and your hub send each other is encrypted, at home or away.
           </Text>
           <CameraView
             style={{ flex: 1 }}

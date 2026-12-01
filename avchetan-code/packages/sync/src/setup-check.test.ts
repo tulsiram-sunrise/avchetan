@@ -3,18 +3,18 @@ import { openTestStore } from '@avchetan/db/testing';
 import type { HttpFetch } from '@avchetan/shared';
 import { MemorySecretStore } from '@avchetan/shared/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SYNC_TOKEN_SECRET, saveConnection } from './config';
+import { DEVICE_KEY_SECRET } from './config';
 import { saveLearned } from './find-server';
-import { hubProof, type StatusResponse, tokenKey } from './protocol';
+import type { StatusResponse } from './protocol';
 import {
   type ConnectionCheck,
   checkConnection,
   connectionRows,
   hubOrganizingRows,
 } from './setup-check';
+import { FakeHub, pairTestDevice, plainJson } from './testing';
 
 const SERVER = '0192a000-0000-7000-8000-0000000000aa';
-const TOKEN = 'a-sync-token-that-is-long-enough-to-pass';
 const HOME = 'http://192.168.1.5:8787';
 const AWAY = 'http://100.101.102.103:8787';
 /** The hub's PC after it got a new address on the same network. */
@@ -33,27 +33,24 @@ function serverStatus(serverTime: string): StatusResponse {
   };
 }
 
-/** A hub answering at the given addresses, accepting only TOKEN and proving it holds it. */
+let fakeHub: FakeHub;
+
+/** The hub answering at the given addresses: it proves its key and opens only its devices' requests. */
 function hub(options: { at: string[]; serverTime?: string }): HttpFetch {
   return async (input, init) => {
     const url = String(input);
     if (!options.at.some((base) => url.startsWith(base))) throw new TypeError('fetch failed');
     const parsed = new URL(url);
-    if (parsed.pathname === '/v1/health') {
-      const challenge = parsed.searchParams.get('challenge');
-      const health = { status: 'ok', version: 'test', serverId: SERVER, protocol: 1 };
-      return Response.json(
-        challenge ? { ...health, proof: hubProof(tokenKey(TOKEN), SERVER, challenge) } : health,
-      );
+    if (parsed.pathname === '/v2/health') return plainJson(200, fakeHub.health(parsed));
+    const opened = fakeHub.open(parsed, init);
+    if (!opened) {
+      return plainJson(401, { error: { code: 'unauthorized', message: 'no', requestId: 'r' } });
     }
-    const auth = new Headers(init?.headers).get('Authorization');
-    if (auth !== `Bearer ${TOKEN}`) {
-      return Response.json(
-        { error: { code: 'unauthorized', message: 'no', requestId: 'r' } },
-        { status: 401 },
-      );
-    }
-    return Response.json(serverStatus(options.serverTime ?? '2026-10-26T10:00:00.000Z'));
+    return fakeHub.reply(
+      opened,
+      200,
+      serverStatus(options.serverTime ?? '2026-10-26T10:00:00.000Z'),
+    );
   };
 }
 
@@ -63,10 +60,11 @@ let secrets: MemorySecretStore;
 beforeEach(async () => {
   ({ store } = await openTestStore());
   secrets = new MemorySecretStore();
+  fakeHub = new FakeHub(SERVER);
 });
 
-const connect = (token = TOKEN) =>
-  saveConnection(store, secrets, { urls: [HOME, AWAY], token, trustLocalNetwork: true });
+const connect = () =>
+  pairTestDevice(store, secrets, fakeHub, { urls: [HOME, AWAY], trustLocalNetwork: true });
 
 const check = (fetch: HttpFetch) => checkConnection({ store, fetch, secrets, nowMs: () => NOW_MS });
 
@@ -86,7 +84,7 @@ describe('checkConnection', () => {
 
     const result = await check(hub({ at: [] }));
 
-    expect(result).toMatchObject({ token: null, server: null });
+    expect(result).toMatchObject({ key: null, server: null });
     const [row] = rowsOf(result);
     expect(row).toMatchObject({ state: 'problem', helpCode: 'server_unreachable' });
     expect(row?.detail).toContain(HOME);
@@ -99,7 +97,7 @@ describe('checkConnection', () => {
 
     expect(rows.find((r) => r.id === 'reachable')).toMatchObject({ state: 'ok' });
     expect(rows.find((r) => r.id === 'reachable-others')).toMatchObject({ state: 'info' });
-    expect(rows.find((r) => r.id === 'token')).toMatchObject({ state: 'ok' });
+    expect(rows.find((r) => r.id === 'key')).toMatchObject({ state: 'ok' });
     expect(rows.find((r) => r.id === 'clock')).toMatchObject({ state: 'ok' });
   });
 
@@ -109,7 +107,7 @@ describe('checkConnection', () => {
 
     const result = await check(hub({ at: [MOVED] }));
 
-    expect(result).toMatchObject({ foundAt: MOVED, token: 'accepted' });
+    expect(result).toMatchObject({ foundAt: MOVED, key: 'accepted' });
     const rows = rowsOf(result);
     expect(rows.find((r) => r.id === 'reachable')).toMatchObject({
       state: 'ok',
@@ -131,18 +129,18 @@ describe('checkConnection', () => {
       discover: async () => [MOVED],
     });
 
-    expect(result).toMatchObject({ foundAt: MOVED, token: 'accepted' });
+    expect(result).toMatchObject({ foundAt: MOVED, key: 'accepted' });
   });
 
-  it('never sends the token to a new address that cannot prove it is the hub', async () => {
+  it('sends nothing to a new address that cannot prove it is the hub', async () => {
     await connect();
     await saveLearned(store, [MOVED]);
     const sent: string[] = [];
     const impostor: HttpFetch = async (input) => {
       const url = new URL(String(input));
       if (url.origin !== MOVED) throw new TypeError('fetch failed');
-      if (url.pathname === '/v1/health') {
-        return Response.json({ status: 'ok', version: 'test', serverId: SERVER, protocol: 1 });
+      if (url.pathname === '/v2/health') {
+        return plainJson(200, new FakeHub(SERVER).health(url));
       }
       sent.push(url.origin);
       return Response.json(serverStatus('2026-10-26T10:00:00.000Z'));
@@ -150,29 +148,30 @@ describe('checkConnection', () => {
 
     const result = await check(impostor);
 
-    expect(result).toMatchObject({ foundAt: null, token: null });
+    expect(result).toMatchObject({ foundAt: null, key: null });
     expect(sent).toEqual([]);
     expect(rowsOf(result)[0]).toMatchObject({ id: 'reachable', state: 'problem' });
   });
 
-  it('reports a refused token, with pairing as the fix', async () => {
-    await connect('a-token-the-hub-no-longer-accepts-at-all');
+  it('reports a device the hub no longer knows, with pairing as the fix', async () => {
+    await connect();
+    fakeHub.forget(store.deviceId);
 
     const result = await check(hub({ at: [HOME, AWAY] }));
 
-    expect(result).toMatchObject({ token: 'refused' });
-    expect(rowsOf(result).find((r) => r.id === 'token')).toMatchObject({
+    expect(result).toMatchObject({ key: 'refused' });
+    expect(rowsOf(result).find((r) => r.id === 'key')).toMatchObject({
       state: 'problem',
       helpCode: 'unauthorized',
       action: 'pair',
     });
   });
 
-  it('reports a missing token without sending a request for it', async () => {
+  it('reports a device paired before v0.6.0, which has no key, without signing in', async () => {
     await connect();
-    await secrets.delete(SYNC_TOKEN_SECRET);
+    await secrets.delete(DEVICE_KEY_SECRET);
 
-    expect(await check(hub({ at: [HOME] }))).toMatchObject({ token: 'missing' });
+    expect(await check(hub({ at: [HOME] }))).toMatchObject({ key: 'missing' });
   });
 
   it('measures how far this device clock is off', async () => {

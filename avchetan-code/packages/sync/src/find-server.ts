@@ -10,62 +10,59 @@ import {
 } from '@avchetan/shared';
 import { z } from 'zod';
 import { type ApiClient, createApiClient, fetchHealth } from './api-client';
-import { loadServerUrls, SYNC_TOKEN_SECRET } from './config';
-import { type HealthResponse, hubProof, newChallenge, proofMatches, tokenKey } from './protocol';
+import { loadCredentials, loadServerUrls } from './config';
+import { type HealthResponse, hubKeyProofMatches, newHealthChallenge } from './protocol';
 
 const log = createLogger('sync');
 
 /**
- * Finding the hub (product/tasks-routines-reminders.md §15, ADR-0033). A device tries its saved
+ * Finding the hub (product/tasks-routines-reminders.md §15, ADR-0035). A device tries its saved
  * addresses and the ones the hub last told it (`learned`), all at once, and takes the first that
- * is its server and proves it holds the token. A learned address is only a hint, so it must
- * prove itself; a saved one from a server too old to answer the challenge is still used.
+ * is its server and proves it holds the private half of the hub key from pairing.
  */
 
 export type FoundServer = { baseUrl: string; health: HealthResponse };
 
 /**
  * `wrong_server`: only another server answered. `bad_proof`: a saved address answered as this
- * server but couldn't prove it holds this device's token (the token changed, or an impostor).
+ * server but couldn't prove it holds the hub's key (the hub's key changed, or an impostor).
  */
 export type FindResult = FoundServer | 'wrong_server' | 'bad_proof' | null;
 
 type Candidate = { baseUrl: string; learned: boolean };
-type Outcome = 'found' | 'wrong' | 'bad_proof' | 'unproven' | 'unreachable';
+type Outcome = 'found' | 'wrong' | 'bad_proof' | 'unreachable';
 
 async function probe(
   fetch: HttpFetch,
   candidate: Candidate,
   expected: string,
-  key: string,
+  hubPublicKey: Uint8Array,
 ): Promise<{ outcome: Outcome; health?: HealthResponse }> {
-  const challenge = newChallenge();
+  const challenge = newHealthChallenge();
   let health: HealthResponse;
   try {
-    health = await fetchHealth(fetch, candidate.baseUrl, challenge);
+    health = await fetchHealth(fetch, candidate.baseUrl, challenge.challenge);
   } catch (error) {
     log.debug('address did not answer', { code: toAppError(error).code });
     return { outcome: 'unreachable' };
   }
   if (expected && health.serverId !== expected) return { outcome: 'wrong' };
-  if (health.proof === undefined) {
-    // A server from before ADR-0033: trusted only where the person saved it.
-    return candidate.learned ? { outcome: 'unproven' } : { outcome: 'found', health };
-  }
-  const wanted = hubProof(key, health.serverId, challenge);
-  if (!proofMatches(health.proof, wanted)) return { outcome: 'bad_proof' };
-  return { outcome: 'found', health };
+  const proven =
+    health.proof !== undefined &&
+    hubKeyProofMatches(challenge, hubPublicKey, health.serverId, health.proof);
+  return proven ? { outcome: 'found', health } : { outcome: 'bad_proof' };
 }
 
 export async function findServer(options: {
   fetch: HttpFetch;
   saved: readonly string[];
   learned: readonly string[];
-  /** The server this device expects; empty accepts the first to answer. */
+  /** The server this device was paired with. */
   expected: string;
-  token: string;
+  /** The hub's public key from pairing: the address must prove it holds the private half. */
+  hubPublicKey: Uint8Array;
 }): Promise<FindResult> {
-  const key = tokenKey(options.token);
+  const key = options.hubPublicKey;
   const candidates: Candidate[] = [
     ...options.saved.map((baseUrl) => ({ baseUrl, learned: false })),
     ...options.learned
@@ -168,7 +165,7 @@ export async function saveLearned(store: ClientStore, urls: readonly string[]): 
 
 /**
  * A client for this device's hub, for Ask, the brief, commands and search: found as sync finds
- * it, so the token only goes to an address that proved it is the hub.
+ * it, so nothing goes to an address that hasn't proved it is the hub.
  */
 export async function connectHub(deps: {
   store: ClientStore;
@@ -177,27 +174,28 @@ export async function connectHub(deps: {
 }): Promise<ApiClient> {
   const { store, fetch, secrets } = deps;
   const saved = await loadServerUrls(store);
-  const token = await secrets.get(SYNC_TOKEN_SECRET);
-  if (saved.length === 0 || !token) {
+  const credentials = await loadCredentials(store, secrets);
+  if (saved.length === 0 || !credentials) {
     throw new SyncError('not_configured', 'Set up Sync first, so this device can reach your hub');
   }
-  const expected =
-    (await store.sync.getState('expected_server_id')) ??
-    (await store.sync.getState('server_id')) ??
-    '';
   const found = await findServer({
     fetch,
     saved,
     learned: usableLearned((await loadLearned(store))?.urls ?? [], saved),
-    expected,
-    token,
+    expected: credentials.serverId,
+    hubPublicKey: credentials.hubPublicKey,
   });
   if (found === 'bad_proof') {
-    throw new SyncError('unauthorized', 'Your hub refused this device’s sync token');
+    throw new SyncError('unauthorized', 'The hub at your saved address couldn’t prove it is yours');
   }
   if (found === 'wrong_server') {
     throw new SyncError('wrong_server', 'A different server answered at your hub’s address');
   }
   if (!found) throw new SyncError('server_unreachable', 'Your hub could not be reached');
-  return createApiClient({ fetch, baseUrl: found.baseUrl, token, deviceId: store.deviceId });
+  return createApiClient({
+    fetch,
+    baseUrl: found.baseUrl,
+    credentials,
+    now: () => store.clock.now(),
+  });
 }

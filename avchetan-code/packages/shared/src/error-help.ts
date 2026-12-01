@@ -151,7 +151,7 @@ export const ERROR_HELP = {
 
   // Sync, as this device sees it.
   server_unreachable: at('server_unreachable', 'Can’t reach your hub or server'),
-  unauthorized: at('unauthorized', 'Your hub or server refused this device’s sync token'),
+  unauthorized: at('unauthorized', 'Your hub doesn’t know this device. Pair it again'),
   unknown_device: at('unauthorized', 'Your hub doesn’t know this device. Pair it again'),
   forbidden: at('other_errors', BUG),
   clock_skew: at('clock_skew'),
@@ -163,6 +163,8 @@ export const ERROR_HELP = {
   insecure_model_url: at('insecure_model_url'),
   model_url_required: own(),
   invalid_pairing_code: at('invalid_pairing_code'),
+  pairing_code_outdated: at('invalid_pairing_code'),
+  invalid_hub_key: at('setup_secret_refused', 'That isn’t a server key. Copy it again'),
   wrong_server: at('wrong_server'),
   token_rotate_remote: at('token_rotate_remote', 'Change the token on the hub’s own computer'),
   device_limit: at('device_limit', 'Your hub or server has as many devices as it takes'),
@@ -184,6 +186,7 @@ export const ERROR_HELP = {
     'This app and your hub or server are different versions. Update the older one',
   ),
   rate_limited: at('rate_limited', 'Your hub got too many requests from this device'),
+  busy: at('rate_limited', 'Your hub is busy. Avchetan tries again in a minute'),
   bad_response: at('server_error', 'Your hub or server sent something unexpected'),
   server_error: at('server_error', 'Your hub or server answered with an error'),
   validation: at('server_error', 'Your hub or server didn’t accept the request'),

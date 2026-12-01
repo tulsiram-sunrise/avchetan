@@ -4,23 +4,25 @@ import type { ClientStore } from '@avchetan/db/sqlite';
 import { openTestStore } from '@avchetan/db/testing';
 import { createMonotonicClock, type HttpFetch } from '@avchetan/shared';
 import { FakeNetworkMonitor, ManualScheduler, MemorySecretStore } from '@avchetan/shared/testing';
-import { createSyncEngine, type SyncEngine, saveConnection, searchServer } from '@avchetan/sync';
 import {
-  HEADERS,
-  PROTOCOL_VERSION,
-  type SearchResponse,
-  searchResponseSchema,
-} from '@avchetan/sync/protocol';
+  createApiClient,
+  createSyncEngine,
+  loadCredentials,
+  type SyncEngine,
+  searchServer,
+} from '@avchetan/sync';
+import { newKeyPair, type SearchResponse } from '@avchetan/sync/protocol';
 import { MockEmbeddingModelV4 } from 'ai/test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app';
 import { loadServerIdentity } from '../auth';
 import type { ServerDatabase } from '../db/client';
 import { openTestDatabase } from '../db/testing';
+import { pairStore, SETUP_SECRET } from '../test-devices';
 import { createEmbedder, type Embedder, embeddingModelId } from './embedder';
 import { enqueueEmbedJobs, rawLogsTouchedBy } from './jobs';
 
-const TOKEN = 'test-token-that-is-long-enough-to-pass-32';
+const hubKey = newKeyPair();
 const URL = 'https://hub.test';
 const START = '2026-10-26T10:00:00.000Z';
 const ollama: ModelConfig = { provider: 'ollama', model: 'test-embedder' };
@@ -41,9 +43,11 @@ let embedder: Embedder;
 let queued: Promise<void>;
 
 async function setUp(model: ModelConfig | null) {
+  const identity = await loadServerIdentity(database.db, SETUP_SECRET);
   const app = createApp({
     db: database.db,
-    identity: await loadServerIdentity(database.db, TOKEN),
+    hubKey,
+    identity,
     clock: createMonotonicClock({ source: () => Date.parse(START) }),
     version: 'test',
     profile: 'hub',
@@ -74,7 +78,9 @@ async function setUp(model: ModelConfig | null) {
 
   const { store } = await openTestStore({ start: START, newId: () => crypto.randomUUID() });
   const secrets = new MemorySecretStore();
-  await saveConnection(store, secrets, { urls: [URL], token: TOKEN, trustLocalNetwork: false });
+  await pairStore({ db: database.db, serverId: identity.serverId, hubKey }, store, secrets, {
+    urls: [URL],
+  });
   const engine = createSyncEngine({
     store,
     fetch: serverFetch,
@@ -119,19 +125,20 @@ async function syncAndEmbed() {
   await embedder.wake();
 }
 
-async function search(query: string): Promise<SearchResponse['results']> {
-  const response = await serverFetch(`${URL}/v1/search`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${TOKEN}`,
-      [HEADERS.device]: phone.store.deviceId,
-      [HEADERS.protocol]: String(PROTOCOL_VERSION),
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ query }),
+/** The phone's own API client, as Ask and Search use it. */
+async function phoneApi() {
+  const credentials = await loadCredentials(phone.store, phone.secrets);
+  if (!credentials) throw new Error('the phone is not paired');
+  return createApiClient({
+    fetch: serverFetch,
+    baseUrl: URL,
+    credentials,
+    now: () => phone.store.clock.now(),
   });
-  expect(response.status).toBe(200);
-  return searchResponseSchema.parse(await response.json()).results;
+}
+
+async function search(query: string): Promise<SearchResponse['results']> {
+  return (await (await phoneApi()).search({ query })).results;
 }
 
 const storedVectors = () => database.db.select().from(logEmbeddings);
@@ -241,18 +248,9 @@ describe('search by meaning', () => {
     await setUp(null);
     await phone.engine.syncNow();
 
-    const response = await serverFetch(`${URL}/v1/search`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${TOKEN}`,
-        [HEADERS.device]: phone.store.deviceId,
-        [HEADERS.protocol]: String(PROTOCOL_VERSION),
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ query: 'knee' }),
+    await expect((await phoneApi()).search({ query: 'knee' })).rejects.toMatchObject({
+      code: 'search_unavailable',
+      details: { status: 503 },
     });
-
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({ error: { code: 'search_unavailable' } });
   });
 });

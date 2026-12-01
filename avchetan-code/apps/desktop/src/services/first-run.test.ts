@@ -1,6 +1,5 @@
 import { openTestStore } from '@avchetan/db/testing';
-import { MemorySecretStore } from '@avchetan/shared/testing';
-import { saveConnection } from '@avchetan/sync';
+import { saveServerUrls } from '@avchetan/sync';
 import { describe, expect, it } from 'vitest';
 import type { HubStatus } from '../native/hub';
 import { finishSetup, needsSetup, setupMode } from './first-run';
@@ -39,11 +38,7 @@ describe('needsSetup', () => {
     expect(await needsSetup(withEntry, hubThatIs(false))).toBe(false);
 
     const withServer = (await openTestStore()).store;
-    await saveConnection(withServer, new MemorySecretStore(), {
-      urls: ['https://avchetan.example.org'],
-      token: 'made-up-token',
-      trustLocalNetwork: false,
-    });
+    await saveServerUrls(withServer, ['https://avchetan.example.org'], false);
     expect(await needsSetup(withServer, hubThatIs(false))).toBe(false);
 
     const withHub = (await openTestStore()).store;

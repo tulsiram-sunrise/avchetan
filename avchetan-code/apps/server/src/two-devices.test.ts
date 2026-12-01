@@ -1,5 +1,5 @@
 import { buildExtractionInput, loadVocabulary, runWrite } from '@avchetan/core';
-import { tasks as serverTasks } from '@avchetan/db/pg';
+import { devices, tasks as serverTasks } from '@avchetan/db/pg';
 import {
   type ClientStore,
   type ExtractionPlan,
@@ -16,18 +16,20 @@ import {
   loadServerStatus,
   loadSyncStatus,
   pairWithLink,
-  rotateServerToken,
+  pairWithSetupSecret,
   type SyncEngine,
-  saveConnection,
+  saveServerUrls,
 } from '@avchetan/sync';
+import { encodeKey, type KeyPair, newKeyPair, SEALED_CONTENT_TYPE } from '@avchetan/sync/protocol';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app';
-import { loadServerIdentity } from './auth';
+import { loadServerIdentity, type ServerIdentity } from './auth';
 import type { ServerDatabase } from './db/client';
 import { openTestDatabase } from './db/testing';
+import { openSealedBody, pairStore, SETUP_SECRET } from './test-devices';
 
-const TOKEN = 'test-token-that-is-long-enough-to-pass-32';
+const hubKey = newKeyPair();
 const URL = 'https://hub.test';
 const START = '2026-10-26T10:00:00.000Z';
 
@@ -42,41 +44,49 @@ type Device = {
 let database: ServerDatabase;
 let serverFetch: HttpFetch;
 let serverMs: number;
+let identity: ServerIdentity;
+
+type Hub = { db: ServerDatabase['db']; serverId: string; hubKey: KeyPair };
+const hub = (): Hub => ({ db: database.db, serverId: identity.serverId, hubKey });
 
 beforeEach(async () => {
   database = await openTestDatabase();
   serverMs = Date.parse(START);
   const clock = createMonotonicClock({ source: () => serverMs });
   await database.migrate(() => clock.now());
-  const identity = await loadServerIdentity(database.db, TOKEN);
+  identity = await loadServerIdentity(database.db, SETUP_SECRET);
   const app = createApp({
     db: database.db,
+    hubKey,
     identity,
     clock,
     version: 'test',
     profile: 'hub',
     nowMs: () => serverMs,
-    pairing: { urls: () => [URL], tokenFromEnv: false },
-    // The desktop app changes the token of the hub it runs, on the same machine.
-    clientAddress: () => '127.0.0.1',
+    pairing: { urls: () => [URL] },
   });
   serverFetch = (input, init) => Promise.resolve(app.fetch(new Request(input, init)));
 });
 
 afterEach(() => database.close());
 
-async function device(fetch: HttpFetch = (input, init) => serverFetch(input, init), start = START) {
+async function device(
+  fetch: HttpFetch = (input, init) => serverFetch(input, init),
+  start = START,
+  options: { platform?: 'android' | 'windows'; hub?: Hub } = {},
+) {
+  const platform = options.platform ?? 'android';
   const { store, advance } = await openTestStore({ start, newId: () => crypto.randomUUID() });
   const secrets = new MemorySecretStore();
   const network = new FakeNetworkMonitor();
-  await saveConnection(store, secrets, { urls: [URL], token: TOKEN, trustLocalNetwork: false });
+  await pairStore(options.hub ?? hub(), store, secrets, { urls: [URL], platform });
   const engine = createSyncEngine({
     store,
     fetch,
     secrets,
     network,
     scheduler: new ManualScheduler(),
-    device: { name: 'Test', platform: 'android', extractionMode: 'self' },
+    device: { name: 'Test', platform, extractionMode: 'self' },
   });
   return { store, engine, advance, network, secrets } satisfies Device;
 }
@@ -112,72 +122,124 @@ async function converge(...devices: Device[]) {
 }
 
 describe('pairing', () => {
-  it('pairs a new phone from the desktop’s code, and a new token locks out the rest', async () => {
-    const desktop = await device();
+  const PHONE = { name: 'Phone', platform: 'android', extractionMode: 'self' } as const;
+
+  it('pairs a new phone from the desktop’s code, once, and the phone syncs as itself', async () => {
+    const desktop = await device(undefined, START, { platform: 'windows' });
     await desktop.engine.syncNow();
     const fromDesktop = { store: desktop.store, fetch: serverFetch, secrets: desktop.secrets };
     const link = await loadPairingLink(fromDesktop);
 
     const { store } = await openTestStore({ start: START, newId: () => crypto.randomUUID() });
     const secrets = new MemorySecretStore();
-    await pairWithLink({ store, fetch: serverFetch, secrets }, link);
+    await pairWithLink({ store, fetch: serverFetch, secrets, device: PHONE }, link);
     const engine = createSyncEngine({
       store,
       fetch: serverFetch,
       secrets,
       network: new FakeNetworkMonitor(),
       scheduler: new ManualScheduler(),
-      device: { name: 'Phone', platform: 'android', extractionMode: 'self' },
+      device: PHONE,
     });
     await engine.syncNow();
     expect((await loadSyncStatus(store)).state).toBe('synced');
-    const { devices } = await loadServerStatus(fromDesktop);
-    expect(devices.map((d) => d.name).sort()).toEqual(['Phone', 'Test']);
+    const { devices: listed } = await loadServerStatus(fromDesktop);
+    expect(listed.map((d) => d.name).sort()).toEqual(['Phone', 'Test']);
 
-    await rotateServerToken(fromDesktop);
-    await desktop.engine.syncNow();
+    // A photo of the code is no use afterwards.
+    const later = await openTestStore({ start: START, newId: () => crypto.randomUUID() });
+    await expect(
+      pairWithLink(
+        { store: later.store, fetch: serverFetch, secrets: new MemorySecretStore(), device: PHONE },
+        link,
+      ),
+    ).rejects.toMatchObject({ code: 'pairing_code_refused' });
+  });
+
+  it('gives a phone no code to pair another device with', async () => {
+    const phone = await device();
+    await phone.engine.syncNow();
+
+    await expect(
+      loadPairingLink({ store: phone.store, fetch: serverFetch, secrets: phone.secrets }),
+    ).rejects.toMatchObject({ code: 'pairing_code_not_allowed' });
+  });
+
+  it('pairs a PC with the setup secret and the key from the setup guide', async () => {
+    const { store } = await openTestStore({ start: START, newId: () => crypto.randomUUID() });
+    const secrets = new MemorySecretStore();
+    const pc = { name: 'Laptop', platform: 'windows', extractionMode: 'self' } as const;
+
+    await pairWithSetupSecret(
+      { store, fetch: serverFetch, secrets, device: pc },
+      {
+        url: URL,
+        hubPublicKey: encodeKey(hubKey.publicKey),
+        secret: SETUP_SECRET,
+        trustLocalNetwork: false,
+      },
+    );
+
+    const engine = createSyncEngine({
+      store,
+      fetch: serverFetch,
+      secrets,
+      network: new FakeNetworkMonitor(),
+      scheduler: new ManualScheduler(),
+      device: pc,
+    });
     await engine.syncNow();
-
-    expect((await loadSyncStatus(desktop.store)).state).toBe('synced');
-    expect((await loadSyncStatus(store)).state).toBe('unauthorized');
+    expect((await loadSyncStatus(store)).state).toBe('synced');
   });
 });
 
 /** The server starting again on the same database, as after a restore or a move. */
 async function restartServer(options: { resetDataEpoch: boolean }) {
   const clock = createMonotonicClock({ source: () => serverMs });
-  const identity = await loadServerIdentity(database.db, TOKEN, options);
+  identity = await loadServerIdentity(database.db, SETUP_SECRET, options);
   const app = createApp({
     db: database.db,
+    hubKey,
     identity,
     clock,
     version: 'test',
     profile: 'hub',
     nowMs: () => serverMs,
-    pairing: { urls: () => [URL], tokenFromEnv: false },
+    pairing: { urls: () => [URL] },
   });
   serverFetch = (input, init) => Promise.resolve(app.fetch(new Request(input, init)));
 }
 
-describe('what travels (today; v0.6.0 Days 3–6 turn this round)', () => {
-  it('today: every request after the health check carries the sync token itself', async () => {
-    const sent: { path: string; authorization: string | null }[] = [];
+describe('what travels (ADR-0035)', () => {
+  it('no token: every request after the health check is sealed, and its URL names only the route', async () => {
+    const sent: { url: string; authorization: string | null; type: string | null; body: string }[] =
+      [];
     const watching: HttpFetch = (input, init) => {
-      const path = new globalThis.URL(String(input)).pathname;
-      sent.push({ path, authorization: new Headers(init?.headers).get('authorization') });
+      const headers = new Headers(init?.headers);
+      const body = init?.body instanceof Uint8Array ? new TextDecoder().decode(init.body) : '';
+      sent.push({
+        url: String(input),
+        authorization: headers.get('authorization'),
+        type: headers.get('content-type'),
+        body,
+      });
       return serverFetch(input, init);
     };
     const phone = await device(watching);
-    await capture(phone, 'an entry');
+    await capture(phone, 'a private entry');
 
     await phone.engine.syncNow();
 
-    const signedIn = sent.filter(({ path }) => path !== '/v1/health');
-    expect(signedIn.map(({ path }) => path)).toEqual(
-      expect.arrayContaining(['/v1/devices/register', '/v1/sync/push', '/v1/sync/pull']),
+    const signedIn = sent.filter(({ url }) => !url.includes('/v2/health'));
+    expect(signedIn.map(({ url }) => new globalThis.URL(url).pathname)).toEqual(
+      expect.arrayContaining(['/v2/devices/register', '/v2/sync/push', '/v2/sync/pull']),
     );
-    for (const { authorization } of signedIn) expect(authorization).toBe(`Bearer ${TOKEN}`);
-    expect(sent.find(({ path }) => path === '/v1/health')?.authorization).toBeNull();
+    for (const request of signedIn) {
+      expect(request.authorization).toBeNull();
+      expect(request.type).toBe(SEALED_CONTENT_TYPE);
+      expect(new globalThis.URL(request.url).search).toBe('');
+      expect(request.body).not.toContain('private');
+    }
   });
 });
 
@@ -424,26 +486,16 @@ describe('two devices and a server', () => {
     expect(await desktop.store.sync.listOutbox()).toEqual([]);
   });
 
-  it('waits for the user on a bad token instead of retrying', async () => {
+  it('waits for the user once the hub no longer knows this device, instead of retrying', async () => {
     const phone = await device();
-    await saveConnection(phone.store, new MemorySecretStore(), {
-      urls: [URL],
-      token: 'x',
-      trustLocalNetwork: false,
-    });
-    const spy = vi.fn(serverFetch);
-    const engine = createSyncEngine({
-      store: phone.store,
-      fetch: spy,
-      secrets: { get: async () => 'wrong-token' },
-      network: phone.network,
-      scheduler: new ManualScheduler(),
-      device: { name: 'Test', platform: 'android', extractionMode: 'self' },
-    });
+    await phone.engine.syncNow();
+    await capture(phone, 'kept for later');
+    await database.db.delete(devices).where(eq(devices.id, phone.store.deviceId));
 
-    await engine.syncNow();
+    await phone.engine.syncNow();
 
     expect((await loadSyncStatus(phone.store)).state).toBe('unauthorized');
+    expect(await phone.store.sync.listOutbox()).not.toEqual([]);
   });
 
   it('stays quiet while offline or not configured', async () => {
@@ -473,32 +525,30 @@ describe('two devices and a server', () => {
     await capture(phone, 'Walked to the park');
     await phone.engine.syncNow();
 
-    // A fresh server (a cloud one, or a rebuilt hub) with the same token.
+    // A fresh server (a cloud one, or a rebuilt hub) with its own key.
     const fresh = await openTestDatabase();
     const clock = createMonotonicClock({ source: () => serverMs });
     await fresh.migrate(() => clock.now());
+    const freshIdentity = await loadServerIdentity(fresh.db, SETUP_SECRET);
+    const freshHub: Hub = { db: fresh.db, serverId: freshIdentity.serverId, hubKey: newKeyPair() };
     const app = createApp({
       db: fresh.db,
-      identity: await loadServerIdentity(fresh.db, TOKEN),
+      hubKey: freshHub.hubKey,
+      identity: freshIdentity,
       clock,
       version: 'test',
       profile: 'cloud',
       nowMs: () => serverMs,
-      pairing: { urls: () => [URL], tokenFromEnv: true },
+      pairing: { urls: () => [URL] },
     });
     target = (input, init) => Promise.resolve(app.fetch(new Request(input, init)));
     try {
-      // Sync alone won't move to a different server at the same address: the user saves the
-      // connection again (or pairs again).
+      // Sync alone won't move to a different server at the same address: the user pairs again.
       await phone.engine.syncNow();
       expect((await loadSyncStatus(phone.store)).state).toBe('wrong_server');
-      await saveConnection(phone.store, phone.secrets, {
-        urls: [URL],
-        token: TOKEN,
-        trustLocalNetwork: false,
-      });
+      await pairStore(freshHub, phone.store, phone.secrets, { urls: [URL], platform: 'android' });
       await phone.engine.syncNow();
-      const laptop = await device(target);
+      const laptop = await device(target, START, { hub: freshHub });
       await laptop.engine.syncNow();
       const contents = await laptop.store.db.query.rawLogs.findMany();
       expect(contents.map((log) => log.content)).toEqual(['Walked to the park']);
@@ -512,11 +562,7 @@ describe('two devices and a server', () => {
       if (String(input).startsWith('https://down.test')) throw new TypeError('no route');
       return serverFetch(input, init);
     });
-    await saveConnection(
-      phone.store,
-      { set: async () => {} },
-      { urls: ['https://down.test/', URL], token: TOKEN, trustLocalNetwork: false },
-    );
+    await saveServerUrls(phone.store, ['https://down.test/', URL], false);
 
     await phone.engine.syncNow();
 
@@ -661,7 +707,7 @@ describe('a long first download', () => {
 
     const { store } = await openTestStore({ start: START, newId: () => crypto.randomUUID() });
     const secrets = new MemorySecretStore();
-    await saveConnection(store, secrets, { urls: [URL], token: TOKEN, trustLocalNetwork: false });
+    await pairStore(hub(), store, secrets, { urls: [URL] });
     const onPullProgress = vi.fn();
     const phone = createSyncEngine({
       store,
@@ -702,10 +748,11 @@ describe('an interrupted first download', () => {
     const cursors: number[] = [];
     let pulls = 0;
     let dropped = false;
-    const flaky: HttpFetch = (input, init) => {
+    const flaky: HttpFetch = async (input, init) => {
       const url = new globalThis.URL(String(input));
-      if (url.pathname === '/v1/sync/pull') {
-        cursors.push(Number(url.searchParams.get('cursor')));
+      if (url.pathname === '/v2/sync/pull') {
+        const body = (await openSealedBody(hub(), url, init)) as { cursor: number };
+        cursors.push(body.cursor);
         pulls += 1;
         if (pulls === 3 && !dropped) {
           dropped = true;
@@ -716,7 +763,7 @@ describe('an interrupted first download', () => {
     };
     const { store } = await openTestStore({ start: START, newId: () => crypto.randomUUID() });
     const secrets = new MemorySecretStore();
-    await saveConnection(store, secrets, { urls: [URL], token: TOKEN, trustLocalNetwork: false });
+    await pairStore(hub(), store, secrets, { urls: [URL] });
     const phone = createSyncEngine({
       store,
       fetch: flaky,

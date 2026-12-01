@@ -11,7 +11,6 @@ import {
   type Random,
   sharedSecret,
 } from './envelope';
-import { proofMatches } from './hub-proof';
 
 /**
  * Protocol 2's health proof (ADR-0035), replacing ADR-0033's token HMAC: the hub proves it holds
@@ -69,4 +68,14 @@ export function hubKeyProofMatches(
     shared !== null &&
     proofMatches(proof, proofFrom(shared, serverId, challenge.challenge, hubPublic))
   );
+}
+
+/** Compares in time that doesn't depend on where the first difference is. */
+export function proofMatches(given: string, wanted: string): boolean {
+  if (given.length !== wanted.length) return false;
+  let difference = 0;
+  for (let index = 0; index < wanted.length; index += 1) {
+    difference |= given.charCodeAt(index) ^ wanted.charCodeAt(index);
+  }
+  return difference === 0;
 }

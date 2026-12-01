@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
 import { type BriefRunner, checkModels, createEmbeddingModel, embedTexts } from '@avchetan/core';
 import {
@@ -9,7 +8,7 @@ import {
   TimerScheduler,
   toAppError,
 } from '@avchetan/shared';
-import { MAX_SEARCH_RESULTS } from '@avchetan/sync/protocol';
+import { encodeKey, MAX_SEARCH_RESULTS } from '@avchetan/sync/protocol';
 import { serve } from '@hono/node-server';
 import serverPackage from '../package.json' with { type: 'json' };
 import { ApiError } from './api-error';
@@ -103,13 +102,13 @@ async function main(): Promise<void> {
     // Like the token: never printed, and the file's path isn't secret.
     log.info('hub key made', { file: resolve(env.HUB_SECRET_KEY_FILE) });
   }
+  // Public: the setup guides have the person copy it from here to pair the first PC.
+  log.info('hub public key', { key: encodeKey(hubKey.publicKey) });
   if (hubKeyState === 'changed') {
     // Devices paired before hold the old public key and can't reach this hub until paired again.
     log.warn('hub key changed', { source: hubKey.source });
   }
 
-  // Only the server's own device holds this, in memory; it changes on every start.
-  const internalToken = randomBytes(32).toString('base64url');
   let device: ServerDevice | null = null;
   let embedder: Embedder | null = null;
 
@@ -147,11 +146,10 @@ async function main(): Promise<void> {
     clock,
     version: VERSION,
     profile: env.SERVER_PROFILE,
-    internalToken,
+    hubKey,
     pairing: {
       urls: () =>
         pairingUrls({ port: env.PORT, bindHost: env.BIND_HOST, configured: env.PAIRING_URLS }),
-      tokenFromEnv: env.SYNC_TOKEN !== undefined,
     },
     onPush: (deviceId, acked) => {
       if (device && deviceId !== device.store.deviceId) device.wake();
@@ -211,7 +209,7 @@ async function main(): Promise<void> {
       fetch: (input, init) => Promise.resolve(app.fetch(new Request(input, init))),
       db: database.db,
       serverId: identity.serverId,
-      internalToken,
+      hubPublicKey: hubKey.publicKey,
       models: organizing,
       graceMinutes: env.FALLBACK_GRACE_MINUTES,
       learnFromCorrections: env.EXTRACTION_LEARN_FROM_CORRECTIONS,

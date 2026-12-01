@@ -5,11 +5,31 @@ import {
   saveExtractionMode,
 } from '@avchetan/core';
 import type { ClientStore } from '@avchetan/db/sqlite';
-import { AppError, type SecretName, type SecretStore } from '@avchetan/shared';
-import { loadServerUrls, SYNC_TOKEN_SECRET, saveConnection } from '@avchetan/sync';
+import {
+  AppError,
+  createLogger,
+  type HttpFetch,
+  type SecretName,
+  type SecretStore,
+  SyncError,
+} from '@avchetan/shared';
+import {
+  fetchHealth,
+  isPaired,
+  loadServerUrls,
+  pairWithOwnHub,
+  saveServerUrls,
+} from '@avchetan/sync';
 import type { Hub, HubConfig, HubStatus } from '../native/hub';
+import { thisPc } from './sync';
 
-/** Read by Rust and handed to the hub process (src-tauri/src/commands/hub.rs). */
+const log = createLogger('hub');
+
+/**
+ * The setup secret of the hub this app runs (protocol 1's sync token), read by Rust and handed
+ * to the hub process (src-tauri/src/commands/hub.rs). Only this PC pairs with it (security spec
+ * §2); phones pair with a code.
+ */
 export const HUB_TOKEN_SECRET: SecretName = 'hub:server:token';
 export const DEFAULT_HUB_PORT = 8787;
 
@@ -32,29 +52,82 @@ export function hubModels(preset: ModelPreset): Omit<HubConfig, 'enabled' | 'por
   };
 }
 
-type HubDeps = { hub: Hub; secrets: SecretStore; store: ClientStore };
+export type HubDeps = {
+  hub: Hub;
+  secrets: SecretStore;
+  store: ClientStore;
+  fetch: HttpFetch;
+  /** Waits between looks at a hub that is still starting; replaced in tests. */
+  sleep?: (ms: number) => Promise<void>;
+};
+
+/** A hub's first start on PGlite can take more than 25 s on a slow disk. */
+const START_WAIT_MS = 120_000;
+const LOOK_EVERY_MS = 500;
+
+/** Waits until the hub on this PC answers its health check. */
+async function waitForOwnHub({ fetch, sleep }: HubDeps, url: string): Promise<void> {
+  const wait = sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
+  for (let waited = 0; waited < START_WAIT_MS; waited += LOOK_EVERY_MS) {
+    try {
+      await fetchHealth(fetch, url);
+      return;
+    } catch {
+      await wait(LOOK_EVERY_MS);
+    }
+  }
+  throw new SyncError('server_unreachable', 'The hub on this PC did not start');
+}
 
 /**
- * Turns on the hub inside this app and points this PC's own sync at it. Data moved over from
- * another hub already knows the token this PC syncs with, so it keeps that token, and the
- * phones paired with that hub keep syncing.
+ * Gives the hub a new setup secret, starts it with it, and pairs this PC with it (security spec
+ * §2). New every time, so the token a v0.5 pairing code showed can't pair anything.
+ */
+async function pairWithNewSecret(deps: HubDeps, config: HubConfig): Promise<HubStatus> {
+  const secret = newToken();
+  await deps.secrets.set(HUB_TOKEN_SECRET, secret);
+  const status = await deps.hub.configure(config);
+  const url = hubUrl(config.port);
+  await waitForOwnHub(deps, url);
+  const device = () => thisPc(deps.store);
+  await pairWithOwnHub(
+    { store: deps.store, fetch: deps.fetch, secrets: deps.secrets, device },
+    { url, secret },
+  );
+  return status;
+}
+
+/**
+ * Turns on the hub inside this app and pairs this PC with it. Phones paired with a hub whose data
+ * is moved in pair again: the hub's key stays on the PC that made it.
  */
 export async function turnOnHub(
-  { hub, secrets, store }: HubDeps,
+  deps: HubDeps,
   options: { preset: ModelPreset; importFrom?: string; port?: number },
 ): Promise<HubStatus> {
+  const { hub, store } = deps;
   if (options.importFrom) await hub.importData(options.importFrom);
-  let token = await secrets.get(HUB_TOKEN_SECRET);
-  if (!token) {
-    token = (options.importFrom ? await secrets.get(SYNC_TOKEN_SECRET) : null) ?? newToken();
-    await secrets.set(HUB_TOKEN_SECRET, token);
-  }
   // A port chosen before (Port, Use another port) is kept.
   const port = options.port ?? (await hub.status()).config.port ?? DEFAULT_HUB_PORT;
-  const status = await hub.configure({ enabled: true, port, ...hubModels(options.preset) });
-  await saveConnection(store, secrets, { urls: [hubUrl(port)], token, trustLocalNetwork: false });
+  const status = await pairWithNewSecret(deps, {
+    enabled: true,
+    port,
+    ...hubModels(options.preset),
+  });
   await letOwnHubDoAi(store);
   return status;
+}
+
+/**
+ * A PC that synced with its own hub before v0.6.0 has no key for it: pair it now, with a new
+ * setup secret. Run by the dock at start; true when it paired.
+ */
+export async function pairOwnHubIfNeeded(deps: HubDeps): Promise<boolean> {
+  const [status, urls] = await Promise.all([deps.hub.status(), loadServerUrls(deps.store)]);
+  if (!syncsWithOwnHub(status, urls) || (await isPaired(deps.store, deps.secrets))) return false;
+  log.info('pairing this PC with its own hub');
+  await pairWithNewSecret(deps, status.config);
+  return true;
 }
 
 /**
@@ -75,26 +148,11 @@ export function syncsWithOwnHub(status: HubStatus, urls: readonly string[]): boo
 }
 
 /**
- * A new token for the hub this app runs. The hub gets its token at start, so it can't change
- * it itself (`token_from_env`): the app saves a new one and restarts it.
- */
-export async function changeOwnHubToken({
-  hub,
-  secrets,
-}: Omit<HubDeps, 'store'>): Promise<HubStatus> {
-  const token = newToken();
-  await secrets.set(HUB_TOKEN_SECRET, token);
-  await secrets.set(SYNC_TOKEN_SECRET, token);
-  const { config } = await hub.status();
-  return hub.configure(config);
-}
-
-/**
  * Moves the hub to another port (feature audit bug 7) and restarts it if it is on. This PC's
  * own connection follows; phones keep the old address until they scan the code again.
  */
 export async function changeHubPort(
-  { hub, secrets, store }: HubDeps,
+  { hub, store }: Pick<HubDeps, 'hub' | 'store'>,
   port: number,
 ): Promise<HubStatus> {
   if (!Number.isInteger(port) || port < 1024 || port > 65_535) {
@@ -103,15 +161,9 @@ export async function changeHubPort(
   const before = await hub.status();
   const urls = await loadServerUrls(store);
   const status = await hub.configure({ ...before.config, port });
+  // The same hub with the same key, so this PC stays paired.
   if (urls.length === 1 && urls[0] === hubUrl(before.config.port)) {
-    const token = (await secrets.get(SYNC_TOKEN_SECRET)) ?? (await secrets.get(HUB_TOKEN_SECRET));
-    if (token) {
-      await saveConnection(store, secrets, {
-        urls: [hubUrl(port)],
-        token,
-        trustLocalNetwork: false,
-      });
-    }
+    await saveServerUrls(store, [hubUrl(port)], false);
   }
   return status;
 }

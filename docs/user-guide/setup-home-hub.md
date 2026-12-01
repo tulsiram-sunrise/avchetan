@@ -35,7 +35,7 @@ The hub also organizes the entries you type on this PC and answers its questions
 
 The checklist's last line says **No phone is paired with the hub yet**. Click **Pair a phone** there, and on the phone open **More → Sync → Scan pairing code** (on a new phone: **Connect to my hub or server**, then **Scan the pairing code**). When the phone has synced, the line says **A phone is paired**, with its name and when it last synced. Details: [Pair your phone](pair-your-phone.md).
 
-Can't scan the code? Click **Can't scan? Show the details** under it and type the address and token in instead ([Connect by hand](pair-your-phone.md#connect-by-hand)).
+The code works once, for 10 minutes: make a new one for each phone.
 
 Optional: **Turn on the app lock** above **Finish** locks Avchetan with Windows Hello ([app lock](app-lock.md)). Then click **Finish**. If you finish while the hub is still off, the button says **Finish without the hub**: turn it on later in **Settings → Hub & sync → Home Hub on this PC**.
 
@@ -121,7 +121,7 @@ The `.env` file holds no secrets, unless you add a cloud AI key to it. Never sha
 pnpm --filter @avchetan/server start:hub
 ```
 
-On the first start it makes your **sync token** and saves it in `apps\server\sync-token.txt` (it is never shown in the window, whose text can end up in screenshots). Open that file, copy the token somewhere safe, then delete the file. It also makes the hub's own key, `appsserverhub-secret-key.txt`: **don't delete that one**. Your devices recognize the hub by it, and a hub with a new key has to be paired with every device again. To choose the token yourself, put `SYNC_TOKEN=` and a random text of at least 32 characters into the `.env` file before the first start. The hub is ready when it shows `listening`. Keep the window open; closing it stops the hub.
+On the first start it makes your **setup secret** and saves it in `apps\server\sync-token.txt` (it is never shown in the window, whose text can end up in screenshots). Open that file, copy the secret somewhere safe, then delete the file. It also makes the hub's own key, `apps\server\hub-secret-key.txt`: **don't delete that one**. Your devices recognize the hub by it, and a hub with a new key has to be paired with every device again. To choose the setup secret yourself, put `SYNC_TOKEN=` and a random text of at least 32 characters into the `.env` file before the first start. Each start also shows the **server key**, the line `hub public key` with a 43-character `key`: it isn't secret, and you need it to pair your PC. The hub is ready when it shows `listening`. Keep the window open; closing it stops the hub.
 
 If Windows asks whether to allow **Node.js** on networks, tick **Private networks** only, untick **Public networks**, and click **Allow**.
 
@@ -140,11 +140,11 @@ If you ever clicked **Cancel** when Windows asked about Node.js, Windows added a
 
 ### Connect the PC's app, then your phone
 
-1. In Avchetan on the PC, open **Settings → Hub & sync → Sync**. Enter `http://127.0.0.1:8787`, paste the sync token, and click **Save**.
+1. In Avchetan on the PC, open **Settings → Hub & sync → Sync**. Enter `http://127.0.0.1:8787`, the server key and the setup secret, and click **Pair this PC** ([details](pair-your-phone.md#a-pc-with-a-hub-in-docker-or-in-the-cloud)).
 2. Pair your phone: [Pair your phone](pair-your-phone.md).
 3. On the phone, open **More → AI models** and set both **Who organizes your entries?** and **Who answers your questions?** to **My hub** ([AI models](ai-models.md#let-your-hub-answer-a-phones-questions)).
 
-After a restart, open PowerShell in the `avchetan\avchetan-code` folder and run `pnpm --filter @avchetan/server start:hub` again. The token stays the same. Your data is in `apps\server\pglite-data`, and a snapshot is saved each day in `apps\server\pglite-backups` ([Back up and restore](backup-and-restore.md)).
+After a restart, open PowerShell in the `avchetan\avchetan-code` folder and run `pnpm --filter @avchetan/server start:hub` again. The setup secret and the key stay the same. Your data is in `apps\server\pglite-data`, and a snapshot is saved each day in `apps\server\pglite-backups` ([Back up and restore](backup-and-restore.md)).
 
 ## Run the hub on a home server instead (Docker)
 
@@ -154,8 +154,9 @@ For a machine that is always on, such as a home server or a second PC, without t
 2. Run `docker compose -f deploy/home-hub/compose.yml up -d --build`. The first build takes a few minutes.
 
    To have the hub organize entries for your phone with [Ollama](https://ollama.com) on the same machine, start it like this instead, with a model you have downloaded in Ollama: `EXTRACTION_PROVIDER=ollama EXTRACTION_MODEL=<model name> docker compose -f deploy/home-hub/compose.yml up -d --build`. On Windows PowerShell, run `$env:EXTRACTION_PROVIDER="ollama"; $env:EXTRACTION_MODEL="<model name>"` first, then the command without the two settings.
-3. Run `docker compose -f deploy/home-hub/compose.yml exec server cat /secrets/sync-token.txt` and copy the **sync token** somewhere safe. The hub made it on the first start and keeps it in its own `hub-secrets` volume; it is never printed in the log. The same volume holds the hub's own key (`/secrets/hub-secret-key.txt`), which your devices recognize the hub by: keep the volume, and back it up along with the hub's data. To choose the token yourself, set `SYNC_TOKEN` (at least 32 characters) before the first start, as with the other settings above.
-4. Connect each device with the server's address, for example `http://192.168.1.20:8787`, and the token: see [Connect by hand](pair-your-phone.md#connect-by-hand).
+3. Run `docker compose -f deploy/home-hub/compose.yml exec server cat /secrets/sync-token.txt` and copy the **setup secret** somewhere safe. The hub made it on the first start and keeps it in its own `hub-secrets` volume; it is never printed in the log. The same volume holds the hub's own key (`/secrets/hub-secret-key.txt`), which your devices recognize the hub by: keep the volume, and back it up along with the hub's data. To choose the setup secret yourself, set `SYNC_TOKEN` (at least 32 characters) before the first start, as with the other settings above.
+4. Run `docker compose -f deploy/home-hub/compose.yml logs server` and copy the **server key**: the 43 characters after `key` on the `hub public key` line. It isn't secret.
+5. Pair a PC with the server's address (for example `http://192.168.1.20:8787`), the server key and the setup secret ([details](pair-your-phone.md#a-pc-with-a-hub-in-docker-or-in-the-cloud)), then pair your phone from a code on that PC ([Pair your phone](pair-your-phone.md)).
 
 **Docker and firewalls:** a port Docker publishes (8787 here) is opened by Docker itself, past firewalls such as `ufw` on Linux: a `ufw deny 8787` doesn't block it. On a machine reachable from the internet (not just your home network), publish the port on your home address only, for example `"192.168.1.20:8787:8787"` in `deploy/home-hub/compose.yml`, or use [Tailscale](remote-access-tailscale.md).
 

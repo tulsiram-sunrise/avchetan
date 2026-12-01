@@ -11,9 +11,9 @@ import {
   toAppError,
 } from '@avchetan/shared';
 import { createApiClient, fetchHealth } from './api-client';
-import { loadServerUrls, SYNC_TOKEN_SECRET } from './config';
+import { loadCredentials, loadServerUrls } from './config';
 import { findServer, loadLearned, usableLearned } from './find-server';
-import type { StatusResponse } from './protocol';
+import type { DeviceCredentials, StatusResponse } from './protocol';
 import { loadSyncStatus } from './status';
 
 const log = createLogger('setup-check');
@@ -41,8 +41,11 @@ export type ConnectionCheck =
        * as sync finds it after the PC's address changed. `null` when a saved address answered.
        */
       foundAt: string | null;
-      /** `null` when no address answered, so the token couldn't be tried. */
-      token: 'accepted' | 'refused' | 'missing' | null;
+      /**
+       * Whether the hub knows this device's key; `missing` when this device has none (a v0.5
+       * device must pair again). `null` when no address answered, so it couldn't be tried.
+       */
+      key: 'accepted' | 'refused' | 'missing' | null;
       /** Server time minus this device's time, measured at the middle of the request. */
       clockOffsetMs: number | null;
       server: StatusResponse | null;
@@ -53,14 +56,14 @@ export type ConnectionCheck =
       stuck: number;
     };
 
-/** Tries every saved address, the token, and the clock, as the Setup check shows them. */
+/** Tries every saved address, this device's key, and the clock, as the Setup check shows them. */
 export async function checkConnection(deps: ConnectionCheckDeps): Promise<ConnectionCheck> {
   const { store, fetch } = deps;
   const nowMs = deps.nowMs ?? Date.now;
   const urls = await loadServerUrls(store);
   if (urls.length === 0) return { configured: false };
 
-  const token = await deps.secrets.get(SYNC_TOKEN_SECRET);
+  const credentials = await loadCredentials(store, deps.secrets);
   const addresses = await Promise.all(
     urls.map(async (url) => {
       try {
@@ -79,7 +82,7 @@ export async function checkConnection(deps: ConnectionCheckDeps): Promise<Connec
     configured: true as const,
     addresses,
     foundAt: null as string | null,
-    token: null as 'accepted' | 'refused' | 'missing' | null,
+    key: null as 'accepted' | 'refused' | 'missing' | null,
     clockOffsetMs: null as number | null,
     server: null as StatusResponse | null,
     error: null as string | null,
@@ -87,44 +90,46 @@ export async function checkConnection(deps: ConnectionCheckDeps): Promise<Connec
     stuck: status.stuck,
   };
   let baseUrl = addresses.find((a) => a.reachable)?.url;
-  if (!token) return baseUrl ? { ...result, token: 'missing' } : result;
+  if (!credentials) return { ...result, key: 'missing' };
   if (!baseUrl) {
-    result.foundAt = await findMovedHub(deps, urls, token);
+    result.foundAt = await findMovedHub(deps, urls, credentials);
     if (!result.foundAt) return result;
     baseUrl = result.foundAt;
   }
 
-  const api = createApiClient({ fetch, baseUrl, token, deviceId: store.deviceId });
+  const api = createApiClient({ fetch, baseUrl, credentials, now: () => store.clock.now() });
   const sentAt = nowMs();
   try {
     const server = await api.status();
     const receivedAt = nowMs();
     const offset = Date.parse(server.serverTime) - (sentAt + receivedAt) / 2;
-    return { ...result, token: 'accepted', server, clockOffsetMs: Math.round(offset) };
+    return { ...result, key: 'accepted', server, clockOffsetMs: Math.round(offset) };
   } catch (error) {
     const code = toAppError(error).code;
-    if (code === 'unauthorized') return { ...result, token: 'refused' };
+    if (code === 'unauthorized') return { ...result, key: 'refused' };
     return { ...result, error: code };
   }
 }
 
 /**
  * The hub at an address it reported or announced, in the order sync tries them (engine.ts). The
- * address must prove it holds this device's token before the token is sent there (ADR-0033).
+ * address must prove it holds the hub's key before anything is sent there (ADR-0035).
  */
 async function findMovedHub(
   deps: ConnectionCheckDeps,
   saved: readonly string[],
-  token: string,
+  credentials: DeviceCredentials,
 ): Promise<string | null> {
   const { store, fetch } = deps;
-  const expected =
-    (await store.sync.getState('expected_server_id')) ??
-    (await store.sync.getState('server_id')) ??
-    '';
   const tryAt = async (learned: string[]) => {
     if (learned.length === 0) return null;
-    const found = await findServer({ fetch, saved: [], learned, expected, token });
+    const found = await findServer({
+      fetch,
+      saved: [],
+      learned,
+      expected: credentials.serverId,
+      hubPublicKey: credentials.hubPublicKey,
+    });
     return found && typeof found !== 'string' ? found.baseUrl : null;
   };
   const found = await tryAt(usableLearned((await loadLearned(store))?.urls ?? [], saved));
@@ -268,27 +273,28 @@ export function connectionRows(
     }
   }
 
-  switch (check.token) {
+  switch (check.key) {
     case 'accepted':
-      rows.push({ id: 'token', state: 'ok', title: 'The server accepts this device' });
+      rows.push({ id: 'key', state: 'ok', title: 'The server accepts this device' });
       break;
     case 'refused':
       rows.push({
-        id: 'token',
+        id: 'key',
         state: 'problem',
         title: errorMessage('unauthorized'),
         detail:
-          'The token was changed on the hub. Pair this device again, or paste the new token in Sync.',
+          'The hub no longer knows this device: it was removed, or the hub was set up again. Pair this device again.',
         helpCode: 'unauthorized',
         action: 'pair',
       });
       break;
     case 'missing':
       rows.push({
-        id: 'token',
+        id: 'key',
         state: 'problem',
-        title: 'No sync token is saved on this device',
-        detail: 'Pair this device again, or paste the token in Sync.',
+        title: 'This device isn’t paired with the hub',
+        detail:
+          'Devices paired before v0.6.0 pair again once: scan a new code from a PC paired with the hub.',
         helpCode: 'unauthorized',
         action: 'pair',
       });

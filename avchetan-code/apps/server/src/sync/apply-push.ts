@@ -21,8 +21,11 @@ const rowId = (row: unknown) => {
   return typeof id === 'string' ? id : '';
 };
 
-/** Checks every change, so one bad row can't sink the rest of the batch. */
-function sortChanges(changes: PushRequest['changes'], nowMs: number) {
+/**
+ * Checks every change, so one bad row can't sink the rest of the batch. Each row is stamped as
+ * written by the device that signed the push (R28): a device can't win ties as another.
+ */
+function sortChanges(changes: PushRequest['changes'], nowMs: number, signer: string) {
   const accepted: Accepted[] = [];
   const rejected: PushResponse['rejected'] = [];
   for (const { table, row } of changes) {
@@ -37,7 +40,7 @@ function sortChanges(changes: PushRequest['changes'], nowMs: number) {
       rejected.push({ table, id, code: 'validation', message: `${fields} invalid fields` });
       continue;
     }
-    const wire = parsed.data as WireRow;
+    const wire = { ...(parsed.data as WireRow), updatedByDevice: signer };
     if (Date.parse(wire.updatedAt) > nowMs + MAX_CLOCK_SKEW_MS) {
       rejected.push({ table, id, code: 'clock_skew', message: "The device's clock is ahead" });
       continue;
@@ -58,8 +61,11 @@ export function replacedColumns(
 ): [key: string, column: string][] {
   const columns = getTableColumns(PG_SYNCED_TABLES[name]) as Record<string, { name: string }>;
   return Object.keys(row).flatMap((key): [string, string][] => {
-    // A raw log's content never changes once written, so the stored text always stays.
-    if (key === 'id' || (name === 'raw_logs' && key === 'content')) return [];
+    // Who first wrote a row never changes (R28), and a raw log's content never changes once
+    // written, so the stored values always stay.
+    if (key === 'id' || key === 'originDeviceId' || (name === 'raw_logs' && key === 'content')) {
+      return [];
+    }
     const column = Object.hasOwn(columns, key) ? columns[key]?.name : undefined;
     return column ? [[key, column]] : [];
   });
@@ -116,8 +122,10 @@ export async function applyPush(
   db: ServerDb,
   changes: PushRequest['changes'],
   now: string,
+  /** The device that signed the push. */
+  signer: string,
 ): Promise<PushResponse> {
-  const { accepted, rejected } = sortChanges(changes, Date.parse(now));
+  const { accepted, rejected } = sortChanges(changes, Date.parse(now), signer);
   const lost = new Set<Accepted>();
   await withSyncWrite(db, async (tx) => {
     for (const change of accepted) {

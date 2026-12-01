@@ -2,10 +2,11 @@ import { openTestStore } from '@avchetan/db/testing';
 import type { HttpFetch, RepeatRule } from '@avchetan/shared';
 import { FakeNetworkMonitor, ManualScheduler, MemorySecretStore } from '@avchetan/shared/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { saveConnection } from './config';
+import { saveServerUrls } from './config';
 import { createSyncEngine, type PullProgress, type SyncDevice } from './engine';
-import { hubProof, type PushRejection, tokenKey } from './protocol';
+import { encodeKey, hubKeyProof, newKeyPair, type PushRejection } from './protocol';
 import { describeSync, INITIAL_STATUS, loadSyncStatus } from './status';
+import { FakeHub, pairTestDevice, plainJson } from './testing';
 
 /** Writing hundreds of rows first can pass Vitest's 5 s default on a busy CI runner. */
 const SLOW_SETUP_MS = 20_000;
@@ -16,22 +17,13 @@ const SLOW_SETUP_MS = 20_000;
  */
 
 const URL = 'https://hub.test';
-const TOKEN = 'test-token-that-is-long-enough-to-pass-32';
 const SERVER_ID = '0192a000-0000-7000-8000-00000000aaaa';
 const EPOCH = '0192a000-0000-7000-8000-00000000bbbb';
 
 type Change = { table: string; row: Record<string, unknown> };
-type Call = {
-  host: string;
-  path: string;
-  query: URLSearchParams;
-  body: unknown;
-  token: string | null;
-};
+/** A request as the hub saw it: the body opened, or undefined when it couldn't be. */
+type Call = { host: string; path: string; body: unknown };
 type Scripted = { status: number; body: unknown };
-
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 const failure = (status: number, code: string): Scripted => ({
   status,
@@ -50,17 +42,24 @@ class FakeServer {
   readonly pushed = new Map<string, number>();
   private readonly scripted = new Map<string, (Scripted | Error | 'pass')[]>();
   down = false;
+  readonly hub = new FakeHub(SERVER_ID);
   /** What health says: change them to play another server, or a restored one. */
-  serverId = SERVER_ID;
+  get serverId(): string {
+    return this.hub.serverId;
+  }
+  set serverId(value: string) {
+    this.hub.serverId = value;
+  }
   dataEpoch = EPOCH;
   /** Other machines at some hosts: they answer health as another server, and nothing else. */
   readonly strangers = new Map<string, string>();
   /** Hosts that don't answer at all, such as a home address while away. */
   readonly unreachable = new Set<string>();
-  /** What `/v1/pairing` says the hub's addresses are. */
+  /** What `/v2/pairing` says the hub's addresses are. */
   pairingUrls: string[] = [];
-  /** The token health proves it holds: another plays a hub that changed its token, or an impostor. */
-  proofToken = TOKEN;
+  /** Health proves another key: a hub set up again with a new key, or an impostor. */
+  impostor = false;
+  private readonly otherKey = newKeyPair();
 
   /** The next answer to `path`: an Error never gets there, 'pass' answers as usual. */
   next(path: string, answer: Scripted | Error | 'pass'): void {
@@ -75,41 +74,50 @@ class FakeServer {
 
   readonly fetch: HttpFetch = async (input, init) => {
     const url = new globalThis.URL(String(input));
-    const body: unknown = init?.body ? JSON.parse(String(init.body)) : undefined;
-    const token = new Headers(init?.headers).get('Authorization');
-    this.calls.push({ host: url.host, path: url.pathname, query: url.searchParams, body, token });
+    const health = url.pathname === '/v2/health';
+    const opened = health ? null : this.hub.open(url, init);
+    this.calls.push({ host: url.host, path: url.pathname, body: opened?.body });
     if (this.down || this.unreachable.has(url.host)) throw new TypeError('fetch failed');
     const stranger = this.strangers.get(url.host);
     if (stranger) {
-      return json(200, { status: 'ok', version: 'other', serverId: stranger, protocol: 1 });
+      return plainJson(200, {
+        status: 'ok',
+        version: 'other',
+        serverId: stranger,
+        protocol: 2,
+        hubPublicKey: encodeKey(this.otherKey.publicKey),
+      });
     }
+    if (health) return plainJson(200, this.health(url));
     const script = this.scripted.get(url.pathname)?.shift();
     if (script instanceof Error) throw script;
-    if (script && script !== 'pass') return json(script.status, script.body);
-    return json(200, this.answer(url, body));
+    if (!opened) return plainJson(401, failure(401, 'unauthorized').body);
+    if (script && script !== 'pass') return this.hub.reply(opened, script.status, script.body);
+    return this.hub.reply(opened, 200, this.answer(opened.route, opened.body, opened.deviceId));
   };
 
-  private answer(url: globalThis.URL, body: unknown): unknown {
+  private health(url: globalThis.URL): unknown {
+    const challenge = url.searchParams.get('challenge');
+    const key = this.impostor ? this.otherKey : this.hub.keyPair;
+    return {
+      status: 'ok',
+      version: 'test',
+      serverId: this.serverId,
+      dataEpoch: this.dataEpoch,
+      protocol: 2,
+      hubPublicKey: this.hub.hubPublicKey,
+      ...(challenge ? { proof: hubKeyProof(key.secretKey, this.serverId, challenge) } : {}),
+    };
+  }
+
+  private answer(route: string, body: unknown, deviceId: string): unknown {
     const serverTime = '2026-10-26T10:00:00.000Z';
-    switch (url.pathname) {
-      case '/v1/health': {
-        const challenge = url.searchParams.get('challenge');
-        return {
-          status: 'ok',
-          version: 'test',
-          serverId: this.serverId,
-          dataEpoch: this.dataEpoch,
-          protocol: 1,
-          ...(challenge
-            ? { proof: hubProof(tokenKey(this.proofToken), this.serverId, challenge) }
-            : {}),
-        };
-      }
-      case '/v1/pairing':
+    switch (route) {
+      case '/pairing':
         return { serverId: this.serverId, urls: this.pairingUrls };
-      case '/v1/devices/register':
-        return { deviceId: (body as { deviceId: string }).deviceId, serverTime };
-      case '/v1/sync/push': {
+      case '/devices/register':
+        return { deviceId, serverTime };
+      case '/sync/push': {
         const acked: { table: string; id: string }[] = [];
         const rejected: { table: string; id: string; code: PushRejection; message: string }[] = [];
         for (const { table, row } of (body as { changes: Change[] }).changes) {
@@ -125,9 +133,8 @@ class FakeServer {
         }
         return { acked, rejected, serverTime };
       }
-      case '/v1/sync/pull': {
-        const cursor = Number(url.searchParams.get('cursor') ?? 0);
-        const limit = Number(url.searchParams.get('limit') ?? 500);
+      case '/sync/pull': {
+        const { cursor = 0, limit = 500 } = body as { cursor?: number; limit?: number };
         const page = this.log.slice(cursor, cursor + limit);
         const nextCursor = cursor + page.length;
         return {
@@ -138,7 +145,7 @@ class FakeServer {
         };
       }
       default:
-        throw new Error(`The fake server has no ${url.pathname}`);
+        throw new Error(`The fake server has no ${route}`);
     }
   }
 }
@@ -157,7 +164,7 @@ async function setup(options: SetupOptions = {}) {
   const secrets = new MemorySecretStore();
   const network = new FakeNetworkMonitor(options.online ?? true);
   const scheduler = new ManualScheduler();
-  await saveConnection(store, secrets, { urls: [URL], token: TOKEN, trustLocalNetwork: false });
+  await pairTestDevice(store, secrets, server.hub, { urls: [URL] });
   let device: SyncDevice = { name: 'Test', platform: 'windows', extractionMode: 'self' };
   const progress: (PullProgress | null)[] = [];
   const engine = createSyncEngine({
@@ -175,6 +182,7 @@ async function setup(options: SetupOptions = {}) {
   return {
     server,
     store,
+    secrets,
     raw,
     network,
     scheduler,
@@ -212,7 +220,7 @@ describe('a sync', () => {
     await device.engine.syncNow();
     await device.engine.syncNow();
 
-    expect(device.server.count('/v1/devices/register')).toBe(1);
+    expect(device.server.count('/v2/devices/register')).toBe(1);
     expect(device.server.received.map(({ row }) => row.title)).toContain('Buy milk');
     expect(await device.store.sync.listOutbox()).toEqual([]);
     expect(await device.status()).toMatchObject({ state: 'synced', stuck: 0, clockSkew: false });
@@ -225,37 +233,43 @@ describe('a sync', () => {
     device.setDevice({ name: 'Test', platform: 'windows', extractionMode: 'delegate' });
     await device.engine.syncNow();
 
-    const registrations = device.server.calls.filter((c) => c.path === '/v1/devices/register');
+    const registrations = device.server.calls.filter((c) => c.path === '/v2/devices/register');
     expect(registrations.map((c) => (c.body as SyncDevice).extractionMode)).toEqual([
       'self',
       'delegate',
     ]);
   });
 
-  it('registers again after the server forgets the device', async () => {
+  it('asks to pair again once the hub no longer knows this device, keeping its changes', async () => {
     const device = await setup();
     await device.engine.syncNow();
     await device.addTask('Buy milk');
-    device.server.next('/v1/sync/push', failure(403, 'unknown_device'));
-
-    await device.engine.syncNow();
-    expect(await device.status()).toMatchObject({ state: 'failed' });
-    expect(await device.store.sync.getState('registration')).toBe('');
-
-    await device.engine.syncNow();
-    expect(device.server.count('/v1/devices/register')).toBe(2);
-    expect(await device.status()).toMatchObject({ state: 'synced' });
-    expect(await device.store.sync.listOutbox()).toEqual([]);
-  });
-
-  it('stops on a wrong token and does not retry until asked', async () => {
-    const device = await setup();
-    device.server.next('/v1/devices/register', failure(401, 'unauthorized'));
+    device.server.hub.forget(device.store.deviceId);
 
     await device.engine.syncNow();
 
     expect(await device.status()).toMatchObject({ state: 'unauthorized' });
-    // No backoff retry was scheduled: a wrong token needs the user, not another try.
+    expect(await device.store.sync.listOutbox()).toHaveLength(1);
+  });
+
+  it('asks a device paired before v0.6.0 to pair again, sending nothing', async () => {
+    const device = await setup();
+    await device.secrets.delete('sync:deviceKey');
+
+    await device.engine.syncNow();
+
+    expect(device.server.calls).toEqual([]);
+    expect(await device.status()).toMatchObject({ state: 'unauthorized' });
+  });
+
+  it('stops when the hub refuses this device, and does not retry until asked', async () => {
+    const device = await setup();
+    device.server.next('/v2/devices/register', failure(401, 'unauthorized'));
+
+    await device.engine.syncNow();
+
+    expect(await device.status()).toMatchObject({ state: 'unauthorized' });
+    // No backoff retry was scheduled: pairing again needs the user, not another try.
     expect(device.scheduler.pending).toBe(0);
   });
 
@@ -276,14 +290,14 @@ describe('a sync', () => {
     device.server.down = true;
     device.engine.start();
     await vi.waitFor(async () => expect((await device.status()).state).toBe('server_unreachable'));
-    expect(device.server.count('/v1/health')).toBe(1);
+    expect(device.server.count('/v2/health')).toBe(1);
 
     // The first retry comes within 2 s (1–2 s with jitter), not at the 30 s poll.
     device.scheduler.advance(2_000);
-    await vi.waitFor(() => expect(device.server.count('/v1/health')).toBe(2));
+    await vi.waitFor(() => expect(device.server.count('/v2/health')).toBe(2));
     // A poll during the backoff doesn't get round it: the second retry waits 2–4 s.
     device.scheduler.advance(999);
-    expect(device.server.count('/v1/health')).toBe(2);
+    expect(device.server.count('/v2/health')).toBe(2);
 
     device.server.down = false;
     device.network.setOnline(false);
@@ -333,7 +347,7 @@ describe('pushing', () => {
       await device.engine.syncNow();
 
       // One walk through the outbox: two batches, and the refused row went once.
-      expect(device.server.count('/v1/sync/push')).toBe(2);
+      expect(device.server.count('/v2/sync/push')).toBe(2);
       expect(device.server.received.filter(({ table }) => table === 'tasks')).toHaveLength(520);
       expect(await device.store.sync.listOutbox()).toHaveLength(1);
       expect(device.server.pushed.get(first.id)).toBe(1);
@@ -376,8 +390,8 @@ describe('pulling', () => {
   it('keeps what a broken full download got, and goes on from there', async () => {
     const device = await setup({ pullPageSize: 2 });
     device.server.log.push(...(await rowsFromAnotherDevice(5)));
-    device.server.next('/v1/sync/pull', 'pass');
-    device.server.next('/v1/sync/pull', failure(500, 'server_error'));
+    device.server.next('/v2/sync/pull', 'pass');
+    device.server.next('/v2/sync/pull', failure(500, 'server_error'));
 
     await device.engine.syncNow();
 
@@ -389,9 +403,9 @@ describe('pulling', () => {
     await device.engine.syncNow();
 
     const cursors = device.server.calls
-      .filter((call) => call.path === '/v1/sync/pull')
-      .map((call) => call.query.get('cursor'));
-    expect(cursors).toEqual(['0', '2', '2', '4']);
+      .filter((call) => call.path === '/v2/sync/pull')
+      .map((call) => (call.body as { cursor: number }).cursor);
+    expect(cursors).toEqual([0, 2, 2, 4]);
     expect(await taskTitles(device)).toEqual(['Task 1', 'Task 2', 'Task 3', 'Task 4', 'Task 5']);
     expect(await device.status()).toMatchObject({ state: 'synced' });
   });
@@ -509,12 +523,11 @@ describe('the server a device expects', () => {
 
   it('learns where the hub is, and reaches it there when the saved addresses fail (§15)', async () => {
     const device = await setup();
-    await saveConnection(device.store, new MemorySecretStore(), {
-      urls: ['http://192.168.1.5:8787', 'http://100.101.1.2:8787'],
-      token: TOKEN,
-      trustLocalNetwork: true,
-      serverId: SERVER_ID,
-    });
+    await saveServerUrls(
+      device.store,
+      ['http://192.168.1.5:8787', 'http://100.101.1.2:8787'],
+      true,
+    );
     // The PC is on the phone's hotspot: a new address, and Tailscale down for the moment.
     device.server.pairingUrls = ['http://192.168.43.20:8787', 'http://100.101.1.2:8787'];
     await device.engine.syncNow();
@@ -527,7 +540,7 @@ describe('the server a device expects', () => {
     await device.engine.syncNow();
 
     expect(await device.status()).toMatchObject({ state: 'synced' });
-    const pushedTo = device.server.calls.filter((call) => call.path === '/v1/sync/push');
+    const pushedTo = device.server.calls.filter((call) => call.path === '/v2/sync/push');
     expect(pushedTo.map((call) => call.host)).toEqual(['192.168.43.20:8787']);
   });
 
@@ -539,12 +552,7 @@ describe('the server a device expects', () => {
         return ['http://192.168.43.20:8787', 'http://192.168.43.99:8787'];
       },
     });
-    await saveConnection(device.store, new MemorySecretStore(), {
-      urls: ['http://192.168.1.5:8787'],
-      token: TOKEN,
-      trustLocalNetwork: true,
-      serverId: SERVER_ID,
-    });
+    await saveServerUrls(device.store, ['http://192.168.1.5:8787'], true);
     await device.engine.syncNow();
     expect(looked).toBe(0);
 
@@ -555,7 +563,7 @@ describe('the server a device expects', () => {
 
     expect(looked).toBe(1);
     expect(await device.status()).toMatchObject({ state: 'synced' });
-    const pushes = device.server.calls.filter((call) => call.path === '/v1/sync/push');
+    const pushes = device.server.calls.filter((call) => call.path === '/v2/sync/push');
     expect(pushes.at(-1)?.host).toBe('192.168.43.20:8787');
     // Next time it is tried with the other addresses, without looking again.
     await device.addTask('Call the plumber');
@@ -563,15 +571,13 @@ describe('the server a device expects', () => {
     expect(looked).toBe(1);
   });
 
-  it('sends no token to a saved address that cannot prove it holds it (ADR-0033)', async () => {
+  it('sends nothing to a saved address that cannot prove it holds the hub key (ADR-0035)', async () => {
     const device = await setup();
-    device.server.proofToken = 'another-token-that-is-long-enough-to-pass';
+    device.server.impostor = true;
 
     await device.engine.syncNow();
 
-    expect(device.server.calls.map((call) => [call.path, call.token])).toEqual([
-      ['/v1/health', null],
-    ]);
+    expect(device.server.calls.map((call) => call.path)).toEqual(['/v2/health']);
     expect(await device.status()).toMatchObject({
       state: 'unauthorized',
       errorCode: 'unauthorized',
@@ -580,19 +586,14 @@ describe('the server a device expects', () => {
 
   it('skips another machine at the home address and reaches its hub at the next one', async () => {
     const device = await setup();
-    await saveConnection(device.store, new MemorySecretStore(), {
-      urls: ['http://192.168.1.5:8787', HOME],
-      token: TOKEN,
-      trustLocalNetwork: true,
-      serverId: SERVER_ID,
-    });
+    await saveServerUrls(device.store, ['http://192.168.1.5:8787', HOME], true);
     device.server.strangers.set('192.168.1.5:8787', OTHER);
 
     await device.engine.syncNow();
 
     expect(await device.status()).toMatchObject({ state: 'synced' });
     const atCafe = device.server.calls.filter((call) => call.host === '192.168.1.5:8787');
-    expect(atCafe.map((call) => [call.path, call.token])).toEqual([['/v1/health', null]]);
+    expect(atCafe.map((call) => call.path)).toEqual(['/v2/health']);
   });
 
   it('sends nothing to a different server at a saved address, and says to pair again', async () => {
@@ -604,9 +605,7 @@ describe('the server a device expects', () => {
 
     await device.engine.syncNow();
 
-    expect(device.server.calls.map((call) => [call.path, call.token])).toEqual([
-      ['/v1/health', null],
-    ]);
+    expect(device.server.calls.map((call) => call.path)).toEqual(['/v2/health']);
     expect(await device.status()).toMatchObject({
       state: 'wrong_server',
       errorCode: 'wrong_server',
@@ -618,42 +617,24 @@ describe('the server a device expects', () => {
     expect(await device.store.sync.listOutbox()).toHaveLength(1);
   });
 
-  it('expects the server it last synced with, on a device from before this was kept', async () => {
-    const device = await setup();
-    await device.engine.syncNow();
-    device.raw.prepare("DELETE FROM sync_state WHERE key = 'expected_server_id'").run();
-    device.server.serverId = OTHER;
-
-    await device.engine.syncNow();
-
-    expect(await device.status()).toMatchObject({ state: 'wrong_server' });
-  });
-
   it('expects the server a pairing code names, from the first sync', async () => {
     const device = await setup();
-    await saveConnection(device.store, new MemorySecretStore(), {
-      urls: [HOME],
-      token: TOKEN,
-      trustLocalNetwork: false,
-      serverId: OTHER,
-    });
+    await device.store.sync.setState('expected_server_id', OTHER);
 
     await device.engine.syncNow();
 
     expect(await device.status()).toMatchObject({ state: 'wrong_server' });
-    expect(device.server.count('/v1/devices/register')).toBe(0);
+    expect(device.server.count('/v2/devices/register')).toBe(0);
   });
 
-  it('moves to the server at newly typed addresses, and sends it every row', async () => {
+  it('moves to another server once paired with it, and sends it every row', async () => {
     const device = await setup();
     await device.addTask('Kept');
     await device.engine.syncNow();
     device.server.serverId = OTHER;
     device.server.received.length = 0;
-    await saveConnection(device.store, new MemorySecretStore(), {
+    await pairTestDevice(device.store, device.secrets, device.server.hub, {
       urls: ['https://new-hub.test'],
-      token: TOKEN,
-      trustLocalNetwork: false,
     });
 
     await device.engine.syncNow();
@@ -661,21 +642,17 @@ describe('the server a device expects', () => {
     expect(await device.status()).toMatchObject({ state: 'synced' });
     expect(device.server.received.map(({ row }) => row.title)).toContain('Kept');
     expect(await device.store.sync.getState('expected_server_id')).toBe(OTHER);
-    expect(device.server.count('/v1/devices/register')).toBe(2);
+    expect(device.server.count('/v2/devices/register')).toBe(2);
   });
 
-  it('moves to a rebuilt server at the same address once the user saves the connection', async () => {
+  it('moves to a rebuilt server at the same address once paired with it again', async () => {
     const device = await setup();
     await device.engine.syncNow();
     device.server.serverId = OTHER;
     await device.engine.syncNow();
     expect(await device.status()).toMatchObject({ state: 'wrong_server' });
 
-    await saveConnection(device.store, new MemorySecretStore(), {
-      urls: [HOME],
-      token: TOKEN,
-      trustLocalNetwork: false,
-    });
+    await pairTestDevice(device.store, device.secrets, device.server.hub, { urls: [HOME] });
     await device.engine.syncNow();
 
     expect(await device.status()).toMatchObject({ state: 'synced' });
@@ -699,7 +676,7 @@ describe('the server a device expects', () => {
 describe('the sync status', () => {
   it('keeps why the last sync failed, and forgets it once one succeeds', async () => {
     const device = await setup();
-    device.server.next('/v1/devices/register', failure(500, 'rate_limited'));
+    device.server.next('/v2/devices/register', failure(500, 'rate_limited'));
 
     await device.engine.syncNow();
     const failed = await device.status();

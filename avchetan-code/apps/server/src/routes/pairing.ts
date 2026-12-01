@@ -1,48 +1,34 @@
-import { randomBytes } from 'node:crypto';
-import { serverMeta } from '@avchetan/db/pg';
-import { createLogger } from '@avchetan/shared';
 import type { PairingResponse } from '@avchetan/sync/protocol';
-import { eq } from 'drizzle-orm';
+import { HEADERS, pairRequestSchema } from '@avchetan/sync/protocol';
 import { Hono } from 'hono';
-import { ApiError } from '../api-error';
 import type { AppDeps, AppEnv } from '../app';
-import { hashToken } from '../auth';
-import { isLoopback } from '../socket-address';
+import { createPairingCode, pairDevice } from '../device-keys';
+import { readBody } from './read-body';
 
-const log = createLogger('auth');
-
-export function pairingRoutes({ db, identity, pairing, clientAddress }: AppDeps) {
+export function pairingRoutes({ db, clock, identity, hubKey, pairing, maxDevices }: AppDeps) {
   return new Hono<AppEnv>()
-    .get('/pairing', (c) => {
+    .post('/pairing', (c) => {
       const body: PairingResponse = { serverId: identity.serverId, urls: pairing?.urls() ?? [] };
       return c.json(body);
     })
-    .post('/token/rotate', async (c) => {
-      if (c.get('internal')) throw new ApiError(403, 'forbidden', 'Not for the server itself');
-      // Someone holding a stolen token mustn't be able to lock the owner out with a new one.
-      if (!isLoopback(clientAddress?.(c))) {
-        throw new ApiError(
-          403,
-          'token_rotate_remote',
-          "Change the token on the hub's own computer",
-        );
-      }
-      if (pairing?.tokenFromEnv) {
-        throw new ApiError(
-          409,
-          'token_from_env',
-          "This server's token is set in its SYNC_TOKEN setting. Change it there, then restart",
-        );
-      }
-      const token = randomBytes(32).toString('base64url');
-      const tokenHash = hashToken(token);
-      await db
-        .update(serverMeta)
-        .set({ syncTokenHash: tokenHash })
-        .where(eq(serverMeta.serverId, identity.serverId));
-      // The old token stops working with this request.
-      identity.tokenHash = tokenHash;
-      log.warn('sync token changed', { deviceId: c.get('deviceId') });
-      return c.json({ token });
+    .post('/pairing-codes', async (c) =>
+      c.json(await createPairingCode({ db, clock }, c.get('deviceId'))),
+    )
+    .post('/pair', async (c) => {
+      // Sealed with this key (sealed.ts), so the device holds its private half.
+      const publicKey = c.req.header(HEADERS.deviceKey) ?? '';
+      const { credential, ...device } = readBody(c, pairRequestSchema);
+      const paired = await pairDevice(
+        {
+          db,
+          clock,
+          serverId: identity.serverId,
+          hubSecretKey: hubKey.secretKey,
+          setupSecretHash: identity.tokenHash,
+          ...(maxDevices !== undefined ? { maxDevices } : {}),
+        },
+        { credential, deviceId: c.get('deviceId'), publicKey, ...device },
+      );
+      return c.json(paired);
     });
 }

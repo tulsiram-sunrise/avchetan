@@ -5,7 +5,8 @@ import type { ClientStore } from '@avchetan/db/sqlite';
 import { openTestStore } from '@avchetan/db/testing';
 import { createMonotonicClock, derivedId, type HttpFetch } from '@avchetan/shared';
 import { FakeNetworkMonitor, ManualScheduler, MemorySecretStore } from '@avchetan/shared/testing';
-import { createSyncEngine, loadSyncStatus, saveConnection } from '@avchetan/sync';
+import { createSyncEngine, loadSyncStatus } from '@avchetan/sync';
+import { newKeyPair } from '@avchetan/sync/protocol';
 import type { LanguageModel } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { eq } from 'drizzle-orm';
@@ -15,10 +16,10 @@ import { loadServerIdentity, type ServerIdentity } from '../auth';
 import type { ServerDatabase } from '../db/client';
 import { openTestDatabase } from '../db/testing';
 import { socketAddress } from '../socket-address';
+import { pairStore, SETUP_SECRET } from '../test-devices';
 import { openServerDevice, type ServerDevice } from './server-device';
 
-const TOKEN = 'test-token-that-is-long-enough-to-pass-32';
-const INTERNAL_TOKEN = 'internal-token-that-only-the-server-device-holds';
+const hubKey = newKeyPair();
 const URL = 'https://hub.test';
 const START = '2026-10-26T10:00:00.000Z';
 const groq: ModelConfig = { provider: 'groq', model: 'test-model' };
@@ -70,14 +71,14 @@ beforeEach(async () => {
   serverMs = Date.parse(START);
   const clock = createMonotonicClock({ source: () => serverMs });
   await database.migrate(() => clock.now());
-  identity = await loadServerIdentity(database.db, TOKEN);
+  identity = await loadServerIdentity(database.db, SETUP_SECRET);
   const app = createApp({
     db: database.db,
+    hubKey,
     identity,
     clock,
     version: 'test',
     profile: 'hub',
-    internalToken: INTERNAL_TOKEN,
     nowMs: () => serverMs,
     // The real lookup, so a request with no socket (this device's) is covered.
     clientAddress: socketAddress,
@@ -95,7 +96,7 @@ async function serverDevice(graceMinutes = 15, models: ModelConfig[] = [groq]) {
     fetch: serverFetch,
     db: database.db,
     serverId: identity.serverId,
-    internalToken: INTERNAL_TOKEN,
+    hubPublicKey: hubKey.publicKey,
     models,
     graceMinutes,
     llm: {
@@ -114,7 +115,9 @@ async function phone(extractionMode: ExtractionMode | (() => ExtractionMode)) {
   const modeNow = typeof extractionMode === 'function' ? extractionMode : () => extractionMode;
   const { store } = await openTestStore({ start: START, newId: () => crypto.randomUUID() });
   const secrets = new MemorySecretStore();
-  await saveConnection(store, secrets, { urls: [URL], token: TOKEN, trustLocalNetwork: false });
+  await pairStore({ db: database.db, serverId: identity.serverId, hubKey }, store, secrets, {
+    urls: [URL],
+  });
   const engine = createSyncEngine({
     store,
     fetch: serverFetch,
@@ -229,13 +232,17 @@ describe('the server device', () => {
 
   it('is the same device after a restart, and is not rate limited', async () => {
     const first = await serverDevice();
+    first.stop();
     const second = await serverDevice();
     expect(first.store.deviceId).toBe(derivedId('server-device', identity.serverId));
     expect(second.store.deviceId).toBe(first.store.deviceId);
 
-    // A device on the sync token gets 60 requests a minute; the server's own has no limit.
-    for (let i = 0; i < 65; i += 1) await first.engine.syncNow();
-    expect((await loadSyncStatus(first.store)).state).toBe('synced');
+    // A restart makes a new key, which the hub keeps instead of the old one.
+    await first.engine.syncNow();
+    expect((await loadSyncStatus(first.store)).state).toBe('unauthorized');
+    // Another device gets 60 requests a minute; the server's own has no limit.
+    for (let i = 0; i < 65; i += 1) await second.engine.syncNow();
+    expect((await loadSyncStatus(second.store)).state).toBe('synced');
   });
 
   it("gives a PC entry its window rule's project when the hub organizes it", async () => {

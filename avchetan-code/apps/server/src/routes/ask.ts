@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import { ApiError } from '../api-error';
 import type { AppDeps, AppEnv } from '../app';
+import { sealedFrame } from '../sealed';
 import { readBody } from './read-body';
 
 const log = createLogger('ask');
@@ -20,9 +21,13 @@ export function askRoutes({ ask }: AppDeps) {
         'This server has no model for answering questions',
       );
     }
-    const request = await readBody(c, askRequestSchema);
+    const request = readBody(c, askRequestSchema);
+    const session = c.get('sealed');
+    let index = 0;
     return streamSSE(c, async (stream) => {
-      const send = (event: AskEvent) => stream.writeSSE({ data: JSON.stringify(event) });
+      // Each event is a sealed frame, numbered, the last marked final (ADR-0035).
+      const send = (event: AskEvent) =>
+        stream.writeSSE({ data: sealedFrame(session, index++, event.type !== 'text', event) });
       const abort = new AbortController();
       stream.onAbort(() => abort.abort());
       try {
