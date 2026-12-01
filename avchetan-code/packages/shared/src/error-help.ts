@@ -166,6 +166,18 @@ export const ERROR_HELP = {
   wrong_server: at('wrong_server'),
   token_rotate_remote: at('token_rotate_remote', 'Change the token on the hub’s own computer'),
   device_limit: at('device_limit', 'Your hub or server has as many devices as it takes'),
+  // Pairing with a device key (protocol 2, ADR-0035).
+  pairing_code_refused: at(
+    'pairing_code_refused',
+    'This pairing code has expired or was already used. Make a new one on a paired PC',
+  ),
+  pairing_code_not_allowed: at(
+    'pairing_code_not_allowed',
+    'Only a PC paired with this hub can pair a new device',
+  ),
+  setup_secret_refused: at('setup_secret_refused', 'The server’s setup secret doesn’t match'),
+  device_key_invalid: at('other_errors', BUG),
+  hub_key_invalid: at('hub_key_invalid'),
   no_pairing_address: at('no_pairing_address'),
   protocol_unsupported: at(
     'protocol_unsupported',

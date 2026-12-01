@@ -15,6 +15,8 @@ services:
       DB_DRIVER: pglite
       SERVER_PROFILE: hub
       SYNC_TOKEN: ${SYNC_TOKEN:-}
+      # The hub's own key (ADR-0035). Empty: made on the first start and kept in /secrets.
+      HUB_SECRET_KEY: ${HUB_SECRET_KEY:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       # To organize entries for phones set to let the hub do it, set both, for example
       # EXTRACTION_PROVIDER=ollama EXTRACTION_MODEL=<a model you pulled in Ollama>.

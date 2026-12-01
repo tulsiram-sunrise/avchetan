@@ -22,6 +22,13 @@ const envSchema = z
     SYNC_TOKEN: z.string().min(32).optional(),
     /** Where a token the server makes itself (no SYNC_TOKEN) is saved, readable by its owner only. */
     SYNC_TOKEN_FILE: z.string().min(1).default('./sync-token.txt'),
+    /** The hub's X25519 secret key, 32 bytes base64url (ADR-0035); the desktop hub passes it. */
+    HUB_SECRET_KEY: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/, 'Expected a 32-byte key in base64url')
+      .optional(),
+    /** Without HUB_SECRET_KEY, the key is kept here (made on the first start), owner-only. */
+    HUB_SECRET_KEY_FILE: z.string().min(1).default('./hub-secret-key.txt'),
     PORT: z.coerce.number().int().min(1).max(65_535).default(8787),
     BIND_HOST: z.string().min(1).default('0.0.0.0'),
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),

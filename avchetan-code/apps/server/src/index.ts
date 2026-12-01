@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { resolve } from 'node:path';
 import { type BriefRunner, checkModels, createEmbeddingModel, embedTexts } from '@avchetan/core';
 import {
   configureLogging,
@@ -35,6 +36,7 @@ import {
   secretsFromEnv,
 } from './from-env';
 import { followHubCommands } from './hub-input';
+import { loadHubKey, recordHubPublicKey } from './hub-key';
 import { createLineSink } from './log-sink';
 import { pairingUrls } from './pairing';
 import { socketAddress } from './socket-address';
@@ -91,6 +93,19 @@ async function main(): Promise<void> {
     // Never printed: container logs are kept and shared. The file's path isn't secret.
     const path = await saveGeneratedToken(env.SYNC_TOKEN_FILE, identity.generatedToken);
     log.info('sync token made', { file: path });
+  }
+  const hubKey = await loadHubKey({
+    configured: env.HUB_SECRET_KEY,
+    file: env.HUB_SECRET_KEY_FILE,
+  });
+  const hubKeyState = await recordHubPublicKey(database.db, identity.serverId, hubKey.publicKey);
+  if (hubKey.source === 'made') {
+    // Like the token: never printed, and the file's path isn't secret.
+    log.info('hub key made', { file: resolve(env.HUB_SECRET_KEY_FILE) });
+  }
+  if (hubKeyState === 'changed') {
+    // Devices paired before hold the old public key and can't reach this hub until paired again.
+    log.warn('hub key changed', { source: hubKey.source });
   }
 
   // Only the server's own device holds this, in memory; it changes on every start.

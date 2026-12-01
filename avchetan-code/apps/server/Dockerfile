@@ -30,12 +30,14 @@ ENV NODE_ENV=production \
   PGLITE_DATA_DIR=/data \
   BACKUP_DIR=/backups \
   SYNC_TOKEN_FILE=/secrets/sync-token.txt \
+  HUB_SECRET_KEY_FILE=/secrets/hub-secret-key.txt \
   PORT=8787 \
   BIND_HOST=0.0.0.0
 WORKDIR /app
 COPY --from=build /out ./
 RUN mkdir /data /backups /secrets && chown node:node /data /backups /secrets && chmod 700 /secrets
-# /secrets holds a token the server made itself, kept out of /data, whose snapshots travel.
+# /secrets holds a token and a hub key the server made itself, kept out of /data, whose
+# snapshots travel.
 VOLUME ["/data", "/backups", "/secrets"]
 USER node
 EXPOSE 8787

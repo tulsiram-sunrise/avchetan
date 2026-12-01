@@ -158,5 +158,14 @@ export const pgMigrations: readonly Migration[] = [
     "statements": [
       "ALTER TABLE \"tasks\" ADD COLUMN \"remind_at\" timestamp(3) with time zone;"
     ]
+  },
+  {
+    "tag": "0013_device_keys",
+    "statements": [
+      "CREATE TABLE \"pairing_codes\" (\n\t\"code_hash\" text PRIMARY KEY NOT NULL,\n\t\"created_by_device\" uuid NOT NULL,\n\t\"created_at\" timestamp(3) with time zone DEFAULT now() NOT NULL,\n\t\"expires_at\" timestamp(3) with time zone NOT NULL,\n\t\"used_at\" timestamp(3) with time zone,\n\t\"used_by_device\" uuid\n);",
+      "ALTER TABLE \"pairing_codes\" ENABLE ROW LEVEL SECURITY;",
+      "ALTER TABLE \"devices\" ADD COLUMN \"public_key\" text;",
+      "ALTER TABLE \"server_meta\" ADD COLUMN \"hub_public_key\" text;"
+    ]
   }
 ];

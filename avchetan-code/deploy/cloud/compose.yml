@@ -34,6 +34,8 @@ services:
       # The address phones scan in the pairing code.
       PAIRING_URLS: https://${DOMAIN:?Set DOMAIN in deploy/cloud/.env}
       SYNC_TOKEN: ${SYNC_TOKEN:-}
+      # The server's own key (ADR-0035). Empty: made on the first start and kept in /secrets.
+      HUB_SECRET_KEY: ${HUB_SECRET_KEY:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       # The PGlite snapshots don't apply on Postgres; the backup service below makes dumps.
       BACKUPS_ENABLED: "false"
@@ -50,6 +52,10 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       OPENAI_COMPATIBLE_BASE_URL: ${OPENAI_COMPATIBLE_BASE_URL:-}
       OPENAI_COMPATIBLE_API_KEY: ${OPENAI_COMPATIBLE_API_KEY:-}
+    volumes:
+      # A token and key the server made itself. Devices know the server by that key, so it must
+      # outlive the container.
+      - server-secrets:/secrets
     depends_on:
       postgres:
         condition: service_healthy
@@ -102,6 +108,7 @@ services:
 
 volumes:
   postgres-data:
+  server-secrets:
   caddy-data:
   caddy-config:
   backups:
