@@ -30,6 +30,7 @@ ENV NODE_ENV=production \
   PGLITE_DATA_DIR=/data \
   BACKUP_DIR=/backups \
   SYNC_TOKEN_FILE=/secrets/sync-token.txt \
+  HUB_SECRET_KEY_FILE=/secrets/hub-secret-key.txt \
   PORT=8787 \
   BIND_HOST=0.0.0.0
 WORKDIR /app
