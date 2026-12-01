@@ -46,7 +46,7 @@ The leaning for ADR-0035 (Day 3), built only from audited MIT libraries already 
 - **Each device has a key pair**, made on the device. The hub keeps only the device's public key.
 - **Each request** is sealed with XChaCha20-Poly1305 (`@noble/ciphers`) under a key derived (HKDF-SHA-256) from the two keys, with the device ID, a timestamp, the method and path as authenticated data. Only that device and the hub can make or read it, so no token travels at all. The hub refuses a timestamp more than a few minutes off and a request ID it has already seen in that window (no replay). The reply is sealed the same way.
 - **Protocol version 2** (`/v2/...`). `/v2/health` stays readable without a key (it answers with the server ID and a proof made with the hub's key), so a device can still find its hub on several addresses as it does today.
-- **Where the hub's private key lives:** the desktop hub keeps it in Windows Credential Manager and passes it to the hub process; Docker and Cloud take it from an env var (`HUB_SECRET_KEY`) that the setup guide makes, as it makes `SYNC_TOKEN` today. Never in the database or a settings file.
+- **Where the hub's private key lives:** the desktop hub keeps it in Windows Credential Manager and passes it to the hub process; Docker and Cloud take it from an env var (`HUB_SECRET_KEY`) that the setup guide makes, as it makes `SYNC_TOKEN` today. Never in the database or a settings file. *(Day 4: without `HUB_SECRET_KEY` the server makes the key on its first start and keeps it in its own owner-only file, `HUB_SECRET_KEY_FILE`, `/secrets` in Docker, exactly as it does for a token it makes itself, so a Docker hub needs no new step.)*
 
 **Not built here:** a new handshake design of our own. If the ADR finds the simple static-key scheme above isn't enough (for example, it wants forward secrecy), it picks an existing, documented pattern (such as Noise `IK`), not a home-made one.
 
@@ -58,7 +58,7 @@ Every pairing gives the device its own key (its key pair from §1), tied to its 
 - **The hub trusts the signed-in device, not the row.** A pushed row's `updated_by_device` is set by the hub to the device that sent it, and `origin_device_id` can't change after the row is made ([R28](../open-questions.md#resolved)). Today any token holder can win every tie and delete any row.
 - **Pairing codes** are one-time and expire after **10 minutes**. The hub keeps only a hash of each code.
 - **Who can make a pairing code (decided):** any PC that is already paired with the hub, as today's **Pair a phone**. Phones can't, so a lost phone can't add a device.
-- **The setup secret.** A Cloud server (or a hub in Docker) has no paired PC at first. Its `SYNC_TOKEN` becomes the **setup secret**: typed once on the first PC to pair it, and never used for sync again. On the desktop hub the PC running it is paired with itself automatically.
+- **The setup secret.** A Cloud server (or a hub in Docker) has no paired PC at first. Its `SYNC_TOKEN` becomes the **setup secret**: typed once on the first PC to pair it, and never used for sync again. *(Day 4: it keeps pairing PCs after the first, never phones, so a server whose only PC was lost isn't locked out; whoever holds the server's env already holds its data.)* On the desktop hub the PC running it is paired with itself automatically.
 
 ## 3. Switching over
 

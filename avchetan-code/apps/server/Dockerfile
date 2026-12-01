@@ -35,7 +35,8 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY --from=build /out ./
 RUN mkdir /data /backups /secrets && chown node:node /data /backups /secrets && chmod 700 /secrets
-# /secrets holds a token the server made itself, kept out of /data, whose snapshots travel.
+# /secrets holds a token and a hub key the server made itself, kept out of /data, whose
+# snapshots travel.
 VOLUME ["/data", "/backups", "/secrets"]
 USER node
 EXPOSE 8787

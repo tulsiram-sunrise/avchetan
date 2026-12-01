@@ -1,0 +1,176 @@
+import { randomBytes } from 'node:crypto';
+import type { DevicePlatform, ExtractionMode } from '@avchetan/db';
+import { devices, pairingCodes } from '@avchetan/db/pg';
+import type { Clock } from '@avchetan/shared';
+import { decodeKey, encodeKey, hubSession } from '@avchetan/sync/protocol';
+import { and, count, eq, gt, isNotNull, isNull, lte, or } from 'drizzle-orm';
+import { ApiError } from './api-error';
+import { hashToken, tokenMatches } from './auth';
+import type { ServerDb } from './db/client';
+import { MAX_DEVICES } from './rate-limit';
+
+/** A pairing code works once, for this long (security spec §2). */
+export const PAIRING_CODE_TTL_MS = 10 * 60_000;
+
+/** PCs make pairing codes and may pair with the setup secret; phones can't (security spec §2). */
+const PC_PLATFORMS: readonly DevicePlatform[] = ['windows', 'macos', 'linux'];
+
+export const isPc = (platform: DevicePlatform) => PC_PLATFORMS.includes(platform);
+
+/** How a device proves it may pair: a code from a paired PC, or the server's setup secret. */
+export type PairingCredential =
+  | { kind: 'code'; code: string }
+  | { kind: 'setup_secret'; secret: string };
+
+export type PairDeviceRequest = {
+  credential: PairingCredential;
+  deviceId: string;
+  /** The device's X25519 public key, base64url. */
+  publicKey: string;
+  name: string;
+  platform: DevicePlatform;
+  extractionMode: ExtractionMode;
+  timeZone?: string | null;
+  briefTime?: string | null;
+};
+
+type PairingDeps = {
+  db: ServerDb;
+  clock: Clock;
+  serverId: string;
+  /** The hub's secret key: a device key is only taken if a session can be made with it. */
+  hubSecretKey: Uint8Array;
+  /** The setup secret's hash (protocol 1's `SYNC_TOKEN`). */
+  setupSecretHash: string;
+  maxDevices?: number;
+};
+
+const instantAfter = (now: string, ms: number) => new Date(Date.parse(now) + ms).toISOString();
+
+/**
+ * A one-time pairing code for a new device, made by a PC that is already paired with its own
+ * key. Only the code's hash is kept; the code itself goes into the PC's QR and nowhere else.
+ */
+export async function createPairingCode(
+  { db, clock }: Pick<PairingDeps, 'db' | 'clock'>,
+  deviceId: string,
+): Promise<{ code: string; expiresAt: string }> {
+  const [device] = await db
+    .select({ platform: devices.platform, publicKey: devices.publicKey })
+    .from(devices)
+    .where(eq(devices.id, deviceId));
+  if (!device?.publicKey || !isPc(device.platform)) {
+    throw new ApiError(
+      403,
+      'pairing_code_not_allowed',
+      'Only a PC paired with this hub can pair a new device',
+    );
+  }
+  const now = clock.now();
+  // Codes that can no longer be used are kept only until the next code is made.
+  await db
+    .delete(pairingCodes)
+    .where(or(lte(pairingCodes.expiresAt, now), isNotNull(pairingCodes.usedAt)));
+
+  const code = randomBytes(16).toString('base64url');
+  const expiresAt = instantAfter(now, PAIRING_CODE_TTL_MS);
+  await db.insert(pairingCodes).values({
+    codeHash: hashToken(code),
+    createdByDevice: deviceId,
+    createdAt: now,
+    expiresAt,
+  });
+  return { code, expiresAt };
+}
+
+/**
+ * Pairs a device: checks its code or the setup secret, then keeps its public key. Pairing again
+ * (a device from v0.5, or one whose key was replaced) replaces the key it had. The code is used
+ * up in the same transaction, so two devices can't both pair with one code.
+ */
+export async function pairDevice(
+  deps: PairingDeps,
+  request: PairDeviceRequest,
+): Promise<{ deviceId: string; serverTime: string }> {
+  const { db, clock, maxDevices = MAX_DEVICES } = deps;
+  const devicePublic = decodeKey(request.publicKey);
+  const ids = { serverId: deps.serverId, deviceId: request.deviceId };
+  if (!devicePublic || !hubSession(deps.hubSecretKey, devicePublic, ids)) {
+    throw new ApiError(400, 'device_key_invalid', "This device's key can't be used");
+  }
+
+  return db.transaction(async (tx) => {
+    const now = clock.now();
+    await useCredential(tx, deps, request, now);
+
+    const [known] = await tx
+      .select({ id: devices.id })
+      .from(devices)
+      .where(eq(devices.id, request.deviceId));
+    if (!known) {
+      const [{ value } = { value: 0 }] = await tx.select({ value: count() }).from(devices);
+      if (value >= maxDevices) {
+        throw new ApiError(409, 'device_limit', 'This server has as many devices as it takes', {
+          max: maxDevices,
+        });
+      }
+    }
+    const publicKey = encodeKey(devicePublic);
+    const brief = {
+      ...(request.timeZone !== undefined ? { timeZone: request.timeZone } : {}),
+      ...(request.briefTime !== undefined ? { briefTime: request.briefTime } : {}),
+    };
+    const { name, platform, extractionMode } = request;
+    await tx
+      .insert(devices)
+      .values({
+        id: request.deviceId,
+        name,
+        platform,
+        extractionMode,
+        ...brief,
+        publicKey,
+        createdAt: now,
+        lastSeenAt: now,
+      })
+      .onConflictDoUpdate({
+        target: devices.id,
+        set: { name, platform, extractionMode, ...brief, publicKey, lastSeenAt: now },
+      });
+    return { deviceId: request.deviceId, serverTime: now };
+  });
+}
+
+async function useCredential(
+  tx: ServerDb,
+  deps: PairingDeps,
+  request: PairDeviceRequest,
+  now: string,
+): Promise<void> {
+  const { credential } = request;
+  if (credential.kind === 'setup_secret') {
+    // A phone pairs from a PC's code, so a setup secret seen on a phone can't add one.
+    if (!isPc(request.platform) || !tokenMatches(credential.secret, deps.setupSecretHash)) {
+      throw new ApiError(401, 'setup_secret_refused', "The server's setup secret doesn't match");
+    }
+    return;
+  }
+  const used = await tx
+    .update(pairingCodes)
+    .set({ usedAt: now, usedByDevice: request.deviceId })
+    .where(
+      and(
+        eq(pairingCodes.codeHash, hashToken(credential.code)),
+        isNull(pairingCodes.usedAt),
+        gt(pairingCodes.expiresAt, now),
+      ),
+    )
+    .returning({ codeHash: pairingCodes.codeHash });
+  if (used.length === 0) {
+    throw new ApiError(
+      401,
+      'pairing_code_refused',
+      'This pairing code has expired or was already used. Make a new one on a paired PC',
+    );
+  }
+}

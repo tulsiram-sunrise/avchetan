@@ -309,6 +309,11 @@ export const devices = pgTable(
     /** The device's IANA zone and daily brief time (`HH:MM`, null = off), for the brief fallback. */
     timeZone: text('time_zone'),
     briefTime: text('brief_time'),
+    /**
+     * The device's X25519 public key from pairing (ADR-0035), base64url. Null for a device that
+     * registered with protocol 1 and hasn't paired again.
+     */
+    publicKey: text('public_key'),
   },
   (t) => [
     check('devices_platform_check', enumCheck(t.platform, E.DEVICE_PLATFORMS)),
@@ -316,11 +321,27 @@ export const devices = pgTable(
   ],
 ).enableRLS();
 
+/**
+ * One-time pairing codes a paired PC makes for a new device (security spec §2). Only a SHA-256
+ * hash of each code is kept; a code works once and for 10 minutes.
+ */
+export const pairingCodes = pgTable('pairing_codes', {
+  codeHash: text('code_hash').primaryKey(),
+  createdByDevice: uuid('created_by_device').notNull(),
+  createdAt: instant('created_at').notNull().defaultNow(),
+  expiresAt: instant('expires_at').notNull(),
+  usedAt: instant('used_at'),
+  usedByDevice: uuid('used_by_device'),
+}).enableRLS();
+
 export const serverMeta = pgTable('server_meta', {
   serverId: uuid('server_id').primaryKey(),
+  /** Protocol 1's sync token; from v0.6.0 the setup secret that pairs a PC (security spec §2). */
   syncTokenHash: text('sync_token_hash'),
   /** Replaced when the data is restored or moved in, so devices sync everything again. */
   dataEpoch: uuid('data_epoch'),
+  /** The hub's X25519 public key (ADR-0035), so a start with another key is noticed. */
+  hubPublicKey: text('hub_public_key'),
   createdAt: instant('created_at').notNull().defaultNow(),
 }).enableRLS();
 

@@ -69,6 +69,18 @@ Problems come first, each with its fix and a **Help** link to its section below.
 ## device_limit
 **"Your hub or server has as many devices as it takes."** A server accepts 50 devices, so a leaked token can't register thousands. Each install of the app counts once, however often it is reinstalled with its data kept. If you reached it with your own devices, report it; removing old devices comes in a later version.
 
+## pairing_code_refused
+**"This pairing code has expired or was already used. Make a new one on a paired PC."** A pairing code works once, for 10 minutes, so a photo of an old code can't add a device. Show a new code on a PC that is already paired with your hub and scan it straight away.
+
+## pairing_code_not_allowed
+**"Only a PC paired with this hub can pair a new device."** Pairing codes come from a PC, never from a phone, so a lost phone can't add a device to your hub. Make the code on a PC that syncs with this hub. If no PC is paired yet, pair one first: with the hub built into the desktop app, its own PC is paired automatically; for a hub in Docker or a cloud server, the first PC pairs with the server's setup secret.
+
+## setup_secret_refused
+**"The server's setup secret doesn't match."** The first PC pairs with a hub in Docker or a cloud server using its setup secret, the `SYNC_TOKEN` value it was set up with (or, if none was set, the one the server saved in `/secrets/sync-token.txt`). Copy it again from where the server is set up, without spaces or line breaks. Only a PC can pair this way; phones pair with a code shown on a PC.
+
+## hub_key_invalid
+**"HUB_SECRET_KEY is not a 32-byte key"** or **"The hub key file … is damaged"** in the hub's log. The hub's key is what every paired device checks it by, so the hub won't start with a damaged one rather than quietly make a new key. With the hub built into the desktop app, Avchetan keeps the key in Windows Credential Manager and makes it itself; if this shows there, report it. If you set `HUB_SECRET_KEY` yourself, copy it again exactly (43 characters). If the file is damaged, restore it from a copy of the server's `/secrets` folder; if there is none, delete the file, start the hub (it makes a new key) and pair every device again.
+
 ## token_stolen
 **If your sync token leaked** (a screenshot of the pairing code, a shared `.env` file, a lost phone):
 1. Make a new token on the hub's own computer. With the hub built into the desktop app: **Settings → Hub & sync → Sync → Change token** on that PC. For a hub in Docker or a cloud server: put a new random `SYNC_TOKEN` (at least 32 characters, for example from `openssl rand -base64 32`) where it is set up, and restart it.

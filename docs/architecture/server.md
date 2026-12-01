@@ -26,7 +26,7 @@ Headers: `Authorization: Bearer <SYNC_TOKEN>`, `X-Avchetan-Device: <deviceId>`, 
 
 ## Auth
 
-Single shared secret (≥ 32 random bytes), compared in constant time. If `SYNC_TOKEN` is not set in env, the server generates one on first start, stores only its hash in `server_meta`, and saves the token to `SYNC_TOKEN_FILE`, readable by its owner only; it is never printed, because logs are kept and shared (guided setup, [ADR-0017](../decisions/0017-self-hostable-guided-setup.md)). Rotation is an authenticated endpoint that answers only requests from the server's own machine (loopback). Device ID header must belong to a registered device (except on register). HTTPS is required for any deployment reachable from the internet (terminate TLS at the host/proxy). Plain HTTP is acceptable only on localhost, inside a Tailscale network, or on a private LAN the user explicitly opted into (Home Hub; see [security](../conventions/security-and-privacy.md#transport)). Limits per device and per network address, body sizes, a device cap and slowed failed sign-ins: see [security](../conventions/security-and-privacy.md#server-hardening).
+Single shared secret (≥ 32 random bytes), compared in constant time. If `SYNC_TOKEN` is not set in env, the server generates one on first start, stores only its hash in `server_meta`, and saves the token to `SYNC_TOKEN_FILE`, readable by its owner only; it is never printed, because logs are kept and shared (guided setup, [ADR-0017](../decisions/0017-self-hostable-guided-setup.md)). Rotation is an authenticated endpoint that answers only requests from the server's own machine (loopback). Device ID header must belong to a registered device (except on register). **From v0.6.0** ([ADR-0035](../decisions/0035-protocol-2-encrypted-envelope.md)): the hub has its own X25519 key (`HUB_SECRET_KEY`, or a key file it makes on the first start, never in the database), each device pairs with its own public key (`devices.public_key`) using a one-time 10-minute code from a paired PC (`pairing_codes`, stored hashed; `apps/server/src/device-keys.ts`) or, for a PC only, the setup secret (`SYNC_TOKEN`). The `/v2` routes that use them arrive on Day 5 of v0.6.0. HTTPS is required for any deployment reachable from the internet (terminate TLS at the host/proxy). Plain HTTP is acceptable only on localhost, inside a Tailscale network, or on a private LAN the user explicitly opted into (Home Hub; see [security](../conventions/security-and-privacy.md#transport)). Limits per device and per network address, body sizes, a device cap and slowed failed sign-ins: see [security](../conventions/security-and-privacy.md#server-hardening).
 
 ## Workers (in-process, interval-based, each single-flight)
 
@@ -44,7 +44,8 @@ The server device writes through the sync API like any device. All writes to syn
 ```
 DB_DRIVER=postgres|pglite, DATABASE_URL (postgres) | PGLITE_DATA_DIR (pglite)
 SERVER_PROFILE=cloud|hub   (hub: defaults providers to local Ollama, allows LAN/Tailscale HTTP, enables snapshot backups)
-SYNC_TOKEN, PORT=8787, BIND_HOST=0.0.0.0, LOG_LEVEL=info, TZ_DEFAULT=UTC  (fallback only; each raw log carries its own captured_tz)
+SYNC_TOKEN (from v0.6.0 the setup secret), SYNC_TOKEN_FILE, HUB_SECRET_KEY (the hub's X25519 key, ADR-0035) | HUB_SECRET_KEY_FILE (made on the first start when HUB_SECRET_KEY is unset, owner-only; /secrets in Docker),
+PORT=8787, BIND_HOST=0.0.0.0, LOG_LEVEL=info, TZ_DEFAULT=UTC  (fallback only; each raw log carries its own captured_tz)
 EXTRACTION_PROVIDER, EXTRACTION_MODEL, ANALYSIS_PROVIDER (hub answers questions), ANALYSIS_MODEL,
 EMBEDDING_PROVIDER, EMBEDDING_MODEL   (no EMBEDDING_DIMS: each row records its length; see retrieval.md)
 <PROVIDER>_API_KEY …, OLLAMA_BASE_URL (optional)

@@ -35,28 +35,47 @@ fn entry(name: &str) -> CommandResult<keyring::Entry> {
     keyring::Entry::new(service(), name).map_err(store_failed)
 }
 
-/// For Rust code that hands a secret straight to a child process, never back to a webview.
-pub fn read(name: &str) -> CommandResult<Option<String>> {
-    secret_get(name.to_string())
+/// Secrets only Rust reads, to hand straight to a child process: the webview can't read,
+/// replace or delete them, so script running in it never sees the hub's private key.
+const RUST_ONLY: [&str; 1] = [crate::commands::hub::KEY_SECRET];
+
+fn for_webview(name: &str) -> CommandResult<&str> {
+    if RUST_ONLY.contains(&name) {
+        return Err(CommandError::new(
+            "secret_invalid_name",
+            "Invalid secret name",
+        ));
+    }
+    Ok(name)
 }
 
-#[tauri::command(async)]
-pub fn secret_get(name: String) -> CommandResult<Option<String>> {
-    match entry(&name)?.get_password() {
+/// For Rust code that hands a secret straight to a child process, never back to a webview.
+pub fn read(name: &str) -> CommandResult<Option<String>> {
+    match entry(name)?.get_password() {
         Ok(value) => Ok(Some(value)),
         Err(keyring::Error::NoEntry) => Ok(None),
         Err(error) => Err(store_failed(error)),
     }
 }
 
+/// For Rust code that makes a secret itself.
+pub fn write(name: &str, value: &str) -> CommandResult<()> {
+    entry(name)?.set_password(value).map_err(store_failed)
+}
+
+#[tauri::command(async)]
+pub fn secret_get(name: String) -> CommandResult<Option<String>> {
+    read(for_webview(&name)?)
+}
+
 #[tauri::command(async)]
 pub fn secret_set(name: String, value: String) -> CommandResult<()> {
-    entry(&name)?.set_password(&value).map_err(store_failed)
+    write(for_webview(&name)?, &value)
 }
 
 #[tauri::command(async)]
 pub fn secret_delete(name: String) -> CommandResult<()> {
-    match entry(&name)?.delete_credential() {
+    match entry(for_webview(&name)?)?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
         Err(error) => Err(store_failed(error)),
     }

@@ -19,6 +19,9 @@ use crate::error::{CommandError, CommandResult};
 
 /// The keychain entry holding the hub's sync token. The desktop app's own copy is `sync:token`.
 pub const TOKEN_SECRET: &str = "hub:server:token";
+/// The keychain entry holding the hub's X25519 secret key (ADR-0035), made here on the first
+/// start and only ever passed to the hub process; the webview can't read it (secrets.rs).
+pub const KEY_SECRET: &str = "hub:server:key";
 const CONFIG_FILE: &str = "hub.json";
 const DATA_FOLDER: &str = "pglite-data";
 const BACKUP_FOLDER: &str = "backups";
@@ -688,10 +691,31 @@ fn hub_command(program: &Path, data: &Path) -> Command {
     command
 }
 
+/// The hub's secret key from the keychain, made the first time. It never changes after that:
+/// every paired device knows the hub by its public half.
+fn hub_key() -> CommandResult<String> {
+    if let Some(key) = secrets::read(KEY_SECRET)? {
+        return Ok(key);
+    }
+    let key = new_key()?;
+    secrets::write(KEY_SECRET, &key)?;
+    Ok(key)
+}
+
+/// 32 random bytes as unpadded base64url, the form `HUB_SECRET_KEY` takes.
+fn new_key() -> CommandResult<String> {
+    use base64::Engine;
+    let mut bytes = [0u8; 32];
+    getrandom::fill(&mut bytes)
+        .map_err(|error| CommandError::new("hub_start_failed", error.to_string()))?;
+    Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes))
+}
+
 fn spawn(dir: &Path, config: &HubConfig) -> CommandResult<Child> {
     let program = program_path()?;
     let token = secrets::read(TOKEN_SECRET)?
         .ok_or_else(|| CommandError::new("hub_token_missing", "The hub has no sync token yet"))?;
+    let key = hub_key()?;
     let data = dir.join(DATA_FOLDER);
     let backups = dir.join(BACKUP_FOLDER);
     fs::create_dir_all(&backups).map_err(io_failed("hub_start_failed"))?;
@@ -706,7 +730,8 @@ fn spawn(dir: &Path, config: &HubConfig) -> CommandResult<Child> {
         ])
         .env("PORT", config.port.to_string())
         .env("BACKUP_DIR", &backups)
-        .env("SYNC_TOKEN", token);
+        .env("SYNC_TOKEN", token)
+        .env("HUB_SECRET_KEY", key);
     if dir.join(RESET_EPOCH_MARKER).is_file() {
         command.env("RESET_DATA_EPOCH", "true");
     }
@@ -854,6 +879,17 @@ pub fn hub_folder_open(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn new_keys_are_32_random_bytes_in_base64url() {
+        let first = super::new_key().unwrap();
+        let second = super::new_key().unwrap();
+        assert_eq!(first.len(), 43);
+        assert!(first
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'));
+        assert_ne!(first, second);
+    }
+
     use super::*;
 
     fn temp_dir(name: &str) -> PathBuf {
