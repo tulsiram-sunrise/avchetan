@@ -1,11 +1,14 @@
-export { type ApiClient, createApiClient, fetchHealth } from './api-client';
+export { type ApiClient, createApiClient, fetchHealth, requestPairing } from './api-client';
 export {
   assertSafeServerUrl,
   type Connection,
+  DEVICE_KEY_SECRET,
+  isPaired,
+  loadCredentials,
   loadServerUrls,
   removeConnection,
-  SYNC_TOKEN_SECRET,
   saveConnection,
+  saveServerUrls,
 } from './config';
 export {
   createSyncEngine,
@@ -25,8 +28,9 @@ export {
   type PairingDeps,
   type PairingLink,
   pairWithLink,
+  pairWithOwnHub,
+  pairWithSetupSecret,
   parsePairingLink,
-  rotateServerToken,
 } from './pairing';
 export { type SearchDeps, SIMILAR_SHOWN, searchServer, similarEntries } from './search';
 export {

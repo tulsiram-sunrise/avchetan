@@ -37,12 +37,11 @@ A version is the pair `(updated_at, updated_by_device)`. Incoming wins iff it is
 - `raw_logs.content` is immutable; a mismatch on the same ID is a bug → log error, keep server version.
 - `is_user_edited` rows are never overwritten by *extraction*, but normal LWW still applies between devices.
 
-## Push — `POST /v1/sync/push`
+## Push — `POST /v2/sync/push`
 
-Request:
+Request (the opened body; on the wire it is sealed, [protocol 2](#protocol-2-v060)):
 ```json
 {
-  "deviceId": "0192…",
   "batchId": "0192…",
   "changes": [
     { "table": "tasks", "row": { "id": "…", "title": "…", "updatedAt": "…", "updatedByDevice": "…", "deletedAt": null, "…": "…" } }
@@ -51,6 +50,7 @@ Request:
 ```
 - Max 500 changes per request; engine loops until the outbox is empty.
 - Rows are validated per table with the Zod schemas from `@avchetan/sync/protocol` (camelCase on the wire).
+- The hub stamps every row with the device that signed the push (`updated_by_device`), whatever the row says, and never changes a row's `origin_device_id` once it exists ([R28](../open-questions.md#resolved)).
 
 Server, per change, inside one transaction per request:
 ```
@@ -67,7 +67,7 @@ Response:
 ```
 Rows that lost LWW are **acked** (the conflict is resolved) and, since v0.5.0, marked `"lost": true` in `acked[]` (an additive field; a retried push of the same version is not marked). A device keeps a lost hand edit it pushed as a conflict ([ADR-0034](../decisions/0034-two-device-edits-keep-the-loser.md)). Rejected rows stay in the outbox with `attempts++`; after 10 attempts they're flagged in the UI ("sync issue") and skipped until the user acts.
 
-## Pull — `GET /v1/sync/pull?cursor=<n>&limit=500`
+## Pull — `POST /v2/sync/pull` with `{ "cursor": <n>, "limit": 500 }`
 
 ```json
 { "changes": [ { "table": "activities", "row": { … }, "seq": 1043 } ],
@@ -75,7 +75,7 @@ Rows that lost LWW are **acked** (the conflict is resolved) and, since v0.5.0, m
 ```
 - Returns rows from all synced tables with `server_seq > cursor`, ordered by `server_seq`, including tombstones.
 - `remaining` (optional; servers before v0.4.0 leave it out): rows after this page, counted only while `hasMore`. A client shows it as the progress of a long first download (*Downloading your history… 12,000 of 50,000*).
-- Client applies each page in one local transaction with LWW, then stores `nextCursor` in `sync_state.pull_cursor` **in the same transaction**. Loop while `hasMore`, yielding to the UI between pages so the app's own reads run. A page is applied with one lookup per table and multi-row inserts, not a statement per row. The phone asks for pages of 200 (`limit=200`), so the screen waits less for each transaction.
+- Client applies each page in one local transaction with LWW, then stores `nextCursor` in `sync_state.pull_cursor` **in the same transaction**. Loop while `hasMore`, yielding to the UI between pages so the app's own reads run. A page is applied with one lookup per table and multi-row inserts, not a statement per row. The phone asks for pages of 200 (`"limit": 200`), so the screen waits less for each transaction.
 - Applying pulled rows does **not** enqueue the outbox.
 - Rows pushed by this device come back in the pull; LWW makes them no-ops.
 - `cursor=0` = full bootstrap (new device or reset). A pull of everything (a new device, or new columns after an update) keeps its position in `sync_state.refill_cursor`, written in each page's transaction, and resumes there after an interruption instead of starting over; a new server or data epoch clears it.
@@ -130,12 +130,15 @@ Failures: exponential backoff 2 s → 5 min with jitter; reset on success or net
 
 ## Protocol 2 (v0.6.0)
 
-**In progress** ([v0.6.0](../product/security-v0.6.0.md), Days 3–8, released together). Decided in [ADR-0035](../decisions/0035-protocol-2-encrypted-envelope.md); the envelope is built (Day 3, `packages/sync/src/protocol/envelope.ts`), the routes above move to it on Days 4–6.
+**In progress** ([v0.6.0](../product/security-v0.6.0.md), Days 3–8, released together). Decided in [ADR-0035](../decisions/0035-protocol-2-encrypted-envelope.md). Since Day 5 the hub answers only protocol 2, and `packages/sync` (the apps' API client, finding the hub, the engine, pairing) speaks it; the apps' pairing screens follow on Day 6.
+
+Routes: `GET /v2/health?challenge=` (open); sealed `POST` to `/v2/pair`, `/v2/devices/register`, `/v2/sync/push`, `/v2/sync/pull`, `/v2/status`, `/v2/pairing`, `/v2/pairing-codes`, `/v2/search`, `/v2/ask` (a sealed stream), `/v2/brief`, `/v2/command`. `/v1/health` answers apps from before v0.6.0 with a proof they can't match, so they send nothing and say *pair again*; every other `/v1` route answers `426`. The server's own device signs in like any other, with a key it makes on every start.
 - No token. Each device has its own X25519 key pair; the hub's public key comes in the pairing QR, the device's goes to the hub when it pairs.
 - Every signed-in call is `POST /v2/<route>` with its body (query parameters included) sealed with XChaCha20-Poly1305 under a key only that device and the hub can derive; the device, sent-at time, request ID, method and path travel in headers and are bound to the ciphertext. Replies are sealed the same way, one frame each (Ask streams numbered frames, the last marked final).
 - The hub opens a request before it checks that it is within 5 minutes and that its request ID is new, and answers every refusal with the same `401`.
 - `GET /v2/health?challenge=` stays open; the hub proves it holds the private half of the key from the QR.
-- The hub sets `updated_by_device` from the device that signed the request (Day 5).
+- The hub sets `updated_by_device` from the device that signed the request, and keeps `origin_device_id` as the row was first written.
+- A request that opens but was sent more than 5 minutes from the hub's clock answers a sealed `clock_skew` with the hub's time, not the `401`: only the device's own key could make it, so the device can show its clock fix.
 
 ## Tests required
 

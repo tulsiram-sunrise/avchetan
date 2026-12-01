@@ -55,7 +55,7 @@ export function HubSetting() {
       const preset = MODEL_PRESETS.find((p) => p.id === presetId);
       if (!preset) throw new Error('Choose the AI models first');
       return turnOnHub(
-        { hub, secrets, store: services.store },
+        { hub, secrets, store: services.store, fetch: services.platform.fetch },
         importFrom ? { preset, importFrom } : { preset },
       );
     },
@@ -145,7 +145,7 @@ export function HubSetting() {
               </div>
               <p className="break-all text-ink-muted">
                 {importFrom
-                  ? `Will copy ${importFrom}. Phones paired with that hub keep syncing.`
+                  ? `Will copy ${importFrom}. Phones paired with that hub pair again with this one.`
                   : 'Starts with no data; this PC and your phone send theirs when they connect.'}
               </p>
             </div>

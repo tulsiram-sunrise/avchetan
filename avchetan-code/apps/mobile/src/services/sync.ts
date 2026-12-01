@@ -1,7 +1,7 @@
 import { loadBriefSettings, loadExtractionMode, type PendingProcessor } from '@avchetan/core';
 import type { ClientStore } from '@avchetan/db/sqlite';
 import { systemTimeZone } from '@avchetan/shared';
-import { createSyncEngine, type SyncEngine } from '@avchetan/sync';
+import { createSyncEngine, type SyncDevice, type SyncEngine } from '@avchetan/sync';
 import { discoverHubs } from '../../modules/hub-discovery';
 import type { Platform } from '../platform';
 import { refreshAll } from '../query-client';
@@ -13,6 +13,15 @@ import { scheduleNotifications } from './notifications';
  * screen's own reads wait less between pages of a long first download.
  */
 const PULL_PAGE_SIZE = 200;
+
+/** What the hub keeps about this phone when it pairs; each sync adds its zone and brief time. */
+export async function thisPhone(store: ClientStore): Promise<SyncDevice> {
+  return {
+    name: 'Android phone',
+    platform: 'android',
+    extractionMode: await loadExtractionMode(store),
+  };
+}
 
 /** Wires the engine to this platform. */
 export function createSyncService(
@@ -34,9 +43,7 @@ export function createSyncService(
     device: async () => {
       const brief = await loadBriefSettings(store);
       return {
-        name: 'Android phone',
-        platform: 'android',
-        extractionMode: await loadExtractionMode(store),
+        ...(await thisPhone(store)),
         timeZone: systemTimeZone(),
         briefTime: brief.enabled ? brief.time : null,
       };

@@ -3,13 +3,8 @@ import { askHistory, type ClientStore } from '@avchetan/db/sqlite';
 import { openTestStore } from '@avchetan/db/testing';
 import { createMonotonicClock, type HttpFetch } from '@avchetan/shared';
 import { FakeNetworkMonitor, ManualScheduler, MemorySecretStore } from '@avchetan/shared/testing';
-import {
-  askHub,
-  askServer,
-  createSyncEngine,
-  type SyncEngine,
-  saveConnection,
-} from '@avchetan/sync';
+import { askHub, askServer, createSyncEngine, type SyncEngine } from '@avchetan/sync';
+import { newKeyPair } from '@avchetan/sync/protocol';
 import { APICallError, type LanguageModel, simulateReadableStream } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,10 +13,10 @@ import { loadServerIdentity } from '../auth';
 import type { ServerDatabase } from '../db/client';
 import { openTestDatabase } from '../db/testing';
 import { openServerDevice, type ServerDevice } from '../fallback/server-device';
+import { pairStore, SETUP_SECRET } from '../test-devices';
 import { createHubAsk, type HubAsk } from './hub-ask';
 
-const TOKEN = 'test-token-that-is-long-enough-to-pass-32';
-const INTERNAL_TOKEN = 'internal-token-that-only-the-server-device-holds';
+const hubKey = newKeyPair();
 const URL = 'https://hub.test';
 const START = '2026-10-30T10:00:00.000Z';
 const ollama: ModelConfig = { provider: 'ollama', model: 'local-model' };
@@ -68,15 +63,15 @@ let phone: { store: ClientStore; engine: SyncEngine; secrets: MemorySecretStore 
 async function setUp(answers: boolean) {
   const serverMs = Date.parse(START);
   const clock = createMonotonicClock({ source: () => serverMs });
-  const identity = await loadServerIdentity(database.db, TOKEN);
+  const identity = await loadServerIdentity(database.db, SETUP_SECRET);
   let hubAsk: HubAsk | null = null;
   const app = createApp({
     db: database.db,
+    hubKey,
     identity,
     clock,
     version: 'test',
     profile: 'hub',
-    internalToken: INTERNAL_TOKEN,
     ...(answers
       ? {
           ask: (request, onText, signal) => {
@@ -96,7 +91,7 @@ async function setUp(answers: boolean) {
       fetch: serverFetch,
       db: database.db,
       serverId: identity.serverId,
-      internalToken: INTERNAL_TOKEN,
+      hubPublicKey: hubKey.publicKey,
       models: [],
       graceMinutes: 15,
       llm,
@@ -108,7 +103,9 @@ async function setUp(answers: boolean) {
 
   const { store } = await openTestStore({ start: START, newId: () => crypto.randomUUID() });
   const secrets = new MemorySecretStore();
-  await saveConnection(store, secrets, { urls: [URL], token: TOKEN, trustLocalNetwork: false });
+  await pairStore({ db: database.db, serverId: identity.serverId, hubKey }, store, secrets, {
+    urls: [URL],
+  });
   const engine = createSyncEngine({
     store,
     fetch: serverFetch,

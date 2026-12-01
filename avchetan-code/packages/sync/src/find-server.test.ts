@@ -1,11 +1,12 @@
 import type { HttpFetch } from '@avchetan/shared';
 import { describe, expect, it } from 'vitest';
 import { findServer, learnedDue, usableLearned } from './find-server';
-import { hubProof, PROTOCOL_VERSION, tokenKey } from './protocol';
+import { FakeHub, plainJson } from './testing';
 
 const SERVER = '0192a000-0000-7000-8000-0000000000aa';
 const OTHER = '0192a000-0000-7000-8000-0000000000bb';
-const TOKEN = 'a-sync-token-that-is-long-enough-to-pass-32';
+const HUB = new FakeHub(SERVER);
+const IMPOSTOR = new FakeHub(SERVER);
 
 type Host = 'proves' | 'old' | 'impostor' | 'other' | 'dead' | 'hangs';
 
@@ -18,24 +19,19 @@ function network(hosts: Record<string, Host>): HttpFetch & { asked: string[] } {
     const kind = hosts[url.host] ?? 'dead';
     if (kind === 'dead') throw new TypeError('Network request failed');
     if (kind === 'hangs') return new Promise<Response>(() => undefined);
-    const challenge = url.searchParams.get('challenge') ?? '';
-    const serverId = kind === 'other' ? OTHER : SERVER;
-    const proof =
-      kind === 'proves'
-        ? hubProof(tokenKey(TOKEN), SERVER, challenge)
-        : kind === 'impostor'
-          ? hubProof(tokenKey('not-the-token-but-just-as-long-as-it'), SERVER, challenge)
-          : undefined;
-    const health = { status: 'ok', version: 'test', serverId, protocol: PROTOCOL_VERSION };
-    return new Response(JSON.stringify(proof ? { ...health, proof } : health));
+    if (kind === 'other') return plainJson(200, new FakeHub(OTHER).health(url));
+    if (kind === 'impostor') return plainJson(200, IMPOSTOR.health(url));
+    // A server without the proof: one from before protocol 2 that kept its old health check.
+    if (kind === 'old') return plainJson(200, HUB.health(url, { proof: undefined }));
+    return plainJson(200, HUB.health(url));
   };
   return Object.assign(fetch, { asked });
 }
 
 const find = (fetch: HttpFetch, saved: string[], learned: string[] = [], expected = SERVER) =>
-  findServer({ fetch, saved, learned, expected, token: TOKEN });
+  findServer({ fetch, saved, learned, expected, hubPublicKey: HUB.keyPair.publicKey });
 
-describe('findServer (ADR-0033)', () => {
+describe('findServer (ADR-0035)', () => {
   it('asks every address at once and takes the hub that proves itself', async () => {
     const fetch = network({ '192.168.1.5:8787': 'hangs', '100.101.1.2:8787': 'proves' });
     const found = await find(fetch, ['http://192.168.1.5:8787', 'http://100.101.1.2:8787']);
@@ -50,16 +46,16 @@ describe('findServer (ADR-0033)', () => {
     ]);
     expect(proven).toMatchObject({ baseUrl: 'http://10.0.0.7:8787' });
 
-    // A server from before the challenge, or a device that can't compute the proof.
+    // A server that can't prove it holds the hub's key.
     for (const kind of ['old', 'impostor'] as const) {
       const fetch = network({ '10.0.0.7:8787': kind });
       expect(await find(fetch, saved, ['http://10.0.0.7:8787'])).toBeNull();
     }
   });
 
-  it('still uses a saved address of a server from before the challenge', async () => {
+  it('sends nothing to a saved address that answers without a proof', async () => {
     const found = await find(network({ '192.168.1.5:8787': 'old' }), ['http://192.168.1.5:8787']);
-    expect(found).toMatchObject({ baseUrl: 'http://192.168.1.5:8787' });
+    expect(found).toBe('bad_proof');
   });
 
   it('sends nothing to a saved address that fails the proof, and says so', async () => {

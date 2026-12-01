@@ -194,6 +194,22 @@ describe('pairing', () => {
     expect(await storedKey(PC)).toBe(replaced.publicKey);
   });
 
+  it('again keeps the platform a device first paired with, so a phone can’t become a PC', async () => {
+    await pairPc();
+    const first = await createPairingCode(deps(), PC);
+    await pairDevice(deps(), request(PHONE, { kind: 'code', code: first.code }));
+    const second = await createPairingCode(deps(), PC);
+
+    await pairDevice(deps(), {
+      ...request(PHONE, { kind: 'code', code: second.code }),
+      platform: 'windows',
+    });
+
+    const [row] = await database.db.select().from(devices).where(eq(devices.id, PHONE));
+    expect(row?.platform).toBe('android');
+    expect(await refusal(createPairingCode(deps(), PHONE))).toBe('pairing_code_not_allowed');
+  });
+
   it('gives a v0.5 device its key and keeps its brief settings', async () => {
     await database.db.insert(devices).values({
       id: PHONE,

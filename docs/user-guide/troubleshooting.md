@@ -20,12 +20,12 @@ Problems come first, each with its fix and a **Help** link to its section below.
 ![The Setup check on a PC running the hub: AI on this PC, Home Hub on this PC and Sync, every line ticked](images/troubleshooting-setup-check.png)
 
 ## unauthorized
-**"Your hub or server refused this device's sync token"** or **"Your hub doesn't know this device. Pair it again."** The sync token changed or was rotated, or the hub lost what it knew about this device. Pair the device again ([Pair your phone](pair-your-phone.md)).
+**"Your hub doesn't know this device. Pair it again."** Since v0.6.0 each device signs in with its own key, made when it pairs. The hub no longer knows this device's key: the device was paired before v0.6.0 (every device pairs again once after updating), the hub was set up again or restored from before the device paired, or the device was removed. Your entries wait on the device and sync once it is paired again ([Pair your phone](pair-your-phone.md)).
 
 ## server_unreachable
 **"Can't reach your hub or server."**
 - Home Hub: is the PC on and is Avchetan's tray icon green? Is the phone on the same Wi-Fi (or Tailscale connected)? Is the Windows Wi-Fi network set as *Private*?
-- Cloud: open `https://<your-domain>/v1/health` in a browser.
+- Cloud: open `https://<your-domain>/v2/health` in a browser.
 - **Days shows *Not synced with your hub since …*:** entries on this device have waited a day and no sync worked in that time. Fix the connection as above; the note clears itself after the next sync. Pull **Days** down on the phone, or click **Sync now** on the PC, to try straight away.
 
 ## clock_skew
@@ -50,7 +50,7 @@ Problems come first, each with its fix and a **Help** link to its section below.
 **"Set up Sync on this device first."** Pairing a phone, changing the token and asking your hub all need this device connected to a hub or server. On the PC, fill in **Settings → Hub & sync → Sync**; on the phone, use **More → Sync → Scan pairing code** ([Pair your phone](pair-your-phone.md)).
 
 ## invalid_pairing_code
-**"This isn't an Avchetan pairing code."** The camera read a different QR code. On the PC, open **Settings → Hub & sync → Sync → Pair a phone** (or the checklist in **Home Hub on this PC**) and scan the code shown there.
+**"This isn't an Avchetan pairing code."** The camera read a different QR code. **"This code is from an older Avchetan."** The PC showing the code still runs a version from before v0.6.0: update Avchetan on that PC first, then show a new code. On the PC, open **Settings → Hub & sync → Sync → Pair a phone** (or the checklist in **Home Hub on this PC**) and scan the code shown there.
 
 ## wrong_server
 **"A different Avchetan server answered at that address."** When pairing: the address in the pairing code now belongs to another Avchetan hub, for example after you set up a new hub on another PC that got the same address. Show the pairing code again on the PC whose hub you want, and scan that one.
@@ -76,7 +76,7 @@ Problems come first, each with its fix and a **Help** link to its section below.
 **"Only a PC paired with this hub can pair a new device."** Pairing codes come from a PC, never from a phone, so a lost phone can't add a device to your hub. Make the code on a PC that syncs with this hub. If no PC is paired yet, pair one first: with the hub built into the desktop app, its own PC is paired automatically; for a hub in Docker or a cloud server, the first PC pairs with the server's setup secret.
 
 ## setup_secret_refused
-**"The server's setup secret doesn't match."** The first PC pairs with a hub in Docker or a cloud server using its setup secret, the `SYNC_TOKEN` value it was set up with (or, if none was set, the one the server saved in `/secrets/sync-token.txt`). Copy it again from where the server is set up, without spaces or line breaks. Only a PC can pair this way; phones pair with a code shown on a PC.
+**"That isn't a server key. Copy it again."** The server key is the 43-character public key the server's setup guide shows; copy it whole. **"The server's setup secret doesn't match."** The first PC pairs with a hub in Docker or a cloud server using its setup secret, the `SYNC_TOKEN` value it was set up with (or, if none was set, the one the server saved in `/secrets/sync-token.txt`). Copy it again from where the server is set up, without spaces or line breaks. Only a PC can pair this way; phones pair with a code shown on a PC.
 
 ## hub_key_invalid
 **"HUB_SECRET_KEY is not a 32-byte key"** or **"The hub key file … is damaged"** in the hub's log. The hub's key is what every paired device checks it by, so the hub won't start with a damaged one rather than quietly make a new key. With the hub built into the desktop app, Avchetan keeps the key in Windows Credential Manager and makes it itself; if this shows there, report it. If you set `HUB_SECRET_KEY` yourself, copy it again exactly (43 characters). If the file is damaged, restore it from a copy of the server's `/secrets` folder; if there is none, delete the file, start the hub (it makes a new key) and pair every device again.
@@ -91,7 +91,7 @@ Problems come first, each with its fix and a **Help** link to its section below.
 **"This app and your hub or server are different versions. Update the older one."** Install the latest Avchetan on every device, and update the server if you run one yourself. Your entries wait on each device until they can sync.
 
 ## rate_limited
-**"Your hub got too many requests from this device."** The hub accepts 60 requests a minute from one device, and 600 downloads of changes (so a new phone can fetch a long history). Avchetan waits and tries again by itself, going on from where it stopped; nothing is lost. If it keeps happening, quit and restart Avchetan on that device.
+**"Your hub is busy. Avchetan tries again in a minute."** The hub is taking more requests than it can check at once; nothing is lost. **"Your hub got too many requests from this device."** The hub accepts 60 requests a minute from one device, and 600 downloads of changes (so a new phone can fetch a long history). Avchetan waits and tries again by itself, going on from where it stopped; nothing is lost. If it keeps happening, quit and restart Avchetan on that device.
 
 ## server_error
 **"Your hub or server answered with an error"**, **"Your hub or server sent something unexpected"**, **"Your hub or server didn't accept the request"** or **"Your hub or server can't reach its database."**

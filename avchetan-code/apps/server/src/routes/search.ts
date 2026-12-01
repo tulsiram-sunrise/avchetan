@@ -11,7 +11,7 @@ export function searchRoutes({ db, search }: AppDeps) {
     if (!search) {
       throw new ApiError(503, 'search_unavailable', 'This server has no embedding model set up');
     }
-    const { query, from, to, limit } = await readBody(c, searchRequestSchema);
+    const { query, from, to, limit } = readBody(c, searchRequestSchema);
     let vector: number[];
     try {
       vector = await search.embed(query);

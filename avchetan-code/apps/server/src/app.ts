@@ -1,59 +1,57 @@
 import { randomUUID } from 'node:crypto';
-import { devices } from '@avchetan/db/pg';
 import { type Clock, createLogger, errorFields, LlmError, type ModelCheck } from '@avchetan/shared';
 import {
   type ErrorResponse,
   HEADERS,
   type HubCommandRequestParsed,
   type HubCommandResponse,
+  type KeyPair,
   MAX_PUSH_BYTES,
   PROTOCOL_VERSION,
   type ServerProfile,
 } from '@avchetan/sync/protocol';
-import { eq } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { z } from 'zod';
 import { ApiError } from './api-error';
 import type { HubAsk } from './ask/hub-ask';
 import type { ServerIdentity } from './auth';
-import { hashToken, tokenMatches } from './auth';
 import type { HubBrief } from './brief/hub-brief';
 import type { ServerDb } from './db/client';
+import { serverDeviceIdOf } from './device-keys';
 import type { ServerDeviceHealth } from './fallback/server-device';
 import { createRateLimiter, createSignInGuard, MAX_FROM_ADDRESS, MAX_PULLS } from './rate-limit';
 import { askRoutes } from './routes/ask';
 import { briefRoutes } from './routes/brief';
 import { commandRoutes } from './routes/command';
 import { deviceRoutes } from './routes/devices';
-import { healthRoutes } from './routes/health';
+import { healthRoutes, legacyHealthRoutes } from './routes/health';
 import { pairingRoutes } from './routes/pairing';
 import { searchRoutes } from './routes/search';
 import { statusRoutes } from './routes/status';
 import { syncRoutes } from './routes/sync';
+import { logRefusal, type SealedSession, sealedRequests } from './sealed';
 
 const log = createLogger('http');
 
 export type AppDeps = {
   db: ServerDb;
-  /** `tokenHash` changes in place when the token is rotated. */
+  /** `tokenHash` is the setup secret's (protocol 1's `SYNC_TOKEN`), for pairing PCs. */
   identity: Pick<ServerIdentity, 'serverId' | 'dataEpoch' | 'tokenHash'>;
+  /** The hub's X25519 key pair (ADR-0035): devices seal to its public half. */
+  hubKey: KeyPair;
   clock: Clock;
   version: string;
   profile: ServerProfile;
   /** Wall clock in ms, for the rate limiter. */
   nowMs?: () => number;
-  /**
-   * Held only in memory by the server's own device (fallback/server-device.ts). Accepted like
-   * the sync token, and not rate limited.
-   */
-  internalToken?: string;
+  /** Off only in the sync bench (scripts/bench-sync.ts), which measures the work, not the limits. */
+  deviceLimits?: boolean;
   /** After a device's push is applied: entries to organize, and search text to update. */
   onPush?: (deviceId: string, acked: readonly { table: string; id: string }[]) => void;
   /** Search by meaning; absent when the server has no embedding model. */
   search?: { model: string; embed: (text: string) => Promise<number[]> };
-  /** For the pairing QR code and token rotation. */
-  pairing?: { urls: () => string[]; tokenFromEnv: boolean };
+  /** The addresses for the pairing QR code. */
+  pairing?: { urls: () => string[] };
   /** Answers questions with the hub's model; absent when it has none. */
   ask?: HubAsk;
   /** Makes a day's daily brief with the hub's model; absent when it has none. */
@@ -77,7 +75,9 @@ export type AppDeps = {
 
 /** Every request body but a push: questions, commands, searches and registrations are small. */
 export const MAX_REQUEST_BYTES = 64 * 1024;
-export type AppEnv = { Variables: { requestId: string; deviceId: string; internal: boolean } };
+export type AppEnv = {
+  Variables: { requestId: string; deviceId: string; sealed: SealedSession };
+};
 
 function errorBody(
   c: Context<AppEnv>,
@@ -105,7 +105,13 @@ export function createApp(deps: AppDeps) {
   };
   const smallBody = bodyLimit({ maxSize: MAX_REQUEST_BYTES, onError: tooLarge });
   const pushBody = bodyLimit({ maxSize: MAX_PUSH_BYTES, onError: tooLarge });
-  const internalHash = deps.internalToken ? hashToken(deps.internalToken) : null;
+  const signInFailed = async (c: Context<AppEnv>) => {
+    const { delayMs, count } = signIns.failed(addressOf(c));
+    // Counts only: never a key, a code or the address.
+    if (count === 1 || count % 10 === 0) log.warn('sign-in failed', { failures: count });
+    if (delayMs > 0) await sleep(delayMs);
+  };
+  const serverDeviceId = serverDeviceIdOf(identity.serverId);
   const app = new Hono<AppEnv>();
 
   app.use(async (c, next) => {
@@ -125,11 +131,25 @@ export function createApp(deps: AppDeps) {
     });
   });
 
-  // Public, because pairing and URL failover ask it before they hold a working token.
-  app.route('/v1', healthRoutes(deps));
+  // Protocol 1 is gone (ADR-0035, a hard switch). Its health check still answers, with a proof
+  // no v0.5 app can match, so those apps send nothing and say "pair again"; the rest is 426.
+  app.route('/v1', legacyHealthRoutes(deps));
+  app.all('/v1/*', () => {
+    throw new ApiError(
+      426,
+      'protocol_unsupported',
+      'Update Avchetan, then pair this device again',
+      {
+        supported: PROTOCOL_VERSION,
+      },
+    );
+  });
 
-  // Before signing in, so guessing tokens or making up device IDs counts too.
-  app.use('/v1/*', async (c, next) => {
+  // Public, because pairing and finding the hub ask it before they can seal anything.
+  app.route('/v2', healthRoutes(deps));
+
+  // Before signing in, so guessing keys or making up device IDs counts too.
+  app.use('/v2/*', async (c, next) => {
     const retryAfter = addressLimited(addressOf(c));
     if (retryAfter !== null) {
       c.header('Retry-After', String(retryAfter));
@@ -138,58 +158,56 @@ export function createApp(deps: AppDeps) {
     await next();
   });
 
-  app.use('/v1/*', (c, next) => (c.req.path === '/v1/sync/push' ? pushBody : smallBody)(c, next));
+  app.use('/v2/*', (c, next) => (c.req.path === '/v2/sync/push' ? pushBody : smallBody)(c, next));
 
-  app.use('/v1/*', async (c, next) => {
+  app.use('/v2/*', async (c, next) => {
     if (Number(c.req.header(HEADERS.protocol)) !== PROTOCOL_VERSION) {
       throw new ApiError(426, 'protocol_unsupported', 'Update the app or the server', {
         supported: PROTOCOL_VERSION,
       });
     }
-    const [scheme, token] = c.req.header('Authorization')?.split(' ') ?? [];
-    const internal = Boolean(token && internalHash && tokenMatches(token, internalHash));
-    if (scheme !== 'Bearer' || !token || !(internal || tokenMatches(token, identity.tokenHash))) {
-      const { delayMs, count } = signIns.failed(addressOf(c));
-      // Counts only: never the token or the address.
-      if (count === 1 || count % 10 === 0) log.warn('sign-in failed', { failures: count });
-      if (delayMs > 0) await sleep(delayMs);
-      throw new ApiError(401, 'unauthorized', "This device's sync token is not valid");
-    }
-    signIns.succeeded(addressOf(c));
-    c.set('internal', internal);
     await next();
   });
 
-  app.use('/v1/*', async (c, next) => {
-    const deviceId = c.req.header(HEADERS.device);
-    if (c.req.path !== '/v1/devices/register') {
-      // Checked first: Postgres throws on anything that isn't a UUID.
-      const [known] = z.uuid().safeParse(deviceId).success
-        ? await db
-            .select({ id: devices.id })
-            .from(devices)
-            .where(eq(devices.id, deviceId as string))
-        : [];
-      if (!known) throw new ApiError(403, 'unknown_device', 'Pair this device again');
-      c.set('deviceId', known.id);
-    }
-    const limit = c.req.path === '/v1/sync/pull' ? pullsLimited : rateLimited;
-    const retryAfter = c.get('internal') ? null : limit(deviceId ?? 'unregistered');
+  app.use(
+    '/v2/*',
+    sealedRequests({
+      db,
+      serverId: identity.serverId,
+      hubSecretKey: deps.hubKey.secretKey,
+      // The hub's clock, as pushed rows are checked against (MAX_CLOCK_SKEW_MS).
+      nowMs: () => Date.parse(deps.clock.now()),
+      onRefused: async (c, reason) => {
+        logRefusal(c.req.header(HEADERS.device), reason);
+        await signInFailed(c);
+      },
+    }),
+  );
+
+  app.use('/v2/*', async (c, next) => {
+    const deviceId = c.get('deviceId');
+    const limit = c.req.path === '/v2/sync/pull' ? pullsLimited : rateLimited;
+    // The server's own device (fallback/server-device.ts) signs in like any, but isn't limited.
+    const unlimited = deviceId === serverDeviceId || deps.deviceLimits === false;
+    const retryAfter = unlimited ? null : limit(deviceId);
     if (retryAfter !== null) {
       c.header('Retry-After', String(retryAfter));
       throw new ApiError(429, 'rate_limited', 'Too many requests');
     }
     await next();
+    // Any key can seal a pairing request, so only its code or setup secret counts as signing in.
+    if (c.req.path !== '/v2/pair' || c.res.ok) signIns.succeeded(addressOf(c));
+    else if (c.res.status === 401) await signInFailed(c);
   });
 
-  app.route('/v1', deviceRoutes(deps));
-  app.route('/v1', syncRoutes(deps));
-  app.route('/v1', statusRoutes(deps));
-  app.route('/v1', searchRoutes(deps));
-  app.route('/v1', askRoutes(deps));
-  app.route('/v1', briefRoutes(deps));
-  app.route('/v1', commandRoutes(deps));
-  app.route('/v1', pairingRoutes(deps));
+  app.route('/v2', deviceRoutes(deps));
+  app.route('/v2', syncRoutes(deps));
+  app.route('/v2', statusRoutes(deps));
+  app.route('/v2', searchRoutes(deps));
+  app.route('/v2', askRoutes(deps));
+  app.route('/v2', briefRoutes(deps));
+  app.route('/v2', commandRoutes(deps));
+  app.route('/v2', pairingRoutes(deps));
 
   app.notFound((c) => c.json(errorBody(c, 'not_found', 'No such endpoint'), 404));
   app.onError((error, c) => {

@@ -1,6 +1,5 @@
 import { openTestStore, readRawSetting } from '@avchetan/db/testing';
-import { MemorySecretStore } from '@avchetan/shared/testing';
-import { saveConnection } from '@avchetan/sync';
+import { saveServerUrls } from '@avchetan/sync';
 import { describe, expect, it } from 'vitest';
 import { finishSetup, needsSetup } from './first-run';
 
@@ -25,11 +24,7 @@ describe('needsSetup', () => {
     expect(await needsSetup(withEntry)).toBe(false);
 
     const paired = (await openTestStore()).store;
-    await saveConnection(paired, new MemorySecretStore(), {
-      urls: ['http://100.64.0.1:8787'],
-      token: 'made-up-token',
-      trustLocalNetwork: false,
-    });
+    await saveServerUrls(paired, ['http://100.64.0.1:8787'], false);
     expect(await needsSetup(paired)).toBe(false);
   });
 });

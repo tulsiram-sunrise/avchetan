@@ -7,14 +7,16 @@ import {
   saveSlotModel,
 } from '@avchetan/core';
 import { openTestStore } from '@avchetan/db/testing';
+import type { HttpFetch } from '@avchetan/shared';
 import { MemorySecretStore } from '@avchetan/shared/testing';
-import { loadServerUrls, SYNC_TOKEN_SECRET, saveConnection } from '@avchetan/sync';
+import { isPaired, loadServerUrls, saveServerUrls } from '@avchetan/sync';
+import { FakeHub, type OpenedRequest, plainJson } from '@avchetan/sync/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type { Hub, HubConfig, HubStatus } from '../native/hub';
 import {
   changeHubPort,
-  changeOwnHubToken,
   HUB_TOKEN_SECRET,
+  pairOwnHubIfNeeded,
   syncsWithOwnHub,
   turnOffHub,
   turnOnHub,
@@ -61,11 +63,34 @@ function fakeHub() {
   return hub satisfies Hub;
 }
 
+/** The hub process on this PC: it answers health and pairing at 127.0.0.1 only. */
+function ownHub() {
+  const server = new FakeHub('0192a000-0000-7000-8000-00000000aaaa');
+  const paired: OpenedRequest[] = [];
+  const fetch: HttpFetch = async (input, init) => {
+    const url = new URL(String(input));
+    if (url.hostname !== '127.0.0.1') throw new TypeError('fetch failed');
+    if (url.pathname === '/v2/health') return plainJson(200, server.health(url));
+    const opened = server.open(url, init);
+    if (!opened)
+      return plainJson(401, { error: { code: 'unauthorized', message: 'x', requestId: 'r' } });
+    paired.push(opened);
+    return server.reply(opened, 200, {
+      deviceId: opened.deviceId,
+      serverTime: '2026-10-26T10:00:00.000Z',
+    });
+  };
+  return { fetch, paired };
+}
+
 describe('turnOnHub', () => {
   it('lets the hub organize and answer for a PC with no model of its own', async () => {
     const { store } = await openTestStore();
 
-    await turnOnHub({ hub: fakeHub(), secrets: new MemorySecretStore(), store }, { preset });
+    await turnOnHub(
+      { hub: fakeHub(), secrets: new MemorySecretStore(), store, fetch: ownHub().fetch },
+      { preset },
+    );
 
     expect(await loadExtractionMode(store)).toBe('delegate');
     expect(await loadAnalysisMode(store)).toBe('hub');
@@ -74,7 +99,7 @@ describe('turnOnHub', () => {
   it("organizes with this PC's own model once switched back to This PC", async () => {
     const { store } = await openTestStore();
     const secrets = new MemorySecretStore();
-    await turnOnHub({ hub: fakeHub(), secrets, store }, { preset });
+    await turnOnHub({ hub: fakeHub(), secrets, store, fetch: ownHub().fetch }, { preset });
     const config = { provider: 'ollama', model: 'own-model' } as const;
     await saveSlotModel(store, secrets, 'extraction', { config, apiKey: '' });
 
@@ -91,23 +116,24 @@ describe('turnOnHub', () => {
     const config = { provider: 'ollama', model: 'own-model' } as const;
     await saveSlotModel(store, secrets, 'extraction', { config, apiKey: '' });
 
-    await turnOnHub({ hub: fakeHub(), secrets, store }, { preset });
+    await turnOnHub({ hub: fakeHub(), secrets, store, fetch: ownHub().fetch }, { preset });
 
     expect(await loadExtractionMode(store)).toBe('self');
     expect(await loadAnalysisMode(store)).toBe('self');
   });
 
-  it('keeps the token this PC syncs with when it moves another hub data in', async () => {
+  it('moves another hub’s data in, and pairs this PC with it', async () => {
     const { store } = await openTestStore();
     const secrets = new MemorySecretStore();
-    await secrets.set(SYNC_TOKEN_SECRET, 'token-the-phone-has');
     const hub = fakeHub();
 
-    await turnOnHub({ hub, secrets, store }, { preset, importFrom: 'D:\\old\\pglite-data' });
+    await turnOnHub(
+      { hub, secrets, store, fetch: ownHub().fetch },
+      { preset, importFrom: 'D:\\old\\pglite-data' },
+    );
 
     expect(hub.importData).toHaveBeenCalledWith('D:\\old\\pglite-data');
-    expect(await secrets.get(HUB_TOKEN_SECRET)).toBe('token-the-phone-has');
-    expect(await secrets.get(SYNC_TOKEN_SECRET)).toBe('token-the-phone-has');
+    expect(await isPaired(store, secrets)).toBe(true);
     expect(await loadServerUrls(store)).toEqual(['http://127.0.0.1:8787']);
     expect(hub.configure).toHaveBeenCalledWith({
       enabled: true,
@@ -118,26 +144,31 @@ describe('turnOnHub', () => {
     });
   });
 
-  it('makes a new token for a new hub, and syncs this PC with it', async () => {
+  it('pairs this PC with the setup secret it gives the hub, sent to that hub only', async () => {
     const { store } = await openTestStore();
     const secrets = new MemorySecretStore();
-    await secrets.set(SYNC_TOKEN_SECRET, 'token-of-some-other-server');
+    const own = ownHub();
 
-    await turnOnHub({ hub: fakeHub(), secrets, store }, { preset });
+    await turnOnHub({ hub: fakeHub(), secrets, store, fetch: own.fetch }, { preset });
 
-    const token = await secrets.get(HUB_TOKEN_SECRET);
-    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(await secrets.get(SYNC_TOKEN_SECRET)).toBe(token);
+    const secret = await secrets.get(HUB_TOKEN_SECRET);
+    expect(secret).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(own.paired.map((request) => request.body)).toEqual([
+      expect.objectContaining({
+        platform: 'windows',
+        credential: { kind: 'setup_secret', secret },
+      }),
+    ]);
   });
 
-  it('keeps the hub token it already has when turned on again', async () => {
+  it('gives the hub a new setup secret each time, so an old pairing code can’t pair anything', async () => {
     const { store } = await openTestStore();
     const secrets = new MemorySecretStore();
     await secrets.set(HUB_TOKEN_SECRET, 'existing-hub-token');
 
-    await turnOnHub({ hub: fakeHub(), secrets, store }, { preset });
+    await turnOnHub({ hub: fakeHub(), secrets, store, fetch: ownHub().fetch }, { preset });
 
-    expect(await secrets.get(HUB_TOKEN_SECRET)).toBe('existing-hub-token');
+    expect(await secrets.get(HUB_TOKEN_SECRET)).not.toBe('existing-hub-token');
   });
 
   it("doesn't change any token or setting when moving data in fails", async () => {
@@ -147,7 +178,10 @@ describe('turnOnHub', () => {
     hub.importData.mockRejectedValueOnce(new Error('hub_import_not_hub_data'));
 
     await expect(
-      turnOnHub({ hub, secrets, store }, { preset, importFrom: 'D:\\Documents' }),
+      turnOnHub(
+        { hub, secrets, store, fetch: ownHub().fetch },
+        { preset, importFrom: 'D:\\Documents' },
+      ),
     ).rejects.toThrow('hub_import_not_hub_data');
 
     expect(await secrets.get(HUB_TOKEN_SECRET)).toBeNull();
@@ -156,22 +190,31 @@ describe('turnOnHub', () => {
   });
 });
 
-describe('changeOwnHubToken', () => {
-  it('gives the hub and this PC the same new token, and restarts the hub with it', async () => {
+describe('pairOwnHubIfNeeded', () => {
+  it('pairs a PC that synced with its own hub before v0.6.0, restarting the hub once', async () => {
     const { store } = await openTestStore();
     const secrets = new MemorySecretStore();
     const hub = fakeHub();
-    await turnOnHub({ hub, secrets, store }, { preset });
-    const before = await secrets.get(HUB_TOKEN_SECRET);
+    await hub.configure({ ...(await hub.status()).config, enabled: true });
+    await saveServerUrls(store, ['http://127.0.0.1:8787'], false);
     hub.configure.mockClear();
 
-    const status = await changeOwnHubToken({ hub, secrets });
+    const paired = await pairOwnHubIfNeeded({ hub, secrets, store, fetch: ownHub().fetch });
 
-    const after = await secrets.get(HUB_TOKEN_SECRET);
-    expect(after).not.toBe(before);
-    expect(await secrets.get(SYNC_TOKEN_SECRET)).toBe(after);
+    expect(paired).toBe(true);
+    expect(await isPaired(store, secrets)).toBe(true);
     expect(hub.configure).toHaveBeenCalledTimes(1);
-    expect(status.config.enabled).toBe(true);
+    expect(await pairOwnHubIfNeeded({ hub, secrets, store, fetch: ownHub().fetch })).toBe(false);
+  });
+
+  it('leaves a PC that syncs with another server alone', async () => {
+    const { store } = await openTestStore();
+    const hub = fakeHub();
+    await hub.configure({ ...(await hub.status()).config, enabled: true });
+    await saveServerUrls(store, ['https://cloud.example.org'], false);
+    const deps = { hub, secrets: new MemorySecretStore(), store, fetch: ownHub().fetch };
+
+    expect(await pairOwnHubIfNeeded(deps)).toBe(false);
   });
 });
 
@@ -192,23 +235,24 @@ describe('changeHubPort', () => {
     const { store } = await openTestStore();
     const secrets = new MemorySecretStore();
     const hub = fakeHub();
-    await turnOnHub({ hub, secrets, store }, { preset });
+    await turnOnHub({ hub, secrets, store, fetch: ownHub().fetch }, { preset });
 
-    const status = await changeHubPort({ hub, secrets, store }, 8790);
+    const status = await changeHubPort({ hub, store }, 8790);
 
     expect(status.config.port).toBe(8790);
     expect(status.config.enabled).toBe(true);
     expect(await loadServerUrls(store)).toEqual(['http://127.0.0.1:8790']);
-    expect(await secrets.get(SYNC_TOKEN_SECRET)).toBe(await secrets.get(HUB_TOKEN_SECRET));
+    // The same hub with the same key: still paired.
+    expect(await isPaired(store, secrets)).toBe(true);
   });
 
   it('keeps the chosen port when the hub is turned on again', async () => {
     const { store } = await openTestStore();
     const secrets = new MemorySecretStore();
     const hub = fakeHub();
-    await changeHubPort({ hub, secrets, store }, 8790);
+    await changeHubPort({ hub, store }, 8790);
 
-    const status = await turnOnHub({ hub, secrets, store }, { preset });
+    const status = await turnOnHub({ hub, secrets, store, fetch: ownHub().fetch }, { preset });
 
     expect(status.config.port).toBe(8790);
     expect(await loadServerUrls(store)).toEqual(['http://127.0.0.1:8790']);
@@ -216,14 +260,9 @@ describe('changeHubPort', () => {
 
   it('leaves a connection to another server alone', async () => {
     const { store } = await openTestStore();
-    const secrets = new MemorySecretStore();
-    await saveConnection(store, secrets, {
-      urls: ['https://cloud.example.org'],
-      token: 'a-cloud-token-that-is-long-enough-to-pass',
-      trustLocalNetwork: false,
-    });
+    await saveServerUrls(store, ['https://cloud.example.org'], false);
 
-    await changeHubPort({ hub: fakeHub(), secrets, store }, 8790);
+    await changeHubPort({ hub: fakeHub(), store }, 8790);
 
     expect(await loadServerUrls(store)).toEqual(['https://cloud.example.org']);
   });
@@ -231,9 +270,9 @@ describe('changeHubPort', () => {
   it('refuses a port below 1024', async () => {
     const { store } = await openTestStore();
 
-    await expect(
-      changeHubPort({ hub: fakeHub(), secrets: new MemorySecretStore(), store }, 80),
-    ).rejects.toMatchObject({ code: 'invalid_port' });
+    await expect(changeHubPort({ hub: fakeHub(), store }, 80)).rejects.toMatchObject({
+      code: 'invalid_port',
+    });
   });
 });
 
@@ -241,7 +280,10 @@ describe('turnOffHub', () => {
   it('keeps the hub settings but turns it off', async () => {
     const { store } = await openTestStore();
     const hub = fakeHub();
-    await turnOnHub({ hub, secrets: new MemorySecretStore(), store }, { preset });
+    await turnOnHub(
+      { hub, secrets: new MemorySecretStore(), store, fetch: ownHub().fetch },
+      { preset },
+    );
 
     const status = await turnOffHub(hub);
 

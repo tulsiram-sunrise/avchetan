@@ -21,7 +21,7 @@ import {
   toAppError,
 } from '@avchetan/shared';
 import { createApiClient } from './api-client';
-import { loadServerUrls, SYNC_TOKEN_SECRET } from './config';
+import { loadCredentials, loadServerUrls } from './config';
 import {
   type FoundServer,
   findServer,
@@ -31,6 +31,7 @@ import {
   usableLearned,
 } from './find-server';
 import {
+  type DeviceCredentials,
   type HealthResponse,
   isSyncedTable,
   MAX_PUSH_CHANGES,
@@ -150,12 +151,6 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
   }
 
   /**
-   * The first address where the expected server answers (any server, when none is expected yet).
-   * Health needs no token, so a different server at an address (another hub, or someone else's
-   * machine on a café's Wi-Fi at the home address) gets nothing, and the next address is tried:
-   * away from home, Tailscale still reaches the right one.
-   */
-  /**
    * A different server, or the same one with its data restored or moved in (a new
    * `dataEpoch`), doesn't hold everything this device sent: pull from the beginning, push every
    * row again (last write wins, so rows it has from other devices settle as usual), and
@@ -193,16 +188,6 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     );
   }
 
-  /**
-   * The server this device expects at its addresses: set by pairing, or by the first server to
-   * answer at newly typed ones. A device from before this was kept expects the one it last
-   * synced with. Empty: whichever answers.
-   */
-  async function expectedServer(): Promise<string> {
-    const expected = await store.sync.getState(EXPECTED_SERVER);
-    return expected ?? (await store.sync.getState('server_id')) ?? '';
-  }
-
   async function push(api: ReturnType<typeof createApiClient>): Promise<void> {
     let clockSkew = false;
     const startedMs = Date.now();
@@ -221,11 +206,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
           row: await store.sync.readOutboxRow(tableName, recordId),
         })),
       );
-      const { acked, rejected } = await api.push({
-        deviceId: store.deviceId,
-        batchId: newId(),
-        changes,
-      });
+      const { acked, rejected } = await api.push({ batchId: newId(), changes });
 
       const ackedKeys = new Map(acked.map((ack) => [`${ack.table}:${ack.id}`, ack]));
       const at = store.clock.now();
@@ -302,8 +283,15 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     await store.sync.setState('last_pull_at', store.clock.now());
   }
 
-  async function cycle(baseUrl: string, serverId: string, token: string): Promise<void> {
-    const api = createApiClient({ fetch, baseUrl, token, deviceId: store.deviceId });
+  const clientAt = (baseUrl: string, credentials: DeviceCredentials) =>
+    createApiClient({ fetch, baseUrl, credentials, now: () => store.clock.now() });
+
+  async function cycle(
+    baseUrl: string,
+    serverId: string,
+    credentials: DeviceCredentials,
+  ): Promise<void> {
+    const api = clientAt(baseUrl, credentials);
     const device = await loadDevice();
     // The server and what it knows of this device, so a change to either registers again.
     const registration = JSON.stringify({ serverId, device });
@@ -325,11 +313,11 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
   async function learnWhereHubIs(
     baseUrl: string,
     serverId: string,
-    token: string,
+    credentials: DeviceCredentials,
     saved: readonly string[],
   ): Promise<void> {
     try {
-      const api = createApiClient({ fetch, baseUrl, token, deviceId: store.deviceId });
+      const api = clientAt(baseUrl, credentials);
       const pairing = await api.pairing();
       if (pairing.serverId !== serverId) return;
       await saveLearned(store, usableLearned(pairing.urls, saved));
@@ -341,28 +329,29 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
   /** One sync with the hub found at `server`. */
   async function syncAt(
     server: FoundServer,
-    token: string,
+    credentials: DeviceCredentials,
     urls: readonly string[],
   ): Promise<LoopRunResult> {
     const { serverId } = server.health;
     await followServer(server.health);
 
     try {
-      await cycle(server.baseUrl, serverId, token);
+      await cycle(server.baseUrl, serverId, credentials);
     } catch (error) {
       const { code } = toAppError(error);
+      // The hub doesn't know this device's key: it was removed, or the hub's data was replaced.
       if (code === 'unauthorized') {
         await report('unauthorized', { errorCode: code });
         return 'idle';
       }
-      // The server forgot this device, for example after a restore. Register again next time.
-      if (code === 'unknown_device') await store.sync.setState(REGISTRATION, '');
+      // The hub refused the whole request: this device's clock is too far off (ADR-0035).
+      if (code === 'clock_skew') current = { ...current, clockSkew: true };
       await report('failed', { errorCode: code });
       throw error;
     }
 
     if (learnedDue(await loadLearned(store), store.clock.now())) {
-      await learnWhereHubIs(server.baseUrl, serverId, token, urls);
+      await learnWhereHubIs(server.baseUrl, serverId, credentials, urls);
     }
 
     await report('synced', {
@@ -378,7 +367,10 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
    * The last try when no known address answered: hubs announcing themselves on this network.
    * One that proves itself is remembered with the learned addresses for next time.
    */
-  async function discoverHub(urls: readonly string[], token: string): Promise<FoundServer | null> {
+  async function discoverHub(
+    urls: readonly string[],
+    credentials: DeviceCredentials,
+  ): Promise<FoundServer | null> {
     if (!deps.discover) return null;
     let found: string[];
     try {
@@ -392,8 +384,8 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
       fetch,
       saved: [],
       learned: found,
-      expected: await expectedServer(),
-      token,
+      expected: credentials.serverId,
+      hubPublicKey: credentials.hubPublicKey,
     });
     if (!result || typeof result === 'string') return null;
     const known = (await loadLearned(store))?.urls ?? [];
@@ -404,9 +396,14 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
 
   async function run(): Promise<LoopRunResult> {
     const urls = await loadServerUrls(store);
-    const token = await secrets.get(SYNC_TOKEN_SECRET);
-    if (urls.length === 0 || !token) {
+    if (urls.length === 0) {
       await report('not_configured');
+      return 'idle';
+    }
+    const credentials = await loadCredentials(store, secrets);
+    if (!credentials) {
+      // Addresses but no key: a device that synced with protocol 1 (v0.5) and must pair again.
+      await report('unauthorized', { errorCode: 'unauthorized' });
       return 'idle';
     }
     if (!network.isOnline()) {
@@ -420,11 +417,11 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
       fetch,
       saved: urls,
       learned: usableLearned(learned?.urls ?? [], urls),
-      expected: await expectedServer(),
-      token,
+      expected: credentials.serverId,
+      hubPublicKey: credentials.hubPublicKey,
     });
     if (server === 'bad_proof') {
-      // Nothing was sent: the hub there doesn't hold this device's token (ADR-0033).
+      // Nothing was sent: the hub there can't prove it holds the key from pairing (ADR-0035).
       await report('unauthorized', { errorCode: 'unauthorized' });
       return 'idle';
     }
@@ -434,12 +431,12 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
       return 'idle';
     }
     if (!server) {
-      const discovered = await discoverHub(urls, token);
-      if (discovered) return syncAt(discovered, token, urls);
+      const discovered = await discoverHub(urls, credentials);
+      if (discovered) return syncAt(discovered, credentials, urls);
       await report('server_unreachable', { errorCode: 'server_unreachable' });
       throw new SyncError('server_unreachable', 'No address of the server answered');
     }
-    return syncAt(server, token, urls);
+    return syncAt(server, credentials, urls);
   }
 
   const loop = createLoop({

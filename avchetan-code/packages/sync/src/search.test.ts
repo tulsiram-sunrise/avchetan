@@ -2,15 +2,14 @@ import { openTestStore } from '@avchetan/db/testing';
 import type { HttpFetch } from '@avchetan/shared';
 import { MemorySecretStore } from '@avchetan/shared/testing';
 import { describe, expect, it } from 'vitest';
-import { saveConnection } from './config';
-import { hubProof, PROTOCOL_VERSION, tokenKey } from './protocol';
 import { SIMILAR_SHOWN, similarEntries } from './search';
+import { FakeHub, pairTestDevice, plainJson } from './testing';
 
 const HUB = 'http://127.0.0.1:8787';
-const TOKEN = 'a-sync-token-that-is-long-enough-to-pass-32';
 const SERVER = '0192a000-0000-7000-8000-0000000000aa';
+const FAKE = new FakeHub(SERVER);
 
-/** A hub whose `/v1/search` returns these entry IDs, closest first; records each request. */
+/** A hub whose `/v2/search` returns these entry IDs, closest first; records each request. */
 function hub(
   ids: readonly string[],
   status = 200,
@@ -19,25 +18,18 @@ function hub(
   const sent: unknown[] = [];
   const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
-    if (url.pathname === '/v1/health') {
-      const challenge = url.searchParams.get('challenge') ?? '';
-      const proof = hubProof(tokenKey(TOKEN), SERVER, challenge);
-      const health = {
-        status: 'ok',
-        version: 'test',
-        serverId: SERVER,
-        protocol: PROTOCOL_VERSION,
-      };
-      return new Response(JSON.stringify({ ...health, proof }));
-    }
-    sent.push(JSON.parse(String(init?.body)));
+    if (url.pathname === '/v2/health') return plainJson(200, FAKE.health(url));
+    const opened = FAKE.open(url, init);
+    if (!opened)
+      return plainJson(401, { error: { code: 'unauthorized', message: 'x', requestId: 'r' } });
+    sent.push(opened.body);
     const results = ids.map((rawLogId, i) => ({
       rawLogId,
       score: scores[i] ?? 0.9 - i / 100,
       capturedAt: '2026-10-26T10:00:00.000Z',
       snippet: '',
     }));
-    return new Response(JSON.stringify({ results }), { status });
+    return FAKE.reply(opened, status, { results });
   };
   return Object.assign(fetch, { sent });
 }
@@ -70,7 +62,7 @@ describe('similarEntries', () => {
 
   it("keeps the hub's order, drops what words found, deleted and private ones", async () => {
     const { store, secrets, entry } = await setup();
-    await saveConnection(store, secrets, { urls: [HUB], token: TOKEN, trustLocalNetwork: false });
+    await pairTestDevice(store, secrets, FAKE, { urls: [HUB] });
     const stairs = await entry('Left leg stiff on the stairs');
     const shown = await entry('Knee hurt after the run');
     const secret = await entry('Physio notes', 'local_only');
@@ -101,7 +93,7 @@ describe('similarEntries', () => {
 
   it(`shows at most ${SIMILAR_SHOWN}`, async () => {
     const { store, secrets, entry } = await setup();
-    await saveConnection(store, secrets, { urls: [HUB], token: TOKEN, trustLocalNetwork: false });
+    await pairTestDevice(store, secrets, FAKE, { urls: [HUB] });
     const ids: string[] = [];
     for (let i = 0; i < 12; i++) ids.push((await entry(`Entry ${i}`)).id);
     const found = await similarEntries(
@@ -113,7 +105,7 @@ describe('similarEntries', () => {
 
   it('drops weak matches: below the floor, or far below the best', async () => {
     const { store, secrets, entry } = await setup();
-    await saveConnection(store, secrets, { urls: [HUB], token: TOKEN, trustLocalNetwork: false });
+    await pairTestDevice(store, secrets, FAKE, { urls: [HUB] });
     const ids: string[] = [];
     for (const text of ['a', 'b', 'c', 'd']) ids.push((await entry(text)).id);
     const found = (scores: number[]) =>
@@ -131,7 +123,7 @@ describe('similarEntries', () => {
 
   it('is null when the hub refuses', async () => {
     const { store, secrets } = await setup();
-    await saveConnection(store, secrets, { urls: [HUB], token: TOKEN, trustLocalNetwork: false });
+    await pairTestDevice(store, secrets, FAKE, { urls: [HUB] });
     const found = await similarEntries(
       { store, secrets, fetch: hub([], 401) },
       { text: 'knee', includePrivate: true, exclude: new Set() },

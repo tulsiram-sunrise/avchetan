@@ -2,33 +2,24 @@ import { openTestStore } from '@avchetan/db/testing';
 import type { HttpFetch } from '@avchetan/shared';
 import { MemorySecretStore } from '@avchetan/shared/testing';
 import { describe, expect, it } from 'vitest';
-import { saveConnection } from './config';
 import { requestHubCommand } from './hub-command';
-import { hubProof, PROTOCOL_VERSION, tokenKey } from './protocol';
+import { FakeHub, pairTestDevice, plainJson } from './testing';
 
 const HUB = 'http://127.0.0.1:8787';
 const SERVER = '0192a000-0000-7000-8000-0000000000aa';
-const TOKEN = 'a-sync-token-that-is-long-enough-to-pass-32';
+const FAKE = new FakeHub(SERVER);
 
-/** A hub that answers health, and `/v1/command` with the given status and body. */
+/** A hub that answers health, and `/v2/command` with the given status and body. */
 function hub(status: number, body: unknown): HttpFetch & { sent: string[] } {
   const sent: string[] = [];
   const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
-    if (url.pathname === '/v1/health') {
-      const challenge = url.searchParams.get('challenge') ?? '';
-      return new Response(
-        JSON.stringify({
-          status: 'ok',
-          version: 'test',
-          serverId: SERVER,
-          protocol: PROTOCOL_VERSION,
-          proof: hubProof(tokenKey(TOKEN), SERVER, challenge),
-        }),
-      );
-    }
-    sent.push(String(init?.body));
-    return new Response(JSON.stringify(body), { status });
+    if (url.pathname === '/v2/health') return plainJson(200, FAKE.health(url));
+    const opened = FAKE.open(url, init);
+    if (!opened)
+      return plainJson(401, { error: { code: 'unauthorized', message: 'x', requestId: 'r' } });
+    sent.push(JSON.stringify(opened.body));
+    return FAKE.reply(opened, status, body);
   };
   return Object.assign(fetch, { sent });
 }
@@ -36,7 +27,7 @@ function hub(status: number, body: unknown): HttpFetch & { sent: string[] } {
 async function connected() {
   const { store } = await openTestStore();
   const secrets = new MemorySecretStore();
-  await saveConnection(store, secrets, { urls: [HUB], token: TOKEN, trustLocalNetwork: false });
+  await pairTestDevice(store, secrets, FAKE, { urls: [HUB] });
   return { store, secrets };
 }
 

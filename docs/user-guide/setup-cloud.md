@@ -31,7 +31,7 @@ Without your PC, the server can't use Ollama. To organize entries and answer que
 4. Open **Advanced** and set:
    - **Dockerfile Path:** `avchetan-code/apps/server/Dockerfile`
    - **Docker Build Context Directory:** `avchetan-code`
-   - **Health Check Path:** `/v1/health`
+   - **Health Check Path:** `/v2/health`
    - **Secret Files → Add Secret File:** name it `supabase-ca.crt`, then open the certificate you downloaded in a text editor, and paste its contents.
 5. Under **Environment Variables**, add each of these:
 
@@ -50,11 +50,11 @@ Without your PC, the server can't use Ollama. To organize entries and answer que
 
    Leave out the last five if you'd rather your devices organize and answer for themselves ([AI models](ai-models.md)).
 6. Click **Deploy Web Service**. The first build takes 5–10 minutes. It's ready when the log shows `listening`. If the log shows `database setup problem` instead, it names the fix; see [Troubleshooting](troubleshooting.md#database_url_invalid).
-7. Open `https://<your server's address>/v1/health` in a browser. It should show `"status":"ok"`.
+7. Open `https://<your server's address>/v2/health` in a browser. It should show `"status":"ok"`. Its `hubPublicKey` is your **server key**; the log shows it too, on the line `hub public key`.
 
 ## Part 3 — Connect your devices
 
-1. On the PC, open Avchetan **Settings → Hub & sync → Sync**. Paste your server's address, and paste the `SYNC_TOKEN` value (in Render: your service → **Environment**, click the eye icon to show it). Click **Save**.
+1. On the PC, open Avchetan **Settings → Hub & sync → Sync**. Paste your server's address, the server key (the `hub public key` line in the server's log) and the setup secret, which is the `SYNC_TOKEN` value (in Render: your service → **Environment**, click the eye icon to show it). Click **Pair this PC** ([details](pair-your-phone.md#a-pc-with-a-hub-in-docker-or-in-the-cloud)).
 2. Pair your phone from the PC: [Pair your phone](pair-your-phone.md).
 
 ## Check it worked
@@ -104,7 +104,7 @@ The setup is `deploy/cloud/` in the repository: Postgres with pgvector, the Avch
    ```sh
    sed -i "s/^DOMAIN=$/DOMAIN=avchetan.example.com/" deploy/cloud/.env
    ```
-6. Make a database password (you never need to type it) and your sync token:
+6. Make a database password (you never need to type it) and your setup secret:
    ```sh
    sed -i "s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" deploy/cloud/.env
    sed -i "s/^SYNC_TOKEN=$/SYNC_TOKEN=$(openssl rand -hex 32)/" deploy/cloud/.env
@@ -114,12 +114,12 @@ The setup is `deploy/cloud/` in the repository: Postgres with pgvector, the Avch
    ```sh
    sudo docker compose -f deploy/cloud/compose.yml --env-file deploy/cloud/.env up -d --build
    ```
-9. Show your sync token from step 6:
+9. Show your setup secret from step 6:
    ```sh
    grep '^SYNC_TOKEN=' deploy/cloud/.env
    ```
    Copy the long text after `SYNC_TOKEN=` and keep it safe, like a password. The server never prints it in its log.
-10. Open `https://avchetan.example.com/v1/health` (with your name) in a browser. It should show `"status":"ok"`. Then connect your devices as in [Part 3](#part-3--connect-your-devices), with this address and token.
+10. Open `https://avchetan.example.com/v2/health` (with your name) in a browser. It should show `"status":"ok"`; its `hubPublicKey` is your **server key** (also on the `hub public key` line of `sudo docker compose -f deploy/cloud/compose.yml --env-file deploy/cloud/.env logs server`). Then connect your devices as in [Part 3](#part-3--connect-your-devices), with this address, the server key and the setup secret.
 
 **Updating:** from `avchetan/avchetan-code`, run `git pull`, then the command from step 8 again. Your data stays in the `postgres-data` volume.
 
@@ -129,7 +129,7 @@ The setup is `deploy/cloud/` in the repository: Postgres with pgvector, the Avch
 
 ## Keep it safe
 
-- Your server's address is public, and only the sync token protects it. Keep the token secret. If it leaks, see [If your sync token leaked](troubleshooting.md#token_stolen).
-- Never put the token, the database password or API keys in an entry, a screenshot or a support message.
+- Your server's address is public. Each device signs in with its own key, made when it pairs, and everything it sends is encrypted with it. The setup secret can pair a PC, so keep it like a password. If it leaks, see [If your sync token leaked](troubleshooting.md#token_stolen).
+- Never put the setup secret, the database password or API keys in an entry, a screenshot or a support message.
 
 More: [Troubleshooting](troubleshooting.md).

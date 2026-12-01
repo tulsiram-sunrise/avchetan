@@ -6,6 +6,7 @@ import {
   modelCheckSchema,
 } from '@avchetan/shared';
 import { z } from 'zod';
+import { publicKeySchema } from './envelope';
 
 export { fromBase64Url, toBase64Url } from './base64url';
 export {
@@ -28,29 +29,37 @@ export {
   sealReply,
   sealRequest,
 } from './envelope';
+export { HEADERS } from './headers';
 export {
   type HealthChallenge,
   hubKeyProof,
   hubKeyProofMatches,
   newHealthChallenge,
+  proofMatches,
 } from './hub-key-proof';
-export { CHALLENGE_PATTERN, hubProof, newChallenge, proofMatches, tokenKey } from './hub-proof';
 export { ReplayGuard } from './replay-guard';
 export { isSyncedTable, SYNCED_ROW_SCHEMAS } from './rows';
+export {
+  type DeviceCredentials,
+  openSealedReply,
+  readSealedEvents,
+  SEALED_CONTENT_TYPE,
+  type SealedCall,
+  type SealedReply,
+  sealedHeaders,
+  sendSealed,
+} from './sealed-http';
 
-/** Major version, sent as `X-Avchetan-Protocol`. The server answers others with 426. */
-export const PROTOCOL_VERSION = 1;
+/**
+ * Major version, sent as `X-Avchetan-Protocol`. The server answers others, and every `/v1`
+ * route, with 426 (ADR-0035: a hard switch).
+ */
+export const PROTOCOL_VERSION = 2;
 export const MAX_PUSH_CHANGES = 500;
 export const MAX_PUSH_BYTES = 2 * 1024 * 1024;
 export const MAX_PULL_LIMIT = 500;
 /** A pushed row may be this far ahead of the server's clock. */
 export const MAX_CLOCK_SKEW_MS = 5 * 60_000;
-
-export const HEADERS = {
-  device: 'X-Avchetan-Device',
-  protocol: 'X-Avchetan-Protocol',
-  requestId: 'X-Request-Id',
-} as const;
 
 const instant = z.string();
 const timeZone = z.string().min(1).max(64).refine(isValidTimeZone, 'Unknown time zone');
@@ -74,8 +83,10 @@ export const healthResponseSchema = z.object({
   /** Changes when the server's data is restored or moved in. Older servers don't send it. */
   dataEpoch: z.uuid().optional(),
   protocol: z.int(),
-  /** The answer to `?challenge=` (ADR-0033). Servers before it leave it out. */
-  proof: z.string().max(128).optional(),
+  /** The hub's public key. Only trusted for the hub this PC runs itself (ADR-0035). */
+  hubPublicKey: publicKeySchema,
+  /** The answer to `?challenge=` (ADR-0035): proof the hub holds its private key. */
+  proof: publicKeySchema.optional(),
 });
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 
@@ -116,8 +127,8 @@ export const statusResponseSchema = z.object({
 });
 export type StatusResponse = z.infer<typeof statusResponseSchema>;
 
+/** What the hub keeps about a device; the device itself is the one that signed the request. */
 export const registerDeviceRequestSchema = z.object({
-  deviceId: z.uuid(),
   name: z.string().trim().min(1).max(100),
   platform: z.enum(DEVICE_PLATFORMS),
   extractionMode: z.enum(EXTRACTION_MODES).default('self'),
@@ -135,7 +146,6 @@ export const registerDeviceResponseSchema = z.object({
 
 /** Tables and rows are checked one at a time, so one bad row can't sink the whole batch. */
 export const pushRequestSchema = z.object({
-  deviceId: z.uuid(),
   batchId: z.uuid(),
   changes: z.array(z.object({ table: z.string(), row: z.unknown() })).max(MAX_PUSH_CHANGES),
 });
@@ -168,10 +178,12 @@ export const pushResponseSchema = z.object({
 });
 export type PushResponse = z.infer<typeof pushResponseSchema>;
 
-export const pullQuerySchema = z.object({
-  cursor: z.coerce.number().int().min(0).default(0),
-  limit: z.coerce.number().int().min(1).max(MAX_PULL_LIMIT).default(MAX_PULL_LIMIT),
+/** Sealed in the body, so the cursor doesn't show in the URL. */
+export const pullRequestSchema = z.object({
+  cursor: z.int().min(0).default(0),
+  limit: z.int().min(1).max(MAX_PULL_LIMIT).default(MAX_PULL_LIMIT),
 });
+export type PullRequest = z.input<typeof pullRequestSchema>;
 
 export const pullResponseSchema = z.object({
   changes: z.array(
@@ -208,7 +220,7 @@ export const searchResponseSchema = z.object({
 });
 export type SearchResponse = z.infer<typeof searchResponseSchema>;
 
-/** `POST /v1/ask`: the hub answers with its own model, from its own copy of the entries. */
+/** `POST /v2/ask`: the hub answers with its own model, from its own copy of the entries. */
 export const askRequestSchema = z.object({
   question: z.string().trim().min(1).max(2_000),
   /** The asking device's IANA time zone, so "today" and "this week" mean its days. */
@@ -216,7 +228,7 @@ export const askRequestSchema = z.object({
 });
 export type HubAskRequest = z.input<typeof askRequestSchema>;
 
-/** `POST /v1/brief`: the hub makes a day's daily brief, unless it exists; the device then syncs it. */
+/** `POST /v2/brief`: the hub makes a day's daily brief, unless it exists; the device then syncs it. */
 export const briefRequestSchema = z.object({
   date: localDate,
   timeZone,
@@ -231,7 +243,7 @@ export const briefResponseSchema = z.object({
 export type HubBriefResponse = z.infer<typeof briefResponseSchema>;
 
 /**
- * `POST /v1/command`: the hub's answers model reads what was typed after `/` as a command.
+ * `POST /v2/command`: the hub's answers model reads what was typed after `/` as a command.
  * Only the typed words and earlier confirmed readings travel, never entries (command-mode.md).
  */
 export const commandRequestSchema = z.object({
@@ -272,7 +284,7 @@ export const askEventSchema = z.discriminatedUnion('type', [
 export type AskEvent = z.infer<typeof askEventSchema>;
 export type HubAskResult = Omit<Extract<AskEvent, { type: 'done' }>, 'type'>;
 
-/** `GET /v1/pairing`: what the pairing QR code carries, besides the token. */
+/** `POST /v2/pairing`: where the hub is, for the pairing QR code and the learned addresses. */
 export const pairingResponseSchema = z.object({
   serverId: z.uuid(),
   /** Addresses a phone may reach this server at: home network first, Tailscale last. */
@@ -280,5 +292,27 @@ export const pairingResponseSchema = z.object({
 });
 export type PairingResponse = z.infer<typeof pairingResponseSchema>;
 
-/** `POST /v1/token/rotate`: the new token, shown once. Every other device pairs again. */
-export const rotateTokenResponseSchema = z.object({ token: z.string().min(32) });
+/** `POST /v2/pairing-codes`: a one-time code for the QR, from a paired PC (security spec §2). */
+export const pairingCodeResponseSchema = z.object({
+  code: z.string().min(16).max(64),
+  expiresAt: instant,
+});
+export type PairingCodeResponse = z.infer<typeof pairingCodeResponseSchema>;
+
+/** How a new device proves it may pair: a PC's one-time code, or the server's setup secret. */
+export const pairingCredentialSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('code'), code: z.string().min(16).max(64) }),
+  z.object({ kind: z.literal('setup_secret'), secret: z.string().min(1).max(256) }),
+]);
+export type PairingCredential = z.infer<typeof pairingCredentialSchema>;
+
+/**
+ * `POST /v2/pair`, sealed with the key in `X-Avchetan-Device-Key`: the hub keeps that key for
+ * the device in `X-Avchetan-Device`.
+ */
+export const pairRequestSchema = registerDeviceRequestSchema.extend({
+  credential: pairingCredentialSchema,
+});
+export type PairRequest = z.input<typeof pairRequestSchema>;
+
+export const pairResponseSchema = registerDeviceResponseSchema;

@@ -8,8 +8,8 @@ import {
   requestHubBrief,
   type SyncDevice,
   type SyncEngine,
-  saveConnection,
 } from '@avchetan/sync';
+import { newKeyPair } from '@avchetan/sync/protocol';
 import type { LanguageModel } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,10 +18,10 @@ import { loadServerIdentity } from '../auth';
 import type { ServerDatabase } from '../db/client';
 import { openTestDatabase } from '../db/testing';
 import { openServerDevice, type ServerDevice } from '../fallback/server-device';
+import { pairStore, SETUP_SECRET } from '../test-devices';
 import { createHubBrief, type HubBrief } from './hub-brief';
 
-const TOKEN = 'test-token-that-is-long-enough-to-pass-32';
-const INTERNAL_TOKEN = 'internal-token-that-only-the-server-device-holds';
+const hubKey = newKeyPair();
 const URL = 'https://hub.test';
 const START = '2026-10-30T10:00:00.000Z';
 const DAY = '2026-10-30';
@@ -60,15 +60,15 @@ async function setUp(options: {
 }) {
   const serverMs = Date.parse(START);
   const clock = createMonotonicClock({ source: () => serverMs });
-  const identity = await loadServerIdentity(database.db, TOKEN);
+  const identity = await loadServerIdentity(database.db, SETUP_SECRET);
   let brief: HubBrief | null = null;
   const app = createApp({
     db: database.db,
+    hubKey,
     identity,
     clock,
     version: 'test',
     profile: 'hub',
-    internalToken: INTERNAL_TOKEN,
     ...(options.model
       ? {
           brief: (request) => {
@@ -88,7 +88,7 @@ async function setUp(options: {
       fetch: serverFetch,
       db: database.db,
       serverId: identity.serverId,
-      internalToken: INTERNAL_TOKEN,
+      hubPublicKey: hubKey.publicKey,
       models: [],
       graceMinutes: 15,
       llm,
@@ -108,7 +108,9 @@ async function setUp(options: {
 
   const { store, raw } = await openTestStore({ start: START, newId: () => crypto.randomUUID() });
   const secrets = new MemorySecretStore();
-  await saveConnection(store, secrets, { urls: [URL], token: TOKEN, trustLocalNetwork: false });
+  await pairStore({ db: database.db, serverId: identity.serverId, hubKey }, store, secrets, {
+    urls: [URL],
+  });
   const engine = createSyncEngine({
     store,
     fetch: serverFetch,

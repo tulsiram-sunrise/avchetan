@@ -31,7 +31,12 @@ export type SyncStateKey =
    */
   | 'refill_cursor'
   /** Where the hub last said it is, as JSON `{ at, urls }` (product/tasks-routines-reminders.md §15). */
-  | 'learned_urls';
+  | 'learned_urls'
+  /**
+   * The hub's public key from pairing (ADR-0035): requests are sealed to it, and the hub proves
+   * it holds the private half. Not a secret; the device's own private key is in the secret store.
+   */
+  | 'hub_public_key';
 
 export async function getSyncState(db: ClientDb, key: SyncStateKey): Promise<string | undefined> {
   const row = await db.select().from(syncState).where(eq(syncState.key, key)).get();

@@ -23,7 +23,8 @@ import { openClientStore } from '@avchetan/db/sqlite';
 import { createNodeSqliteExecutor } from '@avchetan/db/testing';
 import { createMonotonicClock, type HttpFetch } from '@avchetan/shared';
 import { FakeNetworkMonitor, ManualScheduler, MemorySecretStore } from '@avchetan/shared/testing';
-import { createSyncEngine, loadSyncStatus, saveConnection } from '@avchetan/sync';
+import { createSyncEngine, loadSyncStatus, pairWithSetupSecret } from '@avchetan/sync';
+import { encodeKey, type KeyPair, newKeyPair } from '@avchetan/sync/protocol';
 import { createApp } from '../src/app';
 import { loadServerIdentity } from '../src/auth';
 import { openPglite } from '../src/db/client';
@@ -40,18 +41,28 @@ const batch = Number(args.batch);
 const out = (line: string) => process.stdout.write(`${line}\n`);
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
-async function openDevice(path: string, fetch: HttpFetch, name: string) {
+async function openDevice(path: string, fetch: HttpFetch, name: string, hubKey: KeyPair) {
   const { raw, executor } = createNodeSqliteExecutor(path);
   const store = await openClientStore({ executor });
   const secrets = new MemorySecretStore();
-  await saveConnection(store, secrets, { urls: [URL], token: TOKEN, trustLocalNetwork: false });
+  const device = { name, platform: 'windows', extractionMode: 'self' } as const;
+  // The bench's PCs pair with the setup secret, as a PC does with a Docker hub.
+  await pairWithSetupSecret(
+    { store, fetch, secrets, device },
+    {
+      url: URL,
+      hubPublicKey: encodeKey(hubKey.publicKey),
+      secret: TOKEN,
+      trustLocalNetwork: false,
+    },
+  );
   const engine = createSyncEngine({
     store,
     fetch,
     secrets,
     network: new FakeNetworkMonitor(),
     scheduler: new ManualScheduler(),
-    device: { name, platform: 'windows', extractionMode: 'self' },
+    device,
     pushBatchSize: batch,
   });
   const outbox = () =>
@@ -76,19 +87,20 @@ async function main() {
     await database.migrate(() => clock.now());
     const identity = await loadServerIdentity(database.db, TOKEN);
     // The hub's per-device limit (60 requests a minute) is part of the app, not of what is
-    // measured here: each request sees a new minute, so a fast run is never held back by it.
-    let minutes = 0;
+    // measured here, so it is off.
+    const hubKey = newKeyPair();
     const app = createApp({
       db: database.db,
       identity,
+      hubKey,
       clock,
       version: 'bench',
       profile: 'hub',
-      nowMs: () => Date.now() + 61_000 * minutes++,
+      deviceLimits: false,
     });
     const fetch: HttpFetch = (input, init) => Promise.resolve(app.fetch(new Request(input, init)));
 
-    const sender = await openDevice(copy, fetch, 'Bench PC');
+    const sender = await openDevice(copy, fetch, 'Bench PC', hubKey);
     out(`batch size ${batch}; device database ${source}`);
     let began = performance.now();
     await sender.engine.syncNow();
@@ -101,7 +113,7 @@ async function main() {
         ` (${rows} synced rows on the hub)`,
     );
 
-    const receiver = await openDevice(join(work, 'new.db'), fetch, 'Bench new PC');
+    const receiver = await openDevice(join(work, 'new.db'), fetch, 'Bench new PC', hubKey);
     began = performance.now();
     await receiver.engine.syncNow();
     const downMs = performance.now() - began;

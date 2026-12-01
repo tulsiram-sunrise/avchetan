@@ -1,9 +1,18 @@
 import { loadBriefSettings, loadExtractionMode, type PendingProcessor } from '@avchetan/core';
 import type { ClientStore } from '@avchetan/db/sqlite';
-import { createSyncEngine, type SyncEngine } from '@avchetan/sync';
+import { createSyncEngine, type SyncDevice, type SyncEngine } from '@avchetan/sync';
 import type { Platform } from '../platform';
 import { announce } from './extraction';
 import type { TimeZoneCache } from './time-zone';
+
+/** What the hub keeps about this PC when it pairs; each sync adds its zone and brief time. */
+export async function thisPc(store: ClientStore): Promise<SyncDevice> {
+  return {
+    name: 'Windows PC',
+    platform: 'windows',
+    extractionMode: await loadExtractionMode(store),
+  };
+}
 
 /** Wires the engine to this platform. Only the dock starts it, as it never closes. */
 export function createSyncService(
@@ -24,9 +33,7 @@ export function createSyncService(
     device: async () => {
       const brief = await loadBriefSettings(store);
       return {
-        name: 'Windows PC',
-        platform: 'windows',
-        extractionMode: await loadExtractionMode(store),
+        ...(await thisPc(store)),
         timeZone: timeZone.current(),
         briefTime: brief.enabled ? brief.time : null,
       };

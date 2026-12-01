@@ -1,9 +1,13 @@
-import { type HttpFetch, SyncError } from '@avchetan/shared';
+import { type HttpFetch, LlmError, newId, SyncError } from '@avchetan/shared';
 import type { z } from 'zod';
-import { readAnswer } from './ask-stream';
 import {
+  type AskEvent,
+  askEventSchema,
   briefResponseSchema,
   commandResponseSchema,
+  type DeviceCredentials,
+  deviceSession,
+  encodeKey,
   errorResponseSchema,
   HEADERS,
   type HealthResponse,
@@ -14,26 +18,33 @@ import {
   type HubCommandRequest,
   type HubCommandResponse,
   healthResponseSchema,
+  type KeyPair,
+  openSealedReply,
+  type PairingCodeResponse,
   type PairingResponse,
-  PROTOCOL_VERSION,
+  type PairRequest,
   type PullResponse,
   type PushRequest,
   type PushResponse,
+  pairingCodeResponseSchema,
   pairingResponseSchema,
+  pairResponseSchema,
   pullResponseSchema,
   pushResponseSchema,
   type RegisterDeviceRequest,
+  readSealedEvents,
   registerDeviceResponseSchema,
-  rotateTokenResponseSchema,
   type SearchRequest,
   type SearchResponse,
+  type SessionKeys,
   type StatusResponse,
   searchResponseSchema,
+  sendSealed,
   statusResponseSchema,
 } from './protocol';
 
 const TIMEOUT_MS = 30_000;
-/** `/v1/health` decides which address to use, so a dead one has to fail fast. */
+/** `/v2/health` decides which address to use, so a dead one has to fail fast. */
 const HEALTH_TIMEOUT_MS = 4_000;
 /**
  * A local model on a processor may take minutes to answer. Longer than the hub's own limit for
@@ -43,27 +54,16 @@ const ASK_TIMEOUT_MS = 420_000;
 /** Ask waits on it, and falls back to searching by words. */
 const SEARCH_TIMEOUT_MS = 10_000;
 
-async function send<T extends z.ZodType>(
-  fetch: HttpFetch,
-  url: string,
-  init: RequestInit,
-  schema: T,
-): Promise<z.output<T>> {
-  let response: Response;
-  try {
-    response = await fetch(url, init);
-  } catch (error) {
-    throw new SyncError('server_unreachable', 'The server did not answer', { cause: error });
-  }
-  const body: unknown = await response.json().catch(() => undefined);
-  if (!response.ok) {
-    const failure = errorResponseSchema.safeParse(body);
-    throw new SyncError(
-      failure.success ? failure.data.error.code : 'server_error',
-      failure.success ? failure.data.error.message : 'The server sent an error',
-      { details: { status: response.status } },
-    );
-  }
+function failure(status: number, body: unknown): SyncError {
+  const parsed = errorResponseSchema.safeParse(body);
+  return new SyncError(
+    parsed.success ? parsed.data.error.code : 'server_error',
+    parsed.success ? parsed.data.error.message : 'The server sent an error',
+    { details: { status } },
+  );
+}
+
+function parse<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
     throw new SyncError('bad_response', 'The server sent something unexpected', {
@@ -73,115 +73,192 @@ async function send<T extends z.ZodType>(
   return parsed.data;
 }
 
+async function reach(send: () => Promise<Response>): Promise<Response> {
+  try {
+    return await send();
+  } catch (error) {
+    throw new SyncError('server_unreachable', 'The server did not answer', { cause: error });
+  }
+}
+
 /**
- * Needs no token: it picks an address and identifies the server. With `challenge`, the server
- * also proves it holds the token (ADR-0033).
+ * Needs no key: it picks an address and identifies the server. With `challenge` (a fresh key,
+ * hub-key-proof.ts), the hub also proves it holds the key this device was paired with.
  */
-export function fetchHealth(
+export async function fetchHealth(
   fetch: HttpFetch,
   baseUrl: string,
   challenge?: string,
 ): Promise<HealthResponse> {
-  return send(
-    fetch,
-    `${baseUrl}/v1/health${challenge ? `?challenge=${challenge}` : ''}`,
-    { signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) },
-    healthResponseSchema,
+  const query = challenge ? `?challenge=${encodeURIComponent(challenge)}` : '';
+  const response = await reach(() =>
+    fetch(`${baseUrl}/v2/health${query}`, { signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) }),
   );
+  const body: unknown = await response.json().catch(() => undefined);
+  if (!response.ok) throw failure(response.status, body);
+  return parse(healthResponseSchema, body);
+}
+
+type Transport = {
+  fetch: HttpFetch;
+  baseUrl: string;
+  deviceId: string;
+  keys: SessionKeys;
+  /** UTC instant for `X-Avchetan-Sent-At`: the store's `clock.now()`. */
+  now: () => string;
+};
+
+async function call<T extends z.ZodType>(
+  transport: Transport,
+  route: string,
+  body: unknown,
+  schema: T,
+  options: { timeoutMs?: number; headers?: Record<string, string> } = {},
+): Promise<z.output<T>> {
+  const requestId = newId();
+  const response = await reach(() =>
+    sendSealed(transport.fetch, transport.baseUrl, transport.keys, transport.deviceId, {
+      route,
+      body,
+      sentAt: transport.now(),
+      requestId,
+      signal: AbortSignal.timeout(options.timeoutMs ?? TIMEOUT_MS),
+      ...(options.headers ? { headers: options.headers } : {}),
+    }),
+  );
+  const reply = await openSealedReply(response, transport.keys, requestId);
+  if (!reply.ok) throw failure(reply.status, reply.body);
+  return parse(schema, reply.body);
+}
+
+function sessionFor(credentials: DeviceCredentials): SessionKeys {
+  const keys = deviceSession(credentials.secretKey, credentials.hubPublicKey, credentials);
+  if (!keys) throw new SyncError('unauthorized', 'This device’s key for the hub can’t be used');
+  return keys;
 }
 
 export type ApiClientOptions = {
   fetch: HttpFetch;
   baseUrl: string;
-  token: string;
-  deviceId: string;
+  credentials: DeviceCredentials;
+  now: () => string;
 };
 
-/** The only way apps reach the server (docs/conventions/api.md). */
-export function createApiClient({ fetch, baseUrl, token, deviceId }: ApiClientOptions) {
-  const headers = {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-    [HEADERS.device]: deviceId,
-    [HEADERS.protocol]: String(PROTOCOL_VERSION),
+/** The only way apps reach the server (docs/conventions/api.md): every call sealed (ADR-0035). */
+export function createApiClient({ fetch, baseUrl, credentials, now }: ApiClientOptions) {
+  const transport: Transport = {
+    fetch,
+    baseUrl,
+    deviceId: credentials.deviceId,
+    keys: sessionFor(credentials),
+    now,
   };
-  const options = () => ({ headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
-  const post = (body: unknown) => ({
-    ...options(),
-    method: 'POST',
-    body: JSON.stringify(body),
-  });
 
   return {
-    async register(device: Omit<RegisterDeviceRequest, 'deviceId'>): Promise<void> {
-      await send(
-        fetch,
-        `${baseUrl}/v1/devices/register`,
-        post({ ...device, deviceId }),
-        registerDeviceResponseSchema,
-      );
+    async register(device: RegisterDeviceRequest): Promise<void> {
+      await call(transport, '/devices/register', device, registerDeviceResponseSchema);
     },
     push(request: PushRequest): Promise<PushResponse> {
-      return send(fetch, `${baseUrl}/v1/sync/push`, post(request), pushResponseSchema);
+      return call(transport, '/sync/push', request, pushResponseSchema);
     },
     pull(cursor: number, limit?: number): Promise<PullResponse> {
-      const query = new URLSearchParams({ cursor: String(cursor) });
-      if (limit !== undefined) query.set('limit', String(limit));
-      return send(fetch, `${baseUrl}/v1/sync/pull?${query}`, options(), pullResponseSchema);
+      return call(
+        transport,
+        '/sync/pull',
+        { cursor, ...(limit !== undefined ? { limit } : {}) },
+        pullResponseSchema,
+      );
     },
     search(request: SearchRequest): Promise<SearchResponse> {
-      return send(
-        fetch,
-        `${baseUrl}/v1/search`,
-        { ...post(request), signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) },
-        searchResponseSchema,
-      );
+      return call(transport, '/search', request, searchResponseSchema, {
+        timeoutMs: SEARCH_TIMEOUT_MS,
+      });
     },
-    /** The hub answers with its own model, streamed as server-sent events. */
+    /** The hub answers with its own model, streamed as sealed server-sent events. */
     async ask(request: HubAskRequest, onText: (text: string) => void): Promise<HubAskResult> {
-      let response: Response;
-      try {
-        response = await fetch(`${baseUrl}/v1/ask`, {
-          ...post(request),
+      const requestId = newId();
+      const response = await reach(() =>
+        sendSealed(fetch, baseUrl, transport.keys, transport.deviceId, {
+          route: '/ask',
+          body: request,
+          sentAt: now(),
+          requestId,
           signal: AbortSignal.timeout(ASK_TIMEOUT_MS),
-        });
-      } catch (error) {
-        throw new SyncError('server_unreachable', 'The hub did not answer', { cause: error });
+        }),
+      );
+      if (!response.ok || !response.body) {
+        const reply = await openSealedReply(response, transport.keys, requestId);
+        throw failure(reply.status, reply.body);
       }
-      return readAnswer(response, onText);
+      for await (const frame of readSealedEvents(response.body, transport.keys, requestId)) {
+        const event: AskEvent = parse(askEventSchema, frame);
+        if (event.type === 'text') onText(event.text);
+        else if (event.type === 'done') return { answer: event.answer, sources: event.sources };
+        else {
+          // The hub's model failed: the same codes, and fixes, as a model on this device.
+          const ErrorClass = event.code.startsWith('llm_') ? LlmError : SyncError;
+          throw new ErrorClass(event.code, event.message);
+        }
+      }
+      throw new SyncError('bad_response', 'The hub stopped before finishing the answer');
     },
     brief(request: HubBriefRequest): Promise<HubBriefResponse> {
-      return send(
-        fetch,
-        `${baseUrl}/v1/brief`,
-        { ...post(request), signal: AbortSignal.timeout(ASK_TIMEOUT_MS) },
-        briefResponseSchema,
-      );
+      return call(transport, '/brief', request, briefResponseSchema, {
+        timeoutMs: ASK_TIMEOUT_MS,
+      });
     },
     command(request: HubCommandRequest): Promise<HubCommandResponse> {
-      return send(
-        fetch,
-        `${baseUrl}/v1/command`,
-        { ...post(request), signal: AbortSignal.timeout(ASK_TIMEOUT_MS) },
-        commandResponseSchema,
-      );
+      return call(transport, '/command', request, commandResponseSchema, {
+        timeoutMs: ASK_TIMEOUT_MS,
+      });
     },
     pairing(): Promise<PairingResponse> {
-      return send(fetch, `${baseUrl}/v1/pairing`, options(), pairingResponseSchema);
+      return call(transport, '/pairing', {}, pairingResponseSchema);
     },
-    async rotateToken(): Promise<string> {
-      const { token } = await send(
-        fetch,
-        `${baseUrl}/v1/token/rotate`,
-        post({}),
-        rotateTokenResponseSchema,
-      );
-      return token;
+    /** A one-time code for a new device's QR; only a paired PC gets one. */
+    pairingCode(): Promise<PairingCodeResponse> {
+      return call(transport, '/pairing-codes', {}, pairingCodeResponseSchema);
     },
     status(): Promise<StatusResponse> {
-      return send(fetch, `${baseUrl}/v1/status`, options(), statusResponseSchema);
+      return call(transport, '/status', {}, statusResponseSchema);
     },
   };
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;
+
+/**
+ * Asks the hub to keep this device's new public key. The request is sealed with the new key
+ * itself, which travels in a header, so only the holder of its private half can pair it.
+ */
+export async function requestPairing(options: {
+  fetch: HttpFetch;
+  baseUrl: string;
+  serverId: string;
+  deviceId: string;
+  hubPublicKey: Uint8Array;
+  keyPair: KeyPair;
+  now: () => string;
+  request: PairRequest;
+}): Promise<void> {
+  const { keyPair } = options;
+  const keys = sessionFor({
+    serverId: options.serverId,
+    deviceId: options.deviceId,
+    secretKey: keyPair.secretKey,
+    hubPublicKey: options.hubPublicKey,
+  });
+  await call(
+    {
+      fetch: options.fetch,
+      baseUrl: options.baseUrl,
+      deviceId: options.deviceId,
+      keys,
+      now: options.now,
+    },
+    '/pair',
+    options.request,
+    pairResponseSchema,
+    { headers: { [HEADERS.deviceKey]: encodeKey(keyPair.publicKey) } },
+  );
+}

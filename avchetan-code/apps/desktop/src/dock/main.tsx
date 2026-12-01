@@ -1,6 +1,6 @@
 import { recheckOlderEntriesOnce } from '@avchetan/core';
 import { startRoutineDays } from '@avchetan/db/sqlite';
-import { createLogger, localDate } from '@avchetan/shared';
+import { createLogger, localDate, toAppError } from '@avchetan/shared';
 import { enable } from '@tauri-apps/plugin-autostart';
 import type { AppServices } from '../app-services';
 import { bootstrap } from '../bootstrap';
@@ -14,6 +14,7 @@ import { loadDraft } from '../services/draft';
 import { announce } from '../services/extraction';
 import { needsSetup } from '../services/first-run';
 import { applySnapHotkey, DEFAULT_HOTKEY, savedHotkey } from '../services/hotkey';
+import { pairOwnHubIfNeeded } from '../services/hub';
 import { createReminderChecker, startReminders } from '../services/reminders';
 import { useDockStore } from '../stores/dock-store';
 import { DockApp } from './dock-app';
@@ -78,6 +79,15 @@ void bootstrap(
       })
       .catch(() => log.warn('could not look for older entries to organize again'));
     services.sync.start();
+    // A PC that synced with its own hub before v0.6.0 pairs with it now (security spec §3).
+    const { hub, secrets, fetch } = services.platform;
+    pairOwnHubIfNeeded({ hub, secrets, fetch, store: services.store })
+      .then((paired) => {
+        if (paired) void services.sync.syncNow();
+      })
+      .catch((error: unknown) =>
+        log.warn('could not pair with the hub on this PC', { code: toAppError(error).code }),
+      );
     services.brief.start();
     // A brief the hub made arrives by sync; tell the person once.
     services.platform.scheduler.every(60_000, () => {

@@ -1,139 +1,233 @@
 import { serverMeta } from '@avchetan/db/pg';
 import { openTestStore } from '@avchetan/db/testing';
-import { createMonotonicClock } from '@avchetan/shared';
+import { createMonotonicClock, type HttpFetch } from '@avchetan/shared';
 import {
+  encodeKey,
   HEADERS,
+  hubKeyProofMatches,
   MAX_PUSH_BYTES,
+  newHealthChallenge,
+  newKeyPair,
   PROTOCOL_VERSION,
   type PullResponse,
   type PushResponse,
-  rotateTokenResponseSchema,
+  pairingCodeResponseSchema,
+  SEALED_CONTENT_TYPE,
   statusResponseSchema,
 } from '@avchetan/sync/protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createApp } from './app';
-import { loadServerIdentity } from './auth';
+import { type AppDeps, createApp } from './app';
+import { loadServerIdentity, type ServerIdentity } from './auth';
 import type { ServerDatabase } from './db/client';
 import { openTestDatabase } from './db/testing';
 import { countLongWaiting } from './fallback/left-waiting';
 import { toInstant } from './sync/read-pull';
+import { RawDevice, type RawOptions, SETUP_SECRET } from './test-devices';
 
-const TOKEN = 'test-token-that-is-long-enough-to-pass-32';
 const DEVICE = '0192a000-0000-7000-8000-000000000001';
+const OTHER = '0192a000-0000-7000-8000-000000000002';
 const NOW = '2026-10-26T10:00:00.000Z';
+const hubKey = newKeyPair();
 
 let database: ServerDatabase;
+let identity: ServerIdentity;
 let app: ReturnType<typeof createApp>;
 let wallMs: number;
+let now: () => string;
+let device: RawDevice;
+
+const fetchFrom =
+  (target: ReturnType<typeof createApp>): HttpFetch =>
+  (input, init) =>
+    Promise.resolve(target.fetch(new Request(input, init)));
+
+/** The hub under test, with `extra` deps; devices paired with it work with every such app. */
+const appWith = (extra: Partial<AppDeps> = {}) =>
+  createApp({
+    db: database.db,
+    identity,
+    hubKey,
+    clock: createMonotonicClock({ source: () => wallMs }),
+    version: 'test',
+    profile: 'hub',
+    nowMs: () => wallMs,
+    ...extra,
+  });
+
+const hub = () => ({ db: database.db, serverId: identity.serverId, hubKey });
 
 beforeEach(async () => {
   database = await openTestDatabase();
   wallMs = Date.parse(NOW);
   const clock = createMonotonicClock({ source: () => wallMs });
-  await database.migrate(() => clock.now());
-  const identity = await loadServerIdentity(database.db, TOKEN);
-  app = createApp({
-    db: database.db,
-    identity,
-    clock,
-    version: 'test',
-    profile: 'hub',
-    nowMs: () => wallMs,
-  });
+  now = () => clock.now();
+  await database.migrate(now);
+  identity = await loadServerIdentity(database.db, SETUP_SECRET);
+  app = appWith();
 });
 
 afterEach(() => database.close());
 
-const headers = (overrides: Record<string, string> = {}) => ({
-  Authorization: `Bearer ${TOKEN}`,
-  [HEADERS.device]: DEVICE,
-  [HEADERS.protocol]: String(PROTOCOL_VERSION),
-  'Content-Type': 'application/json',
-  ...overrides,
-});
+/** A device paired with the hub (its key in the hub's `devices`), as `/v2/pair` leaves it. */
+const pairDevice = (id = DEVICE, platform: 'windows' | 'android' = 'windows') =>
+  RawDevice.paired(hub(), fetchFrom(app), { id, platform, now });
 
-const post = (path: string, body: unknown, overrides?: Record<string, string>) =>
-  app.request(path, {
-    method: 'POST',
-    headers: headers(overrides),
-    body: JSON.stringify(body),
-  });
-
-const register = () =>
-  post('/v1/devices/register', { deviceId: DEVICE, name: 'Test', platform: 'windows' });
-
-async function push(changes: unknown[]): Promise<PushResponse> {
-  const response = await post('/v1/sync/push', {
-    deviceId: DEVICE,
-    batchId: DEVICE,
-    changes,
-  });
-  expect(response.status).toBe(200);
-  return response.json() as Promise<PushResponse>;
+async function register() {
+  device = await pairDevice();
 }
 
-async function pull(cursor = 0, limit = 500): Promise<PullResponse> {
-  const response = await app.request(`/v1/sync/pull?cursor=${cursor}&limit=${limit}`, {
-    headers: headers(),
-  });
-  expect(response.status).toBe(200);
-  return response.json() as Promise<PullResponse>;
+const send = (route: string, body: unknown, options?: RawOptions, from = device) =>
+  from.post(route, body, options);
+
+async function push(changes: unknown[], from = device): Promise<PushResponse> {
+  const reply = await send('/sync/push', { batchId: crypto.randomUUID(), changes }, {}, from);
+  expect(reply.status).toBe(200);
+  return reply.body as PushResponse;
 }
 
+async function pull(cursor = 0, limit = 500, from = device): Promise<PullResponse> {
+  const reply = await send('/sync/pull', { cursor, limit }, {}, from);
+  expect(reply.status).toBe(200);
+  return reply.body as PullResponse;
+}
+
+/** An entry as DEVICE wrote it. */
 async function clientRow(content = 'an entry') {
   const { store } = await openTestStore({ start: NOW, newId: () => crypto.randomUUID() });
-  return store.write((tx) =>
+  const row = await store.write((tx) =>
     store.repos.rawLogs.capture(tx, { content, source: 'desktop_text', capturedTz: 'UTC' }),
   );
+  return { ...row, updatedByDevice: DEVICE, originDeviceId: DEVICE };
 }
 
-describe('access', () => {
-  it('answers health with no token', async () => {
-    const response = await app.request('/v1/health');
+/** What every refusal before a session says, whatever the reason (ADR-0035). */
+const REFUSED = { error: { code: 'unauthorized', message: expect.any(String) } };
+
+describe('health', () => {
+  it('answers without signing in, and proves it holds the hub key', async () => {
+    const challenge = newHealthChallenge();
+    const response = await app.request(`/v2/health?challenge=${challenge.challenge}`);
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ status: 'ok', protocol: PROTOCOL_VERSION });
+    const body = await response.json();
+    expect(body).toMatchObject({
+      status: 'ok',
+      protocol: PROTOCOL_VERSION,
+      serverId: identity.serverId,
+      hubPublicKey: encodeKey(hubKey.publicKey),
+    });
+    expect(hubKeyProofMatches(challenge, hubKey.publicKey, identity.serverId, body.proof)).toBe(
+      true,
+    );
     expect(response.headers.get(HEADERS.requestId)).toBeTruthy();
   });
 
-  it('refuses a wrong token', async () => {
-    await register();
+  it('answers an app from before v0.6.0 with a proof it can never match, so it sends nothing', async () => {
+    const challenge = 'ab'.repeat(16);
+    const first = await (await app.request(`/v1/health?challenge=${challenge}`)).json();
+    const second = await (await app.request(`/v1/health?challenge=${challenge}`)).json();
 
-    const response = await post('/v1/sync/push', {}, { Authorization: 'Bearer wrong' });
+    expect(first).toMatchObject({ status: 'ok', serverId: identity.serverId, protocol: 2 });
+    expect(first.proof).toMatch(/^[0-9a-f]{64}$/);
+    expect(second.proof).not.toBe(first.proof);
+  });
+});
 
-    expect(response.status).toBe(401);
-    expect(await response.json()).toMatchObject({ error: { code: 'unauthorized' } });
+describe('protocol 1', () => {
+  it('answers every other /v1 route with 426, the token or not', async () => {
+    for (const path of ['/v1/sync/push', '/v1/sync/pull', '/v1/devices/register', '/v1/status']) {
+      const response = await app.request(path, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${SETUP_SECRET}`, [HEADERS.protocol]: '1' },
+      });
+      expect(response.status).toBe(426);
+      expect(await response.json()).toMatchObject({
+        error: { code: 'protocol_unsupported', details: { supported: 2 } },
+      });
+    }
+  });
+});
+
+describe('signing in (ADR-0035)', () => {
+  beforeEach(register);
+
+  it('seals the answer, so the reply on the wire shows nothing of the rows', async () => {
+    const row = await clientRow('a private entry');
+    await push([{ table: 'raw_logs', row }]);
+
+    const { response } = await send('/sync/pull', { cursor: 0 });
+
+    expect(response.headers.get('Content-Type')).toBe(SEALED_CONTENT_TYPE);
+    const wire = new TextDecoder().decode(await response.arrayBuffer());
+    expect(wire).not.toContain('private');
   });
 
-  it('refuses a protocol it does not speak', async () => {
-    const response = await post('/v1/sync/push', {}, { [HEADERS.protocol]: '2' });
+  it('refuses a device the hub has no key for', async () => {
+    const stranger = new RawDevice(fetchFrom(app), OTHER, newKeyPair(), hub(), now);
 
-    expect(response.status).toBe(426);
+    const reply = await send('/sync/pull', { cursor: 0 }, {}, stranger);
+
+    expect(reply.status).toBe(401);
+    expect(reply.body).toMatchObject(REFUSED);
   });
 
-  it('refuses a device that never registered', async () => {
-    const response = await app.request('/v1/sync/pull', { headers: headers() });
+  it('refuses a paired device’s ID with another key', async () => {
+    const impostor = new RawDevice(fetchFrom(app), DEVICE, newKeyPair(), hub(), now);
 
-    expect(response.status).toBe(403);
-    expect(await response.json()).toMatchObject({ error: { code: 'unknown_device' } });
+    expect((await send('/sync/pull', { cursor: 0 }, {}, impostor)).status).toBe(401);
   });
 
-  it('refuses a device ID that is not a UUID', async () => {
-    const response = await app.request('/v1/sync/pull', {
-      headers: headers({ [HEADERS.device]: 'not-a-uuid' }),
+  it('refuses a changed byte, a changed header and a replay, all alike', async () => {
+    const flip = (sealed: Uint8Array) => {
+      const changed = sealed.slice();
+      changed[changed.length - 1] = (changed.at(-1) ?? 0) ^ 1;
+      return changed;
+    };
+    const requestId = crypto.randomUUID();
+    expect((await send('/status', {}, { requestId })).status).toBe(200);
+
+    const refused = [
+      await send('/status', {}, { tamper: flip }),
+      await send('/status', {}, { headers: { [HEADERS.sentAt]: '2026-10-26T10:00:01.000Z' } }),
+      await send('/status', {}, { requestId }),
+    ];
+
+    for (const reply of refused) {
+      expect(reply.status).toBe(401);
+      expect(reply.body).toMatchObject(REFUSED);
+    }
+  });
+
+  it('tells a device its clock is off, sealed, when only the time is wrong', async () => {
+    const reply = await send('/status', {}, { sentAt: '2026-10-26T09:54:00.000Z' });
+
+    expect(reply.status).toBe(400);
+    expect(reply.response.headers.get('Content-Type')).toBe(SEALED_CONTENT_TYPE);
+    expect(reply.body).toMatchObject({
+      error: { code: 'clock_skew', details: { serverTime: expect.any(String) } },
     });
+  });
 
-    expect(response.status).toBe(403);
+  it('refuses a request sealed for another route', async () => {
+    const reply = await send('/sync/pull', { cursor: 0 }, { sendTo: '/status' });
+
+    expect(reply.status).toBe(401);
+  });
+
+  it('refuses a protocol it does not speak, and a device ID that is not a UUID', async () => {
+    expect((await send('/status', {}, { headers: { [HEADERS.protocol]: '3' } })).status).toBe(426);
+    expect(
+      (await send('/status', {}, { headers: { [HEADERS.device]: 'not-a-uuid' } })).status,
+    ).toBe(401);
   });
 
   it('limits a device to 60 requests a minute, pulls apart', async () => {
-    await register();
-    const status = () => app.request('/v1/status', { headers: headers() });
-    for (let i = 0; i < 59; i += 1) expect((await status()).status).toBe(200);
+    const status = () => send('/status', {});
+    for (let i = 0; i < 60; i += 1) expect((await status()).status).toBe(200);
 
-    const response = await status();
-    expect(response.status).toBe(429);
-    expect(response.headers.get('Retry-After')).toBe('60');
+    const reply = await status();
+    expect(reply.status).toBe(429);
+    expect(reply.response.headers.get('Retry-After')).toBe('60');
     // Pulls have their own budget, so a long first download goes on.
     await pull();
     wallMs += 60_000;
@@ -141,20 +235,14 @@ describe('access', () => {
   });
 
   it('lets a first download pull hundreds of pages in a minute, not unlimited', async () => {
-    await register();
     for (let i = 0; i < 600; i += 1) await pull();
-    const response = await app.request('/v1/sync/pull', { headers: headers() });
-    expect(response.status).toBe(429);
+    expect((await send('/sync/pull', { cursor: 0 })).status).toBe(429);
   });
 
   it('refuses a body over the limit', async () => {
-    await register();
+    const reply = await send('/sync/push', { padding: 'x'.repeat(MAX_PUSH_BYTES + 1) });
 
-    const response = await post('/v1/sync/push', {
-      padding: 'x'.repeat(MAX_PUSH_BYTES + 1),
-    });
-
-    expect(response.status).toBe(413);
+    expect(reply.status).toBe(413);
   });
 });
 
@@ -187,19 +275,6 @@ describe('push and pull', () => {
 
     expect(result.acked).toHaveLength(1);
     expect((await pull(nextCursor)).changes).toEqual([]);
-    expect((await pull()).changes[0]?.row).toMatchObject({ status: 'processed' });
-  });
-
-  it('breaks a tie on the device ID the way clients do, byte by byte', async () => {
-    const row = await clientRow();
-    const updatedAt = '2026-10-26T10:00:10.000Z';
-    // Bytes put 'Z' before 'a'; a locale's order would not.
-    const bytesFirst = { ...row, status: 'error', updatedAt, updatedByDevice: 'Z-device' };
-    const bytesLast = { ...row, status: 'processed', updatedAt, updatedByDevice: 'a-device' };
-
-    await push([{ table: 'raw_logs', row: bytesLast }]);
-    await push([{ table: 'raw_logs', row: bytesFirst }]);
-
     expect((await pull()).changes[0]?.row).toMatchObject({ status: 'processed' });
   });
 
@@ -362,6 +437,7 @@ describe('push and pull', () => {
     );
     const newerRule = {
       ...routine,
+      updatedByDevice: DEVICE,
       repeatRule: { ...(routine.repeatRule as object), bySetPos: [1] },
     };
 
@@ -376,57 +452,58 @@ describe('push and pull', () => {
   });
 });
 
-describe('who a request and a row come from (today; v0.6.0 Days 4–5 turn these round)', () => {
-  const OTHER = '0192a000-0000-7000-8000-000000000002';
+describe('who a request and a row come from (R28)', () => {
+  let other: RawDevice;
 
   beforeEach(async () => {
     await register();
-    await post(
-      '/v1/devices/register',
-      { deviceId: OTHER, name: 'Other', platform: 'android' },
-      { [HEADERS.device]: OTHER },
-    );
+    other = await pairDevice(OTHER, 'android');
   });
 
-  it('today: one token signs in as any registered device', async () => {
-    const asOther = await app.request('/v1/sync/pull?cursor=0&limit=10', {
-      headers: headers({ [HEADERS.device]: OTHER }),
-    });
-
-    expect(asOther.status).toBe(200);
-  });
-
-  it('today: the hub keeps the updated_by_device a push names, even another device’s', async () => {
+  it('stamps every pushed row with the device that signed the push', async () => {
     const row = await clientRow();
 
     await push([{ table: 'raw_logs', row: { ...row, updatedByDevice: OTHER } }]);
 
-    expect((await pull()).changes[0]?.row).toMatchObject({ updatedByDevice: OTHER });
+    expect((await pull()).changes[0]?.row).toMatchObject({ updatedByDevice: DEVICE });
   });
 
-  it('today: a later push can change a row’s origin_device_id', async () => {
+  it('keeps who first wrote a row, whatever a later push says', async () => {
     const row = await clientRow();
     await push([{ table: 'raw_logs', row }]);
 
     const moved = { ...row, originDeviceId: OTHER, updatedAt: '2026-10-26T10:00:10.000Z' };
-    await push([{ table: 'raw_logs', row: moved }]);
+    await push([{ table: 'raw_logs', row: moved }], other);
 
-    expect((await pull()).changes[0]?.row).toMatchObject({ originDeviceId: OTHER });
+    expect((await pull()).changes[0]?.row).toMatchObject({
+      originDeviceId: row.originDeviceId,
+      updatedByDevice: OTHER,
+      updatedAt: moved.updatedAt,
+    });
+  });
+
+  it('keeps the platform a device paired with, so a phone can’t make itself a PC', async () => {
+    await send('/devices/register', { name: 'Phone', platform: 'windows' }, {}, other);
+
+    const reply = await send('/pairing-codes', {}, {}, other);
+    expect(reply.status).toBe(403);
+    expect(reply.body).toMatchObject({ error: { code: 'pairing_code_not_allowed' } });
+  });
+
+  it('updates only the signed-in device when it registers', async () => {
+    await send('/devices/register', { name: 'Renamed', platform: 'windows' });
+
+    const reply = await send('/status', {}, {}, other);
+    const { devices } = statusResponseSchema.parse(reply.body);
+    expect(devices.map((d) => [d.id, d.name]).sort()).toEqual([
+      [DEVICE, 'Renamed'],
+      [OTHER, 'Test'],
+    ]);
   });
 });
 
 describe('status', () => {
-  const status = () => app.request('/v1/status', { headers: headers() });
-
-  it('needs the token', async () => {
-    await register();
-
-    const response = await app.request('/v1/status', {
-      headers: headers({ Authorization: 'Bearer wrong' }),
-    });
-
-    expect(response.status).toBe(401);
-  });
+  const status = (target = device) => target.post('/status', {});
 
   it('describes the server, its devices and the entries that need attention', async () => {
     await register();
@@ -435,10 +512,10 @@ describe('status', () => {
     const deleted = { ...(await clientRow('deleted')), deletedAt: NOW };
     await push([waiting, failed, deleted].map((row) => ({ table: 'raw_logs', row })));
 
-    const response = await status();
+    const reply = await status();
 
-    expect(response.status).toBe(200);
-    const body = statusResponseSchema.parse(await response.json());
+    expect(reply.status).toBe(200);
+    const body = statusResponseSchema.parse(reply.body);
     expect(body).toMatchObject({
       version: 'test',
       profile: 'hub',
@@ -450,7 +527,6 @@ describe('status', () => {
         name: 'Test',
         platform: 'windows',
         extractionMode: 'self',
-        // The monotonic clock moves on a millisecond per reading.
         lastSeenAt: expect.stringMatching(/^2026-10-26T10:00:00\.\d{3}Z$/),
       },
     ]);
@@ -462,44 +538,34 @@ describe('status', () => {
     const ai = [
       { job: 'organizing', provider: 'ollama', model: 'm', readiness: 'ollama_not_running' },
     ] as const;
-    const withAi = createApp({
-      db: database.db,
-      identity: await loadServerIdentity(database.db, TOKEN),
-      clock: createMonotonicClock({ source: () => wallMs }),
-      version: 'test',
-      profile: 'hub',
-      checkAi: async () => [...ai],
-    });
     await register();
+    const withAi = new RawDevice(
+      fetchFrom(appWith({ checkAi: async () => [...ai] })),
+      DEVICE,
+      device.keyPair,
+      hub(),
+      now,
+    );
 
-    const response = await withAi.request('/v1/status', { headers: headers() });
-
-    expect(statusResponseSchema.parse(await response.json()).ai).toEqual(ai);
+    expect(statusResponseSchema.parse((await status(withAi)).body).ai).toEqual(ai);
   });
 
   it('says whether the server keeps up with organizing, when it organizes', async () => {
-    const identity = await loadServerIdentity(database.db, TOKEN);
-    const organizing = (minutes: number) =>
-      createApp({
-        db: database.db,
-        identity,
-        clock: createMonotonicClock({ source: () => wallMs }),
-        version: 'test',
-        profile: 'hub',
-        organizing: async () => ({
-          waitingLong: await countLongWaiting(database.db, minutes),
-          serverDevice: { errorCode: 'internal', okAt: NOW },
-        }),
-      });
     await register();
     const ordinary = await clientRow('waiting');
     const secret = { ...(await clientRow('private')), privacy: 'local_only' };
     await push([ordinary, secret].map((row) => ({ table: 'raw_logs', row })));
 
-    const read = async (minutes: number) =>
-      statusResponseSchema.parse(
-        await (await organizing(minutes).request('/v1/status', { headers: headers() })).json(),
-      );
+    const read = async (minutes: number) => {
+      const organizing = appWith({
+        organizing: async () => ({
+          waitingLong: await countLongWaiting(database.db, minutes),
+          serverDevice: { errorCode: 'internal', okAt: NOW },
+        }),
+      });
+      const asked = new RawDevice(fetchFrom(organizing), DEVICE, device.keyPair, hub(), now);
+      return statusResponseSchema.parse((await status(asked)).body);
+    };
 
     // Just pushed: waiting no time at all, but not an hour. The private one never counts.
     expect((await read(0)).logs).toEqual({ waiting: 2, failed: 0, waitingLong: 1 });
@@ -508,60 +574,88 @@ describe('status', () => {
   });
 });
 
-describe('pairing', () => {
-  async function pairingApp(tokenFromEnv: boolean, address = '127.0.0.1') {
-    const identity = await loadServerIdentity(database.db, TOKEN);
-    const clock = createMonotonicClock({ source: () => wallMs });
-    const paired = createApp({
-      db: database.db,
-      identity,
-      clock,
-      version: 'test',
-      profile: 'hub',
-      nowMs: () => wallMs,
-      pairing: { urls: () => ['http://192.168.1.5:8787'], tokenFromEnv },
-      clientAddress: () => address,
-    });
-    return { paired, identity };
-  }
+describe('pairing (security spec §2)', () => {
+  const sleeps: number[] = [];
 
-  it('tells a device what the pairing code needs', async () => {
-    const { paired, identity } = await pairingApp(false);
-    app = paired;
+  beforeEach(async () => {
+    sleeps.length = 0;
+    app = appWith({
+      pairing: { urls: () => ['http://192.168.1.5:8787'] },
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
     await register();
-
-    const response = await app.request('/v1/pairing', { headers: headers() });
-
-    expect(await response.json()).toEqual({
-      serverId: identity.serverId,
-      urls: ['http://192.168.1.5:8787'],
-    });
   });
 
-  it('gives a new token once, and the old one stops working', async () => {
-    app = (await pairingApp(false)).paired;
-    await register();
+  /** A new device asking to pair: sealed with its new key, which travels in a header. */
+  const newcomer = (platform: 'android' | 'windows', id = crypto.randomUUID()) => {
+    const keyPair = newKeyPair();
+    const newDevice = new RawDevice(fetchFrom(app), id, keyPair, hub(), now);
+    const pair = (credential: unknown, key = keyPair.publicKey) =>
+      newDevice.post(
+        '/pair',
+        { name: 'New', platform, credential },
+        { headers: { [HEADERS.deviceKey]: encodeKey(key) } },
+      );
+    return { newDevice, pair };
+  };
 
-    const response = await post('/v1/token/rotate', {});
-    const { token } = rotateTokenResponseSchema.parse(await response.json());
+  it('tells a device where the hub is, for the pairing code', async () => {
+    const reply = await send('/pairing', {});
 
-    expect(token).not.toBe(TOKEN);
-    expect((await app.request('/v1/pairing', { headers: headers() })).status).toBe(401);
-    const withNew = headers({ Authorization: `Bearer ${token}` });
-    expect((await app.request('/v1/pairing', { headers: withNew })).status).toBe(200);
-    // It survives a restart, because only its hash was stored.
-    const restarted = await loadServerIdentity(database.db, undefined);
-    expect(restarted.generatedToken).toBeNull();
+    expect(reply.body).toEqual({ serverId: identity.serverId, urls: ['http://192.168.1.5:8787'] });
   });
 
-  it('leaves a token set in the server settings alone', async () => {
-    app = (await pairingApp(true)).paired;
-    await register();
+  it('pairs a phone with a PC’s code once, and the phone then syncs as itself', async () => {
+    const { code } = pairingCodeResponseSchema.parse((await send('/pairing-codes', {})).body);
+    const phone = newcomer('android');
 
-    const response = await post('/v1/token/rotate', {});
+    expect((await phone.pair({ kind: 'code', code })).status).toBe(200);
+    expect((await phone.newDevice.post('/sync/pull', { cursor: 0 })).status).toBe(200);
 
-    expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ error: { code: 'token_from_env' } });
+    const reused = await newcomer('android').pair({ kind: 'code', code });
+    expect(reused.status).toBe(401);
+    expect(reused.body).toMatchObject({ error: { code: 'pairing_code_refused' } });
+  });
+
+  it('gives no code to a phone', async () => {
+    const phone = await pairDevice(OTHER, 'android');
+
+    const reply = await send('/pairing-codes', {}, {}, phone);
+
+    expect(reply.status).toBe(403);
+    expect(reply.body).toMatchObject({ error: { code: 'pairing_code_not_allowed' } });
+  });
+
+  it('pairs a PC with the setup secret, never a phone', async () => {
+    const pc = await newcomer('windows').pair({ kind: 'setup_secret', secret: SETUP_SECRET });
+    expect(pc.status).toBe(200);
+
+    const phone = await newcomer('android').pair({ kind: 'setup_secret', secret: SETUP_SECRET });
+    expect(phone.status).toBe(401);
+    expect(phone.body).toMatchObject({ error: { code: 'setup_secret_refused' } });
+  });
+
+  it('refuses a pairing sealed with another key than the one it asks the hub to keep', async () => {
+    const pc = newcomer('windows');
+
+    const reply = await pc.pair(
+      { kind: 'setup_secret', secret: SETUP_SECRET },
+      newKeyPair().publicKey,
+    );
+
+    expect(reply.status).toBe(401);
+    expect(reply.body).toMatchObject(REFUSED);
+  });
+
+  it('makes each wrong code or secret wait longer, so guessing is slow', async () => {
+    const guesser = newcomer('windows');
+    for (let i = 0; i < 3; i += 1) {
+      await guesser.pair({ kind: 'setup_secret', secret: `wrong-${i}` });
+    }
+
+    expect(sleeps).toEqual([100, 200]);
   });
 });
 

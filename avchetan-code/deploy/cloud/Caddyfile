@@ -1,7 +1,11 @@
 # HTTPS for your domain, with a certificate from Let's Encrypt that Caddy renews by itself.
-# Only the API is passed to the server.
+# Only the API is passed to the server: protocol 2, and /v1, which answers apps from before
+# v0.6.0 with "update, then pair again" (ADR-0035).
 {$DOMAIN} {
 	encode zstd gzip
+	handle /v2/* {
+		reverse_proxy server:8787
+	}
 	handle /v1/* {
 		reverse_proxy server:8787
 	}

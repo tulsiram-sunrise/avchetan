@@ -14,7 +14,7 @@ const PHONES_NOTE = 'Phones then need to scan the pairing code again, because th
  */
 export function HubPort(props: { status: HubStatus; onChanged: (status: HubStatus) => void }) {
   const services = useServices();
-  const { hub, secrets } = services.platform;
+  const { hub } = services.platform;
   const current = props.status.config.port;
   const [draft, setDraft] = useState(String(current));
   const blocked = props.status.phase === 'failed' && props.status.error === 'hub_port_in_use';
@@ -26,7 +26,7 @@ export function HubPort(props: { status: HubStatus; onChanged: (status: HubStatu
     retry: false,
   });
   const change = useMutation({
-    mutationFn: (port: number) => changeHubPort({ hub, secrets, store: services.store }, port),
+    mutationFn: (port: number) => changeHubPort({ hub, store: services.store }, port),
     onSuccess: (next) => {
       setDraft(String(next.config.port));
       props.onChanged(next);

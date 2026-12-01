@@ -9,7 +9,6 @@ import {
 import { type ClientStore, openClientStore } from '@avchetan/db/sqlite';
 import {
   createLogger,
-  derivedId,
   type HttpFetch,
   type NetworkMonitor,
   type Scheduler,
@@ -18,24 +17,13 @@ import {
   TimerScheduler,
 } from '@avchetan/shared';
 import { createSyncEngine, loadSyncStatus, type SyncEngine, saveConnection } from '@avchetan/sync';
+import { encodeKey, newKeyPair } from '@avchetan/sync/protocol';
 import type { ServerDb } from '../db/client';
+import { registerServerDevice, serverDeviceIdOf } from '../device-keys';
 import { logsLeftWaiting } from './left-waiting';
 import { createMemorySqliteExecutor } from './node-sqlite';
 
 const log = createLogger('server-device');
-
-/**
- * The device reaches the server in-process with its own internal token, so the health check's
- * proof (made with the users' token, ADR-0033) can never match it, and there is nothing to prove:
- * its challenge is left out, which the engine treats as a saved address of an older server.
- */
-const withoutChallenge =
-  (fetch: HttpFetch): HttpFetch =>
-  (input, init) => {
-    const url = new URL(String(input));
-    url.searchParams.delete('challenge');
-    return fetch(url.toString(), init);
-  };
 
 /** Never resolved: requests go straight to the app's own fetch. */
 const INTERNAL_URL = 'https://server.internal';
@@ -47,7 +35,8 @@ export type ServerDeviceDeps = {
   fetch: HttpFetch;
   db: ServerDb;
   serverId: string;
-  internalToken: string;
+  /** The hub's public key: the device seals its requests to it, like any device. */
+  hubPublicKey: Uint8Array;
   models: readonly ModelConfig[];
   graceMinutes: number;
   /** Use the user's corrections as examples (`EXTRACTION_LEARN_FROM_CORRECTIONS`). Default on. */
@@ -99,16 +88,23 @@ export async function openServerDevice(deps: ServerDeviceDeps): Promise<ServerDe
   const scheduler = deps.scheduler ?? new TimerScheduler();
   const store = await openClientStore({
     executor: createMemorySqliteExecutor(),
-    // The same ID on every start, so the server is one device however often it restarts.
-    deviceId: derivedId('server-device', deps.serverId),
+    deviceId: serverDeviceIdOf(deps.serverId),
     ...(deps.wallClock ? { wallClock: deps.wallClock } : {}),
   });
   const secrets = new MemorySecrets();
+  // Requests go through the whole of protocol 2 (ADR-0035), sealed, like any device's. Its key
+  // is made on every start and held only in memory; the hub keeps the public half.
+  const keyPair = newKeyPair();
+  await registerServerDevice(
+    { db: deps.db, clock: store.clock },
+    { deviceId: store.deviceId, publicKey: keyPair.publicKey },
+  );
   await saveConnection(store, secrets, {
     urls: [INTERNAL_URL],
-    token: deps.internalToken,
     trustLocalNetwork: false,
     serverId: deps.serverId,
+    hubPublicKey: encodeKey(deps.hubPublicKey),
+    deviceSecretKey: keyPair.secretKey,
   });
 
   // A private entry may only go to a model on the user's own hardware.
@@ -141,7 +137,7 @@ export async function openServerDevice(deps: ServerDeviceDeps): Promise<ServerDe
   });
   const engine = createSyncEngine({
     store,
-    fetch: withoutChallenge(deps.fetch),
+    fetch: deps.fetch,
     secrets,
     network: alwaysOnline,
     scheduler,

@@ -96,7 +96,7 @@ export function createCitations() {
 export type Citations = ReturnType<typeof createCitations>;
 
 /**
- * Search by meaning on the hub (`POST /v1/search`): raw log IDs, closest first, or `null` when
+ * Search by meaning on the hub (`POST /v2/search`): raw log IDs, closest first, or `null` when
  * the hub can't be reached or has search off. Apps pass it; without it the tool isn't offered.
  */
 export type SearchHistory = (input: {

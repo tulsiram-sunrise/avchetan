@@ -4,14 +4,16 @@ import { type ClientStore, changedFields, SYNCED_TABLES, type Task } from '@avch
 import { openTestStore } from '@avchetan/db/testing';
 import { createMonotonicClock, type HttpFetch } from '@avchetan/shared';
 import { FakeNetworkMonitor, ManualScheduler, MemorySecretStore } from '@avchetan/shared/testing';
-import { createSyncEngine, type SyncEngine, saveConnection } from '@avchetan/sync';
+import { createSyncEngine, type SyncEngine } from '@avchetan/sync';
+import { newKeyPair } from '@avchetan/sync/protocol';
 import { eq, getTableName, sql } from 'drizzle-orm';
 import fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app';
-import { loadServerIdentity } from './auth';
+import { loadServerIdentity, type ServerIdentity } from './auth';
 import type { ServerDatabase } from './db/client';
 import { openTestDatabase } from './db/testing';
+import { pairStore, SETUP_SECRET } from './test-devices';
 
 /**
  * Randomized convergence (ADR-0034): random hand edits, deletes, clock steps and syncs on two or
@@ -19,7 +21,7 @@ import { openTestDatabase } from './db/testing';
  * when its last hand edit lost to another device's while it was still waiting to be sent.
  */
 
-const TOKEN = 'test-token-that-is-long-enough-to-pass-32';
+const hubKey = newKeyPair();
 const URL = 'https://hub.test';
 const START = '2026-10-26T10:00:00.000Z';
 /** Fixed, so a failure can be replayed; fast-check prints the shrunk case. */
@@ -28,6 +30,7 @@ const SEED = 20261123;
 let database: ServerDatabase | undefined;
 let serverMs: number;
 let serverFetch: HttpFetch;
+let identity: ServerIdentity;
 
 afterEach(async () => {
   await database?.close();
@@ -48,15 +51,16 @@ async function startServer(): Promise<ServerDatabase> {
   const tables = [...Object.values(PG_SYNCED_TABLES).map(getTableName), getTableName(devices)];
   await db.db.execute(sql.raw(`truncate table ${tables.map((name) => `"${name}"`).join(', ')}`));
   const clock = createMonotonicClock({ source: () => serverMs });
-  const identity = await loadServerIdentity(db.db, TOKEN);
+  identity = await loadServerIdentity(db.db, SETUP_SECRET);
   const app = createApp({
     db: db.db,
+    hubKey,
     identity,
     clock,
     version: 'test',
     profile: 'hub',
     nowMs: () => serverMs,
-    pairing: { urls: () => [URL], tokenFromEnv: false },
+    pairing: { urls: () => [URL] },
     clientAddress: () => '127.0.0.1',
   });
   serverFetch = (input, init) => Promise.resolve(app.fetch(new Request(input, init)));
@@ -78,7 +82,14 @@ function seededIds(run: number, deviceIndex: number) {
 async function simDevice(run: number, index: number): Promise<Sim> {
   const { store, advance } = await openTestStore({ start: START, newId: seededIds(run, index) });
   const secrets = new MemorySecretStore();
-  await saveConnection(store, secrets, { urls: [URL], token: TOKEN, trustLocalNetwork: false });
+  await pairStore(
+    { db: (database as ServerDatabase).db, serverId: identity.serverId, hubKey },
+    store,
+    secrets,
+    {
+      urls: [URL],
+    },
+  );
   const engine = createSyncEngine({
     store,
     fetch: (input, init) => serverFetch(input, init),
