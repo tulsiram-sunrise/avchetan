@@ -2,7 +2,7 @@
 #   docker build -f apps/server/Dockerfile -t avchetan-server .
 # Runs on Postgres (DB_DRIVER=postgres, DATABASE_URL) or on PGlite in /data (DB_DRIVER=pglite).
 
-FROM node:24.22.3-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS build
+FROM node:24.22.3-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS build
 WORKDIR /repo
 RUN corepack enable
 # Manifests first, so the install layer is reused until a dependency changes.
@@ -25,7 +25,7 @@ RUN pnpm --filter @avchetan/server build \
   && cp apps/server/dist/server.mjs apps/server/dist/server.mjs.map /out/ \
   && cp -rL apps/server/node_modules/@electric-sql/pglite apps/server/node_modules/@electric-sql/pglite-pgvector /out/node_modules/@electric-sql/
 
-FROM node:24.22.3-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54
+FROM node:24.22.3-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
 ENV NODE_ENV=production \
   PGLITE_DATA_DIR=/data \
   BACKUP_DIR=/backups \
