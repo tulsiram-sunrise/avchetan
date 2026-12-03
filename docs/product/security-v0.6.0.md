@@ -84,6 +84,8 @@ The [pair your phone](../user-guide/pair-your-phone.md) page is rewritten, with 
 
 **Change token** goes away; removing a device and pairing it again replaces it.
 
+**Built on Day 7 (2026-12-03):** the hub marks the device removed (`devices.removed_at`) and keeps its key, so it can still open that device's requests and answer them with a *sealed* `device_removed`: only the removed device learns why, and any other caller still gets the one `unauthorized` ([ADR-0035](../decisions/0035-protocol-2-encrypted-envelope.md)). Pairing again clears it. A PC can't remove itself (it would lock itself out; **Disconnect** stops it syncing) or the server's own device, and a phone can't remove anything, as with pairing codes. The PC that runs the hub pairs with it again by itself at its next start, since it holds the hub anyway.
+
 ## 6. Faster sync for long histories
 
 Sync handles one row at a time on both ends today: the client reads, acks and rejects each outbox row separately (on the PC each is a call into Rust), and the hub reads and upserts each pushed row under the one sync lock. The 50,000-entry baseline took 21 minutes for 147,308 rows.

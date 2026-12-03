@@ -20,7 +20,7 @@ Problems come first, each with its fix and a **Help** link to its section below.
 ![The Setup check on a PC running the hub: AI on this PC, Home Hub on this PC and Sync, every line ticked](images/troubleshooting-setup-check.png)
 
 ## unauthorized
-**"Your hub doesn't know this device. Pair it again."** Since v0.6.0 each device signs in with its own key, made when it pairs. The hub no longer knows this device's key: the device was paired before v0.6.0 (every device pairs again once after updating), the hub was set up again or restored from before the device paired, or the device was removed. Your entries wait on the device and sync once it is paired again ([Pair your phone](pair-your-phone.md)).
+**"Your hub doesn't know this device. Pair it again."** Since v0.6.0 each device signs in with its own key, made when it pairs. The hub no longer knows this device's key: the device was paired before v0.6.0 (every device pairs again once after updating), or the hub was set up again or restored from before the device paired. (A device another PC removed says so instead: [device_removed](#device_removed).) Your entries wait on the device and sync once it is paired again ([Pair your phone](pair-your-phone.md)).
 
 ## server_unreachable
 **"Can't reach your hub or server."**
@@ -61,7 +61,7 @@ Problems come first, each with its fix and a **Help** link to its section below.
 **"The hub doesn't know an address a phone can reach."** The hub found no Wi-Fi or Tailscale address on its PC. Check that the PC is connected to your home Wi-Fi (or Ethernet), then show the code again. Away from home, start Tailscale on the PC first ([Use your phone away from home](remote-access-tailscale.md)).
 
 ## device_limit
-**"Your hub or server has as many devices as it takes."** A server accepts 50 devices, so a leaked setup secret can't register thousands. Each install of the app counts once, however often it is reinstalled with its data kept. If you reached it with your own devices, report it; removing old devices comes in a later version.
+**"Your hub or server has as many devices as it takes."** A server accepts 50 devices, so a leaked setup secret can't register thousands. Each install of the app counts once, however often it is reinstalled with its data kept. Remove devices you no longer use in **Settings → Hub & sync → Sync → Devices** on a paired PC ([device_removed](#device_removed)); a removed device no longer counts.
 
 ## pairing_code_refused
 **"This pairing code has expired or was already used. Make a new one on a paired PC."** A pairing code works once, for 10 minutes, so a photo of an old code can't add a device. Show a new code on a PC that is already paired with your hub and scan it straight away.
@@ -80,7 +80,20 @@ Problems come first, each with its fix and a **Help** link to its section below.
 1. For a hub in Docker or a cloud server: put a new random `SYNC_TOKEN` (at least 32 characters, for example from `openssl rand -base64 32`) where it is set up, and restart it. With the hub built into the desktop app there is nothing to do: Avchetan makes a new setup secret each time it turns the hub on, and never shows it.
 2. If you run the server yourself, look in its log for `push deletes many rows` or `sign-in failed`: they show a device deleting a lot at once, or someone trying to sign in.
 
-**A pairing code** works once, for 10 minutes, so an old one (a photo, a code you sent yourself) can't pair anything. If someone could have used one while it was fresh, look at the paired phones in the hub's checklist (**Settings → Hub & sync → Home Hub on this PC**, on the PC that runs it).
+**A pairing code** works once, for 10 minutes, so an old one (a photo, a code you sent yourself) can't pair anything. If someone could have used one while it was fresh, look at **Settings → Hub & sync → Sync → Devices** on a paired PC, and **Remove** any device you don't know ([device_removed](#device_removed)).
+
+## device_removed
+**"This device was removed from your hub. Pair it again to sync."** A PC paired with your hub removed this device in **Settings → Hub & sync → Sync → Devices**. The hub stopped taking this device's key at once; the other devices keep working. Nothing on this device was deleted (Avchetan never wipes a device from afar): entries made here wait on it and sync once it is paired again.
+- If you removed it by mistake, or want it back: pair it again ([Pair your phone](pair-your-phone.md)). On a PC, use **Pair with a code** under the message in **Settings → Hub & sync → Sync**.
+- If you didn't remove it, someone with one of your paired PCs did. Check the list of devices on that PC.
+
+**Removing a device** (on a paired PC, **Settings → Hub & sync → Sync → Devices**): each device with its name, kind, when it paired and when it last synced. **Remove** asks first, then the hub refuses that device straight away. A lost or stolen phone keeps what was on it (protected by the app lock and Android's own encryption), but can't sync again or see anything new. A PC can't remove itself, and the hub's own server device isn't listed. The PC whose desktop app runs the hub pairs with it again by itself the next time Avchetan starts.
+
+## device_remove_not_allowed
+**"Only a PC paired with this hub can remove a device."** Like pairing codes, removing devices is done from a PC, so a lost phone can't remove your other devices. Use a PC that syncs with this hub.
+
+## device_not_removable
+**"This device can't be removed here."** The list was out of date (the device was already removed, or the hub was restored from a backup), or it was this PC itself. Close and open the list again. To stop this PC syncing, use **Disconnect** instead.
 
 ## pair_again
 **"Avchetan now gives each device its own key. Pair this device again."** This device synced with your hub before v0.6.0, when every device shared one sync token. Since v0.6.0 each device has its own key, made when it pairs, so it pairs once more. Nothing is lost: its entries wait on it and sync once it is paired.

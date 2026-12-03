@@ -10,7 +10,7 @@ import {
 import { devices } from '@avchetan/db/pg';
 import { type Scheduler, TimerScheduler } from '@avchetan/shared';
 import type { HubBriefRequest, HubBriefResponse } from '@avchetan/sync/protocol';
-import { and, desc, isNotNull, ne } from 'drizzle-orm';
+import { and, desc, isNotNull, isNull, ne } from 'drizzle-orm';
 import type { ServerDb } from '../db/client';
 import type { ServerDevice } from '../fallback/server-device';
 
@@ -23,7 +23,9 @@ export async function briefSettingsFromDevices(
   const [latest] = await db
     .select({ timeZone: devices.timeZone, briefTime: devices.briefTime })
     .from(devices)
-    .where(and(ne(devices.platform, 'server'), isNotNull(devices.timeZone)))
+    .where(
+      and(ne(devices.platform, 'server'), isNotNull(devices.timeZone), isNull(devices.removedAt)),
+    )
     .orderBy(desc(devices.lastSeenAt))
     .limit(1);
   if (!latest?.timeZone) return null;

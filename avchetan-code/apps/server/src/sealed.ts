@@ -60,26 +60,33 @@ export function sealedRequests(deps: SealedDeps): MiddlewareHandler {
   const guard = new ReplayGuard({ windowMs: MAX_CLOCK_SKEW_MS });
   const sessions = new Map<string, { publicKey: string; keys: SessionKeys }>();
 
-  async function keysFor(deviceId: string, path: string, c: Context): Promise<SessionKeys | null> {
+  /** The device's session keys, and whether a paired PC removed it (it still signs, and is told). */
+  async function keysFor(
+    deviceId: string,
+    path: string,
+    c: Context,
+  ): Promise<{ keys: SessionKeys; removed: boolean } | null> {
     const ids = { serverId: deps.serverId, deviceId };
     if (path === PAIR_PATH) {
       // The key the device asks the hub to keep; pairing checks its code or secret.
       const claimed = decodeKey(c.req.header(HEADERS.deviceKey) ?? '');
-      return claimed && hubSession(deps.hubSecretKey, claimed, ids);
+      const keys = claimed && hubSession(deps.hubSecretKey, claimed, ids);
+      return keys ? { keys, removed: false } : null;
     }
     const [device] = await deps.db
-      .select({ publicKey: devices.publicKey })
+      .select({ publicKey: devices.publicKey, removedAt: devices.removedAt })
       .from(devices)
       .where(eq(devices.id, deviceId));
     if (!device?.publicKey) return null;
+    const removed = device.removedAt !== null;
     const cached = sessions.get(deviceId);
-    if (cached?.publicKey === device.publicKey) return cached.keys;
+    if (cached?.publicKey === device.publicKey) return { keys: cached.keys, removed };
     const devicePublic = decodeKey(device.publicKey);
     const keys = devicePublic && hubSession(deps.hubSecretKey, devicePublic, ids);
     if (!keys) return null;
     if (sessions.size >= MAX_CACHED_SESSIONS) sessions.clear();
     sessions.set(deviceId, { publicKey: device.publicKey, keys });
-    return keys;
+    return { keys, removed };
   }
 
   return async (c, next) => {
@@ -99,8 +106,9 @@ export function sealedRequests(deps: SealedDeps): MiddlewareHandler {
       return refuse('bad_headers');
     }
     const meta: RequestMeta = { deviceId, sentAt, requestId, method: 'POST', path: c.req.path };
-    const keys = await keysFor(deviceId, c.req.path, c);
-    if (!keys) return refuse(c.req.path === PAIR_PATH ? 'bad_key' : 'unknown_device');
+    const found = await keysFor(deviceId, c.req.path, c);
+    if (!found) return refuse(c.req.path === PAIR_PATH ? 'bad_key' : 'unknown_device');
+    const { keys } = found;
 
     const opened = openRequest(keys, meta, new Uint8Array(await c.req.arrayBuffer()));
     if (!opened.ok) return refuse(opened.error);
@@ -126,6 +134,20 @@ export function sealedRequests(deps: SealedDeps): MiddlewareHandler {
         return;
       }
       return refuse(admitted.error);
+    }
+
+    if (found.removed) {
+      // Authentic, so this is the removed device itself: tell it, sealed, so only it learns this
+      // (security spec §5). Pairing again brings it back.
+      log.warn('request refused', { reason: 'removed_device', deviceId });
+      c.res = sealedJson(keys, requestId, 401, {
+        error: {
+          code: 'device_removed',
+          message: 'This device was removed from your hub. Pair it again to sync',
+          requestId: c.get('requestId'),
+        },
+      });
+      return;
     }
 
     c.set('deviceId', deviceId);

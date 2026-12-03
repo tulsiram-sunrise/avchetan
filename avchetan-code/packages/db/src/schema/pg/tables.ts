@@ -314,6 +314,11 @@ export const devices = pgTable(
      * registered with protocol 1 and hasn't paired again.
      */
     publicKey: text('public_key'),
+    /**
+     * Set when a paired PC removed the device (security spec §5). Its key is kept, so the hub can
+     * still tell that device, and only it, that it was removed; pairing again clears it.
+     */
+    removedAt: instant('removed_at'),
   },
   (t) => [
     check('devices_platform_check', enumCheck(t.platform, E.DEVICE_PLATFORMS)),

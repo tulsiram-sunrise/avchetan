@@ -45,7 +45,7 @@ export type ConnectionCheck =
        * Whether the hub knows this device's key; `missing` when this device has none (a v0.5
        * device must pair again). `null` when no address answered, so it couldn't be tried.
        */
-      key: 'accepted' | 'refused' | 'missing' | null;
+      key: 'accepted' | 'refused' | 'removed' | 'missing' | null;
       /** Server time minus this device's time, measured at the middle of the request. */
       clockOffsetMs: number | null;
       server: StatusResponse | null;
@@ -82,7 +82,7 @@ export async function checkConnection(deps: ConnectionCheckDeps): Promise<Connec
     configured: true as const,
     addresses,
     foundAt: null as string | null,
-    key: null as 'accepted' | 'refused' | 'missing' | null,
+    key: null as 'accepted' | 'refused' | 'removed' | 'missing' | null,
     clockOffsetMs: null as number | null,
     server: null as StatusResponse | null,
     error: null as string | null,
@@ -107,6 +107,7 @@ export async function checkConnection(deps: ConnectionCheckDeps): Promise<Connec
   } catch (error) {
     const code = toAppError(error).code;
     if (code === 'unauthorized') return { ...result, key: 'refused' };
+    if (code === 'device_removed') return { ...result, key: 'removed' };
     return { ...result, error: code };
   }
 }
@@ -285,6 +286,17 @@ export function connectionRows(
         detail:
           'The hub no longer knows this device: it was removed, or the hub was set up again. Pair this device again.',
         helpCode: 'unauthorized',
+        action: 'pair',
+      });
+      break;
+    case 'removed':
+      rows.push({
+        id: 'key',
+        state: 'problem',
+        title: errorMessage('device_removed'),
+        detail:
+          'A PC paired with the hub removed this device. Its entries stay here and sync once it is paired again.',
+        helpCode: 'device_removed',
         action: 'pair',
       });
       break;

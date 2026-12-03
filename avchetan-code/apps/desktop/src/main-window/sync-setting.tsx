@@ -10,6 +10,7 @@ import {
   useSyncNow,
   useSyncStatus,
 } from '../queries/sync';
+import { DevicesList } from './devices-list';
 import { PairDevice } from './pair-device';
 import { ActionError, fieldClass, QuietButton } from './ui';
 
@@ -146,8 +147,8 @@ function PairWithServer() {
   );
 }
 
-/** The paired hub's addresses, tried in order. */
-function Addresses({ saved }: { saved: readonly string[] }) {
+/** The paired hub's addresses, tried in order. `removed`: a paired PC removed this one. */
+function Addresses({ saved, removed }: { saved: readonly string[]; removed: boolean }) {
   const save = useSaveAddresses();
   const remove = useRemoveConnection();
   const syncNow = useSyncNow();
@@ -193,19 +194,30 @@ function Addresses({ saved }: { saved: readonly string[] }) {
         </QuietButton>
       </div>
       <ActionError errors={[save.error, remove.error]} />
-      <PairDevice />
+      {removed ? null : (
+        <>
+          <PairDevice />
+          <DevicesList enabled />
+        </>
+      )}
     </div>
   );
 }
 
 /**
  * The ways a PC pairs. `pairAgain`: it synced before v0.6.0 and has addresses but no key
- * (security spec §3); its entries wait on this PC until it pairs.
+ * (security spec §3); `removed`: a paired PC removed it (§5). Its entries wait on this PC until
+ * it pairs.
  */
-function NotPaired({ pairAgain }: { pairAgain: boolean }) {
+function NotPaired({ pairAgain, removed }: { pairAgain: boolean; removed?: boolean }) {
   return (
     <div className="flex flex-col gap-4">
-      {pairAgain ? (
+      {removed ? (
+        <p className="text-sm">
+          Another PC removed this one from your hub. Nothing here is lost: entries made on this PC
+          wait here and sync after it pairs again. <HelpLink code="device_removed" />
+        </p>
+      ) : pairAgain ? (
         <p className="text-sm">
           Avchetan now gives each device its own key, so this PC pairs with your hub once more.
           Nothing is lost: entries made here wait on this PC and sync after it pairs.{' '}
@@ -220,6 +232,8 @@ function NotPaired({ pairAgain }: { pairAgain: boolean }) {
 
 export function SyncSetting() {
   const connection = useConnection();
+  const status = useSyncStatus();
+  const removed = status.data?.errorCode === 'device_removed';
   const urls = connection.data?.urls ?? [];
   const paired = connection.data?.paired ?? false;
 
@@ -233,7 +247,10 @@ export function SyncSetting() {
       <SyncStatusLine />
       {connection.data ? (
         paired ? (
-          <Addresses saved={urls} />
+          <>
+            <Addresses saved={urls} removed={removed} />
+            {removed ? <NotPaired pairAgain={false} removed /> : null}
+          </>
         ) : (
           <NotPaired pairAgain={urls.length > 0} />
         )

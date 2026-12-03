@@ -44,6 +44,10 @@ After that, a change made on one device shows on the other within about half a m
 
 **Stopped syncing after the PC restarted?** Your router may have given the PC a new address. Pair again: show the code on the PC and scan it on the phone. It replaces the old address. To stop this happening, reserve the PC's address in your router's settings (often called *DHCP reservation*).
 
+## Remove a device
+
+On a PC paired with your hub, open **Settings → Hub & sync → Sync → Devices → Show devices**. It lists every paired phone and PC, with when it paired and when it last synced. **Remove** one you no longer use, or one that was lost or stolen: the hub refuses it at once, and the other devices keep working. The removed device keeps what is on it and shows *This device was removed from your hub. Pair it again to sync.* To bring it back, pair it again ([details](troubleshooting.md#device_removed)).
+
 ## Check it worked
 
 On the phone, **More → Sync** says **Up to date.**, and your existing entries appear.

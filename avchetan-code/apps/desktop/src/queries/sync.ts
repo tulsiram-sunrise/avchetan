@@ -4,12 +4,14 @@ import {
   hubDot,
   isPaired,
   loadPairingLink,
+  loadServerStatus,
   loadServerUrls,
   loadSyncStatus,
   loadSyncWarning,
   pairWithLink,
   pairWithSetupSecret,
   removeConnection,
+  removeHubDevice,
   saveServerUrls,
 } from '@avchetan/sync';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -143,6 +145,34 @@ export function usePairingCode() {
   const { store, platform } = useServices();
   return useMutation({
     mutationFn: () => loadPairingLink({ store, fetch: platform.fetch, secrets: platform.secrets }),
+  });
+}
+
+/** The hub's answer to `/v2/status`; the Home Hub checklist reads the same query. */
+const serverStatusQuery = ['sync', 'server-status'] as const;
+
+/** The devices paired with the hub, for Settings → Hub & sync → Devices (security spec §5). */
+export function useHubDevices(enabled: boolean) {
+  const { store, platform } = useServices();
+  return useQuery({
+    queryKey: serverStatusQuery,
+    queryFn: () => loadServerStatus({ store, fetch: platform.fetch, secrets: platform.secrets }),
+    enabled,
+    select: (status) => ({
+      // The server's own device organizes for the hub: it isn't one you can remove.
+      devices: status.devices.filter((device) => device.platform !== 'server'),
+      thisDevice: store.deviceId,
+    }),
+  });
+}
+
+export function useRemoveHubDevice() {
+  const { store, platform } = useServices();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (deviceId: string) =>
+      removeHubDevice({ store, fetch: platform.fetch, secrets: platform.secrets }, deviceId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: serverStatusQuery }),
   });
 }
 

@@ -11,6 +11,9 @@ import {
   PAIRING_CODE_TTL_MS,
   type PairDeviceRequest,
   pairDevice,
+  registerServerDevice,
+  removeDevice,
+  serverDeviceIdOf,
 } from './device-keys';
 
 const SETUP_SECRET = 'made-up-setup-secret-long-enough-for-32';
@@ -251,5 +254,81 @@ describe('pairing', () => {
     expect(await refusal(full)).toBe('device_limit');
     const [row] = await database.db.select().from(pairingCodes);
     expect(row?.usedAt).toBeNull();
+  });
+});
+
+describe('removing a device', () => {
+  const removedAt = async (deviceId: string) =>
+    (await database.db.select().from(devices).where(eq(devices.id, deviceId)))[0]?.removedAt;
+
+  async function pairPhone(id = PHONE) {
+    const { code } = await createPairingCode(deps(), PC);
+    const phone = request(id, { kind: 'code', code });
+    await pairDevice(deps(), phone);
+    return phone;
+  }
+
+  it('marks it removed and keeps its key, so the hub can still tell it', async () => {
+    await pairPc();
+    const phone = await pairPhone();
+
+    await removeDevice(deps(), PC, PHONE);
+
+    expect(await removedAt(PHONE)).not.toBeNull();
+    expect(await storedKey(PHONE)).toBe(phone.publicKey);
+    expect(await removedAt(PC)).toBeNull();
+  });
+
+  it('is undone by pairing again, with the new key', async () => {
+    await pairPc();
+    await pairPhone();
+    await removeDevice(deps(), PC, PHONE);
+
+    const again = await pairPhone();
+
+    expect(await removedAt(PHONE)).toBeNull();
+    expect(await storedKey(PHONE)).toBe(again.publicKey);
+  });
+
+  it('makes room on a full hub', async () => {
+    await pairPc();
+    await pairPhone();
+    const { code } = await createPairingCode(deps(), PC);
+    const full = request(SECOND_PHONE, { kind: 'code', code });
+    expect(await refusal(pairDevice(deps({ maxDevices: 2 }), full))).toBe('device_limit');
+
+    await removeDevice(deps(), PC, PHONE);
+    await pairDevice(deps({ maxDevices: 2 }), full);
+
+    expect(await storedKey(SECOND_PHONE)).toBe(full.publicKey);
+  });
+
+  it('is only for a PC with a key, and never the PC itself, the server or a device the hub never saw', async () => {
+    await pairPc();
+    await pairPhone();
+    const serverDevice = serverDeviceIdOf(identity.serverId);
+    await registerServerDevice(deps(), {
+      deviceId: serverDevice,
+      publicKey: newKeyPair().publicKey,
+    });
+
+    expect(await refusal(removeDevice(deps(), PHONE, PC))).toBe('device_remove_not_allowed');
+    expect(await refusal(removeDevice(deps(), PC, PC))).toBe('device_not_removable');
+    expect(await refusal(removeDevice(deps(), PC, serverDevice))).toBe('device_not_removable');
+    expect(await refusal(removeDevice(deps(), PC, SECOND_PHONE))).toBe('device_not_removable');
+    expect(await removedAt(PC)).toBeNull();
+    expect(await removedAt(PHONE)).toBeNull();
+  });
+
+  it('twice changes nothing the second time', async () => {
+    await pairPc();
+    await pairPhone();
+    await removeDevice(deps(), PC, PHONE);
+    const first = await removedAt(PHONE);
+    wallMs += 60_000;
+
+    await removeDevice(deps(), PC, PHONE);
+
+    expect(await removedAt(PHONE)).toBe(first);
   });
 });

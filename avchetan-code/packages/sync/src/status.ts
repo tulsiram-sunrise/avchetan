@@ -105,8 +105,11 @@ export function describeSync(status: SyncStatus): SyncSummary {
     };
   }
   if (status.state === 'failed') return describeFailure(status.errorCode);
-  if (status.state === 'unauthorized' && status.errorCode === 'pair_again') {
-    return { text: `${errorMessage('pair_again')}.`, helpCode: 'pair_again' };
+  if (
+    status.state === 'unauthorized' &&
+    (status.errorCode === 'pair_again' || status.errorCode === 'device_removed')
+  ) {
+    return { text: `${errorMessage(status.errorCode)}.`, helpCode: status.errorCode };
   }
   return STATE_TEXT[status.state];
 }

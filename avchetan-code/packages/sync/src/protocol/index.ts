@@ -109,6 +109,10 @@ export const statusResponseSchema = z.object({
       platform: z.enum(DEVICE_PLATFORMS),
       extractionMode: z.enum(EXTRACTION_MODES),
       lastSeenAt: instant.nullable(),
+      /** When it (last) paired. */
+      createdAt: instant,
+      /** False for a device that synced before v0.6.0 and hasn't paired again since. */
+      paired: z.boolean(),
     }),
   ),
   /**
@@ -143,6 +147,11 @@ export const registerDeviceResponseSchema = z.object({
   deviceId: z.uuid(),
   serverTime: instant,
 });
+
+/** `POST /v2/devices/remove`, from a paired PC (security spec §5). */
+export const removeDeviceRequestSchema = z.object({ deviceId: z.uuid() });
+export type RemoveDeviceRequest = z.infer<typeof removeDeviceRequestSchema>;
+export const removeDeviceResponseSchema = z.object({ deviceId: z.uuid() });
 
 /** Tables and rows are checked one at a time, so one bad row can't sink the whole batch. */
 export const pushRequestSchema = z.object({

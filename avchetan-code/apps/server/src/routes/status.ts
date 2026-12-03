@@ -22,8 +22,11 @@ export function statusRoutes({
         platform: devices.platform,
         extractionMode: devices.extractionMode,
         lastSeenAt: devices.lastSeenAt,
+        createdAt: devices.createdAt,
+        publicKey: devices.publicKey,
       })
       .from(devices)
+      .where(isNull(devices.removedAt))
       .orderBy(asc(devices.createdAt));
     const logCounts = await db
       .select({ status: rawLogs.status, total: count() })
@@ -38,9 +41,11 @@ export function statusRoutes({
       version,
       profile,
       serverTime: clock.now(),
-      devices: deviceRows.map((row) => ({
+      devices: deviceRows.map(({ publicKey, ...row }) => ({
         ...row,
         lastSeenAt: row.lastSeenAt === null ? null : toInstant(row.lastSeenAt),
+        createdAt: toInstant(row.createdAt),
+        paired: publicKey !== null,
       })),
       logs: {
         waiting: totalFor('pending_llm'),
