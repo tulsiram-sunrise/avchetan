@@ -153,6 +153,15 @@ export const ERROR_HELP = {
   server_unreachable: at('server_unreachable', 'Can’t reach your hub or server'),
   unauthorized: at('unauthorized', 'Your hub doesn’t know this device. Pair it again'),
   unknown_device: at('unauthorized', 'Your hub doesn’t know this device. Pair it again'),
+  device_removed: at(
+    'device_removed',
+    'This device was removed from your hub. Pair it again to sync',
+  ),
+  device_remove_not_allowed: at(
+    'device_remove_not_allowed',
+    'Only a PC paired with this hub can remove a device',
+  ),
+  device_not_removable: at('device_not_removable', 'This device can’t be removed here'),
   pair_again: at(
     'pair_again',
     'Avchetan now gives each device its own key. Pair this device again',

@@ -36,7 +36,7 @@ function serverStatus(serverTime: string): StatusResponse {
 let fakeHub: FakeHub;
 
 /** The hub answering at the given addresses: it proves its key and opens only its devices' requests. */
-function hub(options: { at: string[]; serverTime?: string }): HttpFetch {
+function hub(options: { at: string[]; serverTime?: string; removed?: boolean }): HttpFetch {
   return async (input, init) => {
     const url = String(input);
     if (!options.at.some((base) => url.startsWith(base))) throw new TypeError('fetch failed');
@@ -45,6 +45,10 @@ function hub(options: { at: string[]; serverTime?: string }): HttpFetch {
     const opened = fakeHub.open(parsed, init);
     if (!opened) {
       return plainJson(401, { error: { code: 'unauthorized', message: 'no', requestId: 'r' } });
+    }
+    if (options.removed) {
+      const removed = { code: 'device_removed', message: 'removed', requestId: 'r' };
+      return fakeHub.reply(opened, 401, { error: removed });
     }
     return fakeHub.reply(
       opened,
@@ -163,6 +167,19 @@ describe('checkConnection', () => {
     expect(rowsOf(result).find((r) => r.id === 'key')).toMatchObject({
       state: 'problem',
       helpCode: 'unauthorized',
+      action: 'pair',
+    });
+  });
+
+  it('reports a device a PC removed from the hub, with pairing as the fix', async () => {
+    await connect();
+
+    const result = await check(hub({ at: [HOME, AWAY], removed: true }));
+
+    expect(result).toMatchObject({ key: 'removed' });
+    expect(rowsOf(result).find((r) => r.id === 'key')).toMatchObject({
+      state: 'problem',
+      helpCode: 'device_removed',
       action: 'pair',
     });
   });

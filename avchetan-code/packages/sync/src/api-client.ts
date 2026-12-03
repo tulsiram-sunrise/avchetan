@@ -34,6 +34,7 @@ import {
   type RegisterDeviceRequest,
   readSealedEvents,
   registerDeviceResponseSchema,
+  removeDeviceResponseSchema,
   type SearchRequest,
   type SearchResponse,
   type SessionKeys,
@@ -218,6 +219,10 @@ export function createApiClient({ fetch, baseUrl, credentials, now }: ApiClientO
     /** A one-time code for a new device's QR; only a paired PC gets one. */
     pairingCode(): Promise<PairingCodeResponse> {
       return call(transport, '/pairing-codes', {}, pairingCodeResponseSchema);
+    },
+    /** Stops another device's key on the hub; only a paired PC may (security spec §5). */
+    async removeDevice(deviceId: string): Promise<void> {
+      await call(transport, '/devices/remove', { deviceId }, removeDeviceResponseSchema);
     },
     status(): Promise<StatusResponse> {
       return call(transport, '/status', {}, statusResponseSchema);

@@ -289,6 +289,7 @@ export const TABLES = {
       time_zone: opt('text'),
       brief_time: opt('text'),
       public_key: opt('text'),
+      removed_at: opt('instant'),
     },
   },
   pairing_codes: {

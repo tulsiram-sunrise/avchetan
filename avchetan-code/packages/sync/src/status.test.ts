@@ -53,6 +53,15 @@ describe('describeSync', () => {
     ).toBe('unauthorized');
   });
 
+  it('tells a removed device why it stopped, with its own guide section', () => {
+    const summary = describeSync({ ...synced, state: 'unauthorized', errorCode: 'device_removed' });
+
+    expect(summary).toEqual({
+      text: 'This device was removed from your hub. Pair it again to sync.',
+      helpCode: 'device_removed',
+    });
+  });
+
   it('puts changes that keep failing first', () => {
     expect(describeSync({ ...synced, stuck: 2, setAside: 1 }).helpCode).toBe('sync_issue');
   });

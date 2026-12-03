@@ -207,6 +207,25 @@ describe('pairOwnHubIfNeeded', () => {
     expect(await pairOwnHubIfNeeded({ hub, secrets, store, fetch: ownHub().fetch })).toBe(false);
   });
 
+  it('pairs again a PC another PC removed from the hub it runs', async () => {
+    const { store } = await openTestStore();
+    const secrets = new MemorySecretStore();
+    const hub = fakeHub();
+    await hub.configure({ ...(await hub.status()).config, enabled: true });
+    await saveServerUrls(store, ['http://127.0.0.1:8787'], false);
+    const deps = { hub, secrets, store, fetch: ownHub().fetch };
+    await pairOwnHubIfNeeded(deps);
+    const removed = {
+      state: 'unauthorized',
+      clockSkew: false,
+      stuck: 0,
+      errorCode: 'device_removed',
+    };
+    await store.sync.setState('status', JSON.stringify(removed));
+
+    expect(await pairOwnHubIfNeeded(deps)).toBe(true);
+  });
+
   it('leaves a PC that syncs with another server alone', async () => {
     const { store } = await openTestStore();
     const hub = fakeHub();

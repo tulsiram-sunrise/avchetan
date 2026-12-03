@@ -108,7 +108,11 @@ export async function pairDevice(
       .from(devices)
       .where(eq(devices.id, request.deviceId));
     if (!known) {
-      const [{ value } = { value: 0 }] = await tx.select({ value: count() }).from(devices);
+      // A removed device no longer counts: removing one makes room for another.
+      const [{ value } = { value: 0 }] = await tx
+        .select({ value: count() })
+        .from(devices)
+        .where(isNull(devices.removedAt));
       if (value >= maxDevices) {
         throw new ApiError(409, 'device_limit', 'This server has as many devices as it takes', {
           max: maxDevices,
@@ -136,7 +140,8 @@ export async function pairDevice(
       .onConflictDoUpdate({
         target: devices.id,
         // The platform stays the one it first paired with: a phone can't pair again as a PC.
-        set: { name, extractionMode, ...brief, publicKey, lastSeenAt: now },
+        // Pairing again also brings back a removed device, with its new key.
+        set: { name, extractionMode, ...brief, publicKey, lastSeenAt: now, removedAt: null },
       });
     return { deviceId: request.deviceId, serverTime: now };
   });
@@ -176,6 +181,45 @@ async function useCredential(
   }
 }
 
+/**
+ * Removes a device (security spec §5): the hub stops taking its key at once. Only a PC paired
+ * with the hub may remove one, never itself (it would lock itself out) nor the server's own
+ * device. The row and key stay, so the removed device is told why it can't sync; its own copy
+ * of the data stays on it (no remote wipe). Removing a removed device again changes nothing.
+ */
+export async function removeDevice(
+  { db, clock }: Pick<PairingDeps, 'db' | 'clock'>,
+  byDeviceId: string,
+  deviceId: string,
+): Promise<void> {
+  const [by] = await db
+    .select({ platform: devices.platform, publicKey: devices.publicKey })
+    .from(devices)
+    .where(eq(devices.id, byDeviceId));
+  if (!by?.publicKey || !isPc(by.platform)) {
+    throw new ApiError(
+      403,
+      'device_remove_not_allowed',
+      'Only a PC paired with this hub can remove a device',
+    );
+  }
+  const [target] = await db
+    .select({ platform: devices.platform })
+    .from(devices)
+    .where(eq(devices.id, deviceId));
+  if (!target || target.platform === 'server' || deviceId === byDeviceId) {
+    throw new ApiError(
+      409,
+      'device_not_removable',
+      'This device can’t be removed here. Check the list again',
+    );
+  }
+  await db
+    .update(devices)
+    .set({ removedAt: clock.now() })
+    .where(and(eq(devices.id, deviceId), isNull(devices.removedAt)));
+}
+
 /** The server's own device: the same ID on every start, so it is one device however often it restarts. */
 export const serverDeviceIdOf = (serverId: string) => derivedId('server-device', serverId);
 
@@ -200,5 +244,8 @@ export async function registerServerDevice(
       createdAt: now,
       lastSeenAt: now,
     })
-    .onConflictDoUpdate({ target: devices.id, set: { publicKey, lastSeenAt: now } });
+    .onConflictDoUpdate({
+      target: devices.id,
+      set: { publicKey, lastSeenAt: now, removedAt: null },
+    });
 }

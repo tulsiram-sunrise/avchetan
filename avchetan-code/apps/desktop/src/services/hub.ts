@@ -17,6 +17,7 @@ import {
   fetchHealth,
   isPaired,
   loadServerUrls,
+  loadSyncStatus,
   pairWithOwnHub,
   saveServerUrls,
 } from '@avchetan/sync';
@@ -119,12 +120,15 @@ export async function turnOnHub(
 }
 
 /**
- * A PC that synced with its own hub before v0.6.0 has no key for it: pair it now, with a new
- * setup secret. Run by the dock at start; true when it paired.
+ * A PC that synced with its own hub before v0.6.0 has no key for it, and one another PC removed
+ * from the hub (security spec §5) has a key the hub refuses: this PC runs the hub, so pair it now,
+ * with a new setup secret. Run by the dock at start; true when it paired.
  */
 export async function pairOwnHubIfNeeded(deps: HubDeps): Promise<boolean> {
   const [status, urls] = await Promise.all([deps.hub.status(), loadServerUrls(deps.store)]);
-  if (!syncsWithOwnHub(status, urls) || (await isPaired(deps.store, deps.secrets))) return false;
+  if (!syncsWithOwnHub(status, urls)) return false;
+  const removed = (await loadSyncStatus(deps.store)).errorCode === 'device_removed';
+  if (!removed && (await isPaired(deps.store, deps.secrets))) return false;
   log.info('pairing this PC with its own hub');
   await pairWithNewSecret(deps, status.config);
   return true;

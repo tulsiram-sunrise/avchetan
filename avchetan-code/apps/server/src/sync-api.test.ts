@@ -528,6 +528,8 @@ describe('status', () => {
         platform: 'windows',
         extractionMode: 'self',
         lastSeenAt: expect.stringMatching(/^2026-10-26T10:00:00\.\d{3}Z$/),
+        createdAt: expect.stringMatching(/^2026-10-26T10:00:00\.\d{3}Z$/),
+        paired: true,
       },
     ]);
     // This server has no models of its own.
@@ -656,6 +658,58 @@ describe('pairing (security spec §2)', () => {
     }
 
     expect(sleeps).toEqual([100, 200]);
+  });
+});
+
+describe('removing a device (security spec §5)', () => {
+  let phone: RawDevice;
+
+  beforeEach(async () => {
+    await register();
+    phone = await pairDevice(OTHER, 'android');
+  });
+
+  const remove = (deviceId: string, by = device) => send('/devices/remove', { deviceId }, {}, by);
+
+  it('stops the device at once, tells only it why, and the others keep working', async () => {
+    const removed = await remove(OTHER);
+    expect(removed).toMatchObject({ status: 200, body: { deviceId: OTHER } });
+
+    const refused = await send('/sync/pull', { cursor: 0 }, {}, phone);
+    // Sealed with the removed device's own key: nobody else learns the device was removed.
+    expect(refused.response.headers.get('Content-Type')).toBe('application/octet-stream');
+    expect(refused).toMatchObject({ status: 401, body: { error: { code: 'device_removed' } } });
+
+    expect((await send('/sync/pull', { cursor: 0 })).status).toBe(200);
+    const { devices } = statusResponseSchema.parse((await send('/status', {})).body);
+    expect(devices.map((d) => d.id)).toEqual([DEVICE]);
+  });
+
+  it('is refused from a phone', async () => {
+    const reply = await remove(DEVICE, phone);
+
+    expect(reply).toMatchObject({
+      status: 403,
+      body: { error: { code: 'device_remove_not_allowed' } },
+    });
+    expect((await send('/sync/pull', { cursor: 0 })).status).toBe(200);
+  });
+
+  it("can't remove the PC asking, so it doesn't lock itself out", async () => {
+    const reply = await remove(DEVICE);
+
+    expect(reply).toMatchObject({ status: 409, body: { error: { code: 'device_not_removable' } } });
+    expect((await send('/sync/pull', { cursor: 0 })).status).toBe(200);
+  });
+
+  it('a device someone else removed keeps a stranger from learning it: a forged request gets the plain 401', async () => {
+    await remove(OTHER);
+    const stranger = new RawDevice(fetchFrom(app), OTHER, newKeyPair(), hub(), now);
+
+    const reply = await stranger.post('/sync/pull', { cursor: 0 });
+
+    expect(reply.response.headers.get('Content-Type')).not.toBe('application/octet-stream');
+    expect(reply).toMatchObject({ status: 401, body: REFUSED });
   });
 });
 

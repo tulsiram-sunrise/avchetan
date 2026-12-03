@@ -167,5 +167,11 @@ export const pgMigrations: readonly Migration[] = [
       "ALTER TABLE \"devices\" ADD COLUMN \"public_key\" text;",
       "ALTER TABLE \"server_meta\" ADD COLUMN \"hub_public_key\" text;"
     ]
+  },
+  {
+    "tag": "0014_removed_devices",
+    "statements": [
+      "ALTER TABLE \"devices\" ADD COLUMN \"removed_at\" timestamp(3) with time zone;"
+    ]
   }
 ];

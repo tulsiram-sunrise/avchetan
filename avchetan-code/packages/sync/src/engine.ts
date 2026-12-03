@@ -339,8 +339,9 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
       await cycle(server.baseUrl, serverId, credentials);
     } catch (error) {
       const { code } = toAppError(error);
-      // The hub doesn't know this device's key: it was removed, or the hub's data was replaced.
-      if (code === 'unauthorized') {
+      // The hub doesn't know this device's key (the hub's data was replaced), or a paired PC
+      // removed this device (security spec §5).
+      if (code === 'unauthorized' || code === 'device_removed') {
         await report('unauthorized', { errorCode: code });
         return 'idle';
       }

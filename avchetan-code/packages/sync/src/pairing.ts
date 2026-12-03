@@ -268,6 +268,11 @@ export async function loadPairingLink(deps: ServerDeps): Promise<string> {
   return buildPairingLink({ serverId, urls, hubPublicKey, code });
 }
 
+/** Removes another device from the hub: its key stops working at once (security spec §5). */
+export async function removeHubDevice(deps: ServerDeps, deviceId: string): Promise<void> {
+  await (await connectHub(deps)).removeDevice(deviceId);
+}
+
 /** The server's devices and waiting entries, for a settings screen. */
 export async function loadServerStatus(deps: ServerDeps): Promise<StatusResponse> {
   return (await connectHub(deps)).status();

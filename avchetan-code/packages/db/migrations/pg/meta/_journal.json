@@ -99,6 +99,13 @@
       "when": 1796140381940,
       "tag": "0013_device_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796319277489,
+      "tag": "0014_removed_devices",
+      "breakpoints": true
     }
   ]
 }

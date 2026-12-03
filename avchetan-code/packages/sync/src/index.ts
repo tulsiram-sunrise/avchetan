@@ -31,6 +31,7 @@ export {
   pairWithOwnHub,
   pairWithSetupSecret,
   parsePairingLink,
+  removeHubDevice,
 } from './pairing';
 export { type SearchDeps, SIMILAR_SHOWN, searchServer, similarEntries } from './search';
 export {

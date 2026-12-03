@@ -262,6 +262,22 @@ describe('a sync', () => {
     expect(await device.status()).toMatchObject({ state: 'unauthorized', errorCode: 'pair_again' });
   });
 
+  it('says so when a PC removed this device, keeps its changes and does not retry', async () => {
+    const device = await setup();
+    await device.engine.syncNow();
+    await device.addTask('Buy milk');
+    device.server.next('/v2/sync/push', failure(401, 'device_removed'));
+
+    await device.engine.syncNow();
+
+    expect(await device.status()).toMatchObject({
+      state: 'unauthorized',
+      errorCode: 'device_removed',
+    });
+    expect(await device.store.sync.listOutbox()).toHaveLength(1);
+    expect(device.scheduler.pending).toBe(0);
+  });
+
   it('stops when the hub refuses this device, and does not retry until asked', async () => {
     const device = await setup();
     device.server.next('/v2/devices/register', failure(401, 'unauthorized'));
