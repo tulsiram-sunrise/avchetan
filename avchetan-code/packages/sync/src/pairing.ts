@@ -69,8 +69,12 @@ export function buildPairingLink({ serverId, urls, hubPublicKey, code }: Pairing
   return `${PREFIX}${query}`;
 }
 
+/**
+ * Reads a scanned or pasted pairing code. A pasted one may come wrapped over lines or with spaces
+ * by the app it was carried in; a code never holds whitespace, so all of it is dropped.
+ */
 export function parsePairingLink(text: string): PairingLink {
-  const trimmed = text.trim();
+  const trimmed = text.replace(/\s+/g, '');
   const query = trimmed.startsWith(PREFIX) ? trimmed.slice(PREFIX.length).split('#')[0] : null;
   const fields = query === null ? null : Object.fromEntries(new URLSearchParams(query));
   if (fields?.v === '1') {
@@ -148,7 +152,7 @@ async function pairAt(
 }
 
 /**
- * Pairs this device from a scanned code: tries every address at once, keeps those where the hub
+ * Pairs this device from a scanned or pasted code: tries every address at once, keeps those where the hub
  * the code names proves it holds the code's key, and pairs there. Tailscale addresses stay even
  * when they don't answer now, because they are for when the phone is away from home.
  */
@@ -166,7 +170,7 @@ export async function pairWithLink(deps: PairingDeps, text: string): Promise<{ u
     }
     throw new SyncError(
       'server_unreachable',
-      "Your phone couldn't reach the hub. Check that both are on the same Wi-Fi",
+      "This device couldn't reach the hub. Check that both are on the same Wi-Fi",
     );
   }
   const away = link.urls.filter(

@@ -1,3 +1,4 @@
+import { hkdfSync } from 'node:crypto';
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { serverMeta } from '@avchetan/db/pg';
@@ -34,8 +35,13 @@ export async function loadHubKey(options: {
   random?: (length: number) => Uint8Array;
 }): Promise<HubKey> {
   if (options.configured) {
-    const secret = decodeKey(options.configured);
-    if (!secret) throw new AppError('hub_key_invalid', 'HUB_SECRET_KEY is not a 32-byte key');
+    const secret = secretFromSetting(options.configured.trim());
+    if (!secret) {
+      throw new AppError(
+        'hub_key_invalid',
+        `HUB_SECRET_KEY is not a key: use ${KEY_TEXT_LENGTH} characters, or at least ${MIN_GENERATED_LENGTH} random ones`,
+      );
+    }
     return { ...keyPair(secret), source: 'env' };
   }
   const path = resolve(options.file);
@@ -49,6 +55,22 @@ export async function loadHubKey(options: {
   // user's own folder there.
   await chmod(path, 0o600);
   return { ...made, source: 'made' };
+}
+
+/** A key as Avchetan writes it: 32 bytes in base64url. */
+const KEY_TEXT_LENGTH = 43;
+/** Render's **Generate** makes 256 random bits as base64 (44 characters); 32 is the floor. */
+const MIN_GENERATED_LENGTH = 32;
+
+/**
+ * `HUB_SECRET_KEY` as Avchetan writes it (the desktop app, the guides), or any long random value
+ * a host made, such as Render's **Generate**: the key is then derived from it with HKDF-SHA256,
+ * so the same value always gives the same key. A short value is refused, never stretched.
+ */
+function secretFromSetting(value: string): Uint8Array | null {
+  if (value.length === KEY_TEXT_LENGTH) return decodeKey(value);
+  if (value.length < MIN_GENERATED_LENGTH) return null;
+  return new Uint8Array(hkdfSync('sha256', value, '', 'avchetan hub secret key v1', 32));
 }
 
 async function readKeyFile(path: string): Promise<Uint8Array | null> {

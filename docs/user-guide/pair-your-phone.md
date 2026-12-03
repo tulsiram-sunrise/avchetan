@@ -1,10 +1,10 @@
 # Pair your phone
 
-**Goal:** connect the Avchetan phone app to your hub (or cloud server) by scanning a QR code.
+**Goal:** connect the Avchetan phone app, or another PC, to your hub (or cloud server) with a one-time pairing code.
 
 The PC must already be connected to the hub (in Home Hub mode, the hub runs on that PC).
 
-1. On the PC: open Avchetan → **Settings → Hub & sync → Sync → Pair a phone**. A code appears.
+1. On the PC: open Avchetan → **Settings → Hub & sync → Sync → Pair a phone or PC**. A code appears.
 
 ![Settings → Hub & sync → Sync on the PC showing a pairing code (blurred here: a code works once, but only for its 10 minutes)](images/pair-your-phone-code.png)
 2. On the phone: install Avchetan from the [GitHub Releases page](https://github.com/tulsiram-sunrise/avchetan/releases/latest) (download the `.apk` file, open it, and allow installing from your browser when Android asks; [step by step](install-and-update.md#android)). Open it, tap **Connect to my hub or server**, then **Scan the pairing code**. On a phone already set up, go to **More → Sync → Scan pairing code**. Allow the camera when Android asks.
@@ -20,15 +20,25 @@ The PC must already be connected to the hub (in Home Hub mode, the hub runs on t
 
 If the phone says it couldn't reach the hub, check that both are on the same Wi-Fi and that Windows lets the hub through its firewall, then tap **Scan again**.
 
+**Can't scan** (the camera is off, or the code won't read)? On the PC, click **Copy as text** under the code and send the text to the phone your own way: a message to yourself, or an email to yourself. On the phone, tap **Can't scan? Paste the code instead** (on a new phone: **Paste a code instead**), paste it and tap **Pair this phone**. The text works the same way as the picture: once, within its 10 minutes. Anyone who gets it within those 10 minutes could pair instead of you, so don't post it anywhere others can read.
+
 ## Coming from v0.5
 
-Since v0.6.0 each device pairs with its own key instead of the shared sync token. After updating, **update the hub's PC first**, then each device, then pair each device again: show a new code on the PC and scan it. Until then the device says *Your hub doesn't know this device. Pair it again.* Nothing is lost: entries wait on the device and sync once it is paired.
+Since v0.6.0 each device pairs with its own key instead of the shared sync token. After updating, **update the hub's PC first**, then each device, then pair each device again: show a new code on a paired PC and scan it, or paste it on another PC. Until then the device says *Avchetan now gives each device its own key. Pair this device again.* Nothing is lost: entries wait on the device and sync once it is paired. The PC that runs the hub in its desktop app pairs with it by itself. Step by step: [pair_again](troubleshooting.md#pair_again).
 
 ## A PC with a hub in Docker or in the cloud
 
 A PC pairs with a hub in Docker or a cloud server using three things from where the server was set up: its **address**, its **server key** and its **setup secret** ([Home Hub without the desktop app](setup-home-hub.md), [cloud setup](setup-cloud.md)). On the PC, open **Settings → Hub & sync → Sync**, fill in the three, turn on **Trust this home network** for an `http://` address on your Wi-Fi, and click **Pair this PC**. The PC checks that the server holds that key before it sends the secret. Phones then pair from a code on that PC.
 
-Pairing a second PC with a hub that runs inside the desktop app comes in a later update.
+## A second PC
+
+A second PC pairs with a code from a PC that is already paired with the hub, carried over as text, since PCs usually can't scan.
+
+1. On the paired PC: **Settings → Hub & sync → Sync → Pair a phone or PC**, then **Copy as text**.
+2. Get the text to the second PC your own way (a message or an email to yourself, a USB stick) within 10 minutes.
+3. On the second PC: **Settings → Hub & sync → Sync**. Paste the code under **Pair with a code** and click **Pair this PC**. It checks the hub the way a phone does, makes its own key and starts syncing.
+
+If it says it couldn't reach the hub, check that both PCs are on the same network and that Windows on the hub's PC lets the hub through its firewall, then make a new code.
 
 After that, a change made on one device shows on the other within about half a minute. The phone sends its changes when you leave the app, and fetches new ones as soon as you open it.
 
@@ -53,7 +63,7 @@ Only changes you made by hand count, and only fields you can see (marking a task
 
 ## Notes
 
-- The code works once, for 10 minutes, so a photo of an old code can't add a device. Still, don't share one while it is on screen.
-- To pair another phone, repeat these steps.
+- The code works once, for 10 minutes, so a photo of an old code can't add a device. Still, don't share one while it is on screen or before you've used it.
+- To pair another phone or PC, make a new code and repeat these steps.
 - For syncing away from home, set up [Tailscale](remote-access-tailscale.md) **before** pairing, so the QR code includes your Tailscale address too. (Or pair again afterwards.)
 - With Avchetan closed, the phone checks in the background about every 15 minutes. It sends new entries, gets other devices' changes at most once an hour, and organizes entries only when its AI model answers. When it can't reach your PC (you're out, no Tailscale), it waits quietly and catches up once you're back, so it doesn't drain your battery.

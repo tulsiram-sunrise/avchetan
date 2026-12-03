@@ -43,6 +43,16 @@ describe('describeSync', () => {
     expect(describeSync({ ...synced, setAside: 3 }).text).toMatch(/^3 changes from/);
   });
 
+  it('asks a device from before v0.6.0 to pair again, with its own guide section', () => {
+    const summary = describeSync({ ...synced, state: 'unauthorized', errorCode: 'pair_again' });
+
+    expect(summary.helpCode).toBe('pair_again');
+    expect(summary.text).toMatch(/Pair this device again.$/);
+    expect(
+      describeSync({ ...synced, state: 'unauthorized', errorCode: 'unauthorized' }).helpCode,
+    ).toBe('unauthorized');
+  });
+
   it('puts changes that keep failing first', () => {
     expect(describeSync({ ...synced, stuck: 2, setAside: 1 }).helpCode).toBe('sync_issue');
   });

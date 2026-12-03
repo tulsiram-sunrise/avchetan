@@ -294,8 +294,8 @@ export function connectionRows(
         state: 'problem',
         title: 'This device isn’t paired with the hub',
         detail:
-          'Devices paired before v0.6.0 pair again once: scan a new code from a PC paired with the hub.',
-        helpCode: 'unauthorized',
+          'Devices paired before v0.6.0 pair again once, with a new pairing code from a PC paired with the hub.',
+        helpCode: 'pair_again',
         action: 'pair',
       });
       break;

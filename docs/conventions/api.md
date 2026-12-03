@@ -2,10 +2,10 @@
 
 ## HTTP (server)
 
-- Versioned prefix `/v1`. Breaking changes → `/v2` + protocol header bump.
+- Versioned prefix: `/v2` since v0.6.0 (protocol 2); `/v1` answers `426`. A breaking change gets a new prefix.
 - JSON only, `camelCase` keys, UTF-8. Instants as ISO strings, local dates as `YYYY-MM-DD`.
 - Request and response bodies are defined as Zod schemas in `@avchetan/sync/protocol` (sync) or `apps/server/src/routes/*.schema.ts` (others) and validated on **both** sides.
-- Auth: `Authorization: Bearer <token>`; device: `X-Avchetan-Device`; protocol: `X-Avchetan-Protocol`.
+- Auth: protocol 2, each device's own key; every route but health is a sealed `POST` ([ADR-0035](../decisions/0035-protocol-2-encrypted-envelope.md), [sync protocol](../architecture/sync-protocol.md#protocol-2-v060)).
 - Every response carries `X-Request-Id`; server logs include it.
 - Methods: `GET` for reads with no body, `POST` for everything else (no PUT/PATCH/DELETE needed — sync carries tombstones).
 
@@ -40,5 +40,5 @@ Push ≤ 500 rows / 2 MB; pull page ≤ 500 rows; search `limit ≤ 15`; request
 
 ## Client HTTP usage
 
-- All server calls go through `packages/sync`'s `ApiClient` (injected fetch, base URL, token from `SecretStore`, timeout, request ID, error mapping). No ad-hoc `fetch` to the server elsewhere.
+- All server calls go through `packages/sync`'s `ApiClient` (injected fetch, base URL, the device key from `SecretStore`, sealing, timeout, request ID, error mapping). No ad-hoc `fetch` to the server elsewhere.
 - LLM provider HTTP goes only through `@avchetan/core` providers.

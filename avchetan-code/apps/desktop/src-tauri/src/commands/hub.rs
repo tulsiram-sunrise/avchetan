@@ -714,7 +714,7 @@ fn new_key() -> CommandResult<String> {
 fn spawn(dir: &Path, config: &HubConfig) -> CommandResult<Child> {
     let program = program_path()?;
     let token = secrets::read(TOKEN_SECRET)?
-        .ok_or_else(|| CommandError::new("hub_token_missing", "The hub has no sync token yet"))?;
+        .ok_or_else(|| CommandError::new("hub_token_missing", "The hub has no setup secret yet"))?;
     let key = hub_key()?;
     let data = dir.join(DATA_FOLDER);
     let backups = dir.join(BACKUP_FOLDER);

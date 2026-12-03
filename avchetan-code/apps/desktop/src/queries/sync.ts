@@ -7,6 +7,7 @@ import {
   loadServerUrls,
   loadSyncStatus,
   loadSyncWarning,
+  pairWithLink,
   pairWithSetupSecret,
   removeConnection,
   saveServerUrls,
@@ -93,6 +94,26 @@ export function usePairWithServer() {
       pairWithSetupSecret(
         { store, fetch: platform.fetch, secrets: platform.secrets, device: () => thisPc(store) },
         server,
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: connectionQuery });
+      void askDockToSync();
+    },
+  });
+}
+
+/**
+ * Pairs this PC with a pairing code copied as text from a PC already paired with the hub: the way
+ * a second PC joins a hub that runs in the desktop app (security spec §4).
+ */
+export function usePairWithCode() {
+  const { store, platform } = useServices();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) =>
+      pairWithLink(
+        { store, fetch: platform.fetch, secrets: platform.secrets, device: () => thisPc(store) },
+        code,
       ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: connectionQuery });

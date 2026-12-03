@@ -41,12 +41,15 @@ Without your PC, the server can't use Ollama. To organize entries and answer que
    | `SERVER_PROFILE` | `cloud` |
    | `DATABASE_URL` | the whole line from Part 1, step 4 |
    | `SYNC_TOKEN` | click **Generate** |
+   | `HUB_SECRET_KEY` | click **Generate** |
    | `PAIRING_URLS` | your server's address, for example `https://avchetan-yourname.onrender.com` |
    | `EXTRACTION_PROVIDER` | `groq` |
    | `EXTRACTION_MODEL` | `openai/gpt-oss-20b` |
    | `ANALYSIS_PROVIDER` | `groq` |
    | `ANALYSIS_MODEL` | `openai/gpt-oss-120b` |
    | `GROQ_API_KEY` | your key from [console.groq.com/keys](https://console.groq.com/keys) |
+
+   `HUB_SECRET_KEY` gives your server its own lasting key, which your devices recognize it by. Render wipes the server's disk on every deploy, so without it the server would make a new key each time, and every device would have to pair again. Don't change it later for the same reason.
 
    Leave out the last five if you'd rather your devices organize and answer for themselves ([AI models](ai-models.md)).
 6. Click **Deploy Web Service**. The first build takes 5–10 minutes. It's ready when the log shows `listening`. If the log shows `database setup problem` instead, it names the fix; see [Troubleshooting](troubleshooting.md#database_url_invalid).
@@ -129,7 +132,7 @@ The setup is `deploy/cloud/` in the repository: Postgres with pgvector, the Avch
 
 ## Keep it safe
 
-- Your server's address is public. Each device signs in with its own key, made when it pairs, and everything it sends is encrypted with it. The setup secret can pair a PC, so keep it like a password. If it leaks, see [If your sync token leaked](troubleshooting.md#token_stolen).
+- Your server's address is public. Each device signs in with its own key, made when it pairs, and everything it sends is encrypted with it. The setup secret can pair a PC, so keep it like a password. If it leaks, see [If your setup secret leaked](troubleshooting.md#secret_leaked).
 - Never put the setup secret, the database password or API keys in an entry, a screenshot or a support message.
 
 More: [Troubleshooting](troubleshooting.md).

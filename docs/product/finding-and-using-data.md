@@ -23,7 +23,7 @@ Everything Avchetan organizes can only be found today through Ask, which needs a
 
 **What it finds:** the words you typed, instantly, on this device, with no AI. A local full-text index over entries, task titles and people's names ([ADR-0029](../decisions/0029-local-search-index.md)). Partial words match from the start (`dent` finds *dentist*).
 
-**Similar entries from the hub:** when the device syncs with a hub or server that has search on, a second section, **Similar entries**, adds its meaning matches (`POST /v1/search`, [retrieval](../architecture/retrieval.md)). It loads after the word results and never holds them up. Offline, or in Standalone, the section isn't shown.
+**Similar entries from the hub:** when the device syncs with a hub or server that has search on, a second section, **Similar entries**, adds its meaning matches (`POST /v2/search`, [retrieval](../architecture/retrieval.md)). It loads after the word results and never holds them up. Offline, or in Standalone, the section isn't shown.
 
 **Results**, grouped:
 - **Entries:** date, the entry text with matching words highlighted, tags and category. Clicking one opens its day on Days with the entry in view.

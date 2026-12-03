@@ -29,7 +29,7 @@ Hybrid retrieval: **deterministic SQL** for anything with numbers, dates, tags o
 
 ## Search API
 
-`POST /v1/search` `{ query, from?, to?, limit ≤ 15 }` (`from`/`to` are instants on `captured_at`; category and tag filters are not built yet) →
+`POST /v2/search` `{ query, from?, to?, limit ≤ 15 }` (`from`/`to` are instants on `captured_at`; category and tag filters are not built yet) →
 `{ results: [{ rawLogId, score, capturedAt, snippet }] }`
 - Embeds the query, `ORDER BY (embedding::vector(N)) <=> $q LIMIT k`, only rows of the same `model` and `dims`. With no embedding model the server answers 503 `search_unavailable`.
 - Clients call it through `searchServer` (`@avchetan/sync`), which tries each server address and returns `null` instead of failing. Ask offers `search_history` only when a server is set up, and reads the found entries from the local database, so the privacy scope applies whatever the server returned.
@@ -53,5 +53,5 @@ Offline: `search_history` returns `{ unavailable: true }`; the model is instruct
 ## Performance targets
 
 - SQL tools: < 50 ms on 100k rows (indexes per [data-model](data-model.md)).
-- `/v1/search`: < 300 ms server-side for 100k embeddings.
+- `/v2/search`: < 300 ms server-side for 100k embeddings.
 - Ask answer first token: < 3 s with a fast analysis model.

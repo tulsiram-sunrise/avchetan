@@ -27,7 +27,7 @@ A single device (desktop or phone) with no server configured. Everything in the 
                         │                   embedding models (GPU)      │
                         │  Avchetan server :8787  (Hono + PGlite + pgvector│
                         │                     workers: embed, fallback, │
-                        │                     brief, /v1/ask)           │
+                        │                     brief, /v2/ask)           │
                         │  Avchetan desktop app → syncs to localhost       │
                         └──────────────▲──────────────────▲─────────────┘
                      home Wi-Fi (LAN)  │                  │  Tailscale (anywhere)
@@ -59,20 +59,20 @@ How the server process is started (two delivery options):
 | Anywhere (alternative) | Cloudflare Tunnel / ZeroTier | Tunnel exposes the server publicly → HTTPS + token required |
 | Hub unreachable | — | Phone keeps working offline; syncs when it next reaches the hub |
 
-The phone stores an **ordered list of server URLs** (`sync.serverUrls`, e.g. LAN first, Tailscale second) and uses the first that answers `/v1/health`. The sync cursor and outbox are per server identity (`/v1/health` returns a stable `serverId`), not per URL.
+The phone stores an **ordered list of server URLs** (`sync.serverUrls`, e.g. LAN first, Tailscale second) and uses the first that answers `/v2/health`. The sync cursor and outbox are per server identity (`/v2/health` returns a stable `serverId`), not per URL.
 
 ### Pairing (no typing of tokens)
 
-Desktop → Settings → Hub & sync → Sync → *Pair a phone* shows a QR code (made on demand and drawn from its squares, never stored as an image):
-`avchetan://pair?v=1&server=<serverId>&urls=<lan>,<tailscale>&token=<sync-token>`
-The desktop asks the hub for `serverId` and the addresses (`GET /v1/pairing`: the hub's own IPv4 addresses, home network first, Tailscale last, without adapters named as virtual; `PAIRING_URLS` overrides, e.g. in a container) and adds the token it holds. The phone scans it, tries every address at once, keeps those where `/v1/health` answers with the same `serverId` (plus Tailscale ones, for away), stores the token in secure storage, saves the URLs, registers and syncs (`pairWithLink` in `@avchetan/sync`). *Change token* calls `POST /v1/token/rotate`: the old token stops at once and every other device pairs again; a token set by `SYNC_TOKEN` can only be changed there. The same pairing flow works for Cloud mode.
+Since v0.6.0 ([security spec §4](../product/security-v0.6.0.md#4-pairing), [ADR-0035](../decisions/0035-protocol-2-encrypted-envelope.md)) each device pairs with its own key. A paired PC → Settings → Hub & sync → Sync → *Pair a phone or PC* shows a one-time code as a QR (made on demand and drawn from its squares, never stored as an image), with *Copy as text* for a second PC or a phone that can't scan:
+`avchetan://pair?v=2&server=<serverId>&urls=<lan>,<tailscale>&hub=<hub public key>&code=<pairing code>`
+The PC asks the hub for `serverId` and the addresses (`/v2/pairing`: the hub's own IPv4 addresses, home network first, Tailscale last, without adapters named as virtual; `PAIRING_URLS` overrides, e.g. in a container) and for a code (`/v2/pairing-codes`: one use, 10 minutes, stored hashed; only a PC paired with its own key gets one). The other device scans or pastes it (whitespace a chat app added is dropped), tries every address at once, keeps those where `/v2/health` answers with the same `serverId` and proves it holds the code's hub key (plus Tailscale ones, for away), makes its key pair, sends its public key with the code (`/v2/pair`), keeps the private key in secure storage, saves the URLs and syncs (`pairWithLink` in `@avchetan/sync`). A PC can also pair with a server's address, its public key (from its setup guide or log) and its setup secret (`SYNC_TOKEN`; `pairWithSetupSecret`), and the desktop pairs with the hub it runs itself over loopback (`pairWithOwnHub`). A device that synced before v0.6.0 has addresses but no key and shows *pair again* (`pair_again`).
 
 ### LLM work for the phone: "delegate to hub"
 
 The phone can't run Ollama models itself. In Home Hub mode its model slots default to **delegate**:
 
 - **Extraction (delegate):** the phone captures and syncs; it does not call any LLM. The device is registered with `extraction_mode = 'delegate'`, so the hub's server device ([ADR-0021](../decisions/0021-server-organizes-as-a-device.md)) processes its logs **immediately** (grace period 0 for that device) instead of after 15 minutes. Results sync back within seconds when connected. Offline on the phone → logs stay *pending* and are processed as soon as it reaches the hub.
-- **Ask (hub):** the phone sends the question to `POST /v1/ask`; the hub runs the analysis model (Ollama) with **server-side tool implementations** (SQL on its Postgres/PGlite copy + vector search) and streams the answer back. Offline → Ask falls back to local SQL summaries.
+- **Ask (hub):** the phone sends the question to `POST /v2/ask`; the hub runs the analysis model (Ollama) with **server-side tool implementations** (SQL on its Postgres/PGlite copy + vector search) and streams the answer back. Offline → Ask falls back to local SQL summaries.
 - **Embeddings / semantic search:** always on the hub.
 - Optional alternative per slot: call Ollama on the hub directly (`ollama` provider with the hub URL) — discouraged, because Ollama has no authentication; only acceptable over Tailscale.
 - Cloud keys remain possible on the phone for any slot (mix-and-match).
@@ -108,7 +108,7 @@ As described in [server.md](server.md): container + Postgres with pgvector, HTTP
 | `sync.serverUrls` | clients | ordered list |
 | Hub mode on/off, port, data dir | desktop | sidecar control |
 | Slot provider per device | clients | `ollama`, cloud providers |
-| `analysis.mode` | client `settings` (local) | `self` \| `hub`: `hub` sends Ask to `POST /v1/ask` ([ADR-0022](../decisions/0022-hub-answers-on-its-device.md)) |
+| `analysis.mode` | client `settings` (local) | `self` \| `hub`: `hub` sends Ask to `POST /v2/ask` ([ADR-0022](../decisions/0022-hub-answers-on-its-device.md)) |
 | `extraction.mode` | client `settings` (local) | `self` \| `delegate`: `delegate` gives the device's processor no model and registers it as `delegate`; the sync engine registers again when it changes |
 | `DB_DRIVER` | server env | `postgres` \| `pglite` |
 | `PGLITE_DATA_DIR` | server env | path |

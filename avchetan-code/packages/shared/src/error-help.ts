@@ -153,6 +153,10 @@ export const ERROR_HELP = {
   server_unreachable: at('server_unreachable', 'Can’t reach your hub or server'),
   unauthorized: at('unauthorized', 'Your hub doesn’t know this device. Pair it again'),
   unknown_device: at('unauthorized', 'Your hub doesn’t know this device. Pair it again'),
+  pair_again: at(
+    'pair_again',
+    'Avchetan now gives each device its own key. Pair this device again',
+  ),
   forbidden: at('other_errors', BUG),
   clock_skew: at('clock_skew'),
   sync_issue: at('sync_issue'),
@@ -166,7 +170,6 @@ export const ERROR_HELP = {
   pairing_code_outdated: at('invalid_pairing_code'),
   invalid_hub_key: at('setup_secret_refused', 'That isn’t a server key. Copy it again'),
   wrong_server: at('wrong_server'),
-  token_rotate_remote: at('token_rotate_remote', 'Change the token on the hub’s own computer'),
   device_limit: at('device_limit', 'Your hub or server has as many devices as it takes'),
   // Pairing with a device key (protocol 2, ADR-0035).
   pairing_code_refused: at(
@@ -192,7 +195,6 @@ export const ERROR_HELP = {
   validation: at('server_error', 'Your hub or server didn’t accept the request'),
   payload_too_large: at('server_error', 'Your hub or server didn’t accept the request'),
   unavailable: at('server_error', 'Your hub or server can’t reach its database'),
-  token_from_env: at('token_from_env'),
   ask_unavailable: at('ask_unavailable', 'Your hub can’t answer questions right now'),
   hub_outdated: at('hub_outdated', 'Your hub needs an update to do this'),
 
