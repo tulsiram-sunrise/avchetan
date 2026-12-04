@@ -1,10 +1,16 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import {
+  encryptBackup,
+  newRecoveryKey,
+  recoveryKeyFileText,
+  recoveryRecipientOf,
+} from '@avchetan/sync';
 import { PGlite } from '@electric-sql/pglite';
 import { vector } from '@electric-sql/pglite-pgvector';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { restoreSnapshot } from './restore';
+import { recoveryKeysIn, restoreSnapshot } from './restore';
 
 let dir: string;
 
@@ -58,5 +64,40 @@ describe('restoreSnapshot', () => {
     await expect(restoreSnapshot(join(dir, 'missing.tar.gz'), dataDir)).rejects.toMatchObject({
       code: 'restore_target_not_empty',
     });
+  });
+
+  it('restores an encrypted snapshot with the recovery key', { timeout: 60_000 }, async () => {
+    const key = newRecoveryKey();
+    const source = await PGlite.create({ extensions: { vector } });
+    await source.exec("create table notes (body text); insert into notes values ('made up')");
+    const tarball = new Uint8Array(await (await source.dumpDataDir('gzip')).arrayBuffer());
+    await source.close();
+    const snapshot = join(dir, 'hub-2026-12-04.tar.gz.age');
+    await writeFile(snapshot, (await encryptBackup(tarball, recoveryRecipientOf(key))).file);
+
+    await expect(restoreSnapshot(snapshot, join(dir, 'a'))).rejects.toMatchObject({
+      code: 'backup_needs_recovery_key',
+    });
+    await expect(
+      restoreSnapshot(snapshot, join(dir, 'b'), [newRecoveryKey()]),
+    ).rejects.toMatchObject({ code: 'backup_key_wrong' });
+    const dataDir = join(dir, 'pglite-data');
+    await restoreSnapshot(snapshot, dataDir, [newRecoveryKey(), key]);
+
+    const restored = await PGlite.create(dataDir, { extensions: { vector } });
+    const { rows } = await restored.query<{ body: string }>('select body from notes');
+    await restored.close();
+    expect(rows).toEqual([{ body: 'made up' }]);
+  });
+});
+
+describe('recoveryKeysIn', () => {
+  it('reads the saved key file, with its notes and Windows line ends', () => {
+    const key = newRecoveryKey();
+    const file = recoveryKeyFileText(key, '2026-12-04').replaceAll('\n', '\r\n');
+
+    expect(file).toContain('\r\n# ');
+    expect(recoveryKeysIn(file)).toEqual([key]);
+    expect(recoveryKeysIn('not a key\n')).toEqual([]);
   });
 });

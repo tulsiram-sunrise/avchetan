@@ -12,7 +12,7 @@ describe('startDailyBackups', () => {
     const backup = vi.fn(async () => undefined);
     const stop = startDailyBackups({ scheduler, today: () => today, backup });
     await settle();
-    expect(backup).toHaveBeenCalledWith('avchetan-2026-11-03.db', BACKUPS_KEPT);
+    expect(backup).toHaveBeenCalledWith('avchetan-2026-11-03.db.age', BACKUPS_KEPT);
 
     scheduler.advance(HOUR);
     await settle();
@@ -21,7 +21,7 @@ describe('startDailyBackups', () => {
     today = '2026-11-04';
     scheduler.advance(HOUR);
     await settle();
-    expect(backup).toHaveBeenLastCalledWith('avchetan-2026-11-04.db', BACKUPS_KEPT);
+    expect(backup).toHaveBeenLastCalledWith('avchetan-2026-11-04.db.age', BACKUPS_KEPT);
     expect(backup).toHaveBeenCalledTimes(2);
 
     stop();
@@ -47,6 +47,6 @@ describe('startDailyBackups', () => {
 
 describe('backupFileName', () => {
   it('names the file by local date', () => {
-    expect(backupFileName('2026-11-03')).toBe('avchetan-2026-11-03.db');
+    expect(backupFileName('2026-11-03')).toBe('avchetan-2026-11-03.db.age');
   });
 });

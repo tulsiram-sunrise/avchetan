@@ -15,8 +15,12 @@ const envSchema = z
     DB_DRIVER: z.enum(['postgres', 'pglite']).default('postgres'),
     DATABASE_URL: z.string().min(1).optional(),
     PGLITE_DATA_DIR: z.string().min(1).default('./pglite-data'),
-    /** Daily snapshots of the PGlite folder, the newest 7 kept. Outside the data folder. */
-    BACKUPS_ENABLED: flag,
+    /**
+     * Daily encrypted backups, the newest 7 kept, outside the data folder: a PGlite snapshot
+     * (on by default) or a `pg_dump` on Postgres (off by default: Render's disk doesn't last;
+     * deploy/cloud/compose.yml turns it on).
+     */
+    BACKUPS_ENABLED: z.enum(['true', 'false']).optional(),
     BACKUP_DIR: z.string().min(1).default('./pglite-backups'),
     SERVER_PROFILE: z.enum(SERVER_PROFILES).default('cloud'),
     SYNC_TOKEN: z.string().min(32).optional(),
@@ -55,6 +59,11 @@ const envSchema = z
       .transform((value) => value === 'true'),
     /** A hub snapshot to put into PGLITE_DATA_DIR, which must be empty; then the server exits. */
     RESTORE_SNAPSHOT: z.string().min(1).optional(),
+    /**
+     * The recovery keys that open an encrypted RESTORE_SNAPSHOT, one per line. The desktop app
+     * passes them to the restoring process only; the hub never keeps them.
+     */
+    RESTORE_RECOVERY_KEYS: z.string().min(1).optional(),
     /** Set after data was moved in from elsewhere, so devices sync everything again. */
     RESET_DATA_EPOCH: z
       .enum(['true', 'false'])
@@ -111,7 +120,13 @@ const envSchema = z
       path: ['OPENAI_COMPATIBLE_BASE_URL'],
       message: 'OPENAI_COMPATIBLE_BASE_URL is required for the openai_compatible provider',
     },
-  );
+  )
+  .transform((env) => ({
+    ...env,
+    BACKUPS_ENABLED: env.BACKUPS_ENABLED
+      ? env.BACKUPS_ENABLED === 'true'
+      : env.DB_DRIVER === 'pglite',
+  }));
 
 export type ServerEnv = z.infer<typeof envSchema>;
 

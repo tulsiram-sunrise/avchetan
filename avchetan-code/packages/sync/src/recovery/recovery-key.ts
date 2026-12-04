@@ -1,33 +1,35 @@
 import { ValidationError } from '@avchetan/shared';
-import { x25519 } from '@noble/curves/ed25519.js';
 import { randomBytes } from '@noble/hashes/utils.js';
+import { MLKEM768X25519 } from '@noble/post-quantum/hybrid.js';
 import { bech32 } from '@scure/base';
 
 /**
  * The recovery key (ADR-0036, security spec §8): one random key for all of a person's devices,
- * shown once. It is an age X25519 identity (https://age-encryption.org/v1), so a backup encrypted
- * to it can be opened with the free `age` tool as well as with Avchetan.
+ * shown once. It is an age hybrid post-quantum identity (ML-KEM-768 + X25519,
+ * https://age-encryption.org/v1, age 1.3 and later), so backups kept for years stay closed to a
+ * future quantum computer, and the free `age` tool opens them as well as Avchetan.
  *
- * Written with `@noble/curves` and `@scure/base` rather than the `age-encryption` package, whose
- * X25519 tries WebCrypto first and fails on Hermes, where `crypto.subtle` is missing. Tests check
- * both give the same keys.
+ * The secret is a 32-byte seed; its public half (`age1pq1…`, about 2,000 characters) is derived
+ * from it with `@noble/post-quantum`, as the `age-encryption` package does. Tests check both
+ * give the same recipient.
  */
 
-const SECRET_PREFIX = 'AGE-SECRET-KEY-';
+const SECRET_PREFIX = 'AGE-SECRET-KEY-PQ-';
 /** The key as age writes it: the prefix, `1`, then 58 bech32 characters (52 data, 6 checksum). */
-const KEY_PATTERN = /^AGE-SECRET-KEY-1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58}$/;
+const KEY_PATTERN = /^AGE-SECRET-KEY-PQ-1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58}$/;
 const KEY_HEAD = `${SECRET_PREFIX}1`;
-/** The characters after `AGE-SECRET-KEY-1`, which the screen shows in groups. */
+/** The characters after `AGE-SECRET-KEY-PQ-1`, which the screen shows in groups. */
 const BODY_LENGTH = 58;
 const GROUP = 5;
+const RECIPIENT_PREFIX = 'age1pq';
 
 /** A recovery key in its one canonical form (upper case, no spaces). */
 export type RecoveryKey = string & { readonly __recoveryKey: unique symbol };
 
-function scalarOf(key: string): Uint8Array {
+function seedOf(key: string): Uint8Array {
   const decoded = bech32.decodeToBytes(key.toLowerCase());
   if (decoded.prefix !== SECRET_PREFIX.toLowerCase() || decoded.bytes.length !== 32) {
-    throw new Error('not an age X25519 identity');
+    throw new Error('not an age post-quantum identity');
   }
   return decoded.bytes;
 }
@@ -39,7 +41,7 @@ export function newRecoveryKey(random: (length: number) => Uint8Array = randomBy
 
 /**
  * Reads a recovery key typed, pasted or read from its file: with or without spaces and the
- * `AGE-SECRET-KEY-1` start, any case, comment lines (`# …`) skipped. The checksum catches a
+ * `AGE-SECRET-KEY-PQ-1` start, any case, comment lines (`# …`) skipped. The checksum catches a
  * mistyped character.
  */
 export function parseRecoveryKey(text: string): RecoveryKey {
@@ -51,7 +53,7 @@ export function parseRecoveryKey(text: string): RecoveryKey {
   if (!key.startsWith(SECRET_PREFIX) && key.length === BODY_LENGTH) key = `${KEY_HEAD}${key}`;
   if (KEY_PATTERN.test(key)) {
     try {
-      scalarOf(key);
+      seedOf(key);
       return key as RecoveryKey;
     } catch {
       // A wrong character fails the checksum: the same answer as any other wrong key.
@@ -63,14 +65,16 @@ export function parseRecoveryKey(text: string): RecoveryKey {
   );
 }
 
-/** The public half (`age1…`) of a recovery key. */
+/** The public half (`age1pq1…`) of a recovery key. */
 export function recoveryRecipientOf(key: RecoveryKey): string {
-  return bech32.encodeFromBytes('age', x25519.getPublicKey(scalarOf(key)));
+  const publicKey = MLKEM768X25519.getPublicKey(seedOf(key));
+  // Too long for bech32's usual 90-character limit, which age lifts for these recipients.
+  return bech32.encode(RECIPIENT_PREFIX, bech32.toWords(publicKey), false);
 }
 
 /** The key's 32 secret bytes, to carry it sealed to a new device. */
 export function recoveryKeyBytes(key: RecoveryKey): Uint8Array {
-  return scalarOf(key);
+  return seedOf(key);
 }
 
 export function recoveryKeyFromBytes(bytes: Uint8Array): RecoveryKey {
@@ -79,7 +83,7 @@ export function recoveryKeyFromBytes(bytes: Uint8Array): RecoveryKey {
 }
 
 /**
- * The key as the screen shows it: `AGE-SECRET-KEY-1` and then groups of five, easier to read and
+ * The key as the screen shows it: `AGE-SECRET-KEY-PQ-1` and then groups of five, easier to read and
  * copy by hand. `parseRecoveryKey` reads it back.
  */
 export function groupRecoveryKey(key: RecoveryKey): { head: string; groups: string[] } {
