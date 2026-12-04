@@ -18,7 +18,6 @@ use cpal::{ErrorKind, SampleFormat, SizedSample, Stream};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter, Manager, Runtime, State, Window};
-use tauri_plugin_http::reqwest;
 use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
 
 use crate::error::{CommandError, CommandResult};

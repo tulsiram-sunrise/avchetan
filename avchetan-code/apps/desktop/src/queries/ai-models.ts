@@ -43,7 +43,10 @@ export function useHasApiKey(provider: LlmProvider) {
 
 export function useTestModel() {
   const { platform } = useServices();
-  return useMutation({ mutationFn: (draft: ModelDraft) => testDraftModel(draft, platform) });
+  return useMutation({
+    mutationFn: (draft: ModelDraft) =>
+      testDraftModel(draft, { ...platform, fetch: platform.fetchForNow }),
+  });
 }
 
 export function useSaveModel(slot: ModelSlot) {

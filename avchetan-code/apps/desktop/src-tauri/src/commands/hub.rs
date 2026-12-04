@@ -194,6 +194,13 @@ impl HubState {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
+    /// The port of the hub this app runs, when it is turned on: the webview may reach it on
+    /// this PC's loopback address (commands/http.rs).
+    pub fn serving_port(&self) -> Option<u16> {
+        let inner = self.lock();
+        inner.config.enabled.then_some(inner.config.port)
+    }
+
     fn data_dir(&self) -> PathBuf {
         self.dir.join(DATA_FOLDER)
     }

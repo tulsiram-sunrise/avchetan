@@ -73,7 +73,7 @@ server → shared, db, core, sync (the wire schemas, and the sync engine for its
 |---|---|---|---|
 | `SqliteExecutor` (clients) / Postgres driver (server) | Rust `db_run`/`db_values` commands (rusqlite, [ADR-0019](../decisions/0019-desktop-sqlite-own-commands.md)) → Drizzle `sqlite-proxy` | `expo-sqlite` async API → Drizzle `sqlite-proxy` | Drizzle `node-postgres` or `pglite` |
 | `SecretStore` | Rust `keyring` command | `expo-secure-store` | env vars (read-only) |
-| `HttpFetch` (for LLM + sync) | `tauri-plugin-http` fetch (avoids CORS) | global `fetch` (`expo/fetch` for streaming) | Node fetch |
+| `HttpFetch` (for LLM + sync) | fetch through Rust (avoids CORS; saved addresses only) | global `fetch` (`expo/fetch` for streaming) | Node fetch |
 | `NetworkMonitor` | `navigator.onLine` + periodic probe of sync server | `@react-native-community/netinfo` | always online |
 | `Scheduler` | JS timers in the dock webview (kept alive) | `expo-background-task` + foreground timers | in-process interval jobs |
 | `Notifier` | `tauri-plugin-notification` | `expo-notifications` | none |
