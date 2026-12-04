@@ -46,6 +46,7 @@ Single user, but the data is intimate (health, moods, relationships) and API key
 ## Local data
 
 - SQLite DB in the OS app-data directory (user-only permissions). Full-disk encryption is the user's OS responsibility; DB-level encryption (SQLCipher) is an open question.
+- **Backups are never plain** (v0.6.0, [ADR-0036](../decisions/0036-recovery-key-age-identity.md#backups-day-11-2026-12-04)): every backup a device, hub or server writes is an age file to the recovery key's public half, and code that makes one without a key fails with `backup_needs_recovery_key` instead of writing a plain copy. A plain copy needed on the way (`VACUUM INTO`, a decrypted copy to check) lives in the backups folder only for that step and is removed whatever happens.
 - Context capture (window titles, clipboard) is opt-in per feature, has a deny-list of apps, and can be paused from the tray.
 - Audio recordings deleted after transcription by default.
 

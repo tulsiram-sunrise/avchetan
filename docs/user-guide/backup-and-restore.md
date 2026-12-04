@@ -12,14 +12,16 @@ From v0.6.0 your backups and exports are encrypted, so that a copied backup fold
 
 Anyone with the key can open your encrypted backups and exports, so don't share it or post it. If you lose every device **and** the key, encrypted backups can't be opened by anyone, including you, so keep the key somewhere other than your devices.
 
-The key looks like `AGE-SECRET-KEY-1` followed by 58 letters and digits, shown in groups of five. It's a standard [age](https://age-encryption.org) key, so the saved file also works with the free `age` tool, without Avchetan.
+The key looks like `AGE-SECRET-KEY-PQ-1` followed by 58 letters and digits, shown in groups of five. It's a standard [age](https://age-encryption.org) key of the post-quantum kind, so backups made today stay closed even to a future quantum computer, and the saved file also works with the free `age` tool (version 1.3 or later), without Avchetan.
 
 ## Automatic backups
 
-- **Windows:** Avchetan copies its database once a day while it runs; the last 7 copies are kept. **Settings → Your data** shows the latest one. **Open backups folder** opens it (`%APPDATA%\app.avchetan\backups`), and **Back up now** makes a fresh copy for today.
+Every backup is encrypted to your [recovery key](#your-recovery-key) and checked by opening it before an older one is deleted. A device that doesn't have the key yet makes no backup until it gets it, and **Your data** says so ([backup_needs_recovery_key](troubleshooting.md#backup_needs_recovery_key)). Backups made before v0.6.0 aren't encrypted; they stay until newer ones replace them.
+
+- **Windows:** Avchetan copies its database once a day while it runs (`avchetan-2026-12-04.db.age`); the last 7 copies are kept. **Settings → Your data** shows the latest one. **Open backups folder** opens it (`%APPDATA%\app.avchetan\backups`), and **Back up now** makes a fresh copy for today.
 - **Android:** the app copies its database once a day when you open it; the last 7 are kept. **More → Your data** shows the latest one and has **Back up now**. These copies live in the app's private storage, so uninstalling the app removes them too. Export from time to time as well (below).
-- **Home Hub:** the hub saves a snapshot of its data folder once a day; the last 7 are kept. They go in `pglite-backups` next to the `pglite-data` folder, or in the `hub-backups` volume if the hub runs in Docker.
-- **Cloud server:** a nightly database dump (`pg_dump`), set up as part of the cloud guide.
+- **Home Hub:** the hub saves a snapshot of its data folder once a day (`hub-2026-12-04.tar.gz.age`); the last 7 are kept. They go in `pglite-backups` next to the `pglite-data` folder, or in the `hub-backups` volume if the hub runs in Docker. The hub keeps only your key's public half: enough to lock a backup, never to open one.
+- **Cloud server on your own machine (Docker Compose):** the server makes a database dump once a day (`avchetan-2026-12-04.sql.gz.age`) in the `server-backups` volume; the last 7 are kept. **Render and Supabase:** no dumps, since Render's disk is wiped on every deploy ([why](setup-cloud.md#part-2--the-server-render)); your devices' own copies and backups cover it.
 
 Tip: copy the backups folder to an external drive or a cloud-synced folder (OneDrive, Google Drive) now and then. Don't point a sync tool at `%APPDATA%\app.avchetan` itself (see [database_unavailable](troubleshooting.md#database_unavailable)).
 
@@ -38,10 +40,10 @@ Deleted entries, settings and API keys are never included.
 ## Restore
 
 - **A device broke or was replaced:** install Avchetan on the new device and pair it ([Pair your phone](pair-your-phone.md)). Everything downloads from the hub or server.
-- **The hub inside Avchetan:** open **Settings → Hub & sync → Home Hub on this PC → Hub backups**, choose a day and click **Restore…**, then confirm. The hub stops, its current data is kept beside it (renamed `pglite-data-before-restore-…`), the backup goes back in, and the hub starts again. Your devices notice and send it everything they hold, so entries made since that day come back too. **Open backups folder** shows the files.
+- **The hub inside Avchetan:** open **Settings → Hub & sync → Home Hub on this PC → Hub backups**, choose a day and click **Restore…**, then confirm. An encrypted backup opens with the recovery key this PC holds (if it has none, enter it under **Settings → Your data** first). The hub stops, its current data is kept beside it (renamed `pglite-data-before-restore-…`), the backup goes back in, and the hub starts again. Your devices notice and send it everything they hold, so entries made since that day come back too. **Open backups folder** shows the files.
 - **The hub's data was lost:** start an empty hub and pair your devices again. They upload everything they hold. To get the hub's own state back too (its token, its device list, its search index), restore a snapshot:
   1. Stop the hub.
   2. Rename the `pglite-data` folder, for example to `pglite-data-old`.
-  3. In the `avchetan-code` folder, run `pnpm --filter @avchetan/server restore:hub apps/server/pglite-backups/hub-2026-11-03.tar.gz`, using the name of the snapshot you want.
+  3. In the `avchetan-code` folder, run `pnpm --filter @avchetan/server restore:hub apps/server/pglite-backups/hub-2026-12-04.tar.gz.age "D:\Avchetan recovery key.txt"`, using the name of the snapshot you want and the file you saved your recovery key in. A snapshot from before v0.6.0 (ending in `.tar.gz`) needs no key file.
   4. Start the hub. Devices keep their pairing, since the token comes back with the snapshot. Each device notices the hub was restored and sends it everything it holds once, so entries made after the snapshot come back too.
-- **Put one device back to an earlier day:** not built in yet. A backup file is a normal SQLite database, so any SQLite viewer (such as *DB Browser for SQLite*) can open it to look something up.
+- **Put one device back to an earlier day:** not built in yet. To look something up in a backup, open it with the free [age](https://age-encryption.org) tool (1.3 or later) and your saved key file, for example `age -d -i "Avchetan recovery key.txt" -o avchetan-2026-12-04.db avchetan-2026-12-04.db.age`. The result is a normal SQLite database that any SQLite viewer (such as *DB Browser for SQLite*) can open. Delete that opened copy when you're done: unlike the backup, anyone can read it.

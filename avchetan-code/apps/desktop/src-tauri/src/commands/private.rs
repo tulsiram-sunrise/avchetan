@@ -11,7 +11,7 @@ use crate::error::{CommandError, CommandResult};
 const MAX_PRIVATE_BYTES: usize = 4096;
 const KEY_FILE_NAME: &str = "Avchetan recovery key.txt";
 /// An age identity file starts its key line with this (packages/sync recovery-key.ts).
-const KEY_MARK: &str = "AGE-SECRET-KEY-1";
+const KEY_MARK: &str = "AGE-SECRET-KEY-PQ-1";
 
 /// Copies `text` kept out of Windows' clipboard history and cloud clipboard.
 #[tauri::command(async)]
@@ -65,7 +65,7 @@ mod tests {
     #[test]
     fn saves_only_a_recovery_key_file() {
         assert!(is_key_file(
-            "# Avchetan recovery key\nAGE-SECRET-KEY-1ABC\n"
+            "# Avchetan recovery key\nAGE-SECRET-KEY-PQ-1ABC\n"
         ));
         assert!(!is_key_file("anything else"));
         assert!(!is_key_file(&format!("{KEY_MARK}{}", "A".repeat(5000))));

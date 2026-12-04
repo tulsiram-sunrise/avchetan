@@ -39,6 +39,8 @@ getrandom = "=0.3.4"
 base64 = "=0.22.1"
 tauri-plugin-log = "=2.10.2"
 log = "=0.4.35"
+# Encrypted backups (ADR-0036): age files to the recovery key, a hybrid post-quantum identity.
+age = { version = "=0.13.0", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 # Windows notifications with a click handler (the daily brief opens Days on its day).

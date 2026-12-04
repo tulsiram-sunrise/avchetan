@@ -223,6 +223,22 @@ If the lock was on and you removed the device's lock, Avchetan turned the app lo
 ## backup_invalid
 **"Invalid backup name."** This is a bug in Avchetan, not something you did. Please report it; your data is not affected.
 
+## backup_needs_recovery_key
+**"Backups wait for your recovery key."** From v0.6.0 every backup is encrypted to your [recovery key](backup-and-restore.md#your-recovery-key), and a device that doesn't have the key makes no backup rather than a plain one. Your entries are fine, and the device's earlier backups stay.
+- **A PC or phone waiting to pair:** pair it with your hub ([Pair your phone](pair-your-phone.md)); the key comes with the pairing code, and backups start again on their own.
+- **Your data says "Enter it under Recovery key below":** your hub has a key this device wasn't given (a PC paired with a cloud or Docker server by its setup secret). Copy the key from a device that has it, or paste the whole file you saved, under **Settings → Your data → Recovery key** (on the phone, **More → Your data**).
+- **A hub or server:** it makes no backup until a device has a recovery key. Pair a device; the hub keeps only the key's public half.
+- **Restoring an encrypted hub backup:** on the PC, enter your recovery key first. From a terminal, give the file you saved as the second argument to `restore:hub` ([Restore](backup-and-restore.md#restore)).
+
+## backup_check_failed
+**"A new backup didn't open correctly, so the earlier ones were kept."** Avchetan opens every new backup before it deletes an older one, and this one didn't match the database. It is kept aside as a file ending in `.failed` in the backups folder, and your earlier backups are untouched. Check that the disk (or the phone) has free space and isn't failing, then try **Back up now** in **Your data**. If it keeps happening, please [report it](https://github.com/tulsiram-sunrise/avchetan/issues/new?template=bug-report.yml) (don't attach the backup).
+
+## backup_key_wrong
+**"None of your recovery keys opens this backup."** The backup was encrypted to another recovery key. Each device also keeps the keys it held before, so this usually means the backup came from another person's Avchetan, or from a set of devices that made its own key. Use the recovery key file saved when that backup was made.
+
+## backup_unreadable
+**"The backup file is damaged."** The file was cut short or changed after it was written, so it can't be opened safely. Use another day's backup.
+
 ## export_failed
 **"Couldn't save the export."** Check that the disk has free space. On Android, pick a folder you can write to, such as *Downloads*, and try again.
 
