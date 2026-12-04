@@ -2,10 +2,10 @@ import { openTestStore } from '@avchetan/db/testing';
 import type { HttpFetch } from '@avchetan/shared';
 import { MemorySecretStore } from '@avchetan/shared/testing';
 import { loadRecoveryKey, saveServerUrls } from '@avchetan/sync';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { HubStatus } from '../native/hub';
 import { finishSetup } from './first-run';
-import { prepareRecoveryKey } from './recovery-key';
+import { prepareRecoveryKey, startRecoveryKey } from './recovery-key';
 
 const noNetwork: HttpFetch = async () => {
   throw new TypeError('fetch failed');
@@ -57,5 +57,54 @@ describe('prepareRecoveryKey (ADR-0036)', () => {
     expect(await prepareRecoveryKey({ ...withAddress, hub: hubTurned(false) })).toBe('none');
     expect(await prepareRecoveryKey({ ...withHub, hub: hubTurned(true) })).toBe('none');
     expect(await loadRecoveryKey(connect.secrets)).toBeNull();
+  });
+});
+
+describe('startRecoveryKey', () => {
+  it('asks again while the hub can’t be reached, and stops once it could ask', async () => {
+    const deps = await setUp('standalone');
+    const tasks: (() => void)[] = [];
+    let cancelled = false;
+    const scheduler = {
+      every: (_ms: number, task: () => void) => {
+        tasks.push(task);
+        return () => {
+          cancelled = true;
+        };
+      },
+    };
+    const states: string[] = [];
+
+    startRecoveryKey({ ...deps, hub: hubTurned(false) }, scheduler, (state) => states.push(state));
+    await vi.waitFor(() => expect(states).toEqual(['show_once']));
+
+    // A PC on its own needs no hub: settled at once, so no more tries.
+    expect(cancelled).toBe(true);
+  });
+
+  it('keeps trying on a paired PC whose hub is still starting', async () => {
+    const deps = await setUp('hub');
+    await deps.secrets.set('sync:deviceKey', 'A'.repeat(43));
+    await deps.store.sync.setStates({
+      expected_server_id: '0192a000-0000-7000-8000-0000000000aa',
+      hub_public_key: 'A'.repeat(43),
+    });
+    let cancelled = false;
+    const tasks: (() => void)[] = [];
+    const scheduler = {
+      every: (_ms: number, task: () => void) => {
+        tasks.push(task);
+        return () => {
+          cancelled = true;
+        };
+      },
+    };
+    const states: string[] = [];
+
+    startRecoveryKey({ ...deps, hub: hubTurned(true) }, scheduler, (state) => states.push(state));
+    await vi.waitFor(() => expect(states).toEqual(['none']));
+
+    expect(cancelled).toBe(false);
+    expect(tasks).toHaveLength(1);
   });
 });

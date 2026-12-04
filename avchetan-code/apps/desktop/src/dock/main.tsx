@@ -15,7 +15,7 @@ import { announce } from '../services/extraction';
 import { needsSetup } from '../services/first-run';
 import { applySnapHotkey, DEFAULT_HOTKEY, savedHotkey } from '../services/hotkey';
 import { pairOwnHubIfNeeded } from '../services/hub';
-import { prepareRecoveryKey } from '../services/recovery-key';
+import { startRecoveryKey } from '../services/recovery-key';
 import { createReminderChecker, startReminders } from '../services/reminders';
 import { useDockStore } from '../stores/dock-store';
 import { DockApp } from './dock-app';
@@ -89,14 +89,22 @@ void bootstrap(
       .catch((error: unknown) =>
         log.warn('could not pair with the hub on this PC', { code: toAppError(error).code }),
       )
-      // Then the recovery key (ADR-0036): a key made now is shown once, in the main window.
-      .then(() => prepareRecoveryKey({ hub, secrets, fetch, store: services.store }))
-      .then(async (recovery) => {
-        if (recovery === 'show_once') await services.platform.shell.openMain('timeline');
-      })
-      .catch((error: unknown) =>
-        log.warn('could not prepare the recovery key', { code: toAppError(error).code }),
-      );
+      // Then the recovery key (ADR-0036), again until the hub answers: a key made now is shown
+      // once, in the main window.
+      .finally(() => {
+        let opened = false;
+        startRecoveryKey(
+          { hub, secrets, fetch, store: services.store },
+          services.platform.scheduler,
+          (recovery) => {
+            if (recovery !== 'show_once' || opened) return;
+            opened = true;
+            services.platform.shell
+              .openMain('timeline')
+              .catch(() => log.warn('could not open the recovery key screen'));
+          },
+        );
+      });
     services.brief.start();
     // A brief the hub made arrives by sync; tell the person once.
     services.platform.scheduler.every(60_000, () => {
