@@ -19,7 +19,7 @@ export const PROVIDER_ADAPTERS: Record<LlmProvider, ProviderAdapter> = {
 };
 
 export type ProviderDeps = {
-  /** Platform fetch: `tauri-plugin-http`, `expo/fetch` or Node fetch. */
+  /** Platform fetch: through Rust on the PC (`src/native/http.ts`), `expo/fetch` or Node fetch. */
   fetch: HttpFetch;
   secrets: Pick<SecretStore, 'get'>;
 };

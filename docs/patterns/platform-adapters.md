@@ -30,7 +30,7 @@ export function createPendingProcessor(deps: {
 export const platform = {
   secrets: new TauriSecretStore(),          // invoke('secret_get', …)
   network: new BrowserNetworkMonitor(probeUrl),
-  fetch: tauriFetch,                        // from @tauri-apps/plugin-http
+  fetch: createNativeFetch(invoke),         // src/native/http.ts: through Rust
   scheduler: browserScheduler,
   notifier: tauriNotifier,
 };

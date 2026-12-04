@@ -94,7 +94,12 @@ export function usePairWithServer() {
       trustLocalNetwork: boolean;
     }) =>
       pairWithSetupSecret(
-        { store, fetch: platform.fetch, secrets: platform.secrets, device: () => thisPc(store) },
+        {
+          store,
+          fetch: platform.fetchForNow,
+          secrets: platform.secrets,
+          device: () => thisPc(store),
+        },
         server,
       ),
     onSuccess: () => {
@@ -114,7 +119,12 @@ export function usePairWithCode() {
   return useMutation({
     mutationFn: (code: string) =>
       pairWithLink(
-        { store, fetch: platform.fetch, secrets: platform.secrets, device: () => thisPc(store) },
+        {
+          store,
+          fetch: platform.fetchForNow,
+          secrets: platform.secrets,
+          device: () => thisPc(store),
+        },
         code,
       ),
     onSuccess: () => {

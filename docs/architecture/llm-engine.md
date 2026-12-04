@@ -21,7 +21,7 @@ Besides real providers, a slot can be set to a **routing mode** for devices that
 - extraction `delegate` — this device never extracts; the server does it immediately after sync;
 - analysis `hub` — Ask questions go to the server's `POST /v2/ask`, which runs the analysis model with server-side tools and streams the answer.
 
-`createModel(slotConfig, deps)` in `packages/core/src/providers/registry.ts` is the **only** factory. It receives an injected `fetch` (desktop passes the `tauri-plugin-http` fetch so calls don't hit webview CORS; mobile passes `expo/fetch`; server passes Node fetch) and an injected `SecretStore`.
+`createModel(slotConfig, deps)` in `packages/core/src/providers/registry.ts` is the **only** factory. It receives an injected `fetch` (desktop passes its fetch through Rust, `src/native/http.ts`, so calls don't hit webview CORS and reach only saved addresses; mobile passes `expo/fetch`; server passes Node fetch) and an injected `SecretStore`.
 
 ## Model slots
 

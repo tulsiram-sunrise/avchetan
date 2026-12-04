@@ -72,7 +72,7 @@ fn harden(connection: &Connection) -> rusqlite::Result<()> {
 /// Compiled statements kept per connection.
 const STATEMENT_CACHE: usize = 256;
 
-fn open_connection(path: &Path) -> CommandResult<Connection> {
+pub(crate) fn open_connection(path: &Path) -> CommandResult<Connection> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(open_failed)?;
     }

@@ -63,6 +63,12 @@ Problems come first, each with its fix and a **Help** link to its section below.
 ## device_limit
 **"Your hub or server has as many devices as it takes."** A server accepts 50 devices, so a leaked setup secret can't register thousands. Each install of the app counts once, however often it is reinstalled with its data kept. Remove devices you no longer use in **Settings → Hub & sync → Sync → Devices** on a paired PC ([device_removed](#device_removed)); a removed device no longer counts.
 
+## address_not_allowed
+**"This PC only connects to the hub and AI services you set up."** Since v0.6.0 the PC app reaches only the addresses you gave it: your hub's addresses in **Settings → Hub & sync → Sync** (and the ones your hub reported), the AI services in **Settings → AI → AI models**, Ollama on this PC, and the hub this app runs. That way a bug, or something hidden in data the app reads, can't send your entries anywhere else. If you see this:
+- **Your hub moved to a new address:** add it to **Server addresses** in **Settings → Hub & sync → Sync**.
+- **You changed an AI service's address:** save it again in **Settings → AI → AI models** (testing it with **Test** allows it for 10 minutes).
+- **Neither:** something in the app tried to reach an address you never set up. Please [report it](https://github.com/tulsiram-sunrise/avchetan/issues) with the app's log (**Settings → General → Open log folder**, see [Send a log](#send-a-log)); the log names the host, never what was sent.
+
 ## pairing_code_refused
 **"This pairing code has expired or was already used. Make a new one on a paired PC."** A pairing code works once, for 10 minutes, so a photo of an old code can't add a device. Show a new code on a PC that is already paired with your hub and scan it straight away.
 

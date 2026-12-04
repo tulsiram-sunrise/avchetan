@@ -74,6 +74,10 @@ export const ERROR_HELP = {
     'This device has no screen lock Avchetan can use. Set one up first',
   ),
   ipc_failed: at('other_errors', BUG),
+  // A request through Rust that failed (commands/http.rs); fetch turns it into a network error
+  // first, so neither is normally shown.
+  http_failed: at('server_unreachable', 'Can’t reach your hub or server'),
+  http_cancelled: at('other_errors', BUG),
 
   // Voice capture (docs/product/voice-capture.md).
   mic_unavailable: at(
@@ -165,6 +169,10 @@ export const ERROR_HELP = {
   pair_again: at(
     'pair_again',
     'Avchetan now gives each device its own key. Pair this device again',
+  ),
+  address_not_allowed: at(
+    'address_not_allowed',
+    'This PC only connects to the hub and AI services you set up',
   ),
   forbidden: at('other_errors', BUG),
   clock_skew: at('clock_skew'),

@@ -23,6 +23,10 @@ const RUST_NOT_CODES = new Set([
   'hyper_util',
   'snake_case',
   'not_text',
+  // What the HTTP allow list reads (src-tauri/src/commands/http.rs, allow_list.rs).
+  'sync_state',
+  'learned_urls',
+  'openai_compatible',
 ]);
 
 function files(dir: string, extensions: readonly string[]): string[] {

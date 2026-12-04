@@ -1,6 +1,7 @@
 //! Thin native shell (docs/architecture/desktop.md): windows, hotkeys, tray, clipboard, keychain and
 //! SQLite access. All app logic lives in TypeScript in the webviews.
 
+mod allow_list;
 mod app_lock;
 mod clipboard;
 mod commands;
@@ -80,7 +81,6 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(hotkey::plugin())
         .setup(|app| {
@@ -89,6 +89,7 @@ pub fn run() {
             commands::secrets::use_service(&app.config().identifier);
             let data_dir = app.path().app_data_dir()?;
             app.manage(commands::db::DbState::new(data_dir.join("avchetan.db")));
+            app.manage(commands::http::HttpState::default());
             let hub = commands::hub::HubState::load(data_dir.join("hub"));
             hub.start_if_enabled();
             app.manage(hub);
@@ -121,6 +122,9 @@ pub fn run() {
             commands::db::db_values,
             commands::db::db_batch,
             commands::db::db_rollback,
+            commands::http::http_fetch,
+            commands::http::http_read_body,
+            commands::http::http_cancel,
             commands::hub::hub_status,
             commands::hub::hub_configure,
             commands::hub::hub_import_data,

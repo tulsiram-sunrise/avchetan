@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NativeError } from './errors';
 import { withStandardFailures } from './standard-fetch';
 
 const failingWith = (error: unknown) => async () => {
@@ -11,6 +12,13 @@ describe('withStandardFailures', () => {
     const fetch = withStandardFailures(async () => response);
 
     await expect(fetch('http://test.invalid')).resolves.toBe(response);
+  });
+
+  it('keeps an address the PC refuses to reach as itself', async () => {
+    const refused = new NativeError('address_not_allowed', 'not saved');
+    const fetch = withStandardFailures(failingWith(refused));
+
+    await expect(fetch('https://elsewhere.example')).rejects.toBe(refused);
   });
 
   it('reports a connection failure the way standard fetch does', async () => {
