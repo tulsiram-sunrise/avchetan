@@ -1,9 +1,10 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSaveAnalysisMode, useSaveExtractionMode } from '../src/queries/ai-models';
 import { useChangeAppLock, useDeviceLockAvailable } from '../src/queries/app-lock';
+import { recoveryStateQuery } from '../src/queries/recovery-key';
 import { useConnection } from '../src/queries/sync';
 import { unlockMessage, useAppLock } from '../src/services/app-lock';
 import { finishSetup, type SetupMode } from '../src/services/first-run';
@@ -72,8 +73,15 @@ export default function SetupScreen() {
   });
 
   const paired = connection.data?.paired ?? false;
+  const queryClient = useQueryClient();
   const done = (chosen: SetupMode | null, next: '/' | '/settings/ai-models') =>
-    finish.mutate(chosen, { onSuccess: () => router.replace(next) });
+    finish.mutate(chosen, {
+      onSuccess: () => {
+        // A phone on its own makes its recovery key now; Days shows it once (ADR-0036).
+        void queryClient.invalidateQueries({ queryKey: recoveryStateQuery });
+        router.replace(next);
+      },
+    });
 
   if (mode === 'connect') {
     return (

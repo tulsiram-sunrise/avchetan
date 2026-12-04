@@ -10,7 +10,7 @@ The PC must already be connected to the hub (in Home Hub mode, the hub runs on t
 2. On the phone: install Avchetan from the [GitHub Releases page](https://github.com/tulsiram-sunrise/avchetan/releases/latest) (download the `.apk` file, open it, and allow installing from your browser when Android asks; [step by step](install-and-update.md#android)). Open it, tap **Connect to my hub or server**, then **Scan the pairing code**. On a phone already set up, go to **More → Sync → Scan pairing code**. Allow the camera when Android asks.
 3. Point the camera at the code. The phone checks that the hub at each address is really yours (it proves it holds the key in the code), makes its own key, and starts syncing. It says **Paired with your hub** when it's done.
 
-   The code works **once, for 10 minutes**: make a new one for each phone. Everything the phone and your hub send each other is encrypted with the phone's own key, at home or away, so no token travels on your Wi-Fi.
+   The code works **once, for 10 minutes**: make a new one for each phone. Everything the phone and your hub send each other is encrypted with the phone's own key, at home or away, so no token travels on your Wi-Fi. The code also brings your [recovery key](backup-and-restore.md#your-recovery-key) to the phone, encrypted so that the hub can't read it.
 4. Choose how the phone uses AI. The welcome screen offers **Use the hub's AI (recommended)** right after pairing; later, it's in **More → AI models**:
 
 ![The phone's Your phone is paired screen offering Use the hub's AI (recommended)](images/pair-your-phone-hub-ai.png)
@@ -28,7 +28,7 @@ Since v0.6.0 each device pairs with its own key instead of the shared sync token
 
 ## A PC with a hub in Docker or in the cloud
 
-A PC pairs with a hub in Docker or a cloud server using three things from where the server was set up: its **address**, its **server key** and its **setup secret** ([Home Hub without the desktop app](setup-home-hub.md), [cloud setup](setup-cloud.md)). On the PC, open **Settings → Hub & sync → Sync**, fill in the three, turn on **Trust this home network** for an `http://` address on your Wi-Fi, and click **Pair this PC**. The PC checks that the server holds that key before it sends the secret. Phones then pair from a code on that PC.
+A PC pairs with a hub in Docker or a cloud server using three things from where the server was set up: its **address**, its **server key** and its **setup secret** ([Home Hub without the desktop app](setup-home-hub.md), [cloud setup](setup-cloud.md)). On the PC, open **Settings → Hub & sync → Sync**, fill in the three, turn on **Trust this home network** for an `http://` address on your Wi-Fi, and click **Pair this PC**. The PC checks that the server holds that key before it sends the secret. Phones then pair from a code on that PC. The first PC you pair this way makes your [recovery key](backup-and-restore.md#your-recovery-key) and shows it once; a later one asks you to enter it, so pairing it with a code from a paired PC (below) is quicker.
 
 ## A second PC
 
@@ -36,7 +36,9 @@ A second PC pairs with a code from a PC that is already paired with the hub, car
 
 1. On the paired PC: **Settings → Hub & sync → Sync → Pair a phone or PC**, then **Copy as text**.
 2. Get the text to the second PC your own way (a message or an email to yourself, a USB stick) within 10 minutes.
-3. On the second PC: **Settings → Hub & sync → Sync**. Paste the code under **Pair with a code** and click **Pair this PC**. It checks the hub the way a phone does, makes its own key and starts syncing.
+3. On the second PC: **Settings → Hub & sync → Sync**. Paste the code under **Pair with a code** and click **Pair this PC**. It checks the hub the way a phone does, makes its own key, takes your [recovery key](backup-and-restore.md#your-recovery-key) from the code, and starts syncing.
+
+The copied text is kept out of Windows' clipboard history, since it carries your recovery key for those 10 minutes.
 
 If it says it couldn't reach the hub, check that both PCs are on the same network and that Windows on the hub's PC lets the hub through its firewall, then make a new code.
 

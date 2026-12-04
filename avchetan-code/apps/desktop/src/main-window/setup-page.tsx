@@ -1,13 +1,18 @@
 import { listOllamaModels } from '@avchetan/core';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { createLogger, toAppError } from '@avchetan/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
+import { recoveryStateQuery } from '../queries/recovery-key';
 import { finishSetup, type SetupMode } from '../services/first-run';
+import { prepareRecoveryKey } from '../services/recovery-key';
 import { useServices } from '../services-context';
 import { AiModelsSetting } from './ai-models-setting';
 import { useAppLockSetting, useChangeAppLock, useHelloAvailable } from './app-lock-setting';
 import { HUB_STATUS_KEY, HubSetting } from './hub-setting';
 import { SyncSetting } from './sync-setting';
 import { ActionError, QuietButton } from './ui';
+
+const log = createLogger('setup');
 
 const CHOICES: { mode: SetupMode; title: string; consequence: string }[] = [
   {
@@ -85,9 +90,25 @@ export function SetupPage(props: { onDone: () => void }) {
     enabled: mode === 'hub',
   });
   const hubOff = mode === 'hub' && hub.data?.phase === 'off';
+  const queryClient = useQueryClient();
   const finish = useMutation({
-    mutationFn: (chosen: SetupMode | null) => finishSetup(store, chosen),
-    onSuccess: props.onDone,
+    mutationFn: async (chosen: SetupMode | null) => {
+      await finishSetup(store, chosen);
+      // A PC on its own makes its recovery key now; it is shown once next (ADR-0036). Setup is
+      // done either way: the dock tries again at the next start.
+      await prepareRecoveryKey({
+        store,
+        secrets: platform.secrets,
+        fetch: platform.fetch,
+        hub: platform.hub,
+      }).catch((error: unknown) =>
+        log.warn('could not prepare the recovery key', { code: toAppError(error).code }),
+      );
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: recoveryStateQuery });
+      props.onDone();
+    },
   });
 
   const footer = (

@@ -22,6 +22,15 @@ export function createDataFiles(invoke: Invoke) {
       callNative(invoke, 'export_write', { folder, files }, z.object({ folder: z.string() })),
     openFolder: (folder: DataFolder) =>
       callNative(invoke, 'data_folder_open', { folder }, z.null()),
+    /**
+     * Copies text kept out of Windows' clipboard history and cloud clipboard (ADR-0036): the
+     * recovery key, and pairing codes that carry it.
+     */
+    copyPrivate: (text: string) =>
+      callNative(invoke, 'clipboard_write_private', { text }, z.null()),
+    /** Asks where to save the recovery key file; the path, or null when cancelled. */
+    saveRecoveryKey: (text: string) =>
+      callNative(invoke, 'recovery_key_save', { text }, z.string().nullable()),
   };
 }
 

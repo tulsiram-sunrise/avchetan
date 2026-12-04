@@ -105,6 +105,8 @@ From the security audit ([R28](../open-questions.md#resolved)): the desktop's HT
 - New devices get it through pairing (§4).
 - Restoring a backup on a new device, or opening the PC's database after Windows is reinstalled, asks for it.
 
+**Built on Day 10 (2026-12-04):** [ADR-0036](../decisions/0036-recovery-key-age-identity.md). An age X25519 identity, shown in groups of five; the device that made it shows it full screen once; Show recovery key asks Windows Hello or the phone's lock when one is set up. A device whose hub already has a key it doesn't hold (a PC paired by setup secret) asks for it. A device that takes the hub's key keeps its earlier ones for its older backups. The PC copies the key and pairing codes as private clipboard content; the phone has no private clipboard, so it saves a file or the key is selected and copied by hand.
+
 ADR-0036 (Day 10) decides the format. Leaning: the [age](https://age-encryption.org/v1) file format, with the recovery key as an age X25519 identity (the Rust `age` crate, MIT/Apache-2.0; `age-encryption` in TypeScript, BSD-3-Clause), so a backup can also be opened with the free `age` tool without Avchetan.
 
 ## 9. Package-rule checks and one way to define settings

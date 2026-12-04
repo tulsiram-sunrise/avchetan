@@ -8,11 +8,13 @@ Single user, but the data is intimate (health, moods, relationships) and API key
 |---|---|---|---|
 | LLM API keys | OS keychain (`keyring` crate via Rust command) | `expo-secure-store` | env vars |
 | Device sync key (protocol 2) | OS keychain | `expo-secure-store` | env `HUB_SECRET_KEY` or its key file (the hub's key); `SYNC_TOKEN` is the setup secret |
+| Recovery key ([ADR-0036](../decisions/0036-recovery-key-age-identity.md)) | OS keychain (`recovery:key`; older keys `recovery:older`) | `expo-secure-store` | never: the hub keeps only its public half (`server_meta.recovery_recipient`) |
 
 - Never in SQLite, settings JSON, localStorage/AsyncStorage, logs, crash reports, exports, or git.
 - `.env` is git-ignored; `.env.example` contains names only.
 - Settings UI shows keys masked (last 4 chars) and offers "Test" without revealing.
 - The export feature excludes secrets.
+- The recovery key, and a pairing code that carries it, are copied on the PC as private clipboard content (kept out of Windows' clipboard history and cloud clipboard); the key is shown again only after Windows Hello or the phone's lock, when one is set up.
 
 ## Transport
 

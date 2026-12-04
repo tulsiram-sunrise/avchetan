@@ -58,6 +58,12 @@ export const ERROR_HELP = {
   open_failed: at('open_failed', 'Couldn’t open the folder'),
   restore_target_not_empty: at('restore_target_not_empty'),
 
+  // The recovery key (ADR-0036).
+  recovery_key_invalid: own(),
+  recovery_key_wrong: own(),
+  copy_failed: own('Couldn’t copy. Save it as a file instead, or try again'),
+  save_failed: own('Couldn’t save the file there. Choose another folder'),
+
   // Desktop plumbing.
   dock_unavailable: at('dock_unavailable'),
   hotkey_unavailable: at('hotkey_unavailable', 'The shortcut is used by another app'),

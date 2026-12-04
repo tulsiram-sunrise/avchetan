@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { emitAppEvent } from '../native/events';
 import { thisPc } from '../services/sync';
 import { useServices } from '../services-context';
+import { recoveryStateQuery } from './recovery-key';
 
 const log = createLogger('queries');
 
@@ -74,6 +75,8 @@ export function useSaveAddresses() {
       saveServerUrls(store, urls, trustLocalNetwork),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: connectionQuery });
+      // Pairing settles the recovery key with the hub's (ADR-0036).
+      void queryClient.invalidateQueries({ queryKey: recoveryStateQuery });
       void askDockToSync();
     },
   });
@@ -104,6 +107,8 @@ export function usePairWithServer() {
       ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: connectionQuery });
+      // Pairing settles the recovery key with the hub's (ADR-0036).
+      void queryClient.invalidateQueries({ queryKey: recoveryStateQuery });
       void askDockToSync();
     },
   });
@@ -129,6 +134,8 @@ export function usePairWithCode() {
       ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: connectionQuery });
+      // Pairing settles the recovery key with the hub's (ADR-0036).
+      void queryClient.invalidateQueries({ queryKey: recoveryStateQuery });
       void askDockToSync();
     },
   });
@@ -141,6 +148,8 @@ export function useRemoveConnection() {
     mutationFn: () => removeConnection(store, platform.secrets),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: connectionQuery });
+      // Pairing settles the recovery key with the hub's (ADR-0036).
+      void queryClient.invalidateQueries({ queryKey: recoveryStateQuery });
       void askDockToSync();
     },
   });

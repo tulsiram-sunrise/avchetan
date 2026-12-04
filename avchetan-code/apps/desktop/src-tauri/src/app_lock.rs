@@ -309,6 +309,26 @@ pub fn lock_unlock(app: AppHandle, window: WebviewWindow, reason: String) -> Str
     }
 }
 
+/// Shows Windows Hello to confirm it's the person before something private is shown (the
+/// recovery key, ADR-0036), whether or not the app lock is on. Changes no lock state.
+#[tauri::command(async)]
+pub fn lock_confirm(app: AppHandle, window: WebviewWindow, reason: String) -> String {
+    let state = app.state::<LockState>();
+    if state.prompting.swap(true, Ordering::SeqCst) {
+        return "failed".into();
+    }
+    let outcome = hello::verify(window_handle(&window), &reason);
+    state.prompting.store(false, Ordering::SeqCst);
+    warn_on_err("focus after confirm", window.set_focus());
+    match outcome {
+        hello::Outcome::Verified => "verified",
+        hello::Outcome::Cancelled => "cancelled",
+        hello::Outcome::Unavailable => "unavailable",
+        hello::Outcome::Failed => "failed",
+    }
+    .into()
+}
+
 #[cfg(windows)]
 fn window_handle(window: &WebviewWindow) -> isize {
     window.hwnd().map(|hwnd| hwnd.0 as isize).unwrap_or(0)

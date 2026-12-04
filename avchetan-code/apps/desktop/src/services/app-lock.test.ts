@@ -12,6 +12,7 @@ function fakeLock(outcome: UnlockOutcome) {
     available: vi.fn(async () => outcome !== 'unavailable'),
     lockNow: vi.fn(async () => status),
     unlock: vi.fn(async () => outcome),
+    confirm: vi.fn(async () => outcome),
   } satisfies Lock;
 }
 

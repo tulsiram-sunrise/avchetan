@@ -35,6 +35,10 @@ export async function finishSetup(store: ClientStore, mode: SetupMode | null): P
   });
 }
 
+export async function isSetupDone(store: ClientStore): Promise<boolean> {
+  return DONE.load(store.db);
+}
+
 export async function setupMode(store: ClientStore): Promise<SetupMode | null> {
   return MODE.load(store.db);
 }

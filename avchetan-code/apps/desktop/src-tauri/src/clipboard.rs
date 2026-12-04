@@ -250,3 +250,124 @@ mod win {
         }
     }
 }
+
+/// Copies `text` as private: kept out of Windows' clipboard history and cloud clipboard, as
+/// password managers do (ADR-0036: the recovery key, and pairing codes that carry it). False when
+/// the clipboard couldn't be written.
+pub fn write_private_text(text: &str) -> bool {
+    write_private(text)
+}
+
+#[cfg(windows)]
+fn write_private(text: &str) -> bool {
+    win_write::write(text)
+}
+
+#[cfg(not(windows))]
+fn write_private(_text: &str) -> bool {
+    false
+}
+
+#[cfg(windows)]
+mod win_write {
+    use std::time::Duration;
+    use windows_sys::Win32::Foundation::GlobalFree;
+
+    use windows_sys::Win32::System::DataExchange::{
+        CloseClipboard, EmptyClipboard, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
+    };
+    use windows_sys::Win32::System::Memory::{
+        GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE,
+    };
+
+    const CF_UNICODETEXT: u32 = 13;
+    const OPEN_TRIES: u32 = 5;
+    const OPEN_WAIT: Duration = Duration::from_millis(20);
+
+    struct Open;
+
+    impl Open {
+        fn new() -> Option<Self> {
+            for attempt in 0..OPEN_TRIES {
+                // SAFETY: a null owner associates the clipboard with this task; closed in Drop.
+                if unsafe { OpenClipboard(std::ptr::null_mut()) } != 0 {
+                    return Some(Self);
+                }
+                if attempt + 1 < OPEN_TRIES {
+                    std::thread::sleep(OPEN_WAIT);
+                }
+            }
+            None
+        }
+    }
+
+    impl Drop for Open {
+        fn drop(&mut self) {
+            // SAFETY: opened in `Open::new`.
+            unsafe { CloseClipboard() };
+        }
+    }
+
+    fn format(name: &str) -> u32 {
+        let name: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
+        // SAFETY: NUL-terminated name.
+        unsafe { RegisterClipboardFormatW(name.as_ptr()) }
+    }
+
+    /// Puts `bytes` on the open clipboard as `format`. The clipboard owns the block once set.
+    fn set(format: u32, bytes: &[u8]) -> bool {
+        if format == 0 {
+            return false;
+        }
+        // SAFETY: a movable block of the right size, filled under its lock, then handed over;
+        // freed here only if the clipboard didn't take it.
+        unsafe {
+            let handle = GlobalAlloc(GMEM_MOVEABLE, bytes.len().max(1));
+            if handle.is_null() {
+                return false;
+            }
+            let data = GlobalLock(handle);
+            if data.is_null() {
+                GlobalFree(handle);
+                return false;
+            }
+            std::ptr::copy_nonoverlapping(bytes.as_ptr(), data.cast::<u8>(), bytes.len());
+            GlobalUnlock(handle);
+            if SetClipboardData(format, handle).is_null() {
+                GlobalFree(handle);
+                return false;
+            }
+        }
+        true
+    }
+
+    pub fn write(text: &str) -> bool {
+        let Some(_open) = Open::new() else {
+            return false;
+        };
+        // SAFETY: the clipboard is open.
+        if unsafe { EmptyClipboard() } == 0 {
+            return false;
+        }
+        let units: Vec<u8> = text
+            .encode_utf16()
+            .chain(std::iter::once(0))
+            .flat_map(u16::to_le_bytes)
+            .collect();
+        let zero = 0u32.to_le_bytes();
+        // https://learn.microsoft.com/windows/win32/dataxchg/clipboard-formats#cloud-clipboard-and-clipboard-history-formats
+        // The markers first: history reads the clipboard when it closes, so the order inside
+        // doesn't matter to Windows, but a failure must leave nothing behind.
+        let private = set(
+            format("ExcludeClipboardContentFromMonitorProcessing"),
+            &zero,
+        ) && set(format("CanIncludeInClipboardHistory"), &zero)
+            && set(format("CanUploadToCloudClipboard"), &zero);
+        if private && set(CF_UNICODETEXT, &units) {
+            return true;
+        }
+        // SAFETY: still open; nothing half-written stays on the clipboard.
+        unsafe { EmptyClipboard() };
+        false
+    }
+}

@@ -10,6 +10,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { thisPhone } from '../services/sync';
 import { useServices } from '../services-context';
+import { recoveryStateQuery } from './recovery-key';
 
 const connectionQuery = ['settings', 'sync.connection'] as const;
 /** A cycle runs in the background, so the screen checks how it went. */
@@ -96,6 +97,8 @@ export function usePair() {
       ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: connectionQuery });
+      // Pairing settles the recovery key with the hub's (ADR-0036).
+      void queryClient.invalidateQueries({ queryKey: recoveryStateQuery });
       void sync.syncNow();
     },
   });

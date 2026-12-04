@@ -9,7 +9,15 @@ import {
 import { openTestStore } from '@avchetan/db/testing';
 import type { HttpFetch } from '@avchetan/shared';
 import { MemorySecretStore } from '@avchetan/shared/testing';
-import { isPaired, loadServerUrls, saveServerUrls } from '@avchetan/sync';
+import {
+  isPaired,
+  loadRecoveryKey,
+  loadRecoveryState,
+  loadServerUrls,
+  type RecoveryKey,
+  recoveryRecipientOf,
+  saveServerUrls,
+} from '@avchetan/sync';
 import { FakeHub, type OpenedRequest, plainJson } from '@avchetan/sync/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type { Hub, HubConfig, HubStatus } from '../native/hub';
@@ -67,6 +75,7 @@ function fakeHub() {
 function ownHub() {
   const server = new FakeHub('0192a000-0000-7000-8000-00000000aaaa');
   const paired: OpenedRequest[] = [];
+  const recovery: { recipient: string | null } = { recipient: null };
   const fetch: HttpFetch = async (input, init) => {
     const url = new URL(String(input));
     if (url.hostname !== '127.0.0.1') throw new TypeError('fetch failed');
@@ -74,13 +83,18 @@ function ownHub() {
     const opened = server.open(url, init);
     if (!opened)
       return plainJson(401, { error: { code: 'unauthorized', message: 'x', requestId: 'r' } });
+    if (opened.route === '/recovery-recipient') {
+      recovery.recipient ??= (opened.body as { recipient: string }).recipient;
+      return server.reply(opened, 200, { recipient: recovery.recipient });
+    }
     paired.push(opened);
     return server.reply(opened, 200, {
       deviceId: opened.deviceId,
       serverTime: '2026-10-26T10:00:00.000Z',
+      recoveryRecipient: recovery.recipient,
     });
   };
-  return { fetch, paired };
+  return { fetch, paired, recovery };
 }
 
 describe('turnOnHub', () => {
@@ -234,6 +248,20 @@ describe('pairOwnHubIfNeeded', () => {
     const deps = { hub, secrets: new MemorySecretStore(), store, fetch: ownHub().fetch };
 
     expect(await pairOwnHubIfNeeded(deps)).toBe(false);
+  });
+});
+
+describe('the recovery key on the PC that runs the hub (ADR-0036)', () => {
+  it('is made when this PC pairs with its own hub, set on the hub, and shown once', async () => {
+    const { store } = await openTestStore();
+    const secrets = new MemorySecretStore();
+    const own = ownHub();
+
+    await turnOnHub({ hub: fakeHub(), secrets, store, fetch: own.fetch }, { preset });
+
+    const key = await loadRecoveryKey(secrets);
+    expect(own.recovery.recipient).toBe(recoveryRecipientOf(key as RecoveryKey));
+    expect(await loadRecoveryState({ store, secrets })).toBe('show_once');
   });
 });
 

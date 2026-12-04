@@ -4,6 +4,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { backUpNow, exportEverything } from '../../src/services/data';
 import { useServices } from '../../src/services-context';
 import { Button, Failure } from '../../src/ui/parts';
+import { RecoveryKeySection } from '../../src/ui/recovery-key';
 
 const BACKUPS_KEY = ['native', 'backups'] as const;
 
@@ -70,6 +71,7 @@ export default function DataScreen() {
           />
         </View>
         <Failure error={exported.error ?? backup.error ?? backups.error} />
+        <RecoveryKeySection />
       </View>
     </ScrollView>
   );

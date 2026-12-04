@@ -2,6 +2,7 @@ import { type FilterChoice, NO_FILTERS } from '@avchetan/core';
 import { useEffect, useState } from 'react';
 import { LockScreen } from '../lock-screen';
 import type { MainView } from '../native/events';
+import { useRecoveryState } from '../queries/recovery-key';
 import { useAppEvent, useTableInvalidation } from '../use-app-event';
 import { isHidden, useLockStatus } from '../use-lock';
 import { CategoriesPage } from './categories-page';
@@ -11,6 +12,7 @@ import { isTyping } from './keys';
 import { KeysSheet } from './keys-sheet';
 import { PeoplePage } from './people-page';
 import { ProjectsPage } from './projects-page';
+import { RecoveryKeyScreen } from './recovery-key';
 import { ReviewPage } from './review-page';
 import { RoutinesPage } from './routines-page';
 import { SearchPage } from './search-page';
@@ -77,6 +79,7 @@ export function MainApp(props: {
   });
   const lock = useLockStatus();
   const hidden = isHidden(lock);
+  const recovery = useRecoveryState();
 
   useEffect(() => {
     if (hidden) return;
@@ -100,6 +103,8 @@ export function MainApp(props: {
 
   // Locked: no page is rendered at all, so nothing written before sits behind the lock screen.
   if (hidden) return <LockScreen ready={lock.configured} />;
+  // A key this PC just made is shown once, before anything else (ADR-0036); not mid-setup.
+  if (recovery.data === 'show_once' && view !== 'setup') return <RecoveryKeyScreen />;
 
   const openTag = (tagPath: string) => {
     setTarget((t) => ({ ...t, tagPath }));

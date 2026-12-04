@@ -160,6 +160,10 @@ function AppRoutes({ startup }: { startup: Startup }) {
             <Stack.Screen name="settings/check" options={{ title: 'Setup check' }} />
             <Stack.Screen name="settings/log" options={{ title: 'Log' }} />
             <Stack.Screen name="setup" options={{ title: 'Welcome', headerBackVisible: false }} />
+            <Stack.Screen
+              name="recovery-key"
+              options={{ title: 'Recovery key', headerBackVisible: false, gestureEnabled: false }}
+            />
           </Stack>
         </UndoProvider>
         <OpenTappedReminder />
