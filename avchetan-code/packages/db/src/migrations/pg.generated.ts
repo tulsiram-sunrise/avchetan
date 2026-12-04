@@ -173,5 +173,12 @@ export const pgMigrations: readonly Migration[] = [
     "statements": [
       "ALTER TABLE \"devices\" ADD COLUMN \"removed_at\" timestamp(3) with time zone;"
     ]
+  },
+  {
+    "tag": "0015_recovery_key",
+    "statements": [
+      "ALTER TABLE \"pairing_codes\" ADD COLUMN \"sealed_recovery_key\" text;",
+      "ALTER TABLE \"server_meta\" ADD COLUMN \"recovery_recipient\" text;"
+    ]
   }
 ];

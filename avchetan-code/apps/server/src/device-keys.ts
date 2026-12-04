@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { DevicePlatform, ExtractionMode } from '@avchetan/db';
-import { devices, pairingCodes } from '@avchetan/db/pg';
+import { devices, pairingCodes, serverMeta } from '@avchetan/db/pg';
 import { type Clock, derivedId } from '@avchetan/shared';
 import { decodeKey, encodeKey, hubSession } from '@avchetan/sync/protocol';
 import { and, count, eq, gt, isNotNull, isNull, lte, or } from 'drizzle-orm';
@@ -54,6 +54,8 @@ const instantAfter = (now: string, ms: number) => new Date(Date.parse(now) + ms)
 export async function createPairingCode(
   { db, clock }: Pick<PairingDeps, 'db' | 'clock'>,
   deviceId: string,
+  /** The recovery key sealed for the new device (ADR-0036); the hub can't open it. */
+  sealedRecoveryKey?: string,
 ): Promise<{ code: string; expiresAt: string }> {
   const [device] = await db
     .select({ platform: devices.platform, publicKey: devices.publicKey })
@@ -79,6 +81,7 @@ export async function createPairingCode(
     createdByDevice: deviceId,
     createdAt: now,
     expiresAt,
+    sealedRecoveryKey: sealedRecoveryKey ?? null,
   });
   return { code, expiresAt };
 }
@@ -91,7 +94,12 @@ export async function createPairingCode(
 export async function pairDevice(
   deps: PairingDeps,
   request: PairDeviceRequest,
-): Promise<{ deviceId: string; serverTime: string }> {
+): Promise<{
+  deviceId: string;
+  serverTime: string;
+  recoveryRecipient: string | null;
+  sealedRecoveryKey: string | null;
+}> {
   const { db, clock, maxDevices = MAX_DEVICES } = deps;
   const devicePublic = decodeKey(request.publicKey);
   const ids = { serverId: deps.serverId, deviceId: request.deviceId };
@@ -101,7 +109,7 @@ export async function pairDevice(
 
   return db.transaction(async (tx) => {
     const now = clock.now();
-    await useCredential(tx, deps, request, now);
+    const sealedRecoveryKey = await useCredential(tx, deps, request, now);
 
     const [known] = await tx
       .select({ id: devices.id })
@@ -143,8 +151,37 @@ export async function pairDevice(
         // Pairing again also brings back a removed device, with its new key.
         set: { name, extractionMode, ...brief, publicKey, lastSeenAt: now, removedAt: null },
       });
-    return { deviceId: request.deviceId, serverTime: now };
+    const recoveryRecipient = await loadRecoveryRecipient(tx, deps.serverId);
+    return { deviceId: request.deviceId, serverTime: now, recoveryRecipient, sealedRecoveryKey };
   });
+}
+
+/** The recovery key's public half (ADR-0036), or null while no device has set one. */
+export async function loadRecoveryRecipient(
+  db: ServerDb,
+  serverId: string,
+): Promise<string | null> {
+  const [meta] = await db
+    .select({ recipient: serverMeta.recoveryRecipient })
+    .from(serverMeta)
+    .where(eq(serverMeta.serverId, serverId));
+  return meta?.recipient ?? null;
+}
+
+/**
+ * The first device with a recovery key sets its public half; later ones get the value already
+ * there, so a device that came second learns which key to ask the person for.
+ */
+export async function setRecoveryRecipient(
+  db: ServerDb,
+  serverId: string,
+  recipient: string,
+): Promise<string> {
+  await db
+    .update(serverMeta)
+    .set({ recoveryRecipient: recipient })
+    .where(and(eq(serverMeta.serverId, serverId), isNull(serverMeta.recoveryRecipient)));
+  return (await loadRecoveryRecipient(db, serverId)) ?? recipient;
 }
 
 async function useCredential(
@@ -152,33 +189,39 @@ async function useCredential(
   deps: PairingDeps,
   request: PairDeviceRequest,
   now: string,
-): Promise<void> {
+): Promise<string | null> {
   const { credential } = request;
   if (credential.kind === 'setup_secret') {
     // A phone pairs from a PC's code, so a setup secret seen on a phone can't add one.
     if (!isPc(request.platform) || !tokenMatches(credential.secret, deps.setupSecretHash)) {
       throw new ApiError(401, 'setup_secret_refused', "The server's setup secret doesn't match");
     }
-    return;
+    return null;
   }
+  const codeHash = hashToken(credential.code);
+  const usable = and(
+    eq(pairingCodes.codeHash, codeHash),
+    isNull(pairingCodes.usedAt),
+    gt(pairingCodes.expiresAt, now),
+  );
+  const [waiting] = await tx
+    .select({ sealedRecoveryKey: pairingCodes.sealedRecoveryKey })
+    .from(pairingCodes)
+    .where(usable);
   const used = await tx
     .update(pairingCodes)
-    .set({ usedAt: now, usedByDevice: request.deviceId })
-    .where(
-      and(
-        eq(pairingCodes.codeHash, hashToken(credential.code)),
-        isNull(pairingCodes.usedAt),
-        gt(pairingCodes.expiresAt, now),
-      ),
-    )
+    // Handed out once: the sealed key goes with this answer and isn't kept.
+    .set({ usedAt: now, usedByDevice: request.deviceId, sealedRecoveryKey: null })
+    .where(usable)
     .returning({ codeHash: pairingCodes.codeHash });
-  if (used.length === 0) {
+  if (used.length === 0 || !waiting) {
     throw new ApiError(
       401,
       'pairing_code_refused',
       'This pairing code has expired or was already used. Make a new one on a paired PC',
     );
   }
+  return waiting.sealedRecoveryKey;
 }
 
 /**

@@ -7,6 +7,7 @@ import {
 } from '@avchetan/shared';
 import { z } from 'zod';
 import { publicKeySchema } from './envelope';
+import { recoveryRecipientSchema, sealedRecoveryKeySchema } from './recovery-transfer';
 
 export { fromBase64Url, toBase64Url } from './base64url';
 export {
@@ -37,6 +38,14 @@ export {
   newHealthChallenge,
   proofMatches,
 } from './hub-key-proof';
+export {
+  newTransferKey,
+  openRecoveryKey,
+  recoveryRecipientSchema,
+  sealedRecoveryKeySchema,
+  sealRecoveryKey,
+  transferKeySchema,
+} from './recovery-transfer';
 export { ReplayGuard } from './replay-guard';
 export { isSyncedTable, SYNCED_ROW_SCHEMAS } from './rows';
 export {
@@ -298,8 +307,19 @@ export const pairingResponseSchema = z.object({
   serverId: z.uuid(),
   /** Addresses a phone may reach this server at: home network first, Tailscale last. */
   urls: z.array(z.string()),
+  /** The recovery key's public half, once a device has set it (ADR-0036). */
+  recoveryRecipient: recoveryRecipientSchema.nullable().default(null),
 });
 export type PairingResponse = z.infer<typeof pairingResponseSchema>;
+
+/**
+ * The body of `POST /v2/pairing-codes`: the recovery key sealed with the transfer key that goes
+ * into the QR after `#` (ADR-0036). The hub keeps it with the code and hands it out once.
+ */
+export const pairingCodeRequestSchema = z.object({
+  sealedRecoveryKey: sealedRecoveryKeySchema.optional(),
+});
+export type PairingCodeRequest = z.infer<typeof pairingCodeRequestSchema>;
 
 /** `POST /v2/pairing-codes`: a one-time code for the QR, from a paired PC (security spec §2). */
 export const pairingCodeResponseSchema = z.object({
@@ -324,4 +344,18 @@ export const pairRequestSchema = registerDeviceRequestSchema.extend({
 });
 export type PairRequest = z.input<typeof pairRequestSchema>;
 
-export const pairResponseSchema = registerDeviceResponseSchema;
+export const pairResponseSchema = registerDeviceResponseSchema.extend({
+  /** The recovery key's public half, or null while no device has set one (ADR-0036). */
+  recoveryRecipient: recoveryRecipientSchema.nullable().default(null),
+  /** The recovery key sealed by the PC that made the code, handed out with this answer only. */
+  sealedRecoveryKey: sealedRecoveryKeySchema.nullable().default(null),
+});
+export type PairResponse = z.infer<typeof pairResponseSchema>;
+
+/**
+ * `POST /v2/recovery-recipient` (ADR-0036): the first device to bring a recovery key sets its
+ * public half. The answer is always the hub's value, so a device that came second sees a
+ * different one and asks for that key: one person's devices keep one key.
+ */
+export const recoveryRecipientRequestSchema = z.object({ recipient: recoveryRecipientSchema });
+export const recoveryRecipientResponseSchema = z.object({ recipient: recoveryRecipientSchema });

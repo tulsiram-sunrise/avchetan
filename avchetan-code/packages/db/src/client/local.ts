@@ -36,7 +36,13 @@ export type SyncStateKey =
    * The hub's public key from pairing (ADR-0035): requests are sealed to it, and the hub proves
    * it holds the private half. Not a secret; the device's own private key is in the secret store.
    */
-  | 'hub_public_key';
+  | 'hub_public_key'
+  /**
+   * The public half of the hub's recovery key (ADR-0036), as this device last heard it; empty
+   * when the hub has none or the device isn't paired. A device whose own key doesn't match asks
+   * for the hub's.
+   */
+  | 'recovery_recipient';
 
 export async function getSyncState(db: ClientDb, key: SyncStateKey): Promise<string | undefined> {
   const row = await db.select().from(syncState).where(eq(syncState.key, key)).get();

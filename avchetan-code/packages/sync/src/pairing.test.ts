@@ -7,12 +7,26 @@ import { DEVICE_KEY_SECRET, isPaired, loadCredentials, loadServerUrls } from './
 import type { SyncDevice } from './engine';
 import {
   buildPairingLink,
+  checkRecoveryKeyWithHub,
   pairWithLink,
   pairWithOwnHub,
   pairWithSetupSecret,
   parsePairingLink,
 } from './pairing';
-import { decodeKey, publicKeyOf } from './protocol';
+import { decodeKey, newTransferKey, publicKeyOf, sealRecoveryKey } from './protocol';
+import {
+  newRecoveryKey,
+  type RecoveryKey,
+  recoveryKeyBytes,
+  recoveryRecipientOf,
+} from './recovery/recovery-key';
+import {
+  enterRecoveryKey,
+  loadAllRecoveryKeys,
+  loadRecoveryKey,
+  loadRecoveryState,
+  RECOVERY_KEY_SECRET,
+} from './recovery/recovery-store';
 import { FakeHub, type OpenedRequest, plainJson } from './testing';
 
 const SERVER = '0192a000-0000-7000-8000-0000000000aa';
@@ -27,7 +41,10 @@ const DEVICE: SyncDevice = { name: 'Phone', platform: 'android', extractionMode:
  * A network where only the given addresses answer, each as the given hub; `paired` records what
  * reached `/v2/pair`, opened.
  */
-function network(answering: Record<string, FakeHub>) {
+function network(
+  answering: Record<string, FakeHub>,
+  recovery: { recipient: string | null; sealed?: string | null } = { recipient: null },
+) {
   const paired: OpenedRequest[] = [];
   const fetch: HttpFetch = async (input, init) => {
     const url = new URL(String(input));
@@ -37,13 +54,29 @@ function network(answering: Record<string, FakeHub>) {
     const opened = hub.open(url, init);
     if (!opened)
       return plainJson(401, { error: { code: 'unauthorized', message: 'x', requestId: 'r' } });
+    if (opened.route === '/recovery-recipient') {
+      // The first device's public half stays, as on the real hub.
+      recovery.recipient ??= (opened.body as { recipient: string }).recipient;
+      return hub.reply(opened, 200, { recipient: recovery.recipient });
+    }
+    if (opened.route === '/pairing') {
+      return hub.reply(opened, 200, {
+        serverId: SERVER,
+        urls: [HOME],
+        recoveryRecipient: recovery.recipient,
+      });
+    }
     paired.push(opened);
+    const sealedRecoveryKey = recovery.sealed ?? null;
+    recovery.sealed = null;
     return hub.reply(opened, 200, {
       deviceId: opened.deviceId,
       serverTime: '2026-10-26T10:00:00.000Z',
+      recoveryRecipient: recovery.recipient,
+      sealedRecoveryKey,
     });
   };
-  return { fetch, paired };
+  return { fetch, paired, recovery };
 }
 
 let store: ClientStore;
@@ -198,5 +231,112 @@ describe('pairWithOwnHub', () => {
     await expect(
       pairWithOwnHub(deps(network({ [HOME]: hub }).fetch), { url: HOME, secret: 's' }),
     ).rejects.toMatchObject({ code: 'insecure_server_url' });
+  });
+});
+
+describe('the recovery key through pairing (ADR-0036)', () => {
+  const TRANSFER = newTransferKey();
+
+  it('carries the key after # in the code, and reads it back', () => {
+    const withKey = buildPairingLink({ ...parsePairingLink(link), transferKey: TRANSFER });
+
+    expect(withKey).toMatch(new RegExp(`#${TRANSFER}$`));
+    expect(parsePairingLink(withKey).transferKey).toBe(TRANSFER);
+    expect(parsePairingLink(link).transferKey).toBeUndefined();
+  });
+
+  it('a code with a damaged transfer key still pairs; the key is typed in after', () => {
+    expect(parsePairingLink(`${link}#not-a-key`)).toMatchObject({ code: CODE });
+    expect(parsePairingLink(`${link}#not-a-key`).transferKey).toBeUndefined();
+  });
+
+  it('a device pairing with a hub that has no key makes it, sets it, and shows it once', async () => {
+    const net = network({ [HOME]: hub });
+
+    const { recovery } = await pairWithLink(deps(net.fetch), link);
+
+    const key = await loadRecoveryKey(secrets);
+    expect(key).not.toBeNull();
+    expect(net.recovery.recipient).toBe(recoveryRecipientOf(key as RecoveryKey));
+    expect(recovery).toBe('show_once');
+  });
+
+  it('takes the key the PC sealed for it, which the person saved already', async () => {
+    const theirs = newRecoveryKey();
+    const net = network(
+      { [HOME]: hub },
+      {
+        recipient: recoveryRecipientOf(theirs),
+        sealed: sealRecoveryKey(recoveryKeyBytes(theirs), TRANSFER, SERVER),
+      },
+    );
+    const withKey = buildPairingLink({ ...parsePairingLink(link), transferKey: TRANSFER });
+
+    const { recovery } = await pairWithLink(deps(net.fetch), withKey);
+
+    expect(await loadRecoveryKey(secrets)).toBe(theirs);
+    expect(recovery).toBe('ready');
+  });
+
+  it('keeps its own older key, for its older backups, when it takes the hub’s', async () => {
+    const own = newRecoveryKey();
+    await secrets.set(RECOVERY_KEY_SECRET, own);
+    const theirs = newRecoveryKey();
+    const net = network(
+      { [HOME]: hub },
+      {
+        recipient: recoveryRecipientOf(theirs),
+        sealed: sealRecoveryKey(recoveryKeyBytes(theirs), TRANSFER, SERVER),
+      },
+    );
+
+    await pairWithLink(
+      deps(net.fetch),
+      buildPairingLink({ ...parsePairingLink(link), transferKey: TRANSFER }),
+    );
+
+    expect(await loadAllRecoveryKeys(secrets)).toEqual([theirs, own]);
+  });
+
+  it('asks for the key when the hub has one and the code didn’t carry it', async () => {
+    const theirs = newRecoveryKey();
+    const net = network({ [HOME]: hub }, { recipient: recoveryRecipientOf(theirs) });
+
+    const { recovery } = await pairWithLink(deps(net.fetch), link);
+
+    expect(recovery).toBe('enter_key');
+    expect(await loadRecoveryKey(secrets)).toBeNull();
+    // A wrong key is refused; the hub's is kept as already saved.
+    await expect(enterRecoveryKey({ store, secrets }, newRecoveryKey())).rejects.toMatchObject({
+      code: 'recovery_key_wrong',
+    });
+    await enterRecoveryKey({ store, secrets }, theirs.toLowerCase());
+    expect(await loadRecoveryState({ store, secrets })).toBe('ready');
+  });
+
+  it('a device that came second to an empty hub learns the first one’s key', async () => {
+    const first = recoveryRecipientOf(newRecoveryKey());
+    // Another device sets its key between this pairing's answer and this device's own claim.
+    const net = network({ [HOME]: hub });
+    const fetch: HttpFetch = async (input, init) => {
+      if (String(input).endsWith('/v2/recovery-recipient')) net.recovery.recipient ??= first;
+      return net.fetch(input, init);
+    };
+
+    const { recovery } = await pairWithLink(deps(fetch), link);
+
+    expect(recovery).toBe('enter_key');
+    expect(await store.sync.getState('recovery_recipient')).toBe(first);
+  });
+
+  it('a paired device checks at start, and sets its key on a hub that has none', async () => {
+    const net = network({ [HOME]: hub });
+    await pairWithLink(deps(net.fetch), link);
+    net.recovery.recipient = null;
+
+    expect(await checkRecoveryKeyWithHub(deps(net.fetch))).toBe('show_once');
+    expect(net.recovery.recipient).toBe(
+      recoveryRecipientOf((await loadRecoveryKey(secrets)) as RecoveryKey),
+    );
   });
 });

@@ -1,4 +1,4 @@
-import { serverMeta } from '@avchetan/db/pg';
+import { pairingCodes, serverMeta } from '@avchetan/db/pg';
 import { openTestStore } from '@avchetan/db/testing';
 import { createMonotonicClock, type HttpFetch } from '@avchetan/shared';
 import {
@@ -8,11 +8,14 @@ import {
   MAX_PUSH_BYTES,
   newHealthChallenge,
   newKeyPair,
+  newTransferKey,
   PROTOCOL_VERSION,
   type PullResponse,
   type PushResponse,
   pairingCodeResponseSchema,
+  pairResponseSchema,
   SEALED_CONTENT_TYPE,
+  sealRecoveryKey,
   statusResponseSchema,
 } from '@avchetan/sync/protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -607,7 +610,11 @@ describe('pairing (security spec §2)', () => {
   it('tells a device where the hub is, for the pairing code', async () => {
     const reply = await send('/pairing', {});
 
-    expect(reply.body).toEqual({ serverId: identity.serverId, urls: ['http://192.168.1.5:8787'] });
+    expect(reply.body).toEqual({
+      serverId: identity.serverId,
+      urls: ['http://192.168.1.5:8787'],
+      recoveryRecipient: null,
+    });
   });
 
   it('pairs a phone with a PC’s code once, and the phone then syncs as itself', async () => {
@@ -650,6 +657,45 @@ describe('pairing (security spec §2)', () => {
 
     expect(reply.status).toBe(401);
     expect(reply.body).toMatchObject(REFUSED);
+  });
+
+  it('hands the sealed recovery key to the device that uses the code, once (ADR-0036)', async () => {
+    const sealedRecoveryKey = sealRecoveryKey(new Uint8Array(32).fill(7), newTransferKey(), 'x');
+    const { code } = pairingCodeResponseSchema.parse(
+      (await send('/pairing-codes', { sealedRecoveryKey })).body,
+    );
+    const phone = newcomer('android');
+
+    const paired = pairResponseSchema.parse((await phone.pair({ kind: 'code', code })).body);
+
+    expect(paired.sealedRecoveryKey).toBe(sealedRecoveryKey);
+    const [left] = await database.db.select().from(pairingCodes);
+    expect(left?.sealedRecoveryKey).toBeNull();
+  });
+
+  it('keeps the first recovery key’s public half; later devices learn it', async () => {
+    const first = 'age1zvkyg2lqzraa2lnjvqej32nkuu0ues2s82hzrye869xeexvn73equnujwj';
+    const second = `age1${'q'.repeat(58)}`;
+
+    expect((await send('/recovery-recipient', { recipient: first })).body).toEqual({
+      recipient: first,
+    });
+    expect((await send('/recovery-recipient', { recipient: second })).body).toEqual({
+      recipient: first,
+    });
+    expect((await send('/pairing', {})).body).toMatchObject({ recoveryRecipient: first });
+
+    const { code } = pairingCodeResponseSchema.parse((await send('/pairing-codes', {})).body);
+    const paired = pairResponseSchema.parse(
+      (await newcomer('android').pair({ kind: 'code', code })).body,
+    );
+    expect(paired).toMatchObject({ recoveryRecipient: first, sealedRecoveryKey: null });
+  });
+
+  it('refuses something that isn’t a recovery key’s public half', async () => {
+    const reply = await send('/recovery-recipient', { recipient: 'AGE-SECRET-KEY-1' });
+
+    expect(reply.status).toBe(400);
   });
 
   it('makes each wrong code or secret wait longer, so guessing is slow', async () => {
