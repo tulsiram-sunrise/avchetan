@@ -2,6 +2,18 @@
 
 Your data is already stored in more than one place: every device keeps a full copy, and the hub or server keeps one too. Backups protect you against mistakes and broken disks. Exports give you your data in plain files that you can open without Avchetan.
 
+## Your recovery key
+
+From v0.6.0 your backups and exports are encrypted, so that a copied backup folder or a lost USB drive gives nobody your entries. The **recovery key** opens them. It is one key for all your devices:
+
+- **The first device makes it:** the PC that runs your hub, the first PC you pair with a cloud server, or a device you use on its own. Avchetan shows it once, full screen. Click **Copy** (Windows keeps it out of the clipboard history) or **Save as a file**, put it somewhere safe and away from that device, then click **I've saved it**. A password manager is a good place, or a printout kept with your papers. On the phone, tap **Save as a file**, or press and hold the key to copy it.
+- **Other devices get it when they pair:** the pairing code carries it, encrypted so that your hub can't read it ([Pair your phone](pair-your-phone.md)). A PC you pair with a cloud or Docker server by its setup secret asks for it instead: on Days it says **Enter your recovery key on this PC**. Copy it from a device that has it, or paste the whole file you saved, under **Settings → Your data → Recovery key**.
+- **See it again:** **Settings → Your data → Show recovery key** on the PC, **More → Your data → Show recovery key** on the phone. Windows Hello (on the phone, your fingerprint, face or screen lock) checks it's you first, if you have one set up.
+
+Anyone with the key can open your encrypted backups and exports, so don't share it or post it. If you lose every device **and** the key, encrypted backups can't be opened by anyone, including you, so keep the key somewhere other than your devices.
+
+The key looks like `AGE-SECRET-KEY-1` followed by 58 letters and digits, shown in groups of five. It's a standard [age](https://age-encryption.org) key, so the saved file also works with the free `age` tool, without Avchetan.
+
 ## Automatic backups
 
 - **Windows:** Avchetan copies its database once a day while it runs; the last 7 copies are kept. **Settings → Your data** shows the latest one. **Open backups folder** opens it (`%APPDATA%\app.avchetan\backups`), and **Back up now** makes a fresh copy for today.

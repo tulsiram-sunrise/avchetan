@@ -31,6 +31,12 @@ export function createLock(invoke: Invoke) {
     lockNow: () => callNative(invoke, 'lock_now', {}, lockStatusSchema),
     /** Shows Windows Hello over the calling window; `reason` is the line it shows. */
     unlock: (reason: string) => callNative(invoke, 'lock_unlock', { reason }, unlockOutcomeSchema),
+    /**
+     * Windows Hello to confirm it's the person before something private is shown (the recovery
+     * key), with the app lock on or off; changes no lock state.
+     */
+    confirm: (reason: string) =>
+      callNative(invoke, 'lock_confirm', { reason }, unlockOutcomeSchema),
   };
 }
 

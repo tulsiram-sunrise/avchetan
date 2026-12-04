@@ -23,6 +23,7 @@ export { createHubClient } from './hub-client';
 export { requestHubCommand } from './hub-command';
 export {
   buildPairingLink,
+  checkRecoveryKeyWithHub,
   loadPairingLink,
   loadServerStatus,
   type PairingDeps,
@@ -33,6 +34,26 @@ export {
   parsePairingLink,
   removeHubDevice,
 } from './pairing';
+export {
+  groupRecoveryKey,
+  newRecoveryKey,
+  parseRecoveryKey,
+  type RecoveryKey,
+  recoveryKeyFileText,
+  recoveryRecipientOf,
+} from './recovery/recovery-key';
+export {
+  ensureRecoveryKey,
+  enterRecoveryKey,
+  loadAllRecoveryKeys,
+  loadRecoveryKey,
+  loadRecoveryState,
+  markRecoveryKeySaved,
+  OLDER_RECOVERY_KEYS_SECRET,
+  RECOVERY_KEY_SECRET,
+  type RecoveryDeps,
+  type RecoveryState,
+} from './recovery/recovery-store';
 export { type SearchDeps, SIMILAR_SHOWN, searchServer, similarEntries } from './search';
 export {
   CLOCK_WARNING_MS,

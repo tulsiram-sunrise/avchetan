@@ -1,10 +1,7 @@
-import { createLogger } from '@avchetan/shared';
-import { useState } from 'react';
 import { encode } from 'uqr';
+import { useCopyPrivate } from '../queries/recovery-key';
 import { usePairingCode } from '../queries/sync';
 import { ActionError, QuietButton } from './ui';
-
-const log = createLogger('settings');
 
 /** Drawn from the code's squares, so nothing is stored as an image (deployment-modes.md). */
 function QrCode({ text }: { text: string }) {
@@ -30,29 +27,19 @@ function QrCode({ text }: { text: string }) {
  * carries the hub's key, so the other device checks the hub without trusting the network.
  */
 function CopyAsText({ text }: { text: string }) {
-  const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
+  // Kept out of Windows' clipboard history: it carries the recovery key's transfer key (ADR-0036).
+  const copy = useCopyPrivate();
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <QuietButton
-        onClick={() =>
-          void navigator.clipboard.writeText(text).then(
-            () => setCopied('yes'),
-            () => {
-              log.warn('could not copy the pairing code');
-              setCopied('failed');
-            },
-          )
-        }
-      >
-        Copy as text
-      </QuietButton>
-      <span role="status" className="text-ink-muted">
-        {copied === 'yes'
-          ? 'Copied. Paste it on the other device within 10 minutes.'
-          : copied === 'failed'
-            ? "Couldn't copy. Try again."
-            : ''}
-      </span>
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-2 text-sm">
+        <QuietButton disabled={copy.isPending} onClick={() => copy.mutate(text)}>
+          Copy as text
+        </QuietButton>
+        <span role="status" className="text-ink-muted">
+          {copy.isSuccess ? 'Copied. Paste it on the other device within 10 minutes.' : ''}
+        </span>
+      </div>
+      <ActionError errors={[copy.error]} />
     </div>
   );
 }

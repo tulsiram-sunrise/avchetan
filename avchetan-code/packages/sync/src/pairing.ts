@@ -18,10 +18,17 @@ import {
   hubKeyProofMatches,
   newHealthChallenge,
   newKeyPair,
+  newTransferKey,
+  openRecoveryKey,
   type PairingCredential,
+  type PairResponse,
   publicKeySchema,
   type StatusResponse,
+  sealRecoveryKey,
+  transferKeySchema,
 } from './protocol';
+import { newRecoveryKey, recoveryKeyBytes } from './recovery/recovery-key';
+import { loadRecoveryKey, type RecoveryState, settleRecoveryKey } from './recovery/recovery-store';
 
 const PREFIX = 'avchetan://pair?';
 /** The phone's Sync screen shows a home and an away address, plus one spare. */
@@ -41,7 +48,7 @@ const linkSchema = z.object({
 export type PairingDeps = {
   store: ClientStore;
   fetch: HttpFetch;
-  secrets: Pick<SecretStore, 'set'>;
+  secrets: SecretStore;
   /** What the hub keeps about this device (its name in the Devices list, its mode). */
   device: SyncDevice | (() => Promise<SyncDevice>);
 };
@@ -55,10 +62,21 @@ export type PairingLink = {
   urls: readonly string[];
   hubPublicKey: string;
   code: string;
+  /**
+   * The one-time key the recovery key was sealed with on the hub (ADR-0036), after `#`. A code
+   * from a PC without a recovery key has none.
+   */
+  transferKey?: string | undefined;
 };
 
 /** What the desktop shows as a QR code (docs/architecture/deployment-modes.md#pairing). */
-export function buildPairingLink({ serverId, urls, hubPublicKey, code }: PairingLink): string {
+export function buildPairingLink({
+  serverId,
+  urls,
+  hubPublicKey,
+  code,
+  transferKey,
+}: PairingLink): string {
   const query = new URLSearchParams({
     v: '2',
     server: serverId,
@@ -66,7 +84,7 @@ export function buildPairingLink({ serverId, urls, hubPublicKey, code }: Pairing
     hub: hubPublicKey,
     code,
   });
-  return `${PREFIX}${query}`;
+  return `${PREFIX}${query}${transferKey ? `#${transferKey}` : ''}`;
 }
 
 /**
@@ -75,8 +93,10 @@ export function buildPairingLink({ serverId, urls, hubPublicKey, code }: Pairing
  */
 export function parsePairingLink(text: string): PairingLink {
   const trimmed = text.replace(/\s+/g, '');
-  const query = trimmed.startsWith(PREFIX) ? trimmed.slice(PREFIX.length).split('#')[0] : null;
-  const fields = query === null ? null : Object.fromEntries(new URLSearchParams(query));
+  const [query, fragment] = trimmed.startsWith(PREFIX)
+    ? trimmed.slice(PREFIX.length).split('#')
+    : [null];
+  const fields = query == null ? null : Object.fromEntries(new URLSearchParams(query));
   if (fields?.v === '1') {
     throw new ValidationError(
       'pairing_code_outdated',
@@ -88,7 +108,9 @@ export function parsePairingLink(text: string): PairingLink {
     throw new ValidationError('invalid_pairing_code', "This isn't an Avchetan pairing code");
   }
   const { server, urls, hub, code } = parsed.data;
-  return { serverId: server, urls, hubPublicKey: hub, code };
+  // A damaged transfer key only means the recovery key is typed in afterwards.
+  const transferKey = transferKeySchema.safeParse(fragment).data;
+  return { serverId: server, urls, hubPublicKey: hub, code, transferKey };
 }
 
 type Proven = 'proven' | 'wrong' | 'unreachable' | 'error';
@@ -126,13 +148,14 @@ async function pairAt(
     hubPublicKey: string;
     trustLocalNetwork: boolean;
     credential: PairingCredential;
+    transferKey?: string | undefined;
   },
-): Promise<void> {
+): Promise<RecoveryState> {
   const hubPublic = decodeKey(target.hubPublicKey);
   if (!hubPublic) throw new ValidationError('invalid_pairing_code', "The hub's key isn't valid");
   const device = typeof deps.device === 'function' ? await deps.device() : deps.device;
   const keyPair = newKeyPair();
-  await requestPairing({
+  const answer = await requestPairing({
     fetch: deps.fetch,
     baseUrl: target.baseUrl,
     serverId: target.serverId,
@@ -149,6 +172,42 @@ async function pairAt(
     hubPublicKey: target.hubPublicKey,
     deviceSecretKey: keyPair.secretKey,
   });
+  return settleWithHub(deps, answer, target.serverId, target.transferKey);
+}
+
+/** Makes this device's recovery key agree with the hub's, after pairing (ADR-0036). */
+function settleWithHub(
+  deps: Omit<PairingDeps, 'device'>,
+  answer: Pick<PairResponse, 'recoveryRecipient' | 'sealedRecoveryKey'>,
+  serverId: string,
+  transferKey: string | undefined,
+): Promise<RecoveryState> {
+  const received =
+    answer.sealedRecoveryKey && transferKey
+      ? openRecoveryKey(answer.sealedRecoveryKey, transferKey, serverId)
+      : null;
+  return settleRecoveryKey(
+    { store: deps.store, secrets: deps.secrets },
+    {
+      recipient: answer.recoveryRecipient,
+      received,
+      setRecipient: async (recipient) => (await connectHub(deps)).recoveryRecipient(recipient),
+    },
+    () => newRecoveryKey(),
+  );
+}
+
+/**
+ * At start on a paired device: the hub's recovery key may have been set by another device since
+ * (or this device paired before v0.6.0's recovery key). Never throws for an unreachable hub's sake:
+ * the next start tries again.
+ */
+export async function checkRecoveryKeyWithHub(
+  deps: Omit<PairingDeps, 'device'>,
+): Promise<RecoveryState> {
+  const api = await connectHub(deps);
+  const { serverId, recoveryRecipient } = await api.pairing();
+  return settleWithHub(deps, { recoveryRecipient, sealedRecoveryKey: null }, serverId, undefined);
 }
 
 /**
@@ -156,7 +215,10 @@ async function pairAt(
  * the code names proves it holds the code's key, and pairs there. Tailscale addresses stay even
  * when they don't answer now, because they are for when the phone is away from home.
  */
-export async function pairWithLink(deps: PairingDeps, text: string): Promise<{ urls: string[] }> {
+export async function pairWithLink(
+  deps: PairingDeps,
+  text: string,
+): Promise<{ urls: string[]; recovery: RecoveryState }> {
   const link = parsePairingLink(text);
   const hubPublic = decodeKey(link.hubPublicKey) as Uint8Array;
   const answers = await Promise.all(
@@ -178,15 +240,16 @@ export async function pairWithLink(deps: PairingDeps, text: string): Promise<{ u
   );
   const urls = [...reached, ...away].slice(0, MAX_URLS);
   // The code came from the user's own screen, so its home addresses are trusted.
-  await pairAt(deps, {
+  const recovery = await pairAt(deps, {
     baseUrl,
     urls,
     serverId: link.serverId,
     hubPublicKey: link.hubPublicKey,
     trustLocalNetwork: true,
     credential: { kind: 'code', code: link.code },
+    transferKey: link.transferKey,
   });
-  return { urls };
+  return { urls, recovery };
 }
 
 /**
@@ -197,7 +260,7 @@ export async function pairWithLink(deps: PairingDeps, text: string): Promise<{ u
 export async function pairWithSetupSecret(
   deps: PairingDeps,
   options: { url: string; hubPublicKey: string; secret: string; trustLocalNetwork: boolean },
-): Promise<void> {
+): Promise<RecoveryState> {
   const hubPublic = decodeKey(options.hubPublicKey.trim());
   if (!hubPublic) {
     throw new ValidationError('invalid_hub_key', "That isn't a server key. Copy it again");
@@ -210,7 +273,7 @@ export async function pairWithSetupSecret(
   if (result !== 'proven' || !serverId) {
     throw new SyncError('server_unreachable', 'The server did not answer');
   }
-  await pairAt(deps, {
+  return pairAt(deps, {
     baseUrl: url,
     urls: [url],
     serverId,
@@ -228,7 +291,7 @@ export async function pairWithSetupSecret(
 export async function pairWithOwnHub(
   deps: PairingDeps,
   options: { url: string; secret: string },
-): Promise<void> {
+): Promise<RecoveryState> {
   if (!isOnThisDevice(new URL(options.url).hostname)) {
     throw new ValidationError('insecure_server_url', 'Only the hub on this PC pairs this way');
   }
@@ -240,7 +303,7 @@ export async function pairWithOwnHub(
       cause: error,
     });
   }
-  await pairWithSetupSecret(deps, {
+  return pairWithSetupSecret(deps, {
     url: options.url,
     hubPublicKey: health.hubPublicKey,
     secret: options.secret,
@@ -260,12 +323,20 @@ type ServerDeps = {
  */
 export async function loadPairingLink(deps: ServerDeps): Promise<string> {
   const api = await connectHub(deps);
-  const [{ serverId, urls }, { code }] = await Promise.all([api.pairing(), api.pairingCode()]);
+  const { serverId, urls } = await api.pairing();
   if (urls.length === 0) {
     throw new SyncError('no_pairing_address', "The hub doesn't know an address a phone can reach");
   }
+  // The recovery key goes along sealed with a one-time key that only the QR holds (ADR-0036).
+  const recoveryKey = await loadRecoveryKey(deps.secrets);
+  const transferKey = recoveryKey ? newTransferKey() : undefined;
+  const sealedRecoveryKey =
+    recoveryKey && transferKey
+      ? sealRecoveryKey(recoveryKeyBytes(recoveryKey), transferKey, serverId)
+      : undefined;
+  const { code } = await api.pairingCode(sealedRecoveryKey ? { sealedRecoveryKey } : {});
   const hubPublicKey = (await deps.store.sync.getState('hub_public_key')) ?? '';
-  return buildPairingLink({ serverId, urls, hubPublicKey, code });
+  return buildPairingLink({ serverId, urls, hubPublicKey, code, transferKey });
 }
 
 /** Removes another device from the hub: its key stops working at once (security spec §5). */

@@ -99,6 +99,8 @@ export async function removeConnection(
     await SERVER_URLS_SETTING.save(tx, [], store.clock.now());
     await setSyncState(tx, 'expected_server_id', '');
     await setSyncState(tx, 'hub_public_key', '');
+    // The recovery key stays on this device; it just no longer has to match a hub's.
+    await setSyncState(tx, 'recovery_recipient', '');
   });
   await secrets.delete(DEVICE_KEY_SECRET);
 }

@@ -337,6 +337,11 @@ export const pairingCodes = pgTable('pairing_codes', {
   expiresAt: instant('expires_at').notNull(),
   usedAt: instant('used_at'),
   usedByDevice: uuid('used_by_device'),
+  /**
+   * The recovery key sealed by the PC for the device that uses this code (ADR-0036). The hub
+   * can't open it; it hands it out once with the pairing answer and clears it.
+   */
+  sealedRecoveryKey: text('sealed_recovery_key'),
 }).enableRLS();
 
 export const serverMeta = pgTable('server_meta', {
@@ -347,6 +352,8 @@ export const serverMeta = pgTable('server_meta', {
   dataEpoch: uuid('data_epoch'),
   /** The hub's X25519 public key (ADR-0035), so a start with another key is noticed. */
   hubPublicKey: text('hub_public_key'),
+  /** The recovery key's public half (`age1…`, ADR-0036), set by the first device that has one. */
+  recoveryRecipient: text('recovery_recipient'),
   createdAt: instant('created_at').notNull().defaultNow(),
 }).enableRLS();
 

@@ -90,12 +90,38 @@ async function writeExport(folder: string, files: readonly ExportFile[]): Promis
   }
 }
 
+/**
+ * Saves the recovery key file (ADR-0036) in a folder the person picks. Returns the file's name,
+ * or null when the picker is closed. Only a recovery key file is written.
+ */
+async function saveRecoveryKey(text: string): Promise<string | null> {
+  const isKeyFile = text.split('\n').some((line) => line.startsWith('AGE-SECRET-KEY-1'));
+  if (!isKeyFile || text.length > 4096) {
+    throw new NativeError('save_failed', 'Not a recovery key file');
+  }
+  let parent: Directory;
+  try {
+    parent = await Directory.pickDirectoryAsync();
+  } catch {
+    // The picker rejects when it is closed without choosing a folder.
+    return null;
+  }
+  try {
+    const name = 'Avchetan recovery key.txt';
+    parent.createFile(name, 'text/plain').write(text);
+    return name;
+  } catch (error) {
+    return wrap('save_failed', 'Could not save the file there')(error);
+  }
+}
+
 export function createDataFiles(databaseName: string) {
   return {
     listBackups: async () => listBackups(),
     createBackup: (name: string, keep: number, replace = false) =>
       createBackup(databaseName, name, keep, replace),
     writeExport,
+    saveRecoveryKey,
   };
 }
 

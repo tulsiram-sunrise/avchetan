@@ -301,6 +301,7 @@ export const TABLES = {
       expires_at: req('instant'),
       used_at: opt('instant'),
       used_by_device: opt('uuid'),
+      sealed_recovery_key: opt('text'),
     },
   },
   server_meta: {
@@ -310,6 +311,7 @@ export const TABLES = {
       sync_token_hash: opt('text'),
       data_epoch: opt('uuid'),
       hub_public_key: opt('text'),
+      recovery_recipient: opt('text'),
       created_at: req('instant'),
     },
   },

@@ -2,6 +2,7 @@ import { BACKUPS_KEPT } from '@avchetan/db/sqlite';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { backUpNow, exportEverything } from '../services/data';
 import { useServices } from '../services-context';
+import { RecoveryKeySetting } from './recovery-key';
 import { ActionError, QuietButton } from './ui';
 
 const BACKUPS_KEY = ['native', 'backups'] as const;
@@ -12,6 +13,15 @@ function megabytes(bytes: number): string {
 
 /** Export everything, and the daily backups the dock makes (docs/user-guide/backup-and-restore.md). */
 export function DataSetting() {
+  return (
+    <>
+      <DataFiles />
+      <RecoveryKeySetting />
+    </>
+  );
+}
+
+function DataFiles() {
   const services = useServices();
   const { files } = services.platform;
   const queryClient = useQueryClient();

@@ -20,9 +20,11 @@ import {
   healthResponseSchema,
   type KeyPair,
   openSealedReply,
+  type PairingCodeRequest,
   type PairingCodeResponse,
   type PairingResponse,
   type PairRequest,
+  type PairResponse,
   type PullResponse,
   type PushRequest,
   type PushResponse,
@@ -33,6 +35,7 @@ import {
   pushResponseSchema,
   type RegisterDeviceRequest,
   readSealedEvents,
+  recoveryRecipientResponseSchema,
   registerDeviceResponseSchema,
   removeDeviceResponseSchema,
   type SearchRequest,
@@ -216,9 +219,22 @@ export function createApiClient({ fetch, baseUrl, credentials, now }: ApiClientO
     pairing(): Promise<PairingResponse> {
       return call(transport, '/pairing', {}, pairingResponseSchema);
     },
-    /** A one-time code for a new device's QR; only a paired PC gets one. */
-    pairingCode(): Promise<PairingCodeResponse> {
-      return call(transport, '/pairing-codes', {}, pairingCodeResponseSchema);
+    /**
+     * A one-time code for a new device's QR; only a paired PC gets one. The recovery key sealed
+     * for the new device (ADR-0036) waits on the hub with the code.
+     */
+    pairingCode(request: PairingCodeRequest = {}): Promise<PairingCodeResponse> {
+      return call(transport, '/pairing-codes', request, pairingCodeResponseSchema);
+    },
+    /** Sets the hub's recovery key public half if none is set; answers the hub's (ADR-0036). */
+    async recoveryRecipient(recipient: string): Promise<string> {
+      const answer = await call(
+        transport,
+        '/recovery-recipient',
+        { recipient },
+        recoveryRecipientResponseSchema,
+      );
+      return answer.recipient;
     },
     /** Stops another device's key on the hub; only a paired PC may (security spec §5). */
     async removeDevice(deviceId: string): Promise<void> {
@@ -245,7 +261,7 @@ export async function requestPairing(options: {
   keyPair: KeyPair;
   now: () => string;
   request: PairRequest;
-}): Promise<void> {
+}): Promise<PairResponse> {
   const { keyPair } = options;
   const keys = sessionFor({
     serverId: options.serverId,
@@ -253,7 +269,7 @@ export async function requestPairing(options: {
     secretKey: keyPair.secretKey,
     hubPublicKey: options.hubPublicKey,
   });
-  await call(
+  return call(
     {
       fetch: options.fetch,
       baseUrl: options.baseUrl,

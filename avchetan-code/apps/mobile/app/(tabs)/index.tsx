@@ -24,6 +24,7 @@ import {
   useToday,
 } from '../../src/queries/days';
 import { useExtracted, usePendingCount } from '../../src/queries/entries';
+import { useRecoveryState } from '../../src/queries/recovery-key';
 import { useConnection } from '../../src/queries/sync';
 import { needsSetup } from '../../src/services/first-run';
 import { byRawLog } from '../../src/services/grouping';
@@ -38,6 +39,7 @@ import { DayCoverageCard } from '../../src/ui/day-coverage-card';
 import { DownloadBanner } from '../../src/ui/download-banner';
 import { EntryRow } from '../../src/ui/entry-row';
 import { SectionTitle } from '../../src/ui/parts';
+import { RecoveryKeyBanner } from '../../src/ui/recovery-key';
 import { SyncWarningBanner } from '../../src/ui/sync-warning-banner';
 import { TaskRow } from '../../src/ui/task-row';
 import { WeekCard } from '../../src/ui/week-card';
@@ -79,16 +81,21 @@ function SetupBanner() {
   );
 }
 
-/** Opens the welcome screen once, on a phone that was never set up. */
+/**
+ * Opens the welcome screen once, on a phone that was never set up; then, on the phone that made
+ * the recovery key, the screen that shows it once (ADR-0036).
+ */
 function useFirstRun() {
   const { store } = useServices();
   const first = useQuery({
     queryKey: ['settings', 'setup.completed'],
     queryFn: () => needsSetup(store),
   });
+  const recovery = useRecoveryState();
   useEffect(() => {
     if (first.data) router.push('/setup');
-  }, [first.data]);
+    else if (first.data === false && recovery.data === 'show_once') router.push('/recovery-key');
+  }, [first.data, recovery.data]);
 }
 
 /** One day at a time, with a week strip that opens into the month (docs/product/days-view.md). */
@@ -182,6 +189,7 @@ function DayContent(props: { day: string; today: string; entryInView: string | n
     >
       <DownloadBanner />
       <SyncWarningBanner />
+      <RecoveryKeyBanner />
       <ConflictNotices />
       <View className="gap-1 px-4 pt-3">
         <Text className="text-base font-semibold text-ink">
