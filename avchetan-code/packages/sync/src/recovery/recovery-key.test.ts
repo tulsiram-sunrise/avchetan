@@ -11,27 +11,31 @@ import {
 } from './recovery-key';
 
 /**
- * age's own public test identity (filippo.io/age testdata) and the recipient age gives for it.
- * Joined at run time so the secret scan, which rightly flags any age key in the source, passes.
+ * age's own public X25519 test identity (filippo.io/age testdata): the pre-quantum kind, which
+ * the recovery key no longer is. Joined at run time so the secret scan, which rightly flags any
+ * age key in the source, passes.
  */
-const AGE_IDENTITY = [
+const AGE_X25519_IDENTITY = [
   'AGE-SECRET-KEY-1',
   'GFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPQ4EGAEX',
 ].join('');
-const AGE_RECIPIENT = 'age1zvkyg2lqzraa2lnjvqej32nkuu0ues2s82hzrye869xeexvn73equnujwj';
+
+/** A fixed seed, so the recipient is compared for one known key as well as random ones. */
+const fixedKey = () => newRecoveryKey((length) => Uint8Array.from({ length }, (_, index) => index));
 
 describe('the recovery key', () => {
-  it('is an age X25519 identity, with the recipient age gives', async () => {
-    const key = parseRecoveryKey(AGE_IDENTITY);
+  it('is an age post-quantum identity, with the recipient age gives', async () => {
+    const key = fixedKey();
 
-    expect(recoveryRecipientOf(key)).toBe(AGE_RECIPIENT);
-    expect(await identityToRecipient(AGE_IDENTITY)).toBe(AGE_RECIPIENT);
+    expect(key.startsWith('AGE-SECRET-KEY-PQ-1')).toBe(true);
+    expect(recoveryRecipientOf(key)).toBe(await identityToRecipient(key));
+    expect(recoveryRecipientOf(key)).toMatch(/^age1pq1[0-9a-z]{1952}$/);
   });
 
   it('makes a new random key age reads', async () => {
     const key = newRecoveryKey();
 
-    expect(key).toMatch(/^AGE-SECRET-KEY-1[0-9A-Z]{58}$/);
+    expect(key).toMatch(/^AGE-SECRET-KEY-PQ-1[0-9A-Z]{58}$/);
     expect(newRecoveryKey()).not.toBe(key);
     expect(await identityToRecipient(key)).toBe(recoveryRecipientOf(key));
   });
@@ -51,7 +55,7 @@ describe('the recovery key', () => {
     const key = newRecoveryKey();
     const { head, groups } = groupRecoveryKey(key);
 
-    expect(head).toBe('AGE-SECRET-KEY-1');
+    expect(head).toBe('AGE-SECRET-KEY-PQ-1');
     expect(groups).toHaveLength(12);
     expect(groups.slice(0, 11).every((group) => group.length === 5)).toBe(true);
     expect(parseRecoveryKey(`${head} ${groups.join(' ')}`)).toBe(key);
@@ -68,12 +72,19 @@ describe('the recovery key', () => {
     expect(file.split('\n').filter((line) => line && !line.startsWith('#'))).toEqual([key]);
   });
 
-  it('refuses a mistyped character, with the same code as anything else', () => {
+  it('refuses a mistyped character or another kind of key, with the same code', () => {
     const key = newRecoveryKey();
     const last = key.at(-1) === 'Q' ? 'P' : 'Q';
     const typo = `${key.slice(0, -1)}${last}`;
 
-    for (const text of [typo, key.slice(0, -1), 'hello', '', AGE_RECIPIENT]) {
+    for (const text of [
+      typo,
+      key.slice(0, -1),
+      'hello',
+      '',
+      recoveryRecipientOf(key),
+      AGE_X25519_IDENTITY,
+    ]) {
       expect(() => parseRecoveryKey(text)).toThrow(
         expect.objectContaining({ code: 'recovery_key_invalid' }),
       );

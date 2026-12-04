@@ -445,11 +445,24 @@ impl HubState {
                 "That backup is gone",
             ));
         }
+        // An encrypted snapshot needs this PC's recovery keys, its current one and any older.
+        let keys = if name.ends_with(".age") {
+            let keys = crate::backup_crypto::recovery_key_texts()?;
+            if keys.is_empty() {
+                return Err(CommandError::new(
+                    "backup_needs_recovery_key",
+                    "This backup is encrypted: enter your recovery key first",
+                ));
+            }
+            keys
+        } else {
+            Vec::new()
+        };
         let program = program_path()?;
         let _operation = self.one_operation();
         let was_on = self.lock().config.enabled;
         self.stop();
-        let result = self.restore_stopped(&program, &snapshot);
+        let result = self.restore_stopped(&program, &snapshot, &keys);
         // Whatever happened, a hub that was on runs again: on the restored data, or on its own.
         if was_on {
             self.start(false);
@@ -458,7 +471,12 @@ impl HubState {
     }
 
     /// The restore itself, with the hub stopped. On failure the data folder is put back.
-    fn restore_stopped(&self, program: &Path, snapshot: &Path) -> CommandResult<()> {
+    fn restore_stopped(
+        &self,
+        program: &Path,
+        snapshot: &Path,
+        keys: &[String],
+    ) -> CommandResult<()> {
         let data = self.data_dir();
         let aside = self
             .dir
@@ -466,10 +484,13 @@ impl HubState {
         if data.exists() {
             fs::rename(&data, &aside).map_err(io_failed("hub_restore_failed"))?;
         }
-        let output = hub_command(program, &data)
-            .env("RESTORE_SNAPSHOT", snapshot)
-            .stdin(Stdio::null())
-            .output();
+        let mut command = hub_command(program, &data);
+        command.env("RESTORE_SNAPSHOT", snapshot);
+        if !keys.is_empty() {
+            // Only to the restoring process, which exits when done: the hub never keeps them.
+            command.env("RESTORE_RECOVERY_KEYS", keys.join("\n"));
+        }
+        let output = command.stdin(Stdio::null()).output();
         let restored = matches!(&output, Ok(output) if output.status.success());
         if !restored {
             if let Ok(output) = &output {
@@ -501,12 +522,13 @@ pub struct HubBackup {
     size_bytes: u64,
 }
 
-/// `hub-YYYY-MM-DD.tar.gz`, as the hub names its daily snapshots.
+/// `hub-YYYY-MM-DD.tar.gz.age`, as the hub names its daily snapshots, encrypted to the recovery
+/// key (security spec §10); `hub-YYYY-MM-DD.tar.gz` from before v0.6.0.
 fn is_snapshot_name(name: &str) -> bool {
-    let Some(date) = name
-        .strip_prefix("hub-")
-        .and_then(|rest| rest.strip_suffix(".tar.gz"))
-    else {
+    let Some(date) = name.strip_prefix("hub-").and_then(|rest| {
+        rest.strip_suffix(".tar.gz.age")
+            .or_else(|| rest.strip_suffix(".tar.gz"))
+    }) else {
         return false;
     };
     date.len() == 10
@@ -981,7 +1003,7 @@ mod tests {
         // No program there: the restore can't run.
         let missing = dir.join("no-such-hub-program");
 
-        let result = state.restore_stopped(&missing, &dir.join("hub-2026-11-01.tar.gz"));
+        let result = state.restore_stopped(&missing, &dir.join("hub-2026-11-01.tar.gz"), &[]);
 
         assert_eq!(result.unwrap_err().code, "hub_restore_failed");
         assert!(has_entries(&state.data_dir()));
@@ -992,7 +1014,8 @@ mod tests {
         let dir = temp_dir("backups");
         for name in [
             "hub-2026-11-02.tar.gz",
-            "hub-2026-11-04.tar.gz",
+            "hub-2026-11-04.tar.gz.age",
+            "hub-2026-11-03.tar.gz.age.failed",
             "notes.txt",
             "hub-x.tar.gz",
         ] {
@@ -1003,7 +1026,10 @@ mod tests {
             .into_iter()
             .map(|b| b.name)
             .collect();
-        assert_eq!(names, ["hub-2026-11-04.tar.gz", "hub-2026-11-02.tar.gz"]);
+        assert_eq!(
+            names,
+            ["hub-2026-11-04.tar.gz.age", "hub-2026-11-02.tar.gz"]
+        );
         assert!(list_backups(&dir.join("missing")).unwrap().is_empty());
         assert!(!is_snapshot_name("../hub-2026-11-04.tar.gz"));
     }

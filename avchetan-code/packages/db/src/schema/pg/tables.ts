@@ -352,7 +352,7 @@ export const serverMeta = pgTable('server_meta', {
   dataEpoch: uuid('data_epoch'),
   /** The hub's X25519 public key (ADR-0035), so a start with another key is noticed. */
   hubPublicKey: text('hub_public_key'),
-  /** The recovery key's public half (`age1…`, ADR-0036), set by the first device that has one. */
+  /** The recovery key's public half (`age1pq1…`, ADR-0036), set by the first device that has one. */
   recoveryRecipient: text('recovery_recipient'),
   createdAt: instant('created_at').notNull().defaultNow(),
 }).enableRLS();

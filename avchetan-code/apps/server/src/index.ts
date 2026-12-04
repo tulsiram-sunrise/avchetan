@@ -15,12 +15,19 @@ import { ApiError } from './api-error';
 import { createApp } from './app';
 import { createHubAsk, type HubAsk } from './ask/hub-ask';
 import { loadServerIdentity } from './auth';
-import { restoreSnapshot } from './backups/restore';
-import { startHubSnapshots } from './backups/snapshots';
+import { pgDump } from './backups/pg-dump';
+import { recoveryKeysIn, restoreSnapshot } from './backups/restore';
+import {
+  type BackupKind,
+  HUB_SNAPSHOTS,
+  POSTGRES_DUMPS,
+  startServerBackups,
+} from './backups/snapshots';
 import { createHubBrief, type HubBrief } from './brief/hub-brief';
 import { createHubCommand } from './commands/hub-command';
 import { openPglite, openPostgres, type ServerDatabase } from './db/client';
 import { databaseStartupHint } from './db/startup-hint';
+import { loadRecoveryRecipient } from './device-keys';
 import { createEmbedder, type Embedder, embeddingModelId } from './embeddings/embedder';
 import { enqueueEmbedJobs, rawLogsTouchedBy } from './embeddings/jobs';
 import { searchLogs } from './embeddings/search';
@@ -52,6 +59,21 @@ const WAITING_LONG_AFTER_GRACE_MINUTES = 60;
 configureLogging({ sink: createLineSink() });
 const log = createLogger('server');
 
+/** What a daily backup copies: the PGlite folder, or a `pg_dump` of Postgres. */
+function serverBackupSource(
+  env: ServerEnv,
+  database: ServerDatabase,
+): { kind: BackupKind; make: () => Promise<Uint8Array> } {
+  const { dump } = database;
+  if (dump) {
+    return {
+      kind: HUB_SNAPSHOTS,
+      make: async () => new Uint8Array(await (await dump()).arrayBuffer()),
+    };
+  }
+  return { kind: POSTGRES_DUMPS, make: () => pgDump(env.DATABASE_URL as string) };
+}
+
 /** Opens and migrates the database, explaining the setup mistakes we know how to fix. */
 async function openDatabase(env: ServerEnv, now: () => string): Promise<ServerDatabase> {
   if (env.DB_DRIVER === 'pglite') {
@@ -76,7 +98,11 @@ async function main(): Promise<void> {
 
   if (env.RESTORE_SNAPSHOT) {
     // The desktop app's hub restores this way: its program is this one file (ADR-0024).
-    await restoreSnapshot(env.RESTORE_SNAPSHOT, env.PGLITE_DATA_DIR);
+    await restoreSnapshot(
+      env.RESTORE_SNAPSHOT,
+      env.PGLITE_DATA_DIR,
+      recoveryKeysIn(env.RESTORE_RECOVERY_KEYS ?? ''),
+    );
     log.info('snapshot restored');
     return;
   }
@@ -259,15 +285,15 @@ async function main(): Promise<void> {
     log.info('search by meaning is off', { reason: 'no_embedding_provider' });
   }
 
-  const stopSnapshots =
-    env.BACKUPS_ENABLED && database.dump
-      ? startHubSnapshots({
-          dump: database.dump,
-          dir: env.BACKUP_DIR,
-          scheduler: new TimerScheduler(),
-          now: () => clock.now(),
-        })
-      : null;
+  const stopBackups = env.BACKUPS_ENABLED
+    ? startServerBackups({
+        ...serverBackupSource(env, database),
+        recipient: () => loadRecoveryRecipient(database.db, identity.serverId),
+        dir: env.BACKUP_DIR,
+        scheduler: new TimerScheduler(),
+        now: () => clock.now(),
+      })
+    : null;
 
   const server = serve({ fetch: app.fetch, hostname: env.BIND_HOST, port: env.PORT }, (address) =>
     log.info('listening', {
@@ -285,7 +311,7 @@ async function main(): Promise<void> {
     briefRunner?.stop();
     device?.stop();
     embedder?.stop();
-    stopSnapshots?.();
+    stopBackups?.();
     let closed = false;
     const closeDatabase = () => {
       if (closed) return;

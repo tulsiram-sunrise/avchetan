@@ -37,8 +37,9 @@ services:
       # The server's own key (ADR-0035). Empty: made on the first start and kept in /secrets.
       HUB_SECRET_KEY: ${HUB_SECRET_KEY:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      # The PGlite snapshots don't apply on Postgres; the backup service below makes dumps.
-      BACKUPS_ENABLED: "false"
+      # A pg_dump each day, encrypted to your recovery key's public half and checked by opening
+      # it; the newest 7 are kept in server-backups. None until a device has a recovery key.
+      BACKUPS_ENABLED: "true"
       EXTRACTION_PROVIDER: ${EXTRACTION_PROVIDER:-}
       EXTRACTION_MODEL: ${EXTRACTION_MODEL:-}
       ANALYSIS_PROVIDER: ${ANALYSIS_PROVIDER:-}
@@ -56,6 +57,7 @@ services:
       # A token and key the server made itself. Devices know the server by that key, so it must
       # outlive the container.
       - server-secrets:/secrets
+      - server-backups:/backups
     depends_on:
       postgres:
         condition: service_healthy
@@ -76,39 +78,9 @@ services:
     depends_on:
       - server
 
-  # A compressed dump of the database each day; the newest 7 are kept in the backups volume.
-  backup:
-    image: pgvector/pgvector:0.8.7-pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
-    restart: unless-stopped
-    environment:
-      PGHOST: postgres
-      PGUSER: avchetan
-      PGDATABASE: avchetan
-      PGPASSWORD: ${POSTGRES_PASSWORD}
-    volumes:
-      - backups:/backups
-    entrypoint:
-      - sh
-      - -c
-      - |
-        while true; do
-          name=/backups/avchetan-$$(date -u +%Y-%m-%dT%H%M%SZ).sql.gz
-          if pg_dump --no-owner | gzip > "$$name.part"; then
-            mv "$$name.part" "$$name"
-            ls -1t /backups/avchetan-*.sql.gz | tail -n +8 | xargs -r rm --
-          else
-            rm -f "$$name.part"
-            echo "backup failed" >&2
-          fi
-          sleep 86400
-        done
-    depends_on:
-      postgres:
-        condition: service_healthy
-
 volumes:
   postgres-data:
   server-secrets:
   caddy-data:
   caddy-config:
-  backups:
+  server-backups:

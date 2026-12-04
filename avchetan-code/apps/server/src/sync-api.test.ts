@@ -1,6 +1,7 @@
 import { pairingCodes, serverMeta } from '@avchetan/db/pg';
 import { openTestStore } from '@avchetan/db/testing';
 import { createMonotonicClock, type HttpFetch } from '@avchetan/shared';
+import { newRecoveryKey, recoveryRecipientOf } from '@avchetan/sync';
 import {
   encodeKey,
   HEADERS,
@@ -674,8 +675,8 @@ describe('pairing (security spec §2)', () => {
   });
 
   it('keeps the first recovery key’s public half; later devices learn it', async () => {
-    const first = 'age1zvkyg2lqzraa2lnjvqej32nkuu0ues2s82hzrye869xeexvn73equnujwj';
-    const second = `age1${'q'.repeat(58)}`;
+    const first = recoveryRecipientOf(newRecoveryKey());
+    const second = recoveryRecipientOf(newRecoveryKey());
 
     expect((await send('/recovery-recipient', { recipient: first })).body).toEqual({
       recipient: first,
@@ -693,9 +694,10 @@ describe('pairing (security spec §2)', () => {
   });
 
   it('refuses something that isn’t a recovery key’s public half', async () => {
-    const reply = await send('/recovery-recipient', { recipient: 'AGE-SECRET-KEY-1' });
-
-    expect(reply.status).toBe(400);
+    const preQuantum = 'age1zvkyg2lqzraa2lnjvqej32nkuu0ues2s82hzrye869xeexvn73equnujwj';
+    for (const recipient of ['AGE-SECRET-KEY-PQ-1', preQuantum]) {
+      expect((await send('/recovery-recipient', { recipient })).status).toBe(400);
+    }
   });
 
   it('makes each wrong code or secret wait longer, so guessing is slow', async () => {

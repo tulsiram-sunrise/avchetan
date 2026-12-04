@@ -53,6 +53,13 @@ export const ERROR_HELP = {
   // Backups and exports.
   backup_failed: at('backup_failed', 'Couldn’t back up the database'),
   backup_invalid: at('backup_invalid', 'Invalid backup name'),
+  backup_needs_recovery_key: at('backup_needs_recovery_key', 'Backups wait for your recovery key'),
+  backup_check_failed: at(
+    'backup_check_failed',
+    'A new backup didn’t open correctly, so the earlier ones were kept',
+  ),
+  backup_key_wrong: at('backup_key_wrong', 'None of your recovery keys opens this backup'),
+  backup_unreadable: at('backup_unreadable', 'The backup file is damaged'),
   export_failed: at('export_failed', 'Couldn’t save the export'),
   export_invalid: at('export_invalid', 'Invalid export file name'),
   open_failed: at('open_failed', 'Couldn’t open the folder'),

@@ -21,6 +21,20 @@ export function useRecoveryState() {
   });
 }
 
+/**
+ * Whether backups wait because this device holds no recovery key (security spec §10): only the
+ * yes or no is cached, never the key. Under the state's key, so whatever refreshes it refreshes
+ * this too.
+ */
+export function useBackupsWaitForKey() {
+  const { platform } = useServices();
+  return useQuery({
+    queryKey: [...recoveryStateQuery, 'backups-wait'],
+    queryFn: async () => (await loadRecoveryKey(platform.secrets)) === null,
+    refetchOnWindowFocus: 'always',
+  });
+}
+
 /** The key itself, only for the screen that shows it once (no Windows Hello there). */
 export function useNewRecoveryKey(enabled: boolean) {
   const { platform } = useServices();

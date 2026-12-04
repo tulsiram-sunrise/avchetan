@@ -21,12 +21,16 @@ const TAG_BYTES = 16;
 const SEALED_BYTES = 1 + NONCE_BYTES + SECRET_BYTES + TAG_BYTES;
 
 /**
- * The recovery key's public half, an age X25519 recipient (`age1…`). The hub keeps it so it can
- * encrypt its own backups without holding the key.
+ * The recovery key's public half, an age hybrid post-quantum recipient (`age1pq1…`: a 1,216-byte
+ * ML-KEM-768 + X25519 public key, 1,952 bech32 characters with the checksum). The hub keeps it so
+ * it can encrypt its own backups without holding the key.
  */
 export const recoveryRecipientSchema = z
   .string()
-  .regex(/^age1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{58}$/, 'Expected an age X25519 recipient');
+  .regex(
+    /^age1pq1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{1952}$/,
+    'Expected an age post-quantum recipient',
+  );
 
 /** The sealed recovery key as it travels: 73 bytes, base64url (98 characters). */
 export const sealedRecoveryKeySchema = z

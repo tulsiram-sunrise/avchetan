@@ -1,12 +1,14 @@
+import { readFile } from 'node:fs/promises';
 import { configureLogging, toAppError } from '@avchetan/shared';
-import { restoreSnapshot } from './backups/restore';
+import { recoveryKeysIn, restoreSnapshot } from './backups/restore';
 import { loadEnv } from './env';
 import { createLineSink } from './log-sink';
 
 /**
- * `pnpm --filter @avchetan/server restore:hub <snapshot file>`: puts a hub snapshot back into
- * PGLITE_DATA_DIR (docs/user-guide/backup-and-restore.md). Messages go straight to the
- * terminal; they hold paths only.
+ * `pnpm --filter @avchetan/server restore:hub <snapshot file> [recovery key file]`: puts a hub
+ * snapshot back into PGLITE_DATA_DIR (docs/user-guide/backup-and-restore.md). An encrypted
+ * snapshot needs the file the recovery key was saved as. Messages go straight to the terminal;
+ * they hold paths only.
  */
 configureLogging({ sink: createLineSink() });
 
@@ -15,10 +17,14 @@ async function main(): Promise<void> {
   configureLogging({ level: env.LOG_LEVEL });
   const file = process.argv[2];
   if (!file) {
-    process.stderr.write('Usage: restore:hub <path to hub-YYYY-MM-DD.tar.gz>\n');
+    process.stderr.write(
+      'Usage: restore:hub <path to hub-YYYY-MM-DD.tar.gz.age> [path to your recovery key file]\n',
+    );
     process.exit(2);
   }
-  await restoreSnapshot(file, env.PGLITE_DATA_DIR);
+  const keyFile = process.argv[3];
+  const keys = keyFile ? recoveryKeysIn(await readFile(keyFile, 'utf8')) : [];
+  await restoreSnapshot(file, env.PGLITE_DATA_DIR, keys);
   process.stdout.write(`Restored into ${env.PGLITE_DATA_DIR}. Start the hub again.\n`);
 }
 

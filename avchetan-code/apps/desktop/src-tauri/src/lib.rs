@@ -3,6 +3,7 @@
 
 mod allow_list;
 mod app_lock;
+mod backup_crypto;
 mod clipboard;
 mod commands;
 mod context;

@@ -1,9 +1,10 @@
 import { BACKUPS_KEPT } from '@avchetan/db/sqlite';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ScrollView, Text, View } from 'react-native';
+import { useBackupsWaitForKey, useRecoveryState } from '../../src/queries/recovery-key';
 import { backUpNow, exportEverything } from '../../src/services/data';
 import { useServices } from '../../src/services-context';
-import { Button, Failure } from '../../src/ui/parts';
+import { Button, Failure, HelpLink } from '../../src/ui/parts';
 import { RecoveryKeySection } from '../../src/ui/recovery-key';
 
 const BACKUPS_KEY = ['native', 'backups'] as const;
@@ -26,6 +27,9 @@ export default function DataScreen() {
   });
   const exported = useMutation({ mutationFn: () => exportEverything(services) });
   const newest = backups.data?.files[0];
+  const waitsForKey = useBackupsWaitForKey().data === true;
+  // Its hub has a key this phone wasn't given: the form under Recovery key takes it.
+  const canEnterKey = useRecoveryState().data === 'enter_key';
 
   return (
     <ScrollView className="flex-1 bg-surface">
@@ -52,7 +56,7 @@ export default function DataScreen() {
 
         <Text className="pt-4 text-base text-ink">Backups</Text>
         <Text className="text-sm text-inkMuted">
-          A copy of this phone's database is made every day you open the app; the last{' '}
+          An encrypted copy of this phone's database is made every day you open the app; the last{' '}
           {BACKUPS_KEPT} are kept, inside the app's private storage. If you uninstall the app they
           go with it, so export from time to time too.
         </Text>
@@ -63,6 +67,15 @@ export default function DataScreen() {
               ? 'No backup yet.'
               : ' '}
         </Text>
+        {waitsForKey ? (
+          <Text accessibilityLiveRegion="polite" className="text-sm text-danger">
+            Backups wait for your recovery key.{' '}
+            {canEnterKey
+              ? 'Enter it under Recovery key below.'
+              : 'This phone gets it when it pairs with your hub.'}{' '}
+            <HelpLink code="backup_needs_recovery_key" />
+          </Text>
+        ) : null}
         <View className="flex-row">
           <Button
             label={backup.isPending ? 'Backing up…' : 'Back up now'}

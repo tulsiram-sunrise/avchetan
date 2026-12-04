@@ -10,9 +10,12 @@ const CHECK_EVERY_MS = 60 * 60_000;
 
 const log = createLogger('backup');
 
-/** `avchetan-YYYY-MM-DD.db`; the apps accept only names of this shape. */
+/**
+ * `avchetan-YYYY-MM-DD.db.age`, encrypted to the recovery key (security spec §10); the apps accept
+ * only names of this shape.
+ */
 export function backupFileName(localDate: string): string {
-  return `avchetan-${localDate}.db`;
+  return `avchetan-${localDate}.db.age`;
 }
 
 export type DailyBackupOptions = {

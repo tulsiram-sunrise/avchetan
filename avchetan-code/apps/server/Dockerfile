@@ -34,6 +34,14 @@ ENV NODE_ENV=production \
   PORT=8787 \
   BIND_HOST=0.0.0.0
 WORKDIR /app
+# pg_dump for the Cloud server's encrypted daily backups (security spec §10). Debian has only an
+# older major, and pg_dump can't dump a newer server, so it comes from the PostgreSQL project's
+# own repository (its signing key ships in postgresql-common), matching deploy/cloud's pg18.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates postgresql-common \
+  && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+  && apt-get install -y --no-install-recommends postgresql-client-18 \
+  && rm -rf /var/lib/apt/lists/*
 COPY --from=build /out ./
 RUN mkdir /data /backups /secrets && chown node:node /data /backups /secrets && chmod 700 /secrets
 # /secrets holds a token and a hub key the server made itself, kept out of /data, whose

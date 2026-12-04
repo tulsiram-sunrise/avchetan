@@ -105,9 +105,9 @@ From the security audit ([R28](../open-questions.md#resolved)): the desktop's HT
 - New devices get it through pairing (§4).
 - Restoring a backup on a new device, or opening the PC's database after Windows is reinstalled, asks for it.
 
-**Built on Day 10 (2026-12-04):** [ADR-0036](../decisions/0036-recovery-key-age-identity.md). An age X25519 identity, shown in groups of five; the device that made it shows it full screen once; Show recovery key asks Windows Hello or the phone's lock when one is set up. A device whose hub already has a key it doesn't hold (a PC paired by setup secret) asks for it. A device that takes the hub's key keeps its earlier ones for its older backups. The PC copies the key and pairing codes as private clipboard content; the phone has no private clipboard, so it saves a file or the key is selected and copied by hand.
+**Built on Day 10 (2026-12-04):** [ADR-0036](../decisions/0036-recovery-key-age-identity.md). An age identity (since Day 11 the hybrid post-quantum kind, `AGE-SECRET-KEY-PQ-1…`), shown in groups of five; the device that made it shows it full screen once; Show recovery key asks Windows Hello or the phone's lock when one is set up. A device whose hub already has a key it doesn't hold (a PC paired by setup secret) asks for it. A device that takes the hub's key keeps its earlier ones for its older backups. The PC copies the key and pairing codes as private clipboard content; the phone has no private clipboard, so it saves a file or the key is selected and copied by hand.
 
-ADR-0036 (Day 10) decides the format. Leaning: the [age](https://age-encryption.org/v1) file format, with the recovery key as an age X25519 identity (the Rust `age` crate, MIT/Apache-2.0; `age-encryption` in TypeScript, BSD-3-Clause), so a backup can also be opened with the free `age` tool without Avchetan.
+The format is the [age](https://age-encryption.org/v1) file format (the Rust `age` crate, MIT/Apache-2.0; `age-encryption` in TypeScript, BSD-3-Clause), so a backup can also be opened with the free `age` tool (1.3 or later) without Avchetan. **Changed on Day 11 (2026-12-04):** the key is age's hybrid post-quantum identity (ML-KEM-768 + X25519) instead of a plain X25519 one, which age 0.13 deprecates for new files: backups are kept for years, and nothing had been released yet. It is as long to show and type; only its public half, which the hub keeps, is long (about 2,000 characters).
 
 ## 9. Package-rule checks and one way to define settings
 
@@ -120,9 +120,11 @@ From the architecture review ([R27](../open-questions.md#resolved)), done first 
 Every backup is encrypted to the recovery key:
 - **PC:** the daily copies in `%APPDATA%\app.avchetan\backups`.
 - **Phone:** the daily copies in the app's storage.
-- **Desktop hub:** the hub's daily snapshots. **Docker and Cloud:** encrypted when `BACKUP_RECIPIENT` (the public half) is set; the setup guide sets it.
+- **Hub and Cloud:** a PGlite hub's daily snapshots (in the app or in Docker), and on Postgres a daily `pg_dump` the server now makes itself (Docker Compose; off on Render, whose disk doesn't last). Both encrypt to the public half the first device gave the hub, so there is nothing to set.
 
-Each new backup is **checked by opening it**: decrypted and read back (an integrity check and a row count) before older copies are pruned. A backup that fails the check is kept aside, reported, and doesn't replace a good one. Backups made before v0.6.0 stay readable for restore and are pruned in the normal way.
+A device or hub without a recovery key makes no backup, never a plain one, and **Your data** says why with a fix (decided 2026-12-04).
+
+Each new backup is **checked by opening it**: decrypted and read back (an integrity check and a row count) before older copies are pruned. A hub holds no key, so it opens the file with that file's own one-time key, which proves every encrypted chunk and that the opened copy equals the snapshot ([ADR-0036](../decisions/0036-recovery-key-age-identity.md#backups-day-11-2026-12-04)). A backup that fails the check is kept aside, reported, and doesn't replace a good one. Backups made before v0.6.0 stay readable for restore and are pruned in the normal way.
 
 ## 11. Backups to a folder you choose
 

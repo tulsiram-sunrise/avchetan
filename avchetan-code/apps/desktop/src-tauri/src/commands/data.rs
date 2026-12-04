@@ -4,16 +4,20 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
+use crate::backup_crypto::{self, TempFile};
 use crate::commands::db::DbState;
 use crate::error::{CommandError, CommandResult};
 
 const BACKUP_PREFIX: &str = "avchetan-";
-const BACKUP_SUFFIX: &str = ".db";
+/// A backup made before v0.6.0: plain, still listed and pruned in the normal way.
+const PLAIN_BACKUP_SUFFIX: &str = ".db";
+/// From v0.6.0 every new backup is encrypted to the recovery key (security spec §10).
+const BACKUP_SUFFIX: &str = ".db.age";
 const EXPORTS_FOLDER: &str = "Avchetan exports";
 
 fn io_failed(code: &'static str) -> impl Fn(std::io::Error) -> CommandError {
@@ -27,11 +31,21 @@ fn backups_dir(state: &DbState) -> PathBuf {
         .map_or_else(|| PathBuf::from("backups"), |dir| dir.join("backups"))
 }
 
-/// `avchetan-YYYY-MM-DD.db`: dated names sort by age and can't escape the folder.
+/// `avchetan-YYYY-MM-DD.db.age`, the name of a new backup: dated names sort by age and can't
+/// escape the folder.
+fn is_encrypted_backup_name(name: &str) -> bool {
+    is_dated(name, BACKUP_SUFFIX)
+}
+
+/// A new backup's name, or `avchetan-YYYY-MM-DD.db` from before v0.6.0.
 fn is_backup_name(name: &str) -> bool {
+    is_dated(name, BACKUP_SUFFIX) || is_dated(name, PLAIN_BACKUP_SUFFIX)
+}
+
+fn is_dated(name: &str, suffix: &str) -> bool {
     let Some(date) = name
         .strip_prefix(BACKUP_PREFIX)
-        .and_then(|rest| rest.strip_suffix(BACKUP_SUFFIX))
+        .and_then(|rest| rest.strip_suffix(suffix))
     else {
         return false;
     };
@@ -119,9 +133,9 @@ pub fn backup_list(state: State<'_, DbState>) -> CommandResult<BackupList> {
     })
 }
 
-/// Copies the database to `name` (unless that file exists and `replace` is false), then
-/// keeps only the newest `keep` backups. `VACUUM INTO` on its own connection gives a
-/// consistent copy while the windows keep using theirs; the rename makes it appear whole.
+/// Copies the database to `name`, encrypted to the recovery key (unless that file exists and
+/// `replace` is false), then keeps only the newest `keep` backups. Without a recovery key it
+/// makes none (`backup_needs_recovery_key`): never a plain copy.
 #[tauri::command(async)]
 pub fn backup_create(
     state: State<'_, DbState>,
@@ -129,24 +143,15 @@ pub fn backup_create(
     keep: usize,
     replace: bool,
 ) -> CommandResult<BackupList> {
-    if !is_backup_name(&name) || keep == 0 {
+    if !is_encrypted_backup_name(&name) || keep == 0 {
         return Err(CommandError::new("backup_invalid", "Invalid backup name"));
     }
     let dir = backups_dir(&state);
     fs::create_dir_all(&dir).map_err(io_failed("backup_failed"))?;
     let target = dir.join(&name);
     if replace || !target.exists() {
-        let partial = dir.join(format!("{name}.partial"));
-        if partial.exists() {
-            fs::remove_file(&partial).map_err(io_failed("backup_failed"))?;
-        }
-        let connection = Connection::open(state.path())
-            .map_err(|error| CommandError::new("backup_failed", error.to_string()))?;
-        connection
-            .execute("VACUUM INTO ?1", [partial.display().to_string()])
-            .map_err(|error| CommandError::new("backup_failed", error.to_string()))?;
-        drop(connection);
-        fs::rename(&partial, &target).map_err(io_failed("backup_failed"))?;
+        let key = backup_crypto::current_identity()?;
+        write_checked_backup(state.path(), &dir, &name, &key)?;
     }
     let files = list_backups(&dir)?;
     for old in files.iter().skip(keep) {
@@ -156,6 +161,65 @@ pub fn backup_create(
         folder: dir.display().to_string(),
         files: files.into_iter().take(keep).collect(),
     })
+}
+
+/// The integrity check and the number of entries of the SQLite file at `path`; `None` when
+/// it can't be opened or fails the check.
+fn checked_entry_count(path: &Path) -> Option<i64> {
+    let connection = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
+    let check: String = connection
+        .query_row("PRAGMA quick_check", [], |row| row.get(0))
+        .ok()?;
+    if check != "ok" {
+        return None;
+    }
+    connection
+        .query_row("SELECT count(*) FROM raw_logs", [], |row| row.get(0))
+        .ok()
+}
+
+/// One backup: `VACUUM INTO` on its own connection (a consistent copy while the windows keep
+/// using theirs), encrypted to `key`'s public half, then **checked by opening it** (decrypted,
+/// integrity-checked, entries counted) before the rename makes it appear whole. The plain copies
+/// live only for those steps. A copy that fails the check is kept aside as `<name>.failed`, and
+/// the older backups stay (security spec §10).
+fn write_checked_backup(
+    database: &Path,
+    dir: &Path,
+    name: &str,
+    key: &age::pq::Identity,
+) -> CommandResult<()> {
+    let failed =
+        |error: &dyn std::fmt::Display| CommandError::new("backup_failed", error.to_string());
+    let partial = dir.join(format!("{name}.partial"));
+    backup_crypto::remove_if_present(&partial).map_err(|error| failed(&error))?;
+    let plain =
+        TempFile::new(dir.join(format!("{name}.plain.partial"))).map_err(|error| failed(&error))?;
+    let connection = Connection::open(database).map_err(|error| failed(&error))?;
+    connection
+        .execute("VACUUM INTO ?1", [plain.path().display().to_string()])
+        .map_err(|error| failed(&error))?;
+    drop(connection);
+    let entries = checked_entry_count(plain.path())
+        .ok_or_else(|| CommandError::new("backup_failed", "The copy failed its integrity check"))?;
+    backup_crypto::encrypt_file(plain.path(), &partial, &key.to_public())
+        .map_err(|error| failed(&error))?;
+    drop(plain);
+
+    let opened =
+        TempFile::new(dir.join(format!("{name}.check.partial"))).map_err(|error| failed(&error))?;
+    let matches = backup_crypto::decrypt_file(&partial, opened.path(), std::slice::from_ref(key))
+        .is_ok()
+        && checked_entry_count(opened.path()) == Some(entries);
+    drop(opened);
+    if !matches {
+        fs::rename(&partial, dir.join(format!("{name}.failed"))).map_err(|error| failed(&error))?;
+        return Err(CommandError::new(
+            "backup_check_failed",
+            "A new backup didn't open correctly, so the earlier ones were kept",
+        ));
+    }
+    fs::rename(&partial, dir.join(name)).map_err(|error| failed(&error))
 }
 
 #[derive(Deserialize)]
@@ -236,9 +300,52 @@ mod tests {
     #[test]
     fn accepts_only_dated_backup_names() {
         assert!(is_backup_name("avchetan-2026-11-03.db"));
+        assert!(is_backup_name("avchetan-2026-11-03.db.age"));
+        assert!(is_encrypted_backup_name("avchetan-2026-11-03.db.age"));
+        assert!(!is_encrypted_backup_name("avchetan-2026-11-03.db"));
+        assert!(!is_backup_name("avchetan-2026-11-03.db.age.failed"));
+        assert!(!is_backup_name("avchetan-2026-11-03.db.age.partial"));
         assert!(!is_backup_name("avchetan-2026-11-3.db"));
         assert!(!is_backup_name("avchetan-../../x.db"));
         assert!(!is_backup_name("avchetan.db"));
+    }
+
+    #[test]
+    fn writes_an_encrypted_backup_that_opens_and_leaves_no_plain_copy() {
+        let dir = std::env::temp_dir().join(format!("avchetan-backup-{}", std::process::id()));
+        fs::create_dir_all(&dir).expect("temp dir");
+        let database = dir.join("avchetan.db");
+        let connection = Connection::open(&database).expect("database");
+        connection
+            .execute_batch(
+                "CREATE TABLE raw_logs (id TEXT, content TEXT);
+                 INSERT INTO raw_logs VALUES ('1', 'made up'), ('2', 'also made up');",
+            )
+            .expect("entries");
+        drop(connection);
+        let backups = dir.join("backups");
+        fs::create_dir_all(&backups).expect("backups dir");
+        let key = age::pq::Identity::generate();
+        let name = "avchetan-2026-12-04.db.age";
+
+        write_checked_backup(&database, &backups, name, &key).expect("backup");
+
+        let mut left: Vec<String> = fs::read_dir(&backups)
+            .expect("list")
+            .map(|entry| {
+                entry
+                    .expect("entry")
+                    .file_name()
+                    .into_string()
+                    .expect("name")
+            })
+            .collect();
+        left.sort();
+        assert_eq!(left, [name]);
+        let opened = dir.join("opened.db");
+        backup_crypto::decrypt_file(&backups.join(name), &opened, &[key]).expect("decrypt");
+        assert_eq!(checked_entry_count(&opened), Some(2));
+        fs::remove_dir_all(&dir).expect("clean up");
     }
 
     #[test]

@@ -50,6 +50,7 @@ Your job is to find exploitable weaknesses in the change you're given and explai
 ### Avchetan-specific
 - Secrets only in the OS keychain (desktop, via Rust command), `expo-secure-store` (mobile) or env vars (server) — never SQLite, settings JSON, localStorage, logs, fixtures, or git (CLAUDE.md rule 7).
 - No personal data or real captures in code, fixtures, screenshots, or docs (public repo).
+- Backups are never plain (`security-and-privacy.md`, Local data): every backup is an age file to the recovery key's public half, a missing key fails with `backup_needs_recovery_key` instead of writing a plain copy, and plain copies made on the way are removed on every path.
 - "Private" entries and app-lock: check they don't leak via search, sync to providers, notifications, widgets, logs, or LLM prompts when they shouldn't.
 - Data sent to LLM providers matches what `security-and-privacy.md` allows.
 - Env vars and settings are validated with Zod at startup.

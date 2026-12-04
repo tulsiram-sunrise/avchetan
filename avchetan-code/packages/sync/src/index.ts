@@ -35,6 +35,12 @@ export {
   removeHubDevice,
 } from './pairing';
 export {
+  decryptBackup,
+  type EncryptedBackup,
+  encryptBackup,
+  isAgeFile,
+} from './recovery/backup-crypto';
+export {
   groupRecoveryKey,
   newRecoveryKey,
   parseRecoveryKey,
