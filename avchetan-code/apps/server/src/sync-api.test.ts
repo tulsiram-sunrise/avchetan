@@ -368,16 +368,17 @@ describe('push and pull', () => {
       { table: 'raw_logs', row: await clientRow('2') },
     ]);
 
+    // The hub writes a push table by table (security spec §6), in the order tables first came.
     const first = await pull(0, 2);
     const second = await pull(first.nextCursor, 2);
 
     expect(first.hasMore).toBe(true);
     expect(first.remaining).toBe(1);
-    expect(first.changes.map((c) => c.table)).toEqual(['raw_logs', 'tasks']);
-    expect(first.changes[1]?.row).toEqual(task);
+    expect(first.changes.map((c) => c.row.content)).toEqual(['1', '2']);
     expect(second.hasMore).toBe(false);
     expect(second.remaining).toBe(0);
-    expect(second.changes.map((c) => c.row.content)).toEqual(['2']);
+    expect(second.changes.map((c) => c.table)).toEqual(['tasks']);
+    expect(second.changes[0]?.row).toEqual(task);
   });
 
   it('round-trips a routine with its repeat rule and a day of it', async () => {

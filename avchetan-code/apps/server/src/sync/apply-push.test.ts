@@ -56,4 +56,82 @@ describe('applyPush', () => {
     const { changes } = await readPull(database.db, 0, 10);
     expect(changes[0]?.row).toMatchObject({ status: 'processed', updatedByDevice: 'a-device' });
   });
+
+  describe('a table at a time (security spec §6)', () => {
+    async function tasks(count: number) {
+      const { store } = await openTestStore({ start: NOW, newId: () => crypto.randomUUID() });
+      const rows = [];
+      for (let n = 0; n < count; n += 1) {
+        rows.push(await store.write((tx) => store.repos.tasks.create(tx, { title: `Task ${n}` })));
+      }
+      return rows;
+    }
+    const at = (seconds: number) => `2026-10-26T10:00:${String(seconds).padStart(2, '0')}.000Z`;
+
+    it('marks as lost only the rows another device has newer', async () => {
+      const [wins, retried, loses, fresh] = await tasks(4);
+      if (!wins || !retried || !loses || !fresh) throw new Error('no tasks');
+      await applyPush(
+        database.db,
+        [wins, retried, loses].map((row) => ({
+          table: 'tasks',
+          row: { ...row, title: 'first', updatedAt: at(10) },
+        })),
+        NOW,
+        'device-a',
+      );
+      // Another device edits one of them later.
+      await applyPush(
+        database.db,
+        [{ table: 'tasks', row: { ...loses, title: 'other device', updatedAt: at(20) } }],
+        NOW,
+        'device-b',
+      );
+
+      const result = await applyPush(
+        database.db,
+        [
+          { table: 'tasks', row: { ...wins, title: 'newer', updatedAt: at(30) } },
+          { table: 'tasks', row: { ...retried, title: 'first', updatedAt: at(10) } },
+          { table: 'tasks', row: { ...loses, title: 'older', updatedAt: at(15) } },
+          { table: 'tasks', row: { ...fresh, title: 'new', updatedAt: at(10) } },
+        ],
+        NOW,
+        'device-a',
+      );
+
+      expect(result.rejected).toEqual([]);
+      expect(result.acked).toEqual([
+        { table: 'tasks', id: wins.id },
+        { table: 'tasks', id: retried.id },
+        { table: 'tasks', id: loses.id, lost: true },
+        { table: 'tasks', id: fresh.id },
+      ]);
+      const { changes } = await readPull(database.db, 0, 100);
+      const titles = new Map(changes.map(({ row }) => [row.id, row.title]));
+      expect(titles.get(wins.id)).toBe('newer');
+      expect(titles.get(loses.id)).toBe('other device');
+      expect(titles.get(fresh.id)).toBe('new');
+    });
+
+    it('keeps the newest copy of a row sent twice, and the rest of the batch', async () => {
+      const [twice, other] = await tasks(2);
+      if (!twice || !other) throw new Error('no tasks');
+
+      const result = await applyPush(
+        database.db,
+        [
+          { table: 'tasks', row: { ...twice, title: 'newer', updatedAt: at(20) } },
+          { table: 'tasks', row: other },
+          { table: 'tasks', row: { ...twice, title: 'older', updatedAt: at(10) } },
+        ],
+        NOW,
+        'device-a',
+      );
+
+      expect(result.acked.map(({ id }) => id)).toEqual([twice.id, other.id, twice.id]);
+      const { changes } = await readPull(database.db, 0, 100);
+      expect(changes.map(({ row }) => row.title)).toEqual(['newer', other.title]);
+    });
+  });
 });

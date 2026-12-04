@@ -1,11 +1,12 @@
 import { type DevicePlatform, type ExtractionMode, SYNCED_COLUMNS_FINGERPRINT } from '@avchetan/db';
-import type {
-  ClientStore,
-  OutboxPosition,
-  RemoteChange,
-  SetAsideRow,
-  SyncedTableName,
-  SyncStateKey,
+import {
+  type ClientStore,
+  type OutboxPosition,
+  outboxKey,
+  type RemoteChange,
+  type SetAsideRow,
+  type SyncedTableName,
+  type SyncStateKey,
 } from '@avchetan/db/sqlite';
 import {
   type Cancel,
@@ -200,12 +201,11 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
       const entries = await store.sync.listOutbox(deps.pushBatchSize ?? MAX_PUSH_CHANGES, after);
       if (entries.length === 0) break;
       after = entries.at(-1);
-      const changes = await Promise.all(
-        entries.map(async ({ tableName, recordId }) => ({
-          table: tableName,
-          row: await store.sync.readOutboxRow(tableName, recordId),
-        })),
-      );
+      const rows = await store.sync.readOutboxRows(entries);
+      const changes = entries.map(({ tableName, recordId }) => ({
+        table: tableName,
+        row: rows.get(outboxKey(tableName, recordId)),
+      }));
       const { acked, rejected } = await api.push({ batchId: newId(), changes });
 
       const ackedKeys = new Map(acked.map((ack) => [`${ack.table}:${ack.id}`, ack]));
