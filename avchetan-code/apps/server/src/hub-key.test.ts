@@ -40,7 +40,8 @@ describe('loadHubKey', () => {
 `,
       file,
     });
-    const other = await loadHubKey({ configured: `x${generated.slice(1)}`, file });
+    const changed = `${generated.startsWith('x') ? 'y' : 'x'}${generated.slice(1)}`;
+    const other = await loadHubKey({ configured: changed, file });
 
     expect(generated).toHaveLength(44);
     expect(first.source).toBe('env');
