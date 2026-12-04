@@ -52,12 +52,12 @@ Request (the opened body; on the wire it is sealed, [protocol 2](#protocol-2-v06
 - Rows are validated per table with the Zod schemas from `@avchetan/sync/protocol` (camelCase on the wire).
 - The hub stamps every row with the device that signed the push (`updated_by_device`), whatever the row says, and never changes a row's `origin_device_id` once it exists ([R28](../open-questions.md#resolved)).
 
-Server, per change, inside one transaction per request:
+Server, inside one transaction per request, one statement per table for all of that table's rows (since v0.6.0; before, one per row):
 ```
 INSERT … ON CONFLICT (id) DO UPDATE SET …, server_seq = nextval('sync_seq')
 WHERE (excluded.updated_at, excluded.updated_by_device) > (t.updated_at, t.updated_by_device)
 ```
-New inserts also take `nextval('sync_seq')`. Then the embedding/fallback workers are nudged for affected `raw_logs`.
+New inserts also take `nextval('sync_seq')`. Rows the statement didn't write are looked up together to tell a retried push of the same version from one that lost. Should a push name the same row twice, only its newest copy is written (Postgres can't update one row twice in a statement); both copies are acked. Rows get their sequence numbers table by table, in the order tables first appear in the push, so a pull doesn't return a push's rows in the exact order they were sent; nothing depends on that order. Then the embedding/fallback workers are nudged for affected `raw_logs`.
 
 Response:
 ```json
@@ -65,7 +65,7 @@ Response:
   "rejected": [ { "table": "…", "id": "…", "code": "validation | clock_skew | unknown_table", "message": "…" } ],
   "serverTime": "2026-10-26T14:03:11.402Z" }
 ```
-Rows that lost LWW are **acked** (the conflict is resolved) and, since v0.5.0, marked `"lost": true` in `acked[]` (an additive field; a retried push of the same version is not marked). A device keeps a lost hand edit it pushed as a conflict ([ADR-0034](../decisions/0034-two-device-edits-keep-the-loser.md)). Rejected rows stay in the outbox with `attempts++`; after 10 attempts they're flagged in the UI ("sync issue") and skipped until the user acts.
+Rows that lost LWW are **acked** (the conflict is resolved) and, since v0.5.0, marked `"lost": true` in `acked[]` (an additive field; a retried push of the same version is not marked). A device keeps a lost hand edit it pushed as a conflict ([ADR-0034](../decisions/0034-two-device-edits-keep-the-loser.md)). The client reads the rows to push, acks and rejects them with one statement per table too, not one per row (on the PC each statement is a call into Rust). Rejected rows stay in the outbox with `attempts++`; after 10 attempts they're flagged in the UI ("sync issue") and skipped until the user acts.
 
 ## Pull — `POST /v2/sync/pull` with `{ "cursor": <n>, "limit": 500 }`
 

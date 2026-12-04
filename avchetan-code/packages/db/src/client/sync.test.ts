@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { openTestStore } from '../../testing';
+import { syncOutbox } from '../schema/sqlite/tables';
 import type { RemoteChange } from './apply-remote';
 import { compareVersions } from './lww';
+import { outboxKey } from './outbox';
 import { seedCategoryId } from './repos/categories';
 import type { ClientStore } from './store';
 import { getById, SYNCED_TABLES } from './synced';
@@ -131,6 +133,74 @@ describe('outbox', () => {
 
     await store.sync.ackOutbox(queued);
     expect(await store.sync.waitingEntries()).toEqual({ count: 0, oldestAt: null });
+  });
+});
+
+describe('outbox in batches (Day 8)', () => {
+  /** More rows than one statement takes, in more than one table. */
+  async function manyRows(store: ClientStore) {
+    await store.write(async (tx) => {
+      for (let n = 0; n < 1000; n += 1) await store.repos.tasks.create(tx, { title: `Task ${n}` });
+      await store.repos.rawLogs.capture(tx, {
+        content: 'walked to the station',
+        source: 'desktop_text',
+        capturedTz: 'UTC',
+      });
+    });
+    return store.sync.listOutbox(5000);
+  }
+
+  it(
+    'reads the current row of every pointer, across tables',
+    async () => {
+      const { store } = await openTestStore();
+      const entries = await manyRows(store);
+      expect(new Set(entries.map((entry) => entry.tableName)).size).toBeGreaterThan(1);
+
+      const rows = await store.sync.readOutboxRows(entries);
+
+      expect(rows.size).toBe(entries.length);
+      for (const { tableName, recordId } of entries) {
+        expect(rows.get(outboxKey(tableName, recordId))?.id).toBe(recordId);
+      }
+    },
+    SLOW_SETUP_MS,
+  );
+
+  it(
+    'acks every pointer but one edited while the push was in flight',
+    async () => {
+      const { store } = await openTestStore();
+      const entries = await manyRows(store);
+      const edited = entries.find((entry) => entry.tableName === 'tasks');
+      if (!edited) throw new Error('no task queued');
+      await store.write((tx) => store.repos.tasks.complete(tx, edited.recordId, '2026-11-20'));
+
+      expect(await store.sync.ackOutbox(entries)).toBe(entries.length - 1);
+      expect((await store.sync.listOutbox(5000)).map((entry) => entry.recordId)).toEqual([
+        edited.recordId,
+      ]);
+    },
+    SLOW_SETUP_MS,
+  );
+
+  it('counts each refusal once, with its own code', async () => {
+    const { store } = await openTestStore();
+    const a = await store.write((tx) => store.repos.tasks.create(tx, { title: 'Buy milk' }));
+    const b = await store.write((tx) => store.repos.tasks.create(tx, { title: 'Call the bank' }));
+    const c = await store.write((tx) => store.repos.tasks.create(tx, { title: 'Water plants' }));
+
+    await store.sync.rejectOutbox([
+      { tableName: 'tasks', recordId: a.id, code: 'validation' },
+      { tableName: 'tasks', recordId: b.id, code: 'clock_skew' },
+      { tableName: 'tasks', recordId: a.id, code: 'validation' },
+    ]);
+
+    const rows = await store.db.select().from(syncOutbox);
+    const byId = new Map(rows.map((row) => [row.recordId, row]));
+    expect(byId.get(a.id)).toMatchObject({ attempts: 1, lastError: 'validation' });
+    expect(byId.get(b.id)).toMatchObject({ attempts: 1, lastError: 'clock_skew' });
+    expect(byId.get(c.id)).toMatchObject({ attempts: 0 });
   });
 });
 

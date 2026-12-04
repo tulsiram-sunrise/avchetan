@@ -1,5 +1,6 @@
 import { eq, getTableColumns, inArray } from 'drizzle-orm';
 import type { rawLogs } from '../schema/sqlite/tables';
+import { chunks, MAX_BOUND } from './chunks';
 import {
   changedFields,
   isConflictTable,
@@ -17,19 +18,6 @@ export type RemoteChange = {
 }[SyncedTableName];
 
 export type ApplyResult = { applied: number; skipped: number };
-
-/**
- * SQLite allows 32,766 bound values on the phone and the PC; staying far below keeps any one
- * statement small. Lookups bind one id each; inserts bind one value per column.
- */
-const MAX_BOUND = 900;
-
-function chunks<T>(items: readonly T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let start = 0; start < items.length; start += size)
-    out.push(items.slice(start, start + size));
-  return out;
-}
 
 /** The local rows with these ids, by id: one query per few hundred ids, not one per row. */
 async function localRows(

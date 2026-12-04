@@ -23,6 +23,7 @@ import {
   enqueueEverything,
   listOutbox,
   type OutboxPosition,
+  readOutboxRows,
   rejectOutbox,
   stuckOutboxCount,
   waitingEntries,
@@ -48,7 +49,7 @@ import {
   setAside,
   setAsideCount,
 } from './set-aside';
-import { getById, markUserTransaction, type RepoDeps, SYNCED_TABLES } from './synced';
+import { markUserTransaction, type RepoDeps } from './synced';
 import * as trends from './trends';
 
 export type OpenClientStoreOptions = {
@@ -141,9 +142,9 @@ export async function openClientStore(options: OpenClientStoreOptions) {
       write((tx) => insertAskEntry(tx, { ...entry, id: newId(), createdAt: clock.now() })),
     sync: {
       listOutbox: (limit?: number, after?: OutboxPosition) => listOutbox(database.db, limit, after),
-      /** The current row for each pointer: what gets pushed. A row can't be missing, only tombstoned. */
-      readOutboxRow: (tableName: keyof typeof SYNCED_TABLES, recordId: string) =>
-        getById(database.db, SYNCED_TABLES[tableName], recordId),
+      /** The current row for each pointer, by `outboxKey`: what gets pushed. */
+      readOutboxRows: (entries: Parameters<typeof readOutboxRows>[1]) =>
+        readOutboxRows(database.db, entries),
       ackOutbox: (entries: Parameters<typeof ackOutbox>[1]) =>
         database.write((tx) => ackOutbox(tx, entries)),
       rejectOutbox: (entries: Parameters<typeof rejectOutbox>[1]) =>
