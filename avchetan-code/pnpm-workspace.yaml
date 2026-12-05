@@ -15,9 +15,9 @@ overrides:
   "@expo/metro-runtime": 58.0.15
   # A fixed node-forge (TLS and signature checks) inside Expo's tools; remove when Expo requires it.
   "node-forge@<1.4.4": 1.4.4
-  # A fixed cross-spawn (GHSA-ghv9-86vm-4v8m, batch files on Windows) inside React Native's dev
+  # A fixed cross-spawn (GHSA-ghv9-86vm-4v8m, GHSA-w3gc-668g-rf8f) inside React Native's dev
   # tools; same major. Remove when Expo requires it.
-  "cross-spawn@>=7.0.0 <7.1.0": 7.1.0
+  "cross-spawn@>=7.0.0 <7.1.2": 7.1.2
   # Fixed ws (GHSA-37g9-w4hg-h9qr, unbounded pong replies) and terser (GHSA-6jpm-p5cq-9q44) inside
   # Expo's and Metro's tools; same majors. Remove when Expo requires them.
   "ws@>=7.0.0 <7.5.14": 7.5.14
@@ -35,3 +35,4 @@ auditConfig:
     - GHSA-qxr8-q827-836c # glob 13 in @expo/config and others; fixed only in glob 14
     - GHSA-g3hv-75wg-m249 # minimatch in glob and @expo/fingerprint
     - GHSA-c859-jr93-m5j4 # minimatch 10 escape() in glob; fixed only in minimatch 11
+    - GHSA-c6wh-w8c3-cv3g # glob 13 ignore patterns with braces in @expo/config and others; fixed only in glob 14
