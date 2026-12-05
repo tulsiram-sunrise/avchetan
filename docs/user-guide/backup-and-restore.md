@@ -19,11 +19,22 @@ The key looks like `AGE-SECRET-KEY-PQ-1` followed by 58 letters and digits, show
 Every backup is encrypted to your [recovery key](#your-recovery-key) and checked by opening it before an older one is deleted. A device that doesn't have the key yet makes no backup until it gets it, and **Your data** says so ([backup_needs_recovery_key](troubleshooting.md#backup_needs_recovery_key)). Backups made before v0.6.0 aren't encrypted; they stay until newer ones replace them.
 
 - **Windows:** Avchetan copies its database once a day while it runs (`avchetan-2026-12-04.db.age`); the last 7 copies are kept. **Settings → Your data** shows the latest one. **Open backups folder** opens it (`%APPDATA%\app.avchetan\backups`), and **Back up now** makes a fresh copy for today.
-- **Android:** the app copies its database once a day when you open it; the last 7 are kept. **More → Your data** shows the latest one and has **Back up now**. These copies live in the app's private storage, so uninstalling the app removes them too. Export from time to time as well (below).
+- **Android:** the app copies its database once a day when you open it; the last 7 are kept. **More → Your data** shows the latest one and has **Back up now**. These copies live in the app's private storage, so uninstalling the app removes them too: also save them to a folder outside the app ([below](#also-save-backups-to-a-folder)).
 - **Home Hub:** the hub saves a snapshot of its data folder once a day (`hub-2026-12-04.tar.gz.age`); the last 7 are kept. They go in `pglite-backups` next to the `pglite-data` folder, or in the `hub-backups` volume if the hub runs in Docker. The hub keeps only your key's public half: enough to lock a backup, never to open one.
 - **Cloud server on your own machine (Docker Compose):** the server makes a database dump once a day (`avchetan-2026-12-04.sql.gz.age`) in the `server-backups` volume; the last 7 are kept. **Render and Supabase:** no dumps, since Render's disk is wiped on every deploy ([why](setup-cloud.md#part-2--the-server-render)); your devices' own copies and backups cover it.
 
-Tip: copy the backups folder to an external drive or a cloud-synced folder (OneDrive, Google Drive) now and then. Don't point a sync tool at `%APPDATA%\app.avchetan` itself (see [database_unavailable](troubleshooting.md#database_unavailable)).
+### Also save backups to a folder
+
+A copy on the same disk doesn't help if that disk breaks or the phone is reset. Each device can also save its backups to a folder you choose: a OneDrive or Google Drive folder, a USB drive, or on Android a folder such as *Documents*. It's off until you pick one.
+
+- **Windows:** **Settings → Your data → Also save backups to…**, then choose the folder.
+- **Android:** **More → Your data → Also save backups to…**, then choose the folder and tap **Use this folder**.
+
+Today's backup is copied there straight away, then each new one; the last 7 are kept there too. They're the same encrypted files, so a cloud folder never sees your entries, and only your recovery key opens them. Avchetan writes and deletes only its own backup files (`avchetan-….db.age`) there; nothing else in the folder is touched. **Stop saving there** stops the copies and leaves the ones already saved.
+
+If the folder goes away (a USB drive unplugged, a folder renamed), the backup is still made on the device, and **Your data** says so with the fix ([backup_folder_missing](troubleshooting.md#backup_folder_missing)). There is no popup.
+
+Don't point a sync tool at `%APPDATA%\app.avchetan` itself (see [database_unavailable](troubleshooting.md#database_unavailable)); choose a folder here instead.
 
 ## Export your data
 

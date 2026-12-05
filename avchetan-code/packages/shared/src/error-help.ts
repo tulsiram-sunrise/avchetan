@@ -58,6 +58,8 @@ export const ERROR_HELP = {
     'backup_check_failed',
     'A new backup didn’t open correctly, so the earlier ones were kept',
   ),
+  backup_folder_missing: at('backup_folder_missing', 'That folder can’t be found'),
+  backup_folder_failed: at('backup_folder_failed', 'The last copy couldn’t be saved there'),
   backup_key_wrong: at('backup_key_wrong', 'None of your recovery keys opens this backup'),
   backup_unreadable: at('backup_unreadable', 'The backup file is damaged'),
   export_failed: at('export_failed', 'Couldn’t save the export'),

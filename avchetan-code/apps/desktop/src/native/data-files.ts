@@ -1,4 +1,4 @@
-import type { ExportFile } from '@avchetan/db/sqlite';
+import { BACKUP_FOLDER_PROBLEMS, type ExportFile } from '@avchetan/db/sqlite';
 import { z } from 'zod';
 import { callNative, type Invoke } from './ipc';
 
@@ -6,6 +6,8 @@ const backupListSchema = z.object({
   folder: z.string(),
   /** Newest first. */
   files: z.array(z.object({ name: z.string(), sizeBytes: z.number().int().nonnegative() })),
+  /** Why the copy to the chosen folder didn't happen; null when it did or none is chosen. */
+  folderProblem: z.enum(BACKUP_FOLDER_PROBLEMS).nullable(),
 });
 export type BackupList = z.infer<typeof backupListSchema>;
 
@@ -15,8 +17,12 @@ export type DataFolder = 'backups' | 'exports' | 'logs';
 export function createDataFiles(invoke: Invoke) {
   return {
     listBackups: () => callNative(invoke, 'backup_list', {}, backupListSchema),
-    createBackup: (name: string, keep: number, replace = false) =>
-      callNative(invoke, 'backup_create', { name, keep, replace }, backupListSchema),
+    /** Also copies it to `copyTo`, the folder picked in Your data (security spec §11). */
+    createBackup: (name: string, keep: number, replace: boolean, copyTo: string | null) =>
+      callNative(invoke, 'backup_create', { name, keep, replace, copyTo }, backupListSchema),
+    /** Asks which folder backups are also saved to; its path, or null when cancelled. */
+    pickBackupFolder: () =>
+      callNative(invoke, 'backup_folder_pick', {}, z.string().min(1).nullable()),
     /** Writes into `Documents/Avchetan exports/<folder>/` and returns that folder's path. */
     writeExport: (folder: string, files: readonly ExportFile[]) =>
       callNative(invoke, 'export_write', { folder, files }, z.object({ folder: z.string() })),

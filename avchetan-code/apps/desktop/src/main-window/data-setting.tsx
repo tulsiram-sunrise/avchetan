@@ -1,13 +1,14 @@
-import { BACKUPS_KEPT } from '@avchetan/db/sqlite';
+import { BACKUPS_KEPT, loadBackupFolder } from '@avchetan/db/sqlite';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { HelpLink } from '../help-link';
 import { useBackupsWaitForKey, useRecoveryState } from '../queries/recovery-key';
-import { backUpNow, exportEverything } from '../services/data';
+import { backUpNow, exportEverything, pickBackupFolder, stopBackupFolder } from '../services/data';
 import { useServices } from '../services-context';
 import { RecoveryKeySetting } from './recovery-key';
 import { ActionError, QuietButton } from './ui';
 
 const BACKUPS_KEY = ['native', 'backups'] as const;
+const FOLDER_KEY = ['backups', 'folder'] as const;
 
 function megabytes(bytes: number): string {
   return `${(bytes / 1_048_576).toFixed(1)} MB`;
@@ -31,6 +32,7 @@ function DataFiles() {
   const backup = useMutation({
     mutationFn: () => backUpNow(services),
     onSuccess: (list) => queryClient.setQueryData(BACKUPS_KEY, list),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: FOLDER_KEY }),
   });
   const exported = useMutation({ mutationFn: () => exportEverything(services) });
   const openFolder = useMutation({ mutationFn: files.openFolder });
@@ -80,7 +82,66 @@ function DataFiles() {
         </QuietButton>
         <QuietButton onClick={() => openFolder.mutate('backups')}>Open backups folder</QuietButton>
       </div>
+      <BackupFolderSetting />
       <ActionError errors={[exported.error, backup.error, backups.error, openFolder.error]} />
     </section>
+  );
+}
+
+/**
+ * "Also save backups to…" (security spec §11): a OneDrive folder or a USB drive keeps the last
+ * copies too. A folder that has gone away is a line here with its fix, never a popup.
+ */
+function BackupFolderSetting() {
+  const services = useServices();
+  const queryClient = useQueryClient();
+  const state = useQuery({
+    queryKey: FOLDER_KEY,
+    queryFn: () => loadBackupFolder(services.store),
+    // The dock makes the daily copy; this window may have been open before it did.
+    refetchOnWindowFocus: 'always',
+  });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: FOLDER_KEY });
+  const pick = useMutation({
+    mutationFn: () => pickBackupFolder(services),
+    onSuccess: (list) => {
+      if (list) queryClient.setQueryData(BACKUPS_KEY, list);
+    },
+    onSettled: refresh,
+  });
+  const stop = useMutation({ mutationFn: () => stopBackupFolder(services), onSettled: refresh });
+  const folder = state.data?.folder;
+  const problem = state.data?.problem;
+
+  return (
+    <div className="flex flex-col gap-2 pt-2">
+      <p className="break-all text-sm text-ink-muted">
+        {folder
+          ? `Also saved to ${folder.name}; the last ${BACKUPS_KEPT} copies are kept there.`
+          : 'Also save the encrypted copies to a folder of your choice, such as a OneDrive folder or a USB drive, so they outlive this PC.'}
+      </p>
+      {problem === 'backup_folder_missing' ? (
+        <p role="status" className="text-sm text-danger">
+          That folder can't be found. Plug the drive back in and choose Back up now, or choose
+          another folder. <HelpLink code="backup_folder_missing" />
+        </p>
+      ) : problem === 'backup_folder_failed' ? (
+        <p role="status" className="text-sm text-danger">
+          The last copy couldn't be saved there. Check the drive has space, then choose Back up now.{' '}
+          <HelpLink code="backup_folder_failed" />
+        </p>
+      ) : null}
+      <div className="flex gap-2">
+        <QuietButton disabled={pick.isPending} onClick={() => pick.mutate()}>
+          {folder ? 'Choose another folder…' : 'Also save backups to…'}
+        </QuietButton>
+        {folder ? (
+          <QuietButton disabled={stop.isPending} onClick={() => stop.mutate()}>
+            Stop saving there
+          </QuietButton>
+        ) : null}
+      </div>
+      <ActionError errors={[state.error, pick.error, stop.error]} />
+    </div>
   );
 }

@@ -116,6 +116,7 @@ pub fn run() {
             app_lock::lock_confirm,
             app_lock::lock_now,
             commands::data::backup_create,
+            commands::data::backup_folder_pick,
             commands::data::backup_list,
             commands::data::data_folder_open,
             commands::data::export_write,

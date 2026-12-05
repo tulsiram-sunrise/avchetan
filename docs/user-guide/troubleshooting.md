@@ -230,6 +230,15 @@ If the lock was on and you removed the device's lock, Avchetan turned the app lo
 - **A hub or server:** it makes no backup until a device has a recovery key. Pair a device; the hub keeps only the key's public half.
 - **Restoring an encrypted hub backup:** on the PC, enter your recovery key first. From a terminal, give the file you saved as the second argument to `restore:hub` ([Restore](backup-and-restore.md#restore)).
 
+## backup_folder_missing
+**"That folder can't be found."** Backups are also saved to a folder you chose in **Your data** ([Also save backups to a folder](backup-and-restore.md#also-save-backups-to-a-folder)), and it isn't there now. The backup on the device itself was still made.
+- **A USB drive:** plug it back in (on Windows, with the same drive letter), then choose **Back up now** in **Your data**.
+- **A folder that was moved or renamed, or a drive that's gone for good:** choose **Choose another folder** in **Your data**.
+- **Android:** the phone may have dropped Avchetan's permission for that folder (after a restore or a storage change). Choose the same folder again.
+
+## backup_folder_failed
+**"The last copy couldn't be saved there."** The folder you chose for backups is there, but the copy failed: usually the drive is full or read-only, or a sync tool (OneDrive, Google Drive) had the file locked. Free some space, then choose **Back up now** in **Your data**. If it keeps happening, choose another folder. The backup on the device itself was still made.
+
 ## backup_check_failed
 **"A new backup didn't open correctly, so the earlier ones were kept."** Avchetan opens every new backup before it deletes an older one, and this one didn't match the database. It is kept aside as a file ending in `.failed` in the backups folder, and your earlier backups are untouched. Check that the disk (or the phone) has free space and isn't failing, then try **Back up now** in **Your data**. If it keeps happening, please [report it](https://github.com/tulsiram-sunrise/avchetan/issues/new?template=bug-report.yml) (don't attach the backup).
 

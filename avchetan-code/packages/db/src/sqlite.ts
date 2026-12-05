@@ -6,6 +6,18 @@ export {
   type DailyBackupOptions,
   startDailyBackups,
 } from './client/backup';
+export {
+  BACKUP_FOLDER,
+  BACKUP_FOLDER_PROBLEM,
+  BACKUP_FOLDER_PROBLEMS,
+  type BackupFolder,
+  type BackupFolderProblem,
+  type BackupFolderState,
+  backUpWithFolder,
+  backupFolderSchema,
+  loadBackupFolder,
+  saveBackupFolder,
+} from './client/backup-folder';
 export type {
   Collection,
   CollectionMetric,
