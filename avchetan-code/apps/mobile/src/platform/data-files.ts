@@ -1,4 +1,4 @@
-import type { ExportFile } from '@avchetan/db/sqlite';
+import type { BackupFolder, BackupFolderProblem, ExportFile } from '@avchetan/db/sqlite';
 import { AppError, NativeError } from '@avchetan/shared';
 import {
   decryptBackup,
@@ -8,8 +8,14 @@ import {
 } from '@avchetan/sync';
 import { Directory, File } from 'expo-file-system';
 import { defaultDatabaseDirectory, openDatabaseAsync } from 'expo-sqlite';
+import { folderName } from './folder-name';
 
-export type BackupList = { folder: string; files: { name: string; sizeBytes: number }[] };
+export type BackupList = {
+  folder: string;
+  files: { name: string; sizeBytes: number }[];
+  /** Why the copy to the chosen folder didn't happen; null when it did or none is chosen. */
+  folderProblem: BackupFolderProblem | null;
+};
 
 /** From v0.6.0 every new backup is encrypted to the recovery key (security spec §10). */
 const BACKUP_NAME = /^avchetan-\d{4}-\d{2}-\d{2}\.db\.age$/;
@@ -113,7 +119,55 @@ function listBackups(): BackupList {
         .map((file) => ({ name: file.name, sizeBytes: file.size }))
         .sort((a, b) => b.name.localeCompare(a.name))
     : [];
-  return { folder: backupsPath(), files };
+  return { folder: backupsPath(), files, folderProblem: null };
+}
+
+/**
+ * Copies `name` from the app's backups to the folder picked in Your data (security spec §11)
+ * unless it is there already (or `replace`), then keeps the newest `keep` encrypted backups
+ * there. Only encrypted backups are written or removed; nothing else in the folder is touched.
+ * The folder's permission was kept when it was picked; a folder that's gone (or whose permission
+ * Android dropped) is `backup_folder_missing`.
+ */
+async function copyToFolder(
+  backups: Directory,
+  location: string,
+  name: string,
+  keep: number,
+  replace: boolean,
+): Promise<BackupFolderProblem | null> {
+  let folder: Directory;
+  let copies: File[];
+  try {
+    folder = new Directory(location);
+    if (!folder.exists) return 'backup_folder_missing';
+    copies = folder
+      .list()
+      .filter((entry): entry is File => entry instanceof File && BACKUP_NAME.test(entry.name));
+  } catch {
+    // Unplugged, deleted, or the permission is gone: the same fix (pick it again).
+    return 'backup_folder_missing';
+  }
+  try {
+    const source = new File(backups, name);
+    if (!source.exists) return null;
+    const existing = copies.find((file) => file.name === name);
+    if (replace || !existing) {
+      const bytes = await source.bytes();
+      existing?.delete();
+      // Written whole, then listed: Android's document folders have no rename to make it appear.
+      folder.createFile(name, 'application/octet-stream').write(bytes);
+    }
+    const names = folder
+      .list()
+      .filter((entry): entry is File => entry instanceof File && BACKUP_NAME.test(entry.name))
+      .sort((a, b) => b.name.localeCompare(a.name));
+    for (const old of names.slice(keep)) old.delete();
+    return null;
+  } catch {
+    // A full drive or a folder that went away mid-copy, reported in Your data.
+    return 'backup_folder_failed';
+  }
 }
 
 /**
@@ -127,6 +181,7 @@ async function createBackup(
   keep: number,
   replace: boolean,
   key: RecoveryKey,
+  copyTo: BackupFolder | null,
 ): Promise<BackupList> {
   if (!BACKUP_NAME.test(name) || keep < 1) {
     throw new NativeError('backup_invalid', 'Invalid backup name');
@@ -139,10 +194,27 @@ async function createBackup(
     }
     const list = listBackups();
     for (const old of list.files.slice(keep)) new File(dir, old.name).delete();
-    return { ...list, files: list.files.slice(0, keep) };
+    const folderProblem = copyTo
+      ? await copyToFolder(dir, copyTo.location, name, keep, replace)
+      : null;
+    return { ...list, files: list.files.slice(0, keep), folderProblem };
   } catch (error) {
     if (error instanceof AppError && error.code === 'backup_check_failed') throw error;
     return wrap('backup_failed', 'Could not back up the database')(error);
+  }
+}
+
+/**
+ * Asks which folder backups are also saved to (Android's folder picker, which keeps the app's
+ * permission across restarts). Null when the picker is closed.
+ */
+async function pickBackupFolder(): Promise<BackupFolder | null> {
+  try {
+    const picked = await Directory.pickDirectoryAsync();
+    return { location: picked.uri, name: folderName(picked.uri) };
+  } catch {
+    // The picker rejects when it is closed without choosing a folder.
+    return null;
   }
 }
 
@@ -198,8 +270,14 @@ async function saveRecoveryKey(text: string): Promise<string | null> {
 export function createDataFiles(databaseName: string) {
   return {
     listBackups: async () => listBackups(),
-    createBackup: (name: string, keep: number, key: RecoveryKey, replace = false) =>
-      createBackup(databaseName, name, keep, replace, key),
+    createBackup: (
+      name: string,
+      keep: number,
+      key: RecoveryKey,
+      replace: boolean,
+      copyTo: BackupFolder | null,
+    ) => createBackup(databaseName, name, keep, replace, key, copyTo),
+    pickBackupFolder,
     writeExport,
     saveRecoveryKey,
   };

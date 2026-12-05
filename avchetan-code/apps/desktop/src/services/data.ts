@@ -1,9 +1,12 @@
 import {
   BACKUPS_KEPT,
+  type BackupFolder,
+  backUpWithFolder,
   backupFileName,
   type ClientStore,
   exportFiles,
   exportFolderName,
+  saveBackupFolder,
   startDailyBackups,
 } from '@avchetan/db/sqlite';
 import { type Cancel, localDate } from '@avchetan/shared';
@@ -15,18 +18,42 @@ type DataDeps = { store: ClientStore; platform: Platform; timeZone: TimeZoneCach
 
 const today = ({ store, timeZone }: DataDeps) => localDate(store.clock.now(), timeZone.current());
 
+/** One backup, also copied to the folder picked in Your data, if any. */
+function createBackup(deps: DataDeps, name: string, replace: boolean): Promise<BackupList> {
+  return backUpWithFolder(deps.store, (folder) =>
+    deps.platform.files.createBackup(name, BACKUPS_KEPT, replace, folder?.location ?? null),
+  );
+}
+
 /** Daily database copies; only the dock runs this, as it never closes. */
 export function startBackups(deps: DataDeps): Cancel {
   return startDailyBackups({
     scheduler: deps.platform.scheduler,
     today: () => today(deps),
-    backup: (name, keep) => deps.platform.files.createBackup(name, keep),
+    backup: (name) => createBackup(deps, name, false),
   });
 }
 
 /** "Back up now": replaces today's copy with a fresh one. */
 export function backUpNow(deps: DataDeps): Promise<BackupList> {
-  return deps.platform.files.createBackup(backupFileName(today(deps)), BACKUPS_KEPT, true);
+  return createBackup(deps, backupFileName(today(deps)), true);
+}
+
+/**
+ * "Also save backups to…": asks for a folder, keeps it, and copies today's backup there now
+ * (made first if the dock hasn't yet). Null when the picker is closed.
+ */
+export async function pickBackupFolder(deps: DataDeps): Promise<BackupList | null> {
+  const path = await deps.platform.files.pickBackupFolder();
+  if (path === null) return null;
+  const folder: BackupFolder = { location: path, name: path };
+  await saveBackupFolder(deps.store, folder);
+  return createBackup(deps, backupFileName(today(deps)), false);
+}
+
+/** Stops saving backups to the folder; the copies already there stay. */
+export function stopBackupFolder({ store }: DataDeps): Promise<void> {
+  return saveBackupFolder(store, null);
 }
 
 /** Writes JSON + CSV into a new dated folder and returns its path. */

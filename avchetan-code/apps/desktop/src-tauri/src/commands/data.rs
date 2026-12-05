@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::{Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager, State, WebviewWindow};
+use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
 use crate::backup_crypto::{self, TempFile};
@@ -104,6 +105,8 @@ pub struct BackupList {
     folder: String,
     /// Newest first.
     files: Vec<BackupFile>,
+    /// Why the copy to the chosen folder didn't happen; `None` when it did or none is chosen.
+    folder_problem: Option<&'static str>,
 }
 
 fn list_backups(dir: &Path) -> CommandResult<Vec<BackupFile>> {
@@ -130,18 +133,22 @@ pub fn backup_list(state: State<'_, DbState>) -> CommandResult<BackupList> {
     Ok(BackupList {
         folder: dir.display().to_string(),
         files: list_backups(&dir)?,
+        folder_problem: None,
     })
 }
 
 /// Copies the database to `name`, encrypted to the recovery key (unless that file exists and
 /// `replace` is false), then keeps only the newest `keep` backups. Without a recovery key it
-/// makes none (`backup_needs_recovery_key`): never a plain copy.
+/// makes none (`backup_needs_recovery_key`): never a plain copy. With `copy_to` (the folder the
+/// person picked, security spec §11) the newest encrypted backup is copied there too; a problem
+/// with that folder is reported in `folder_problem`, never as a failed backup.
 #[tauri::command(async)]
 pub fn backup_create(
     state: State<'_, DbState>,
     name: String,
     keep: usize,
     replace: bool,
+    copy_to: Option<String>,
 ) -> CommandResult<BackupList> {
     if !is_encrypted_backup_name(&name) || keep == 0 {
         return Err(CommandError::new("backup_invalid", "Invalid backup name"));
@@ -157,10 +164,73 @@ pub fn backup_create(
     for old in files.iter().skip(keep) {
         fs::remove_file(dir.join(&old.name)).map_err(io_failed("backup_failed"))?;
     }
+    let folder_problem = copy_to
+        .and_then(|folder| copy_to_folder(&dir, Path::new(&folder), &name, keep, replace).err());
     Ok(BackupList {
         folder: dir.display().to_string(),
         files: files.into_iter().take(keep).collect(),
+        folder_problem,
     })
+}
+
+/// Copies `name` from `backups` to the chosen `folder` unless it is there already (or `replace`),
+/// then keeps the newest `keep` encrypted backups there. Only encrypted backups are ever written
+/// to or removed from that folder; nothing else in it is touched. The folder is never created: a
+/// missing one is an unplugged drive or a moved folder, shown in Your data.
+fn copy_to_folder(
+    backups: &Path,
+    folder: &Path,
+    name: &str,
+    keep: usize,
+    replace: bool,
+) -> Result<(), &'static str> {
+    if !folder.is_absolute() || !folder.is_dir() {
+        return Err("backup_folder_missing");
+    }
+    let source = backups.join(name);
+    if !source.is_file() {
+        return Ok(());
+    }
+    let target = folder.join(name);
+    if replace || !target.exists() {
+        let partial = folder.join(format!("{name}.partial"));
+        fs::copy(&source, &partial)
+            .and_then(|_| fs::rename(&partial, &target))
+            .map_err(|_| {
+                // Best effort: a half-written copy on a full or unplugged drive.
+                let _ = fs::remove_file(&partial);
+                "backup_folder_failed"
+            })?;
+    }
+    let mut copies: Vec<String> = fs::read_dir(folder)
+        .map_err(|_| "backup_folder_failed")?
+        .filter_map(Result::ok)
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .filter(|name| is_encrypted_backup_name(name))
+        .collect();
+    copies.sort_by(|a, b| b.cmp(a));
+    for old in copies.iter().skip(keep) {
+        fs::remove_file(folder.join(old)).map_err(|_| "backup_folder_failed")?;
+    }
+    Ok(())
+}
+
+/// Asks which folder backups are also saved to; the full path, or `None` when cancelled.
+#[tauri::command(async)]
+pub fn backup_folder_pick(app: AppHandle, window: WebviewWindow) -> CommandResult<Option<String>> {
+    let Some(chosen) = app
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .set_title("Also save backups to")
+        .blocking_pick_folder()
+    else {
+        return Ok(None);
+    };
+    let path = chosen
+        .into_path()
+        .map_err(|error| CommandError::new("backup_folder_failed", error.to_string()))?;
+    Ok(Some(path.display().to_string()))
 }
 
 /// The integrity check and the number of entries of the SQLite file at `path`; `None` when
@@ -345,6 +415,80 @@ mod tests {
         let opened = dir.join("opened.db");
         backup_crypto::decrypt_file(&backups.join(name), &opened, &[key]).expect("decrypt");
         assert_eq!(checked_entry_count(&opened), Some(2));
+        fs::remove_dir_all(&dir).expect("clean up");
+    }
+
+    #[test]
+    fn copies_to_the_chosen_folder_and_keeps_only_the_newest_there() {
+        let dir = std::env::temp_dir().join(format!("avchetan-folder-{}", std::process::id()));
+        let backups = dir.join("backups");
+        let folder = dir.join("usb");
+        fs::create_dir_all(&backups).expect("backups dir");
+        fs::create_dir_all(&folder).expect("folder");
+        for day in ["01", "02", "03"] {
+            let name = format!("avchetan-2026-12-{day}.db.age");
+            fs::write(folder.join(&name), "older copy").expect("older copy");
+        }
+        fs::write(
+            folder.join("avchetan-2026-11-01.db"),
+            "plain, not ours to prune",
+        )
+        .expect("plain");
+        fs::write(folder.join("holiday.jpg"), "someone else's").expect("other file");
+        let name = "avchetan-2026-12-04.db.age";
+        fs::write(backups.join(name), "new backup").expect("backup");
+
+        copy_to_folder(&backups, &folder, name, 2, false).expect("copy");
+
+        let mut left: Vec<String> = fs::read_dir(&folder)
+            .expect("list")
+            .map(|entry| {
+                entry
+                    .expect("entry")
+                    .file_name()
+                    .into_string()
+                    .expect("name")
+            })
+            .collect();
+        left.sort();
+        assert_eq!(
+            left,
+            [
+                "avchetan-2026-11-01.db",
+                "avchetan-2026-12-03.db.age",
+                "avchetan-2026-12-04.db.age",
+                "holiday.jpg",
+            ]
+        );
+        assert_eq!(
+            fs::read_to_string(folder.join(name)).expect("copy"),
+            "new backup"
+        );
+
+        // Already there: kept as it is unless "Back up now" replaces it.
+        fs::write(backups.join(name), "newer backup").expect("backup");
+        copy_to_folder(&backups, &folder, name, 2, false).expect("copy");
+        assert_eq!(
+            fs::read_to_string(folder.join(name)).expect("copy"),
+            "new backup"
+        );
+        copy_to_folder(&backups, &folder, name, 2, true).expect("copy");
+        assert_eq!(
+            fs::read_to_string(folder.join(name)).expect("copy"),
+            "newer backup"
+        );
+
+        // An unplugged drive: reported, and the folder is not made again.
+        let gone = dir.join("unplugged");
+        assert_eq!(
+            copy_to_folder(&backups, &gone, name, 2, false),
+            Err("backup_folder_missing")
+        );
+        assert!(!gone.exists());
+        assert_eq!(
+            copy_to_folder(&backups, Path::new("relative"), name, 2, false),
+            Err("backup_folder_missing")
+        );
         fs::remove_dir_all(&dir).expect("clean up");
     }
 
