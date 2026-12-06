@@ -25,7 +25,7 @@ No terminal is needed: Avchetan runs the hub itself and walks you through the re
    - **Windows' firewall blocks phones** — click **Allow phones to connect**, then **Yes** when Windows asks.
    - **Tailscale** is optional, for syncing away from home ([Tailscale](remote-access-tailscale.md)).
 
-![The running hub's checklist with every line ticked, ending with A phone is paired](images/setup-home-hub-checklist.png)
+![The running hub's checklist: every needed line ticked (Tailscale is optional), ending with A phone is paired](images/setup-home-hub-checklist.png)
 
 The hub runs whenever Avchetan is open, including when only its tray icon is showing, and starts again with it. If it stops unexpectedly, Avchetan starts it again.
 
