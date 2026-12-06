@@ -12,6 +12,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::backup_crypto::{self, TempFile};
 use crate::commands::db::DbState;
+use crate::db_crypt::{self, DbKey};
 use crate::error::{CommandError, CommandResult};
 use crate::export_zip;
 
@@ -27,8 +28,11 @@ fn io_failed(code: &'static str) -> impl Fn(std::io::Error) -> CommandError {
 }
 
 fn backups_dir(state: &DbState) -> PathBuf {
-    state
-        .path()
+    backups_dir_of(state.path())
+}
+
+fn backups_dir_of(database: &Path) -> PathBuf {
+    database
         .parent()
         .map_or_else(|| PathBuf::from("backups"), |dir| dir.join("backups"))
 }
@@ -159,7 +163,7 @@ pub fn backup_create(
     let target = dir.join(&name);
     if replace || !target.exists() {
         let key = backup_crypto::current_identity()?;
-        write_checked_backup(state.path(), &dir, &name, &key)?;
+        write_checked_backup(state.path(), state.key()?.as_ref(), &dir, &name, &key)?;
     }
     let files = list_backups(&dir)?;
     for old in files.iter().skip(keep) {
@@ -249,13 +253,30 @@ fn checked_entry_count(path: &Path) -> Option<i64> {
         .ok()
 }
 
-/// One backup: `VACUUM INTO` on its own connection (a consistent copy while the windows keep
-/// using theirs), encrypted to `key`'s public half, then **checked by opening it** (decrypted,
+/// The backup made before this PC's database is encrypted (security spec §13): today's, made
+/// again, so it holds everything up to now. Its older ones are pruned by the next daily backup.
+pub fn backup_before_encrypting(
+    database: &Path,
+    recovery: &age::pq::Identity,
+) -> CommandResult<()> {
+    let dir = backups_dir_of(database);
+    fs::create_dir_all(&dir).map_err(io_failed("backup_failed"))?;
+    let name = format!(
+        "{BACKUP_PREFIX}{}{BACKUP_SUFFIX}",
+        crate::db_crypt::local_date()
+    );
+    write_checked_backup(database, None, &dir, &name, recovery)
+}
+
+/// One backup: a plain copy exported on its own connection (consistent while the windows keep
+/// using theirs; plain even when the database is encrypted, so the recovery key alone opens the
+/// backup), encrypted to `key`'s public half, then **checked by opening it** (decrypted,
 /// integrity-checked, entries counted) before the rename makes it appear whole. The plain copies
 /// live only for those steps. A copy that fails the check is kept aside as `<name>.failed`, and
 /// the older backups stay (security spec §10).
 fn write_checked_backup(
     database: &Path,
+    db_key: Option<&DbKey>,
     dir: &Path,
     name: &str,
     key: &age::pq::Identity,
@@ -266,10 +287,8 @@ fn write_checked_backup(
     backup_crypto::remove_if_present(&partial).map_err(|error| failed(&error))?;
     let plain =
         TempFile::new(dir.join(format!("{name}.plain.partial"))).map_err(|error| failed(&error))?;
-    let connection = Connection::open(database).map_err(|error| failed(&error))?;
-    connection
-        .execute("VACUUM INTO ?1", [plain.path().display().to_string()])
-        .map_err(|error| failed(&error))?;
+    let connection = db_crypt::open_with(database, db_key).map_err(|error| failed(&error))?;
+    db_crypt::export(&connection, plain.path(), None).map_err(|error| failed(&error))?;
     drop(connection);
     let entries = checked_entry_count(plain.path())
         .ok_or_else(|| CommandError::new("backup_failed", "The copy failed its integrity check"))?;
@@ -431,10 +450,23 @@ mod tests {
 
     #[test]
     fn writes_an_encrypted_backup_that_opens_and_leaves_no_plain_copy() {
-        let dir = std::env::temp_dir().join(format!("avchetan-backup-{}", std::process::id()));
+        backs_up(None, "plain");
+    }
+
+    /// The PC's database is encrypted with its own key (security spec §13); the backup inside the
+    /// age file is plain SQLite, so the recovery key alone opens it.
+    #[test]
+    fn backs_up_an_encrypted_database_as_a_plain_copy_inside() {
+        let db_key = DbKey::generate().expect("key");
+        backs_up(Some(&db_key), "sqlcipher");
+    }
+
+    fn backs_up(db_key: Option<&DbKey>, name: &str) {
+        let dir =
+            std::env::temp_dir().join(format!("avchetan-backup-{name}-{}", std::process::id()));
         fs::create_dir_all(&dir).expect("temp dir");
         let database = dir.join("avchetan.db");
-        let connection = Connection::open(&database).expect("database");
+        let connection = db_crypt::open_with(&database, db_key).expect("database");
         connection
             .execute_batch(
                 "CREATE TABLE raw_logs (id TEXT, content TEXT);
@@ -447,7 +479,11 @@ mod tests {
         let key = age::pq::Identity::generate();
         let name = "avchetan-2026-12-04.db.age";
 
-        write_checked_backup(&database, &backups, name, &key).expect("backup");
+        write_checked_backup(&database, db_key, &backups, name, &key).expect("backup");
+        assert_eq!(
+            db_crypt::is_encrypted_file(&database).expect("read"),
+            db_key.is_some()
+        );
 
         let mut left: Vec<String> = fs::read_dir(&backups)
             .expect("list")
@@ -463,6 +499,7 @@ mod tests {
         assert_eq!(left, [name]);
         let opened = dir.join("opened.db");
         backup_crypto::decrypt_file(&backups.join(name), &opened, &[key]).expect("decrypt");
+        assert!(!db_crypt::is_encrypted_file(&opened).expect("read"));
         assert_eq!(checked_entry_count(&opened), Some(2));
         fs::remove_dir_all(&dir).expect("clean up");
     }

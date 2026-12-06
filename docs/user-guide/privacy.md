@@ -31,7 +31,7 @@ Your entries are stored on each device you use, and on your hub or server if you
 
 ## Locking the app
 
-The [app lock](app-lock.md) keeps people who use your unlocked phone or PC from reading your entries; it unlocks with the device's own fingerprint, face or PIN. It doesn't encrypt the files on the device: turn on Windows Device Encryption or BitLocker for that (Android phones encrypt by default).
+The [app lock](app-lock.md) keeps people who use your unlocked phone or PC from reading your entries; it unlocks with the device's own fingerprint, face or PIN. It doesn't encrypt files itself. From v0.6.0 Avchetan encrypts its database on a PC ([details](backup-and-restore.md#this-pcs-database-is-encrypted)), and Android phones encrypt their storage by default; on the PC that runs your hub, also turn on Windows Device Encryption or BitLocker, since the hub's data isn't encrypted by Avchetan.
 
 ## Questions
 

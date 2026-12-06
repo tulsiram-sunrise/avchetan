@@ -13,6 +13,18 @@ export type BackupList = z.infer<typeof backupListSchema>;
 
 export type DataFolder = 'backups' | 'exports' | 'logs';
 
+/**
+ * This PC's database (security spec §13): `encrypted`, or plain while it waits for the recovery
+ * key, until the next start once the key is here, or after encrypting it failed at this start.
+ */
+export const DB_ENCRYPTION = [
+  'encrypted',
+  'waits_for_recovery_key',
+  'encrypts_at_next_start',
+  'encrypt_failed',
+] as const;
+export type DbEncryption = (typeof DB_ENCRYPTION)[number];
+
 /** Backup and export files, and the folders they and the log file are in (src-tauri/src/commands/data.rs). */
 export function createDataFiles(invoke: Invoke) {
   return {
@@ -32,6 +44,13 @@ export function createDataFiles(invoke: Invoke) {
      */
     writeExportZip: (name: string, files: readonly ExportFile[]) =>
       callNative(invoke, 'export_write_zip', { name, files }, z.object({ file: z.string() })),
+    /** Also keeps the database key's copy encrypted to the current recovery key. */
+    encryptionStatus: () => callNative(invoke, 'db_encryption_status', {}, z.enum(DB_ENCRYPTION)),
+    /** The locked screen: the recovery key opens the database again. */
+    unlockDatabase: (recoveryKey: string) =>
+      callNative(invoke, 'db_unlock', { recoveryKey }, z.null()),
+    /** The locked screen: moves the locked database aside and starts with a new one. */
+    startFresh: () => callNative(invoke, 'db_start_fresh', {}, z.null()),
     openFolder: (folder: DataFolder) =>
       callNative(invoke, 'data_folder_open', { folder }, z.null()),
     /**

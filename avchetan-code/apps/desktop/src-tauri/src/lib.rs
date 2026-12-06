@@ -7,6 +7,7 @@ mod backup_crypto;
 mod clipboard;
 mod commands;
 mod context;
+mod db_crypt;
 mod detailed_log;
 mod dock_look;
 mod error;
@@ -90,7 +91,9 @@ pub fn run() {
             // Before anything reads a secret, such as the hub's token at start.
             commands::secrets::use_service(&app.config().identifier);
             let data_dir = app.path().app_data_dir()?;
-            app.manage(commands::db::DbState::new(data_dir.join("avchetan.db")));
+            let db = commands::db::DbState::new(data_dir.join("avchetan.db"));
+            db.prepare_in_background(app.handle().clone());
+            app.manage(db);
             app.manage(commands::http::HttpState::default());
             let hub = commands::hub::HubState::load(data_dir.join("hub"));
             hub.start_if_enabled();
@@ -129,6 +132,9 @@ pub fn run() {
             commands::db::db_values,
             commands::db::db_batch,
             commands::db::db_rollback,
+            commands::db::db_encryption_status,
+            commands::db::db_unlock,
+            commands::db::db_start_fresh,
             commands::http::http_fetch,
             commands::http::http_read_body,
             commands::http::http_cancel,

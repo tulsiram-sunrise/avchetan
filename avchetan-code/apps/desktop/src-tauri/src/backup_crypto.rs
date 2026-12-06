@@ -44,6 +44,53 @@ pub fn current_identity() -> CommandResult<Identity> {
         })
 }
 
+/// Keeps `text`, a recovery key typed in to unlock this PC's database, as the current key; a
+/// different current key moves to the older ones (as packages/sync recovery-store.ts does).
+pub fn adopt_recovery_key(text: &str) -> CommandResult<()> {
+    let current = secrets::read(RECOVERY_KEY_SECRET)?.unwrap_or_default();
+    let current = current.trim();
+    if current == text {
+        return Ok(());
+    }
+    if Identity::from_str(current).is_ok() {
+        let mut older: Vec<String> = recovery_key_texts()?
+            .into_iter()
+            .filter(|key| key != text)
+            .collect();
+        older.dedup();
+        secrets::write(OLDER_RECOVERY_KEYS_SECRET, &older.join("\n"))?;
+    }
+    secrets::write(RECOVERY_KEY_SECRET, text)
+}
+
+/// `plain` encrypted to `recipient`, in memory (a small file such as the database key).
+pub fn encrypt_bytes(plain: &[u8], recipient: &Recipient) -> io::Result<Vec<u8>> {
+    let encryptor =
+        age::Encryptor::with_recipients(std::iter::once(recipient as &dyn age::Recipient))
+            .map_err(|error| io::Error::other(error.to_string()))?;
+    let mut out = Vec::new();
+    let mut writer = encryptor.wrap_output(&mut out)?;
+    writer.write_all(plain)?;
+    writer.finish()?;
+    Ok(out)
+}
+
+/// What `encrypted` holds, if any of `identities` opens it.
+pub fn decrypt_bytes(encrypted: &[u8], identities: &[Identity]) -> io::Result<Vec<u8>> {
+    let decryptor =
+        age::Decryptor::new(encrypted).map_err(|error| io::Error::other(error.to_string()))?;
+    let mut reader = decryptor
+        .decrypt(
+            identities
+                .iter()
+                .map(|identity| identity as &dyn age::Identity),
+        )
+        .map_err(|error| io::Error::other(error.to_string()))?;
+    let mut out = Vec::new();
+    io::Read::read_to_end(&mut reader, &mut out)?;
+    Ok(out)
+}
+
 /// Encrypts the file at `plain` to `recipient`, streaming, and syncs it to disk.
 pub fn encrypt_file(plain: &Path, out: &Path, recipient: &Recipient) -> io::Result<()> {
     let encryptor =

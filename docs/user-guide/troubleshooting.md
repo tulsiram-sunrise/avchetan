@@ -205,6 +205,28 @@ If the lock was on and you removed the device's lock, Avchetan turned the app lo
 - If you use a backup or sync tool (OneDrive, Dropbox) on `%APPDATA%\app.avchetan`, exclude that folder. Those tools can lock the file while Avchetan is using it.
 - On Android: close the app fully and open it again, and check that your phone has free storage.
 
+## database_needs_recovery_key
+**"This PC's data is locked: enter your recovery key."** From v0.6.0 the database on a PC is encrypted, and its key is kept in Windows Credential Manager. That key is gone, as happens after Windows is reinstalled or when Avchetan's folder is copied to another PC. A copy of the key is kept next to the database, encrypted to your [recovery key](backup-and-restore.md#your-recovery-key), so the recovery key opens your data again.
+- Paste the key (or the whole key file you saved) into **Recovery key** on the screen Avchetan shows, and choose **Open my data**. Spaces and capitals don't matter.
+- No key file? Copy it from **Settings → Your data → Recovery key → Show recovery key** on another of your devices.
+- **"That recovery key doesn't open this PC's data":** the database was encrypted while this PC had a different recovery key. Try the key from the devices this PC synced with at the time, or an older key file.
+- No key opens it? See [database_key_lost](#database_key_lost).
+
+## database_key_lost
+**"The key to this PC's data is gone."** The database is encrypted, its key isn't in Windows Credential Manager, and there's no copy of the key that a recovery key could open (the file `avchetan.db.key.age` next to it is missing). The data in that file can't be read without its key.
+- If you copied Avchetan's folder from an old PC or a backup drive, copy `avchetan.db.key.age` from the same place into `%APPDATA%app.avchetan`, then start Avchetan again.
+- Otherwise choose **Start fresh…** on the screen Avchetan shows. The locked file is moved aside as `avchetan.db.locked` (not deleted) and Avchetan starts with no entries. A PC that syncs gets its entries back from your hub when you pair it again; on its own, restore a [backup](backup-and-restore.md#restore).
+
+## database_encrypt_failed
+**"Couldn't encrypt this PC's database."** The one-time encryption of this PC's database didn't finish, so Avchetan kept using the unencrypted file. Nothing is lost, and it tries again at the next start.
+- Check that the disk has free space: encrypting writes a second copy of the database for a moment.
+- If you use a sync tool (OneDrive, Dropbox) on `%APPDATA%app.avchetan`, exclude that folder.
+- Encryption starts with a backup, so see [backup_needs_recovery_key](#backup_needs_recovery_key) and [backup_failed](#backup_failed) too.
+- If it keeps failing, please [report it](https://github.com/tulsiram-sunrise/avchetan/issues/new?template=bug-report.yml) with the log (Settings → Open log folder); the log never holds your entries.
+
+## database_waits_for_recovery_key
+**"This PC's database isn't encrypted yet."** From v0.6.0 the database on a PC is encrypted at the first start after the PC has your [recovery key](backup-and-restore.md#your-recovery-key): the key is needed for the backup made just before, and for the copy of the database key that lets you open your data after Windows is reinstalled. Get the key to this PC as for [backup_needs_recovery_key](#backup_needs_recovery_key), then quit Avchetan from the tray and start it again.
+
 ## db_query_failed
 **"Couldn't save this entry"** or **"Couldn't save this change."** Your text stays in the box, so nothing is lost. Press Enter to try again. If it keeps failing, quit and restart Avchetan, then see [database_unavailable](#database_unavailable).
 

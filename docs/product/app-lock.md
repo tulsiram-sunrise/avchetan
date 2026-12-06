@@ -100,7 +100,7 @@ The lock is a device setting, in the client-local `settings` table. It is not sy
 
 ## What it doesn't protect
 
-- **The database file.** Someone with your unlocked Windows account, or a copy of the disk, can read the SQLite file directly. The user guide recommends Windows Device Encryption or BitLocker (Android phones encrypt their storage by default). Encrypting the database itself is a later item.
+- **The database file.** Someone with your unlocked Windows account, or a copy of the disk, could read the SQLite file directly. From v0.6.0 the PC's database is encrypted with SQLCipher ([security spec §13](security-v0.6.0.md#13-the-pcs-database-encrypted)), which covers a copied disk; someone signed in to your Windows account can still use its key in Credential Manager, which is what the lock is for. Android phones encrypt their storage by default.
 - **What the capture box shows while you type.** That is the text you are writing right now.
 - **The hub's data on another PC.** Each device has its own lock.
 

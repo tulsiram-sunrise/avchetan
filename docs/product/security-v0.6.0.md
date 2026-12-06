@@ -146,6 +146,8 @@ From [R26](../open-questions.md#resolved): **Settings → Your data → Also sav
 - The app lock still only covers the screen while the app runs; SQLCipher protects the file when it is copied or the PC is off.
 - The phone's storage is already encrypted by Android. The desktop hub's PGlite can't be encrypted, so the [Home Hub guide](../user-guide/setup-home-hub.md) keeps recommending BitLocker.
 
+**Built on Day 14 (2026-12-06):** [ADR-0036](../decisions/0036-recovery-key-age-identity.md#the-pcs-database-day-14-2026-12-06). **Decided 2026-12-06:** a PC encrypts its database at the first start at which it holds a recovery key, new installs included (usually the second start, since the first run makes the key): without the key there is no backup to make first and no copy of the database key to survive a Windows reinstall. Until then **Your data** says it waits, and when the key arrives, that the next start encrypts it. The database key is a random raw key (no passphrase derivation); when Credential Manager has lost it, a recovery key this PC holds opens its copy by itself, otherwise every window shows **This PC's data is locked** with a box for the recovery key and, as a last resort, **Start fresh…**, which moves the locked file aside. Backups export a plain copy inside the age file, so the recovery key alone still opens them. Building it needs a native Perl on Windows (Strawberry Perl; CONTRIBUTING.md).
+
 ## 14. `mobile_share`
 
 The first new enum value, now that every device has v0.5.0's tolerant sync ([ADR-0032](../decisions/0032-sync-tolerates-unknown-values.md)): Share to Avchetan saves `mobile_share` instead of `mobile_text`, in both dialects with a migration each. A test pulls a `mobile_share` row into a device built without it.

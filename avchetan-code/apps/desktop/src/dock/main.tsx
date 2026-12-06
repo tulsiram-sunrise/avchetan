@@ -97,6 +97,10 @@ void bootstrap(
           { hub, secrets, fetch, store: services.store },
           services.platform.scheduler,
           (recovery) => {
+            // Keeps the database key's copy encrypted to the key this PC holds now (db_crypt.rs).
+            services.platform.files
+              .encryptionStatus()
+              .catch(() => log.warn('could not check the database encryption'));
             if (recovery !== 'show_once' || opened) return;
             opened = true;
             services.platform.shell

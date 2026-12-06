@@ -3,6 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { type AppServices, openAppServices } from './app-services';
+import { DatabaseLocked, isLockedCode, OpeningDatabase } from './database-locked';
 import { HelpLink } from './help-link';
 import { createTauriPlatform } from './platform';
 import { createDesktopLogSink, pluginLogWriter } from './platform/log-sink';
@@ -13,6 +14,8 @@ import { ServicesProvider } from './services-context';
 import './styles.css';
 
 const log = createLogger('bootstrap');
+
+const OPENING_MESSAGE_AFTER_MS = 800;
 
 /** Shared startup for both windows: logging, services, query client, error screen. */
 export async function bootstrap(
@@ -35,8 +38,12 @@ export async function bootstrap(
   if (!container) throw new Error('missing #root');
   const root = createRoot(container);
 
+  const platform = createTauriPlatform();
+  // Only a slow start shows this: the one time the database is encrypted.
+  const slow = setTimeout(() => root.render(<OpeningDatabase />), OPENING_MESSAGE_AFTER_MS);
   try {
-    const services = await openAppServices(createTauriPlatform());
+    const services = await openAppServices(platform);
+    clearTimeout(slow);
     await followDetailedLog(services, baseLevel);
     await followTextSize(() => services.platform.shell.textScale());
     await beforeRender?.(services);
@@ -49,7 +56,13 @@ export async function bootstrap(
       </StrictMode>,
     );
   } catch (error) {
+    clearTimeout(slow);
     const appError = toAppError(error);
+    if (isLockedCode(appError.code)) {
+      log.warn('database locked', { code: appError.code });
+      root.render(<DatabaseLocked code={appError.code} files={platform.files} />);
+      return;
+    }
     log.error('startup failed', errorFields(appError));
     root.render(<StartupError code={appError.code} />);
   }

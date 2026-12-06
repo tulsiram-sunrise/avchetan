@@ -22,11 +22,12 @@ tauri-plugin-global-shortcut = "=2.4.1"
 tauri-plugin-opener = "=2.7.2"
 tauri-plugin-single-instance = "=2.5.5"
 tauri-plugin-window-state = "=2.5.0"
-# `bundled` compiles SQLite in, so every install runs the same version.
 # The webview's requests (commands/http.rs) and voice model downloads. Was in the tree through
 # the HTTP plugin, with the same features.
 reqwest = { version = "=0.12.28", default-features = false, features = ["rustls-tls", "http2", "charset", "system-proxy"] }
-rusqlite = { version = "=0.41.1", features = ["bundled", "limits"] }
+# SQLCipher compiled in with its own OpenSSL (security spec §13), so every install runs the same
+# version and the database file is encrypted. Building it needs a native Perl (CONTRIBUTING.md).
+rusqlite = { version = "=0.41.1", features = ["bundled-sqlcipher-vendored-openssl", "limits"] }
 keyring = { version = "=3.6.3", features = ["windows-native", "apple-native", "linux-native"] }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.154"
@@ -48,7 +49,7 @@ zip = { version = "=9.9.0", default-features = false, features = ["aes-crypto", 
 # Windows notifications with a click handler (the daily brief opens Days on its day).
 tauri-winrt-notification = "=0.8.1"
 # The window in front when the hotkey fires (docs/product/window-context.md). Already in the tree.
-windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Storage_FileSystem", "Win32_System_DataExchange", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_RemoteDesktop", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Storage_FileSystem", "Win32_System_DataExchange", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_RemoteDesktop", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 # App lock (docs/product/app-lock.md): Windows Hello. Already in the tree through the notifications.
 # Also mDNS (mdns.rs) and Windows' text size (text_scale.rs).
 windows = { version = "=0.62.2", features = ["Foundation", "Security_Credentials_UI", "Win32_Foundation", "Win32_NetworkManagement_Dns", "Win32_System_WinRT", "UI_ViewManagement"] }

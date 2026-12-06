@@ -2,7 +2,8 @@ import { BACKUPS_KEPT, type ExportKind, loadBackupFolder } from '@avchetan/db/sq
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { HelpLink } from '../help-link';
-import { useBackupsWaitForKey, useRecoveryState } from '../queries/recovery-key';
+import type { DbEncryption } from '../native/data-files';
+import { useBackupsWaitForKey, useDbEncryption, useRecoveryState } from '../queries/recovery-key';
 import { backUpNow, exportEverything, pickBackupFolder, stopBackupFolder } from '../services/data';
 import { useServices } from '../services-context';
 import { RecoveryKeySetting } from './recovery-key';
@@ -70,7 +71,42 @@ function DataFiles() {
       </div>
       <BackupFolderSetting />
       <ActionError errors={[backup.error, backups.error, openFolder.error]} />
+      <DatabaseEncryption />
     </section>
+  );
+}
+
+const ENCRYPTION_TEXT: Record<Exclude<DbEncryption, 'encrypted'>, string> = {
+  waits_for_recovery_key:
+    "This PC's database isn't encrypted yet. It will be at the first start after this PC has your recovery key.",
+  encrypts_at_next_start:
+    "This PC's database will be encrypted the next time Avchetan starts: quit it from the tray and start it again.",
+  encrypt_failed:
+    "Encrypting this PC's database didn't work, so it stays unencrypted for now. Avchetan tries again at the next start.",
+};
+
+/** Whether this PC's database file is encrypted (security spec §13). */
+function DatabaseEncryption() {
+  const encryption = useDbEncryption();
+  if (!encryption.data) return <ActionError errors={[encryption.error]} />;
+  if (encryption.data === 'encrypted') {
+    return (
+      <p className="text-sm text-ink-muted">
+        This PC's database is encrypted; its key is in Windows' Credential Manager.
+      </p>
+    );
+  }
+  return (
+    <p role="status" className="text-sm text-danger">
+      {ENCRYPTION_TEXT[encryption.data]}{' '}
+      <HelpLink
+        code={
+          encryption.data === 'encrypt_failed'
+            ? 'database_encrypt_failed'
+            : 'database_waits_for_recovery_key'
+        }
+      />
+    </p>
   );
 }
 

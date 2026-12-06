@@ -41,10 +41,8 @@ If you remove the device's own lock (the phone's screen lock, or your Windows He
 
 ## What it doesn't protect
 
-The app lock stops people **using** Avchetan on your device. It doesn't encrypt the files Avchetan keeps. Someone who copies them, from a stolen laptop for example, could read them. Turn on disk encryption to guard against that:
-- **Windows:** **Settings → Privacy & security → Device encryption**, or BitLocker on Windows Pro.
+The app lock stops people **using** Avchetan on your device. Protecting the files is separate:
+- **Windows:** from v0.6.0 Avchetan encrypts its own database on the PC ([details](backup-and-restore.md#this-pcs-database-is-encrypted)). Its key is in Windows Credential Manager, which anyone signed in to your Windows account can use, so the app lock and a Windows password still matter. The data of a hub that runs on this PC isn't encrypted by Avchetan: turn on **Settings → Privacy & security → Device encryption**, or BitLocker on Windows Pro.
 - **Android** phones encrypt their storage by default.
-
-Encrypting Avchetan's own database is planned for later.
 
 If something goes wrong, see [Troubleshooting](troubleshooting.md#app_lock_unavailable).

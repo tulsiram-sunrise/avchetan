@@ -35,6 +35,19 @@ export function useBackupsWaitForKey() {
   });
 }
 
+/**
+ * Whether this PC's database is encrypted (security spec §13). Under the state's key: a key
+ * entered or taken from the hub changes the answer (and Rust re-keeps the database key's copy).
+ */
+export function useDbEncryption() {
+  const { platform } = useServices();
+  return useQuery({
+    queryKey: [...recoveryStateQuery, 'db-encryption'],
+    queryFn: () => platform.files.encryptionStatus(),
+    refetchOnWindowFocus: 'always',
+  });
+}
+
 /** The key itself, only for the screen that shows it once (no Windows Hello there). */
 export function useNewRecoveryKey(enabled: boolean) {
   const { platform } = useServices();

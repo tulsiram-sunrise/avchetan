@@ -68,7 +68,7 @@ Failures: `withStandardFailures` (`@avchetan/shared`, also used by the phone for
 
 ## Data layer
 
-- SQLite file in the app data dir (`avchetan.db`), WAL mode.
+- SQLite file in the app data dir (`avchetan.db`), WAL mode, encrypted with SQLCipher from v0.6.0 (rusqlite's `bundled-sqlcipher-vendored-openssl`; `src-tauri/src/db_crypt.rs`). At start a thread gets it ready before any window's `db_open` returns: it finds the key (Credential Manager `db:key`, else the copy `avchetan.db.key.age` opened with a recovery key this PC holds), makes one for a new database, or converts a plain one once (backup, `sqlcipher_export`, full integrity check and every table's row count, then the swap). Without a key it opens with `database_needs_recovery_key` or `database_key_lost`, and the windows show the locked screen (`database-locked.tsx`; `db_unlock`, `db_start_fresh`, then the `database:ready` event). A PC without a recovery key keeps a plain database until it has one (decided 2026-12-06). Each connection gets the raw key (`PRAGMA key = "x'…'"`) first, so no passphrase derivation runs per connection.
 - Drizzle `sqlite-proxy` driver forwarding to the app's own `db_run`/`db_values` commands (`apps/desktop/src/native/sqlite.ts` → `src-tauri/src/commands/db.rs`), one connection per window ([ADR-0019](../decisions/0019-desktop-sqlite-own-commands.md)). Migrations bundled and run at startup (`openClientStore`) before the UI renders anything that reads data.
 - In dev, each capture logs its duration and the rolling p95 at `debug` (`capture committed`).
 - Measure the capture path in Phase 2; if IPC overhead pushes it over 10 ms, move the capture transaction into a dedicated Rust command (documented fallback).
@@ -85,7 +85,7 @@ The Settings page is in tabs (`main-window/settings-tabs.ts`): AI, Capture box, 
 
 ## Backups and export
 
-- The dock (it never closes) runs `startDailyBackups` from `@avchetan/db`: on start and then hourly, it asks Rust for today's copy. `backup_create` (`commands/data.rs`) runs `VACUUM INTO` on a connection of its own into `<app data>/backups/avchetan-YYYY-MM-DD.db.partial`, renames it into place and keeps the newest 7. The webview's executor isn't used, because it queues statements during an open transaction and `VACUUM` can't run inside one.
+- The dock (it never closes) runs `startDailyBackups` from `@avchetan/db`: on start and then hourly, it asks Rust for today's copy. `backup_create` (`commands/data.rs`) exports a plain copy on a connection of its own (`sqlcipher_export` into an attached plain database, in one read transaction; plain even when the database is encrypted, so the recovery key alone opens a backup), encrypts it to the recovery key, opens it again to check it, renames it to `<app data>/backups/avchetan-YYYY-MM-DD.db.age` and keeps the newest 7 ([ADR-0036](../decisions/0036-recovery-key-age-identity.md#backups-day-11-2026-12-04)).
 - **Settings → Your data**: *Export everything* builds the files in TypeScript (`store.exportData()` + `exportFiles()`), and `export_write` writes them under `Documents/Avchetan exports/<dated folder>/`. `data_folder_open` opens the backups or exports folder. Rust accepts only plain file names, so the webview can't write outside those folders.
 
 ## Packaging

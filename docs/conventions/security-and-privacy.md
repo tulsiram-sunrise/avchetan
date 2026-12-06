@@ -45,7 +45,7 @@ Single user, but the data is intimate (health, moods, relationships) and API key
 
 ## Local data
 
-- SQLite DB in the OS app-data directory (user-only permissions). Full-disk encryption is the user's OS responsibility; DB-level encryption (SQLCipher) is an open question.
+- SQLite DB in the OS app-data directory (user-only permissions). On the PC it is encrypted with SQLCipher from v0.6.0: a random raw key in Credential Manager that only Rust reads (`db:key`, never sent to the webview), plus a copy encrypted to the recovery key next to the database ([ADR-0036](../decisions/0036-recovery-key-age-identity.md#the-pcs-database-day-14-2026-12-06)). Android relies on the OS's storage encryption. A hub's PGlite data isn't encrypted; the Home Hub guide recommends BitLocker.
 - **Backups are never plain** (v0.6.0, [ADR-0036](../decisions/0036-recovery-key-age-identity.md#backups-day-11-2026-12-04)): every backup a device, hub or server writes is an age file to the recovery key's public half, and code that makes one without a key fails with `backup_needs_recovery_key` instead of writing a plain copy. A plain copy needed on the way (`VACUUM INTO`, a decrypted copy to check) lives in the backups folder only for that step and is removed whatever happens.
 - Context capture (window titles, clipboard) is opt-in per feature, has a deny-list of apps, and can be paused from the tray.
 - Audio recordings deleted after transcription by default.

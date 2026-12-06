@@ -25,3 +25,10 @@ pub fn warn_on_err<T, E: std::fmt::Display>(context: &str, result: Result<T, E>)
         log::warn!("{context}: {error}");
     }
 }
+
+/// Its code, for logs.
+impl std::fmt::Display for CommandError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.code)
+    }
+}

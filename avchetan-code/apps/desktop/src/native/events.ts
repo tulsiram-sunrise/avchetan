@@ -65,6 +65,8 @@ const eventSchemas = {
   'action:request': actionRequestSchema,
   /** Dock → main: how it went. */
   'action:result': actionResultSchema,
+  /** Rust → all: a locked database was opened or started fresh (src-tauri/src/commands/db.rs). */
+  'database:ready': z.null(),
   /** Rust → all: the app lock was locked, unlocked or changed (src-tauri/src/app_lock.rs). */
   'lock:changed': lockStatusSchema,
 };
