@@ -27,7 +27,7 @@ tauri-plugin-window-state = "=2.5.0"
 reqwest = { version = "=0.12.28", default-features = false, features = ["rustls-tls", "http2", "charset", "system-proxy"] }
 # SQLCipher compiled in with its own OpenSSL (security spec §13), so every install runs the same
 # version and the database file is encrypted. Building it needs a native Perl (CONTRIBUTING.md).
-rusqlite = { version = "=0.41.1", features = ["bundled-sqlcipher-vendored-openssl", "limits"] }
+rusqlite = { version = "=0.43.0", features = ["bundled-sqlcipher-vendored-openssl", "limits"] }
 keyring = { version = "=3.6.3", features = ["windows-native", "apple-native", "linux-native"] }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.154"
