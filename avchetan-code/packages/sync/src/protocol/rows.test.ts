@@ -34,7 +34,7 @@ describe('synced row schemas', () => {
   });
 
   it('passes on an enum value from a newer app unchanged (ADR-0032)', async () => {
-    const row = { ...(await capturedRow()), source: 'mobile_share', status: 'waiting_for_hub' };
+    const row = { ...(await capturedRow()), source: 'mobile_clipboard', status: 'waiting_for_hub' };
 
     expect(SYNCED_ROW_SCHEMAS.raw_logs?.parse(row)).toEqual(row);
   });

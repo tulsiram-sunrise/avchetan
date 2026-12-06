@@ -431,7 +431,7 @@ describe('push and pull', () => {
 
   // A newer app's values pass through the hub unchanged (ADR-0032).
   it('stores and passes on an enum value or a repeat-rule field it does not know', async () => {
-    const entry = { ...(await clientRow()), source: 'mobile_share' };
+    const entry = { ...(await clientRow()), source: 'mobile_clipboard' };
     const { store } = await openTestStore({ start: NOW, newId: () => crypto.randomUUID() });
     const routine = await store.write((tx) =>
       store.repos.routines.create(tx, {

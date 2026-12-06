@@ -11,6 +11,7 @@ export const RAW_LOG_SOURCES = [
   'mobile_text',
   'mobile_voice',
   'mobile_widget',
+  'mobile_share',
   'system',
 ] as const;
 export type RawLogSource = (typeof RAW_LOG_SOURCES)[number];

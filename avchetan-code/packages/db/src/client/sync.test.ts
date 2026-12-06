@@ -410,3 +410,25 @@ describe('an entry’s words edited on two devices (test build 2026-11-25)', () 
     ]);
   });
 });
+
+describe('the first new enum value, mobile_share (v0.6.0 Day 15)', () => {
+  it('reaches a PC from a shared phone entry, not set aside and shown on its day', async () => {
+    const { a: phone, b: pc } = await twoDevices();
+    const shared = await phone.store.write((tx) =>
+      phone.store.repos.rawLogs.capture(tx, {
+        content: 'a recipe link',
+        source: 'mobile_share',
+        capturedTz: 'UTC',
+      }),
+    );
+
+    await deliver(phone.store, pc.store);
+
+    expect(await pc.store.sync.setAsideCount()).toBe(0);
+    const [entry] = (await snapshot(pc)).logs;
+    expect(entry).toMatchObject({ id: shared.id, source: 'mobile_share', status: 'pending_llm' });
+    const today = entry?.capturedAt.slice(0, 10) ?? '';
+    const day = await pc.store.queries.dayEntries(pc.store.db, { day: today, timeZone: 'UTC' });
+    expect(day.map((e) => e.id)).toEqual([shared.id]);
+  });
+});

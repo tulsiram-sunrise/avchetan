@@ -145,10 +145,10 @@ describe('Postgres (PGlite) migrations', { timeout: 60_000 }, () => {
       `INSERT INTO raw_logs (id, created_at, updated_at, updated_by_device, content, captured_at,
        captured_tz, source, status, origin_device_id)
        VALUES ('00000000-0000-7000-8000-000000000001', now(), now(), 'dev-1', 'x', now(),
-       'UTC', 'mobile_share', 'waiting_for_hub', 'dev-1')`,
+       'UTC', 'mobile_clipboard', 'waiting_for_hub', 'dev-1')`,
     );
     const { rows } = await pg.query<{ source: string }>('SELECT source FROM raw_logs');
-    expect(rows).toEqual([{ source: 'mobile_share' }]);
+    expect(rows).toEqual([{ source: 'mobile_clipboard' }]);
     await pg.close();
   });
 

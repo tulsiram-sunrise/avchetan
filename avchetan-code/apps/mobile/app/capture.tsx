@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Pressable, Text, TextInput, View } from 'react-native';
 import { useCapture } from '../src/queries/entries';
-import type { MobileSource } from '../src/services/capture';
+import { captureSource } from '../src/services/capture';
 import { phoneCommandDeps } from '../src/services/commands';
 import { useServices } from '../src/services-context';
 import { useDraft } from '../src/stores/draft';
@@ -74,11 +74,7 @@ export default function CaptureScreen() {
     return () => cancelRef.current();
   }, [voiceAtOnce]);
 
-  const source: MobileSource = spoken
-    ? 'mobile_voice'
-    : fromWidget
-      ? 'mobile_widget'
-      : 'mobile_text';
+  const source = captureSource({ spoken, from: params.from });
 
   return (
     <View className="flex-1 gap-2 bg-surfaceRaised p-4">
