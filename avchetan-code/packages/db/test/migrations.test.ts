@@ -82,6 +82,33 @@ describe('SQLite migrations', () => {
     const t1 = raw.prepare("SELECT name FROM sqlite_master WHERE name = 't1'").all();
     expect(t1).toEqual([]);
   });
+
+  it('moves on when another window applied a migration meanwhile', async () => {
+    // Two windows open a new database at once (every window reloads after Start fresh): both
+    // read "nothing applied", and the second one's statements fail once the first has committed.
+    const { raw, driver } = createTestSqlite();
+    const [first, ...rest] = sqliteMigrations;
+    if (!first) throw new Error('no migrations');
+    let raced = false;
+    const racing: typeof driver = {
+      all: driver.all,
+      async run(statement) {
+        if (statement === 'BEGIN' && !raced) {
+          raced = true;
+          // The other window wins the first migration while this one waited.
+          await runMigrations(driver, [first], { now });
+        }
+        await driver.run(statement);
+      },
+    };
+
+    const result = await runMigrations(racing, sqliteMigrations, { now });
+
+    expect(result.applied).toEqual(rest.map((m) => m.tag));
+    expect(raw.prepare('SELECT count(*) AS n FROM avchetan_migrations').get()).toEqual({
+      n: sqliteMigrations.length,
+    });
+  });
 });
 
 // Booting PGlite can take over 30 s while every package's tests run at once on a Windows PC.
