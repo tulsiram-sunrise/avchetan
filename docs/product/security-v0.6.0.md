@@ -150,7 +150,7 @@ From [R26](../open-questions.md#resolved): **Settings → Your data → Also sav
 
 ## 14. `mobile_share`
 
-The first new enum value, now that every device has v0.5.0's tolerant sync ([ADR-0032](../decisions/0032-sync-tolerates-unknown-values.md)): Share to Avchetan saves `mobile_share` instead of `mobile_text`, in both dialects with a migration each. A test pulls a `mobile_share` row into a device built without it.
+The first new enum value, now that every device has v0.5.0's tolerant sync ([ADR-0032](../decisions/0032-sync-tolerates-unknown-values.md)): Share to Avchetan saves `mobile_share` instead of `mobile_text`, in both dialects. **Done on Day 15 (2026-12-06):** no migration was needed, since synced enum columns have had no CHECK on Postgres since `pg 0010_tolerant_enums` and SQLite never had one (`pnpm db:generate` found no change). The capture screen picks its source in `captureSource` (dictation first, then the widget, then a share). Tests: an entry shared from another app is saved as `mobile_share`; another device pulls it without setting it aside and shows it on its day; the tests of a value from a newer app now use one that is still unknown (`mobile_clipboard`).
 
 ## Docs to update in the same days
 
