@@ -46,6 +46,7 @@ export {
   EXPORT_FORMAT,
   EXPORT_VERSION,
   type ExportFile,
+  type ExportKind,
   exportFiles,
   exportFolderName,
   toCsv,

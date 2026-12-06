@@ -3,6 +3,7 @@ import {
   backUpWithFolder,
   backupFileName,
   type ClientStore,
+  type ExportKind,
   exportFiles,
   exportFolderName,
   saveBackupFolder,
@@ -12,6 +13,7 @@ import { type Cancel, localDate, systemTimeZone, ValidationError } from '@avchet
 import { loadRecoveryKey, type RecoveryKey } from '@avchetan/sync';
 import type { Platform } from '../platform';
 import type { BackupList } from '../platform/data-files';
+import { lockedExportZip } from './export-zip';
 
 type DataDeps = { store: ClientStore; platform: Platform };
 
@@ -67,9 +69,26 @@ export function stopBackupFolder({ store }: DataDeps): Promise<void> {
   return saveBackupFolder(store, null);
 }
 
-/** Writes JSON + CSV into a new dated folder the person picks; null when they cancel. */
-export async function exportEverything({ store, platform }: DataDeps): Promise<string | null> {
+/**
+ * "Export everything" (security spec §12): one AES-256 ZIP locked with the recovery key, or plain
+ * JSON + CSV in a new dated folder, saved where the person picks. The name of what was saved, or
+ * null when they close the picker.
+ */
+export async function exportEverything(
+  { store, platform }: DataDeps,
+  kind: ExportKind,
+): Promise<string | null> {
+  const key = kind === 'encrypted' ? await loadRecoveryKey(platform.secrets) : null;
+  if (kind === 'encrypted' && !key) {
+    throw new ValidationError(
+      'export_needs_recovery_key',
+      'Encrypted exports need your recovery key',
+    );
+  }
   const data = await store.exportData();
-  const folderName = exportFolderName(data.exportedAt, systemTimeZone());
-  return platform.files.writeExport(folderName, exportFiles(data));
+  const name = exportFolderName(data.exportedAt, systemTimeZone());
+  if (!key) return platform.files.writeExport(name, exportFiles(data));
+  // ZIP dates are local and have no zone, which a Date gives.
+  const zip = await lockedExportZip(exportFiles(data), key, new Date(data.exportedAt));
+  return platform.files.writeExportZip(`${name}.zip`, zip);
 }

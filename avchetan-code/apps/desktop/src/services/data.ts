@@ -4,6 +4,7 @@ import {
   backUpWithFolder,
   backupFileName,
   type ClientStore,
+  type ExportKind,
   exportFiles,
   exportFolderName,
   saveBackupFolder,
@@ -56,10 +57,20 @@ export function stopBackupFolder({ store }: DataDeps): Promise<void> {
   return saveBackupFolder(store, null);
 }
 
-/** Writes JSON + CSV into a new dated folder and returns its path. */
-export async function exportEverything({ store, platform, timeZone }: DataDeps): Promise<string> {
+/**
+ * "Export everything" (security spec §12): one AES-256 ZIP locked with the recovery key, or plain
+ * JSON + CSV in a new dated folder. Returns the path of the ZIP or the folder.
+ */
+export async function exportEverything(
+  { store, platform, timeZone }: DataDeps,
+  kind: ExportKind,
+): Promise<string> {
   const data = await store.exportData();
-  const folderName = exportFolderName(data.exportedAt, timeZone.current());
-  const { folder } = await platform.files.writeExport(folderName, exportFiles(data));
+  const name = exportFolderName(data.exportedAt, timeZone.current());
+  if (kind === 'encrypted') {
+    const { file } = await platform.files.writeExportZip(name, exportFiles(data));
+    return file;
+  }
+  const { folder } = await platform.files.writeExport(name, exportFiles(data));
   return folder;
 }

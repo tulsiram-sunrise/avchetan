@@ -13,7 +13,7 @@ Single user, but the data is intimate (health, moods, relationships) and API key
 - Never in SQLite, settings JSON, localStorage/AsyncStorage, logs, crash reports, exports, or git.
 - `.env` is git-ignored; `.env.example` contains names only.
 - Settings UI shows keys masked (last 4 chars) and offers "Test" without revealing.
-- The export feature excludes secrets.
+- The export feature excludes secrets. From v0.6.0 an export is, by default, one AES-256 ZIP whose password is the recovery key; plain files only after a warning ([security spec §12](../product/security-v0.6.0.md#12-encrypted-exports)). On the PC, Rust reads the key for it from the keychain; the webview never passes it.
 - The recovery key, and a pairing code that carries it, are copied on the PC as private clipboard content (kept out of Windows' clipboard history and cloud clipboard); the key is shown again only after Windows Hello or the phone's lock, when one is set up.
 
 ## Transport

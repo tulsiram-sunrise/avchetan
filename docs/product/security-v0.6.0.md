@@ -136,6 +136,8 @@ From [R26](../open-questions.md#resolved): **Settings → Your data → Also sav
 - **Encrypted** makes one AES-256 ZIP (the Rust `zip` crate on the PC, `@zip.js/zip.js` on the phone, both permissive licenses) locked with the recovery key, so it opens without Avchetan in 7-Zip and other tools that read AES ZIPs. Windows' built-in ZIP viewer can't open AES ZIPs; the guide says so and names 7-Zip.
 - **Plain files** are today's folder, after a one-line warning that anyone with the folder can read it.
 
+**Built on Day 13 (2026-12-06):** the ZIP's password is the recovery key exactly as the saved key file holds it (capitals, no spaces), and each file in it is AES-256 encrypted (WinZip's AE-2). The PC writes it in Rust with the key read from Credential Manager, so the key never crosses to the webview for this; the phone writes it with zip.js in plain JavaScript, storing the files uncompressed, since Hermes has no compression streams. Each new ZIP is opened again with the key and compared before it is saved. A device without the key can still export plain files; the encrypted choice says why it can't with a fix ([`export_needs_recovery_key`](../user-guide/troubleshooting.md#export_needs_recovery_key)). File names inside an AES ZIP aren't hidden (they are the table names), only the contents.
+
 ## 13. The PC's database encrypted
 
 **Decided: on for everyone.** rusqlite's SQLCipher build (`bundled-sqlcipher-vendored-openssl`; SQLCipher's BSD-style license and OpenSSL's Apache-2.0 are AGPL-compatible).

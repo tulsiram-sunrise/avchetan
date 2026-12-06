@@ -10,6 +10,7 @@ mod context;
 mod detailed_log;
 mod dock_look;
 mod error;
+mod export_zip;
 mod hotkey;
 mod mdns;
 mod notify;
@@ -120,6 +121,7 @@ pub fn run() {
             commands::data::backup_list,
             commands::data::data_folder_open,
             commands::data::export_write,
+            commands::data::export_write_zip,
             commands::private::clipboard_write_private,
             commands::private::recovery_key_save,
             commands::db::db_open,
