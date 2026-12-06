@@ -38,6 +38,7 @@ export {
   newHealthChallenge,
   proofMatches,
 } from './hub-key-proof';
+export { pairAgainProof, pairAgainProofMatches } from './pair-again-proof';
 export {
   newTransferKey,
   openRecoveryKey,
@@ -340,7 +341,14 @@ export type PairingCredential = z.infer<typeof pairingCredentialSchema>;
  * the device in `X-Avchetan-Device`.
  */
 export const pairRequestSchema = registerDeviceRequestSchema.extend({
+  /** Only the hub itself runs the `server` device; nothing pairs as one. */
+  platform: z.enum(DEVICE_PLATFORMS).exclude(['server']),
   credential: pairingCredentialSchema,
+  /**
+   * From a device the hub already has, paired and not removed: proof it holds the key it is
+   * replacing (`pairAgainProof`). Without it, a code can't change a paired device's key.
+   */
+  previousKeyProof: z.string().min(1).max(64).optional(),
 });
 export type PairRequest = z.input<typeof pairRequestSchema>;
 

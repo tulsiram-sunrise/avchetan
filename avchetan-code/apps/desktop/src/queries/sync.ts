@@ -122,7 +122,7 @@ export function usePairWithCode() {
   const { store, platform } = useServices();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (code: string) =>
+    mutationFn: ({ code, otherHub = false }: { code: string; otherHub?: boolean }) =>
       pairWithLink(
         {
           store,
@@ -131,6 +131,7 @@ export function usePairWithCode() {
           device: () => thisPc(store),
         },
         code,
+        { otherHub },
       ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: connectionQuery });

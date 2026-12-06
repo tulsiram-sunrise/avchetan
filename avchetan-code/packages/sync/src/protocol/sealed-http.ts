@@ -87,6 +87,25 @@ function parseJson(bytes: Uint8Array): unknown {
 }
 
 /**
+ * The refusals a hub makes before it knows the device, the only ones that come unsealed. Any other
+ * code in a plain answer (`device_removed`, `clock_skew`) is something between the device and the
+ * hub speaking, so it is read as a reply that couldn't be opened (Day 16 security review).
+ */
+const PLAIN_REFUSALS: ReadonlySet<string> = new Set([
+  'unauthorized',
+  'protocol_unsupported',
+  'rate_limited',
+  'payload_too_large',
+  'busy',
+]);
+
+function plainRefusal(body: unknown): unknown {
+  const code = (body as { error?: { code?: unknown } } | undefined)?.error?.code;
+  if (typeof code === 'string' && PLAIN_REFUSALS.has(code)) return body;
+  return { error: { code: 'bad_response', message: 'The hub’s answer could not be opened' } };
+}
+
+/**
  * Opens a plain (one-frame) answer. A refusal made before the hub knew the device (401, 426,
  * 429, 413) comes as plain JSON and carries nothing private; a success that isn't sealed is
  * never accepted, so whoever is between the device and the hub can't make one up.
@@ -100,10 +119,10 @@ export async function openSealedReply(
   if (!sealed) {
     if (response.ok) unreadable();
     const body: unknown = await response.json().catch(() => undefined);
-    return { status: response.status, ok: false, body };
+    return { status: response.status, ok: false, body: plainRefusal(body) };
   }
   const bytes = new Uint8Array(await response.arrayBuffer());
-  const opened = openReply(keys, { requestId, index: 0 }, bytes);
+  const opened = openReply(keys, { requestId, index: 0, status: response.status }, bytes);
   if (!opened.ok || !opened.value.final) unreadable();
   return { status: response.status, ok: response.ok, body: parseJson(opened.value.plaintext) };
 }

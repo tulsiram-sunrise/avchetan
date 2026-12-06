@@ -15,6 +15,11 @@ export function QuietButton(props: {
   label?: string;
   /** For a button that opens or closes something below it. */
   expanded?: boolean;
+  /**
+   * Takes keyboard focus when it appears: only for a button that replaces the one just pressed
+   * (Cancel in a confirm step), so focus isn't lost.
+   */
+  focusOnShow?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -23,6 +28,8 @@ export function QuietButton(props: {
       className="rounded-lg border border-line px-2 py-1 text-xs hover:bg-surface disabled:opacity-50"
       aria-label={props.label}
       aria-expanded={props.expanded}
+      // biome-ignore lint/a11y/noAutofocus: only set where the user's own press replaced the button
+      autoFocus={props.focusOnShow}
       disabled={props.disabled}
       onClick={props.onClick}
     >

@@ -260,7 +260,11 @@ pub fn write_private_text(text: &str) -> bool {
 
 #[cfg(windows)]
 fn write_private(text: &str) -> bool {
-    win_write::write(text)
+    let written = win_write::write(text);
+    if written {
+        win_write::clear_later();
+    }
+    written
 }
 
 #[cfg(not(windows))]
@@ -274,7 +278,8 @@ mod win_write {
     use windows_sys::Win32::Foundation::GlobalFree;
 
     use windows_sys::Win32::System::DataExchange::{
-        CloseClipboard, EmptyClipboard, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
+        CloseClipboard, EmptyClipboard, GetClipboardSequenceNumber, OpenClipboard,
+        RegisterClipboardFormatW, SetClipboardData,
     };
     use windows_sys::Win32::System::Memory::{
         GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE,
@@ -339,6 +344,28 @@ mod win_write {
             }
         }
         true
+    }
+
+    /// How long a private copy stays: enough to paste it, not long enough to be forgotten there.
+    const KEEP_FOR: Duration = Duration::from_secs(60);
+
+    /// Empties the clipboard after `KEEP_FOR` if it still holds what was just copied: any app
+    /// can read the clipboard, and the recovery key shouldn't sit there (Day 16 security review).
+    /// Something copied since changes the sequence number, and is left alone.
+    pub fn clear_later() {
+        // SAFETY: no arguments; reads a counter.
+        let copied = unsafe { GetClipboardSequenceNumber() };
+        std::thread::spawn(move || {
+            std::thread::sleep(KEEP_FOR);
+            // SAFETY: as above.
+            if unsafe { GetClipboardSequenceNumber() } != copied {
+                return;
+            }
+            if let Some(_open) = Open::new() {
+                // SAFETY: the clipboard is open.
+                unsafe { EmptyClipboard() };
+            }
+        });
     }
 
     pub fn write(text: &str) -> bool {

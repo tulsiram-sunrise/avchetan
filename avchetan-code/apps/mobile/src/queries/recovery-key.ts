@@ -38,12 +38,16 @@ export function useBackupsWaitForKey() {
   });
 }
 
-/** The key itself, only for the screen that shows it once. */
-export function useNewRecoveryKey() {
+/**
+ * The key itself, only for the screen that shows it once, and only while it is to be shown once:
+ * that screen is also reachable by a link from another app (Day 16 security review).
+ */
+export function useNewRecoveryKey(showOnce: boolean) {
   const { platform } = useServices();
   return useQuery({
     queryKey: ['recovery', 'new-key'],
     queryFn: () => loadRecoveryKey(platform.secrets),
+    enabled: showOnce,
     gcTime: 0,
   });
 }

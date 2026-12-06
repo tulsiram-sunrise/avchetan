@@ -131,7 +131,13 @@ export function DatabaseLocked(props: { code: LockedCode; files: DataFiles }) {
             >
               Yes, start fresh
             </button>
-            <button type="button" className={quietClass} onClick={() => setConfirmFresh(false)}>
+            <button
+              type="button"
+              className={quietClass}
+              // biome-ignore lint/a11y/noAutofocus: replaces the Start fresh… button just pressed
+              autoFocus
+              onClick={() => setConfirmFresh(false)}
+            >
               Cancel
             </button>
           </>

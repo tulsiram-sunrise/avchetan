@@ -1,7 +1,11 @@
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { BackHandler, ScrollView, Text, View } from 'react-native';
-import { useMarkRecoveryKeySaved, useNewRecoveryKey } from '../src/queries/recovery-key';
+import {
+  useMarkRecoveryKeySaved,
+  useNewRecoveryKey,
+  useRecoveryState,
+} from '../src/queries/recovery-key';
 import { Button, Failure } from '../src/ui/parts';
 import { KeyWithActions, RecoveryGuideLink } from '../src/ui/recovery-key';
 
@@ -10,8 +14,16 @@ import { KeyWithActions, RecoveryGuideLink } from '../src/ui/recovery-key';
  * only after *I've saved it*, so Back does nothing here.
  */
 export default function RecoveryKeyScreen() {
-  const key = useNewRecoveryKey();
+  const state = useRecoveryState();
+  const showOnce = state.data === 'show_once';
+  const key = useNewRecoveryKey(showOnce);
   const saved = useMarkRecoveryKeySaved();
+
+  // Opened by a link (avchetan://recovery-key) when there's nothing to show once: the key is
+  // shown only from Your data, after the phone's lock.
+  useEffect(() => {
+    if (state.data !== undefined && !showOnce) router.replace('/');
+  }, [state.data, showOnce]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);

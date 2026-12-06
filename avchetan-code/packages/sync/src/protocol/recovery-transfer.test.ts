@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { newRecoveryKey, recoveryRecipientOf } from '../recovery/recovery-key';
 import {
   newTransferKey,
   openRecoveryKey,
+  recoveryRecipientSchema,
   sealedRecoveryKeySchema,
   sealRecoveryKey,
   transferKeySchema,
@@ -39,5 +41,16 @@ describe('the recovery key sealed for a new device', () => {
     expect(openRecoveryKey(changed, transfer, SERVER)).toBeNull();
     expect(openRecoveryKey(sealed.slice(1), transfer, SERVER)).toBeNull();
     expect(openRecoveryKey(sealed, 'short', SERVER)).toBeNull();
+  });
+});
+
+describe('the recovery recipient (Day 16 security review)', () => {
+  it('is checked down to its checksum, so a damaged one is never kept', () => {
+    const recipient = recoveryRecipientOf(newRecoveryKey());
+    expect(recoveryRecipientSchema.safeParse(recipient).success).toBe(true);
+
+    const last = recipient.at(-1) === 'q' ? 'p' : 'q';
+    const damaged = `${recipient.slice(0, -1)}${last}`;
+    expect(recoveryRecipientSchema.safeParse(damaged).success).toBe(false);
   });
 });

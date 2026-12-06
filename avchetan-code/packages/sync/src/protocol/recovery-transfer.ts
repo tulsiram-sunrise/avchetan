@@ -2,6 +2,7 @@ import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { concatBytes, randomBytes } from '@noble/hashes/utils.js';
+import { bech32 } from '@scure/base';
 import { z } from 'zod';
 import { fromBase64Url, toBase64Url } from './base64url';
 import { encodeFields, KEY_BYTES, NONCE_BYTES, type Random } from './envelope';
@@ -30,7 +31,20 @@ export const recoveryRecipientSchema = z
   .regex(
     /^age1pq1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{1952}$/,
     'Expected an age post-quantum recipient',
-  );
+  )
+  // Its checksum and length too, so a damaged one never becomes the hub's for good (Day 16).
+  .refine(recipientDecodes, 'The recipient is damaged');
+
+const RECIPIENT_BYTES = 1216;
+
+function recipientDecodes(recipient: string): boolean {
+  try {
+    const { prefix, words } = bech32.decode(recipient as `${string}1${string}`, false);
+    return prefix === 'age1pq' && bech32.fromWords(words).length === RECIPIENT_BYTES;
+  } catch {
+    return false;
+  }
+}
 
 /** The sealed recovery key as it travels: 73 bytes, base64url (98 characters). */
 export const sealedRecoveryKeySchema = z

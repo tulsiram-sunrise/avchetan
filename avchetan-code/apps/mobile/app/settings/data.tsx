@@ -87,7 +87,7 @@ function ExportSection() {
         </View>
       ) : step === 'plain' ? (
         <View className="gap-2 rounded-lg border border-line p-3">
-          <Text className="text-sm text-danger">
+          <Text accessibilityLiveRegion="assertive" className="text-sm text-danger">
             Plain files aren't encrypted: anyone who gets the folder can read everything in it.
           </Text>
           <View className="flex-row flex-wrap gap-2">

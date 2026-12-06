@@ -3,6 +3,8 @@ export { type ApplyResult, applyRemoteChanges, type RemoteChange } from './clien
 export {
   BACKUPS_KEPT,
   backupFileName,
+  backupsToPrune,
+  backupTag,
   type DailyBackupOptions,
   startDailyBackups,
 } from './client/backup';

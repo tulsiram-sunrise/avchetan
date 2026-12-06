@@ -227,6 +227,14 @@ export const ERROR_HELP = {
     'pairing_code_not_allowed',
     'Only a PC paired with this hub can pair a new device',
   ),
+  device_already_paired: at(
+    'device_already_paired',
+    'This device is already paired with your hub. Remove it on a paired PC, then pair it again',
+  ),
+  pairing_other_hub: at(
+    'pairing_other_hub',
+    'This code is for a different hub. Pairing sends everything on this device to it',
+  ),
   setup_secret_refused: at('setup_secret_refused', 'The server’s setup secret doesn’t match'),
   device_key_invalid: at('other_errors', BUG),
   hub_key_invalid: at('hub_key_invalid'),

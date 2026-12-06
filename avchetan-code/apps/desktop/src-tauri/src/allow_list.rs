@@ -39,7 +39,32 @@ impl Origin {
     pub fn host(&self) -> &str {
         &self.host
     }
+
+    /// Link-local addresses and cloud metadata hosts, never reached even if saved: nothing
+    /// Avchetan talks to lives there, and they answer with a machine's credentials (Day 16).
+    pub fn never_reached(&self) -> bool {
+        let host = self.host.trim_start_matches('[').trim_end_matches(']');
+        if let Ok(ip) = host.parse::<std::net::IpAddr>() {
+            return match ip {
+                std::net::IpAddr::V4(v4) => v4.is_link_local(),
+                std::net::IpAddr::V6(v6) => {
+                    (v6.segments()[0] & 0xffc0) == 0xfe80
+                        || v6.to_ipv4_mapped().is_some_and(|v4| v4.is_link_local())
+                }
+            };
+        }
+        matches!(host, "metadata" | "metadata.google.internal")
+    }
 }
+
+/// The only paths an address not saved yet may be reached on: pairing checks the hub, then pairs
+/// (Day 16 security review). Everything else waits until the address is saved.
+pub fn reached_before_saved(path: &str) -> bool {
+    matches!(path, "/v2/health" | "/v2/pair")
+}
+
+/// At most this many addresses are allowed for now at once.
+const FOR_NOW_MAX: usize = 2;
 
 /// Ollama on this PC, where the app looks for it without an address being typed.
 const LOCAL_OLLAMA: [&str; 2] = ["http://localhost:11434", "http://127.0.0.1:11434"];
@@ -113,6 +138,7 @@ pub fn allowed_origins(sources: &Sources) -> HashSet<Origin> {
             origins.extend(Origin::parse(&format!("http://{host}:{port}")));
         }
     }
+    origins.retain(|origin| !origin.never_reached());
     origins
 }
 
@@ -128,9 +154,15 @@ pub struct ForNow {
 
 impl ForNow {
     pub fn allow(&mut self, origin: Origin, now: Instant) {
+        if origin.never_reached() {
+            return;
+        }
         self.entries
             .retain(|(kept, until)| *until > now && *kept != origin);
         self.entries.push((origin, now + FOR_NOW));
+        if self.entries.len() > FOR_NOW_MAX {
+            self.entries.remove(0);
+        }
     }
 
     pub fn current(&mut self, now: Instant) -> impl Iterator<Item = Origin> + '_ {
@@ -223,6 +255,48 @@ mod tests {
 
         let origins = allowed_origins(&sources);
         assert_eq!(origins.len(), LOCAL_OLLAMA.len());
+    }
+
+    #[test]
+    fn never_reaches_link_local_or_metadata_addresses_even_saved() {
+        let sources = Sources {
+            server_urls: Some(json!([
+                "http://169.254.169.254",
+                "http://[fe80::1]:8787",
+                "http://metadata.google.internal",
+                "http://192.168.1.20:8787"
+            ])),
+            ..Sources::default()
+        };
+        assert!(!allows(&sources, "http://169.254.169.254"));
+        assert!(!allows(&sources, "http://[fe80::1]:8787"));
+        assert!(!allows(&sources, "http://metadata.google.internal"));
+        assert!(allows(&sources, "http://192.168.1.20:8787"));
+    }
+
+    #[test]
+    fn allows_at_most_two_addresses_for_now_and_never_a_link_local_one() {
+        let start = Instant::now();
+        let mut for_now = ForNow::default();
+        for url in [
+            "https://a.example",
+            "https://b.example",
+            "https://c.example",
+        ] {
+            for_now.allow(Origin::parse(url).expect("an address"), start);
+        }
+        for_now.allow(
+            Origin::parse("http://169.254.169.254").expect("an address"),
+            start,
+        );
+        let hosts: Vec<String> = for_now
+            .current(start)
+            .map(|origin| origin.host().to_owned())
+            .collect();
+        assert_eq!(hosts, ["b.example", "c.example"]);
+        assert!(reached_before_saved("/v2/pair"));
+        assert!(!reached_before_saved("/v2/sync/pull"));
+        assert!(!reached_before_saved("/v1/chat/completions"));
     }
 
     #[test]

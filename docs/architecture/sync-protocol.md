@@ -140,6 +140,8 @@ Routes: `GET /v2/health?challenge=` (open); sealed `POST` to `/v2/pair`, `/v2/de
 - The hub sets `updated_by_device` from the device that signed the request, and keeps `origin_device_id` as the row was first written.
 - **The recovery key** ([ADR-0036](../decisions/0036-recovery-key-age-identity.md)): the hub keeps only its public half (`server_meta.recovery_recipient`), set by the first device through `/v2/recovery-recipient` and reported by `/v2/pairing` and `/v2/pair`. `/v2/pairing-codes` may carry the key sealed with a one-time transfer key that travels only after `#` in the pairing code; the hub hands it out once, with the `/v2/pair` answer that uses the code.
 - A request that opens but was sent more than 5 minutes from the hub's clock answers a sealed `clock_skew` with the hub's time, not the `401`: only the device's own key could make it, so the device can show its clock fix.
+- A reply's HTTP status is part of its associated data. A plain (unsealed) refusal is believed only for `unauthorized`, `protocol_unsupported`, `rate_limited`, `payload_too_large` and `busy`; anything else is `bad_response`.
+- Pairing again: a paired device that isn't removed replaces its key with a code only with `previousKeyProof` made with its old key, else `409 device_already_paired` ([ADR-0035, Day 16](../decisions/0035-protocol-2-encrypted-envelope.md#added-on-day-16-2026-12-06-after-the-releases-security-review)). `/v2/pair` requests have their own replay guard.
 
 ## Tests required
 

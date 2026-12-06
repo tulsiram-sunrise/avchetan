@@ -37,24 +37,91 @@ fn backups_dir_of(database: &Path) -> PathBuf {
         .map_or_else(|| PathBuf::from("backups"), |dir| dir.join("backups"))
 }
 
-/// `avchetan-YYYY-MM-DD.db.age`, the name of a new backup: dated names sort by age and can't
-/// escape the folder.
-fn is_encrypted_backup_name(name: &str) -> bool {
-    is_dated(name, BACKUP_SUFFIX)
+/// A backup's name, read: the device tag (`pc-3f9a`, none before Day 16), its date, and whether
+/// it is encrypted (`.db.age`) or a plain `.db` from before v0.6.0.
+struct BackupName<'a> {
+    tag: Option<&'a str>,
+    date: &'a str,
+    encrypted: bool,
 }
 
-/// A new backup's name, or `avchetan-YYYY-MM-DD.db` from before v0.6.0.
-fn is_backup_name(name: &str) -> bool {
-    is_dated(name, BACKUP_SUFFIX) || is_dated(name, PLAIN_BACKUP_SUFFIX)
+fn parse_backup_name(name: &str) -> Option<BackupName<'_>> {
+    let (rest, encrypted) = match name.strip_suffix(BACKUP_SUFFIX) {
+        Some(rest) => (rest, true),
+        None => (name.strip_suffix(PLAIN_BACKUP_SUFFIX)?, false),
+    };
+    let rest = rest.strip_prefix(BACKUP_PREFIX)?;
+    let date_at = rest.len().checked_sub(10)?;
+    let date = rest.get(date_at..)?;
+    if !is_date(date) {
+        return None;
+    }
+    let tag = match rest.get(..date_at)? {
+        "" => None,
+        prefix => Some(prefix.strip_suffix('-').filter(|tag| is_tag(tag))?),
+    };
+    Some(BackupName {
+        tag,
+        date,
+        encrypted,
+    })
 }
 
-fn is_dated(name: &str, suffix: &str) -> bool {
-    let Some(date) = name
-        .strip_prefix(BACKUP_PREFIX)
-        .and_then(|rest| rest.strip_suffix(suffix))
-    else {
+/// `pc-3f9a`: the device's kind and 4 hex digits of its ID (packages/db `backupTag`).
+fn is_tag(tag: &str) -> bool {
+    let Some((kind, id)) = tag.split_once('-') else {
         return false;
     };
+    !kind.is_empty()
+        && kind.chars().all(|c| c.is_ascii_lowercase())
+        && id.len() == 4
+        && id.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f'))
+}
+
+/// `avchetan-<tag>-YYYY-MM-DD.db.age`, the name of a new backup: tagged with the device that
+/// made it (Day 16), dated so names sort by age, and unable to escape the folder.
+fn is_encrypted_backup_name(name: &str) -> bool {
+    parse_backup_name(name).is_some_and(|parsed| parsed.encrypted && parsed.tag.is_some())
+}
+
+/// Any backup: a new one, or a date-only one from before (plain before v0.6.0).
+fn is_backup_name(name: &str) -> bool {
+    parse_backup_name(name).is_some()
+}
+
+/// The backups to delete once `name` is made, keeping the newest `keep`: only this device's own
+/// and untagged ones from before, dated up to `name`'s day, so a file from a clock that ran ahead
+/// is never taken for the newest. With `encrypted_only` (the chosen folder), plain `.db` files
+/// are never touched. Same rule as packages/db `backupsToPrune` (Day 16 security review).
+fn backups_to_prune(
+    names: &[String],
+    name: &str,
+    keep: usize,
+    encrypted_only: bool,
+) -> Vec<String> {
+    let Some(made) = parse_backup_name(name) else {
+        return Vec::new();
+    };
+    let mut candidates: Vec<(&str, &str, bool)> =
+        names
+            .iter()
+            .filter_map(|candidate| {
+                let parsed = parse_backup_name(candidate)?;
+                let own = parsed.tag.is_some() && parsed.tag == made.tag;
+                let ours = own || parsed.tag.is_none();
+                (ours && parsed.date <= made.date && (parsed.encrypted || !encrypted_only))
+                    .then_some((candidate.as_str(), parsed.date, own))
+            })
+            .collect();
+    candidates.sort_by(|a, b| b.1.cmp(a.1).then(b.2.cmp(&a.2)));
+    candidates
+        .into_iter()
+        .skip(keep)
+        .map(|(candidate, _, _)| candidate.to_owned())
+        .collect()
+}
+
+fn is_date(date: &str) -> bool {
     date.len() == 10
         && date.char_indices().all(|(index, c)| {
             if index == 4 || index == 7 {
@@ -165,15 +232,19 @@ pub fn backup_create(
         let key = backup_crypto::current_identity()?;
         write_checked_backup(state.path(), state.key()?.as_ref(), &dir, &name, &key)?;
     }
-    let files = list_backups(&dir)?;
-    for old in files.iter().skip(keep) {
-        fs::remove_file(dir.join(&old.name)).map_err(io_failed("backup_failed"))?;
+    let names: Vec<String> = list_backups(&dir)?
+        .into_iter()
+        .map(|file| file.name)
+        .collect();
+    for old in backups_to_prune(&names, &name, keep, false) {
+        fs::remove_file(dir.join(old)).map_err(io_failed("backup_failed"))?;
     }
+    let files = list_backups(&dir)?;
     let folder_problem = copy_to
         .and_then(|folder| copy_to_folder(&dir, Path::new(&folder), &name, keep, replace).err());
     Ok(BackupList {
         folder: dir.display().to_string(),
-        files: files.into_iter().take(keep).collect(),
+        files,
         folder_problem,
     })
 }
@@ -207,14 +278,14 @@ fn copy_to_folder(
                 "backup_folder_failed"
             })?;
     }
-    let mut copies: Vec<String> = fs::read_dir(folder)
+    let copies: Vec<String> = fs::read_dir(folder)
         .map_err(|_| "backup_folder_failed")?
         .filter_map(Result::ok)
         .filter_map(|entry| entry.file_name().into_string().ok())
-        .filter(|name| is_encrypted_backup_name(name))
+        .filter(|name| is_backup_name(name))
         .collect();
-    copies.sort_by(|a, b| b.cmp(a));
-    for old in copies.iter().skip(keep) {
+    // Only this PC's own copies (and date-only ones from before), never one dated ahead.
+    for old in backups_to_prune(&copies, name, keep, true) {
         fs::remove_file(folder.join(old)).map_err(|_| "backup_folder_failed")?;
     }
     Ok(())
@@ -285,6 +356,7 @@ fn write_checked_backup(
         |error: &dyn std::fmt::Display| CommandError::new("backup_failed", error.to_string());
     let partial = dir.join(format!("{name}.partial"));
     backup_crypto::remove_if_present(&partial).map_err(|error| failed(&error))?;
+    backup_crypto::remove_plain_leftovers(dir).map_err(|error| failed(&error))?;
     let plain =
         TempFile::new(dir.join(format!("{name}.plain.partial"))).map_err(|error| failed(&error))?;
     let connection = db_crypt::open_with(database, db_key).map_err(|error| failed(&error))?;
@@ -439,13 +511,53 @@ mod tests {
     fn accepts_only_dated_backup_names() {
         assert!(is_backup_name("avchetan-2026-11-03.db"));
         assert!(is_backup_name("avchetan-2026-11-03.db.age"));
-        assert!(is_encrypted_backup_name("avchetan-2026-11-03.db.age"));
-        assert!(!is_encrypted_backup_name("avchetan-2026-11-03.db"));
+        assert!(is_backup_name("avchetan-pc-3f9a-2026-11-03.db.age"));
+        assert!(is_encrypted_backup_name(
+            "avchetan-pc-3f9a-2026-11-03.db.age"
+        ));
+        assert!(!is_encrypted_backup_name("avchetan-2026-11-03.db.age"));
+        assert!(!is_encrypted_backup_name("avchetan-pc-3f9a-2026-11-03.db"));
+        assert!(!is_backup_name("avchetan-PC-3f9a-2026-11-03.db.age"));
+        assert!(!is_backup_name("avchetan-pc-3f9-2026-11-03.db.age"));
+        assert!(!is_backup_name("avchetan-pc-../-2026-11-03.db.age"));
+        assert!(!is_backup_name("avchetan--2026-11-03.db.age"));
         assert!(!is_backup_name("avchetan-2026-11-03.db.age.failed"));
         assert!(!is_backup_name("avchetan-2026-11-03.db.age.partial"));
         assert!(!is_backup_name("avchetan-2026-11-3.db"));
         assert!(!is_backup_name("avchetan-../../x.db"));
         assert!(!is_backup_name("avchetan.db"));
+    }
+
+    #[test]
+    fn prunes_only_its_own_backups_and_never_one_dated_ahead() {
+        let names: Vec<String> = [
+            "avchetan-pc-3f9a-2026-12-04.db.age",
+            "avchetan-pc-3f9a-2026-12-03.db.age",
+            "avchetan-pc-3f9a-2026-12-02.db.age",
+            "avchetan-phone-ab12-2026-12-01.db.age",
+            "avchetan-pc-3f9a-2099-01-01.db.age",
+            "avchetan-2026-12-02.db",
+            "avchetan-2026-12-01.db.age",
+        ]
+        .map(String::from)
+        .to_vec();
+        let made = "avchetan-pc-3f9a-2026-12-04.db.age";
+
+        assert_eq!(
+            backups_to_prune(&names, made, 2, false),
+            [
+                "avchetan-pc-3f9a-2026-12-02.db.age",
+                "avchetan-2026-12-02.db",
+                "avchetan-2026-12-01.db.age"
+            ]
+        );
+        assert_eq!(
+            backups_to_prune(&names, made, 2, true),
+            [
+                "avchetan-pc-3f9a-2026-12-02.db.age",
+                "avchetan-2026-12-01.db.age"
+            ]
+        );
     }
 
     #[test]
@@ -521,7 +633,12 @@ mod tests {
         )
         .expect("plain");
         fs::write(folder.join("holiday.jpg"), "someone else's").expect("other file");
-        let name = "avchetan-2026-12-04.db.age";
+        fs::write(
+            folder.join("avchetan-phone-ab12-2026-11-30.db.age"),
+            "another device's, not ours to prune",
+        )
+        .expect("phone copy");
+        let name = "avchetan-pc-3f9a-2026-12-04.db.age";
         fs::write(backups.join(name), "new backup").expect("backup");
 
         copy_to_folder(&backups, &folder, name, 2, false).expect("copy");
@@ -542,7 +659,8 @@ mod tests {
             [
                 "avchetan-2026-11-01.db",
                 "avchetan-2026-12-03.db.age",
-                "avchetan-2026-12-04.db.age",
+                "avchetan-pc-3f9a-2026-12-04.db.age",
+                "avchetan-phone-ab12-2026-11-30.db.age",
                 "holiday.jpg",
             ]
         );

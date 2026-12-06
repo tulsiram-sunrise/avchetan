@@ -1,3 +1,4 @@
+import { toAppError } from '@avchetan/shared';
 import { describeSync } from '@avchetan/sync';
 import { useEffect, useState } from 'react';
 import { HelpLink, SetupCheckLink } from '../help-link';
@@ -34,6 +35,7 @@ function SyncStatusLine() {
 function PairWithCode() {
   const pair = usePairWithCode();
   const [code, setCode] = useState('');
+  const otherHub = !!pair.error && toAppError(pair.error).code === 'pairing_other_hub';
 
   return (
     <div className="flex flex-col gap-2">
@@ -59,12 +61,37 @@ function PairWithCode() {
           type="button"
           className="rounded-lg bg-accent px-3 py-1.5 text-sm text-white disabled:opacity-50"
           disabled={!code.trim() || pair.isPending}
-          onClick={() => pair.mutate(code, { onSuccess: () => setCode('') })}
+          onClick={() => pair.mutate({ code }, { onSuccess: () => setCode('') })}
         >
           {pair.isPending ? 'Checking the hub…' : 'Pair this PC'}
         </button>
       </div>
-      <ActionError errors={[pair.error]} />
+      {otherHub ? (
+        // Moving to another hub sends it everything on this PC: the person's choice, never
+        // silent (Day 16 security review).
+        <div className="flex flex-col gap-2 rounded-lg border border-line p-2">
+          <p role="alert" className="text-sm">
+            This code is for a different hub than the one this PC syncs with. Pairing with it sends
+            everything on this PC to that hub. Only go on if you set up a new hub yourself; if
+            someone sent you this code, cancel.
+          </p>
+          <div className="flex gap-2">
+            <QuietButton
+              disabled={pair.isPending}
+              onClick={() =>
+                pair.mutate({ code, otherHub: true }, { onSuccess: () => setCode('') })
+              }
+            >
+              Pair with the other hub
+            </QuietButton>
+            <QuietButton focusOnShow onClick={() => pair.reset()}>
+              Cancel
+            </QuietButton>
+          </div>
+        </div>
+      ) : (
+        <ActionError errors={[pair.error]} />
+      )}
     </div>
   );
 }

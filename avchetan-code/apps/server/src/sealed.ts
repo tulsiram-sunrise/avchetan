@@ -49,6 +49,8 @@ export type SealedDeps = {
   nowMs: () => number;
   /** Counts the refusal (and may wait) before the 401 goes out. */
   onRefused: (c: Context, reason: RefusalReason) => Promise<void>;
+  /** How many pairing requests the pairing guard holds at once (tests make it small). */
+  pairReplayEntries?: number;
 };
 
 /**
@@ -58,6 +60,12 @@ export type SealedDeps = {
  */
 export function sealedRequests(deps: SealedDeps): MiddlewareHandler {
   const guard = new ReplayGuard({ windowMs: MAX_CLOCK_SKEW_MS });
+  // Anyone can make a pairing request that opens (its key is the caller's own), so pairing gets
+  // its own small guard: a flood of them can slow pairing, never the devices' sync (Day 16).
+  const pairGuard = new ReplayGuard({
+    windowMs: MAX_CLOCK_SKEW_MS,
+    maxEntries: deps.pairReplayEntries ?? 5_000,
+  });
   const sessions = new Map<string, { publicKey: string; keys: SessionKeys }>();
 
   /** The device's session keys, and whether a paired PC removed it (it still signs, and is told). */
@@ -113,7 +121,12 @@ export function sealedRequests(deps: SealedDeps): MiddlewareHandler {
     const opened = openRequest(keys, meta, new Uint8Array(await c.req.arrayBuffer()));
     if (!opened.ok) return refuse(opened.error);
     const nowMs = deps.nowMs();
-    const admitted = guard.admit(deviceId, requestId, sentAt, nowMs);
+    const admitted = (c.req.path === PAIR_PATH ? pairGuard : guard).admit(
+      deviceId,
+      requestId,
+      sentAt,
+      nowMs,
+    );
     if (!admitted.ok) {
       if (admitted.error === 'busy') {
         c.header('Retry-After', '60');
@@ -157,7 +170,8 @@ export function sealedRequests(deps: SealedDeps): MiddlewareHandler {
     // A stream seals each frame itself (sealedFrame).
     if (c.res.headers.get('Content-Type')?.startsWith('text/event-stream')) return;
     const plain = new Uint8Array(await c.res.arrayBuffer());
-    const sealed = sealReply(keys, { requestId, index: 0, final: true }, plain);
+    const status = c.res.status;
+    const sealed = sealReply(keys, { requestId, index: 0, final: true, status }, plain);
     const headers = new Headers(c.res.headers);
     headers.set('Content-Type', SEALED_CONTENT_TYPE);
     headers.delete('Content-Length');
@@ -167,7 +181,7 @@ export function sealedRequests(deps: SealedDeps): MiddlewareHandler {
 
 function sealedJson(keys: SessionKeys, requestId: string, status: number, body: unknown): Response {
   const plain = new TextEncoder().encode(JSON.stringify(body));
-  const sealed = sealReply(keys, { requestId, index: 0, final: true }, plain);
+  const sealed = sealReply(keys, { requestId, index: 0, final: true, status }, plain);
   return new Response(new Uint8Array(sealed), {
     status,
     headers: { 'Content-Type': SEALED_CONTENT_TYPE },

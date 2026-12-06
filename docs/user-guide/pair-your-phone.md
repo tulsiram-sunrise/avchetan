@@ -38,7 +38,7 @@ A second PC pairs with a code from a PC that is already paired with the hub, car
 2. Get the text to the second PC your own way (a message or an email to yourself, a USB stick) within 10 minutes.
 3. On the second PC: **Settings → Hub & sync → Sync**. Paste the code under **Pair with a code** and click **Pair this PC**. It checks the hub the way a phone does, makes its own key, takes your [recovery key](backup-and-restore.md#your-recovery-key) from the code, and starts syncing.
 
-The copied text is kept out of Windows' clipboard history, since it carries your recovery key for those 10 minutes.
+The copied text is kept out of Windows' clipboard history, since it carries your recovery key for those 10 minutes, and Avchetan clears the clipboard a minute after you copy it: paste it into your message straight away.
 
 If it says it couldn't reach the hub, check that both PCs are on the same network and that Windows on the hub's PC lets the hub through its firewall, then make a new code.
 
@@ -49,6 +49,14 @@ After that, a change made on one device shows on the other within about half a m
 ## Remove a device
 
 On a PC paired with your hub, open **Settings → Hub & sync → Sync → Devices → Show devices**. It lists every paired phone and PC, with when it paired and when it last synced. **Remove** one you no longer use, or one that was lost or stolen: the hub refuses it at once, and the other devices keep working. The removed device keeps what is on it and shows *This device was removed from your hub. Pair it again to sync.* To bring it back, pair it again ([details](troubleshooting.md#device_removed)).
+
+### If a device was lost or stolen
+
+Removing it stops it syncing, so it sees nothing new from then on. It still holds what it had, protected by its own lock ([app lock](app-lock.md), and Android's or Windows' encryption), and it still holds your [recovery key](backup-and-restore.md#your-recovery-key), which is the same on every device. Whoever has the device and can unlock it could therefore also open your encrypted backups and exports, including ones made later, if they get those files too. Until Avchetan can replace the recovery key (planned for v0.7.0):
+
+1. **Remove** the device as above, straight away.
+2. Keep your backup folder and exports somewhere the device can't reach: not a cloud folder that device was signed in to. If it was signed in to one (OneDrive, Google Drive), change that account's password and sign the device out there.
+3. If the device still ran v0.5 and your hub runs in Docker or the cloud, change the server's setup secret (`SYNC_TOKEN`): a v0.5 device keeps the old shared token, which is that secret ([secret_leaked](troubleshooting.md#secret_leaked)).
 
 ## Check it worked
 

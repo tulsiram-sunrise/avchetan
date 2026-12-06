@@ -1,4 +1,9 @@
-import type { BackupFolder, BackupFolderProblem, ExportFile } from '@avchetan/db/sqlite';
+import {
+  type BackupFolder,
+  type BackupFolderProblem,
+  backupsToPrune,
+  type ExportFile,
+} from '@avchetan/db/sqlite';
 import { AppError, NativeError } from '@avchetan/shared';
 import {
   decryptBackup,
@@ -17,10 +22,15 @@ export type BackupList = {
   folderProblem: BackupFolderProblem | null;
 };
 
-/** From v0.6.0 every new backup is encrypted to the recovery key (security spec §10). */
-const BACKUP_NAME = /^avchetan-\d{4}-\d{2}-\d{2}\.db\.age$/;
-/** A new backup, or a plain one made before v0.6.0, still listed and pruned in the normal way. */
-const LISTED_NAME = /^avchetan-\d{4}-\d{2}-\d{2}\.db(\.age)?$/;
+/**
+ * A new backup: encrypted to the recovery key (security spec §10) and tagged with the device
+ * that made it (`avchetan-phone-ab12-2026-12-06.db.age`, Day 16).
+ */
+const BACKUP_NAME = /^avchetan-[a-z]+-[0-9a-f]{4}-\d{4}-\d{2}-\d{2}\.db\.age$/;
+/** Any backup: a new one, or a date-only one from before (plain before v0.6.0). */
+const LISTED_NAME = /^avchetan-(?:[a-z]+-[0-9a-f]{4}-)?\d{4}-\d{2}-\d{2}\.db(\.age)?$/;
+/** Plain copies a backup makes for a moment, with SQLite's side files. */
+const PLAIN_LEFTOVER = /\.(plain|check)\.partial(-journal|-wal|-shm)?$/;
 
 const backupsPath = (): string => `${defaultDatabaseDirectory}/backups`;
 const asUri = (path: string) => `file://${path}`;
@@ -110,6 +120,16 @@ async function writeCheckedBackup(
   }
 }
 
+/**
+ * The plain copies a killed app left behind (any day's): `writeCheckedBackup` removes its own,
+ * but not when Android kills the app midway (Day 16 security review).
+ */
+function removePlainLeftovers(dir: Directory): void {
+  for (const entry of dir.list()) {
+    if (entry instanceof File && PLAIN_LEFTOVER.test(entry.name)) entry.delete();
+  }
+}
+
 function listBackups(): BackupList {
   const dir = new Directory(asUri(backupsPath()));
   const files = dir.exists
@@ -143,7 +163,7 @@ async function copyToFolder(
     if (!folder.exists) return 'backup_folder_missing';
     copies = folder
       .list()
-      .filter((entry): entry is File => entry instanceof File && BACKUP_NAME.test(entry.name));
+      .filter((entry): entry is File => entry instanceof File && LISTED_NAME.test(entry.name));
   } catch {
     // Unplugged, deleted, or the permission is gone: the same fix (pick it again).
     return 'backup_folder_missing';
@@ -158,11 +178,19 @@ async function copyToFolder(
       // Written whole, then listed: Android's document folders have no rename to make it appear.
       folder.createFile(name, 'application/octet-stream').write(bytes);
     }
-    const names = folder
+    // Only this phone's own copies (and date-only ones from before), never a file dated ahead.
+    const files = folder
       .list()
-      .filter((entry): entry is File => entry instanceof File && BACKUP_NAME.test(entry.name))
-      .sort((a, b) => b.name.localeCompare(a.name));
-    for (const old of names.slice(keep)) old.delete();
+      .filter((entry): entry is File => entry instanceof File && LISTED_NAME.test(entry.name));
+    const prune = new Set(
+      backupsToPrune(
+        files.map((file) => file.name),
+        name,
+        keep,
+        true,
+      ),
+    );
+    for (const old of files) if (prune.has(old.name)) old.delete();
     return null;
   } catch {
     // A full drive or a folder that went away mid-copy, reported in Your data.
@@ -189,15 +217,22 @@ async function createBackup(
   try {
     const dir = new Directory(asUri(backupsPath()));
     dir.create({ intermediates: true, idempotent: true });
+    removePlainLeftovers(dir);
     if (replace || !new File(dir, name).exists) {
       await writeCheckedBackup(databaseName, dir, name, key);
     }
+    for (const old of backupsToPrune(
+      listBackups().files.map((file) => file.name),
+      name,
+      keep,
+    )) {
+      new File(dir, old).delete();
+    }
     const list = listBackups();
-    for (const old of list.files.slice(keep)) new File(dir, old.name).delete();
     const folderProblem = copyTo
       ? await copyToFolder(dir, copyTo.location, name, keep, replace)
       : null;
-    return { ...list, files: list.files.slice(0, keep), folderProblem };
+    return { ...list, folderProblem };
   } catch (error) {
     if (error instanceof AppError && error.code === 'backup_check_failed') throw error;
     return wrap('backup_failed', 'Could not back up the database')(error);

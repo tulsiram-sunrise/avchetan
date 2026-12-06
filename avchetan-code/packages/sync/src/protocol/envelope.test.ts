@@ -80,7 +80,7 @@ describe('known answers', () => {
     );
     const frame = { requestId: META.requestId, index: 0, final: true };
     expect(bytesToHex(sealReply(device, frame, BODY, FIXED_NONCE))).toBe(
-      '0201000102030405060708090a0b0c0d0e0f101112131415161769ddefbaddf5f8dba673f5f79a64f6914033ca1876a5a6250d4bfbc71906',
+      '0201000102030405060708090a0b0c0d0e0f101112131415161769ddefbaddf5f8dba673f5f79a6492152b48328ee2d97da3c402cfebb2bd',
     );
   });
 
@@ -283,5 +283,23 @@ describe('without WebCrypto (Hermes on the phone)', () => {
     const challenge = newHealthChallenge();
     const proof = hubKeyProof(hub.secretKey, IDS.serverId, challenge.challenge) ?? '';
     expect(hubKeyProofMatches(challenge, hub.publicKey, IDS.serverId, proof)).toBe(true);
+  });
+});
+
+describe('the reply’s status (Day 16 security review)', () => {
+  it('is bound in, so a refusal can’t be passed off as a success or the other way round', () => {
+    const { device, hub } = sessions();
+    const sealed = sealReply(
+      hub,
+      { requestId: META.requestId, index: 0, final: true, status: 409 },
+      BODY,
+    );
+
+    expect(openReply(device, { requestId: META.requestId, index: 0, status: 409 }, sealed).ok).toBe(
+      true,
+    );
+    expect(openReply(device, { requestId: META.requestId, index: 0, status: 200 }, sealed).ok).toBe(
+      false,
+    );
   });
 });

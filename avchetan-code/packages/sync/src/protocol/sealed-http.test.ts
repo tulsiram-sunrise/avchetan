@@ -96,3 +96,18 @@ describe('sealed HTTP (ADR-0035)', () => {
     ).rejects.toMatchObject({ code: 'bad_response' });
   });
 });
+
+describe('a plain refusal (Day 16 security review)', () => {
+  it('is believed only for codes a hub sends before it knows the device', async () => {
+    const hub = new FakeHub(SERVER);
+    const { keys, request } = await sent(hub);
+    const plain = (code: string) =>
+      openSealedReply(plainJson(401, { error: { code, message: 'x' } }), keys, request.requestId);
+
+    expect((await plain('unauthorized')).body).toMatchObject({ error: { code: 'unauthorized' } });
+    // Only the hub, sealed, can say these; unsealed, someone in between said them.
+    for (const code of ['device_removed', 'clock_skew', 'pair_again']) {
+      expect((await plain(code)).body).toMatchObject({ error: { code: 'bad_response' } });
+    }
+  });
+});

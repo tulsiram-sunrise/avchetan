@@ -162,9 +162,74 @@ pub fn remove_if_present(path: &Path) -> io::Result<()> {
     }
 }
 
+/// Removes the plain copies a crash left behind in `dir` (any day's `….plain.partial` and
+/// `….check.partial`, with SQLite's side files): `TempFile` removes them when it can, but not
+/// after a crash or a killed process (Day 16 security review).
+pub fn remove_plain_leftovers(dir: &Path) -> io::Result<()> {
+    let entries = match fs::read_dir(dir) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        other => other?,
+    };
+    for entry in entries {
+        let entry = entry?;
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        let plain = [".plain.partial", ".check.partial"].iter().any(|marker| {
+            name.ends_with(marker)
+                || ["-journal", "-wal", "-shm"]
+                    .iter()
+                    .any(|side| name.ends_with(&format!("{marker}{side}")))
+        });
+        if plain && entry.file_type()?.is_file() {
+            remove_if_present(&entry.path())?;
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn removes_any_days_plain_leftovers_and_nothing_else() {
+        let dir = std::env::temp_dir().join(format!("avchetan-leftovers-{}", std::process::id()));
+        fs::create_dir_all(&dir).expect("a folder");
+        let names = [
+            "avchetan-2026-12-01.db.age.plain.partial",
+            "avchetan-2026-12-02.db.age.check.partial",
+            "avchetan-2026-12-02.db.age.check.partial-wal",
+            "avchetan-2026-12-03.db.age",
+            "avchetan-2026-12-03.db.age.failed",
+            "notes.txt",
+        ];
+        for name in names {
+            fs::write(dir.join(name), b"x").expect("a file");
+        }
+
+        remove_plain_leftovers(&dir).expect("removed");
+
+        let mut left: Vec<String> = fs::read_dir(&dir)
+            .expect("listed")
+            .map(|entry| {
+                entry
+                    .expect("entry")
+                    .file_name()
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .collect();
+        left.sort();
+        assert_eq!(
+            left,
+            [
+                "avchetan-2026-12-03.db.age",
+                "avchetan-2026-12-03.db.age.failed",
+                "notes.txt"
+            ]
+        );
+        fs::remove_dir_all(&dir).expect("cleaned up");
+    }
 
     /// The made-up key whose seed is the bytes 0 to 31. Joined so the secret scan, which rightly
     /// flags any age key in the source, passes.

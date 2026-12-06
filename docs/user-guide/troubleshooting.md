@@ -50,7 +50,7 @@ Problems come first, each with its fix and a **Help** link to its section below.
 **"Set up Sync on this device first."** Pairing another device and asking your hub both need this device connected to a hub or server. On the PC, fill in **Settings → Hub & sync → Sync**; on the phone, use **More → Sync → Scan pairing code** ([Pair your phone](pair-your-phone.md)).
 
 ## invalid_pairing_code
-**"This isn't an Avchetan pairing code."** The camera read a different QR code. **"This code is from an older Avchetan."** The PC showing the code still runs a version from before v0.6.0: update Avchetan on that PC first, then show a new code. On the PC, open **Settings → Hub & sync → Sync → Pair a phone** (or the checklist in **Home Hub on this PC**) and scan the code shown there.
+**"This isn't an Avchetan pairing code."** The camera read a different QR code. **"This code is from an older Avchetan."** The PC showing the code still runs a version from before v0.6.0: update Avchetan on that PC first, then show a new code. On the PC, open **Settings → Hub & sync → Sync → Pair a phone or PC** (or the checklist in **Home Hub on this PC**) and scan the code shown there.
 
 ## wrong_server
 **"A different Avchetan server answered at that address."** When pairing: the address in the pairing code now belongs to another Avchetan hub, for example after you set up a new hub on another PC that got the same address. Show the pairing code again on the PC whose hub you want, and scan that one.
@@ -66,7 +66,7 @@ Problems come first, each with its fix and a **Help** link to its section below.
 ## address_not_allowed
 **"This PC only connects to the hub and AI services you set up."** Since v0.6.0 the PC app reaches only the addresses you gave it: your hub's addresses in **Settings → Hub & sync → Sync** (and the ones your hub reported), the AI services in **Settings → AI → AI models**, Ollama on this PC, and the hub this app runs. That way a bug, or something hidden in data the app reads, can't send your entries anywhere else. If you see this:
 - **Your hub moved to a new address:** add it to **Server addresses** in **Settings → Hub & sync → Sync**.
-- **You changed an AI service's address:** save it again in **Settings → AI → AI models** (testing it with **Test** allows it for 10 minutes).
+- **You changed an AI service's address:** save it again in **Settings → AI → AI models**; a saved address is allowed at once.
 - **Neither:** something in the app tried to reach an address you never set up. Please [report it](https://github.com/tulsiram-sunrise/avchetan/issues) with the app's log (**Settings → General → Open log folder**, see [Send a log](#send-a-log)); the log names the host, never what was sent.
 
 ## pairing_code_refused
@@ -74,6 +74,18 @@ Problems come first, each with its fix and a **Help** link to its section below.
 
 ## pairing_code_not_allowed
 **"Only a PC paired with this hub can pair a new device."** Pairing codes come from a PC, never from a phone, so a lost phone can't add a device to your hub. Make the code on a PC that syncs with this hub. If no PC is paired yet, pair one first: with the hub built into the desktop app, its own PC is paired automatically; for a hub in Docker or a cloud server, the first PC pairs with the server's setup secret.
+
+## device_already_paired
+**"This device is already paired with your hub. Remove it on a paired PC, then pair it again."** A device that is still paired proves, when it pairs again, that it holds the key it paired with, so a pairing code someone else got hold of can't take its place. This device couldn't: its key is gone, usually because Windows was reinstalled or Avchetan's data was copied from another PC.
+1. On a PC that is paired with the hub, open **Settings → Hub & sync → Sync → Devices → Show devices** and **Remove** this device. Nothing on it is deleted.
+2. Make a new code there (**Pair a phone or PC**) and pair this device with it ([Pair your phone](pair-your-phone.md)).
+
+If no other PC is paired with the hub, pair this PC with the server's setup secret instead ([A PC with a hub in Docker or in the cloud](pair-your-phone.md#a-pc-with-a-hub-in-docker-or-in-the-cloud)); with the hub built into the desktop app, its own PC pairs again by itself when Avchetan starts.
+
+## pairing_other_hub
+**"This code is for a different hub. Pairing sends everything on this device to it."** This device syncs with one hub, and the code you scanned or pasted is for another. Pairing with it would send that hub every entry on this device, including private ones, so Avchetan asks first.
+- **You set up a new hub yourself** (a new PC, or a cloud server instead of the hub at home): choose **Pair with the other hub**.
+- **Someone sent you the code**, or you aren't sure where it came from: choose **Cancel**. Nobody needs you to pair with their hub to fix your sync. If your own sync has stopped, run the [Setup check](#setup-check) instead.
 
 ## setup_secret_refused
 **"That isn't a server key. Copy it again."** The server key is the 43-character public key the server's setup guide shows; copy it whole. **"The server's setup secret doesn't match."** The first PC pairs with a hub in Docker or a cloud server using its setup secret, the `SYNC_TOKEN` value it was set up with (or, if none was set, the one the server saved in `/secrets/sync-token.txt`). Copy it again from where the server is set up, without spaces or line breaks. Only a PC can pair this way; phones pair with a code shown on a PC.
@@ -214,15 +226,15 @@ If the lock was on and you removed the device's lock, Avchetan turned the app lo
 
 ## database_key_lost
 **"The key to this PC's data is gone."** The database is encrypted, its key isn't in Windows Credential Manager, and there's no copy of the key that a recovery key could open (the file `avchetan.db.key.age` next to it is missing). The data in that file can't be read without its key.
-- If you copied Avchetan's folder from an old PC or a backup drive, copy `avchetan.db.key.age` from the same place into `%APPDATA%app.avchetan`, then start Avchetan again.
+- If you copied Avchetan's folder from an old PC or a backup drive, copy `avchetan.db.key.age` from the same place into `%APPDATA%\app.avchetan`, then start Avchetan again.
 - Otherwise choose **Start fresh…** on the screen Avchetan shows. The locked file is moved aside as `avchetan.db.locked` (not deleted) and Avchetan starts with no entries. A PC that syncs gets its entries back from your hub when you pair it again; on its own, restore a [backup](backup-and-restore.md#restore).
 
 ## database_encrypt_failed
 **"Couldn't encrypt this PC's database."** The one-time encryption of this PC's database didn't finish, so Avchetan kept using the unencrypted file. Nothing is lost, and it tries again at the next start.
 - Check that the disk has free space: encrypting writes a second copy of the database for a moment.
-- If you use a sync tool (OneDrive, Dropbox) on `%APPDATA%app.avchetan`, exclude that folder.
+- If you use a sync tool (OneDrive, Dropbox) on `%APPDATA%\app.avchetan`, exclude that folder.
 - Encryption starts with a backup, so see [backup_needs_recovery_key](#backup_needs_recovery_key) and [backup_failed](#backup_failed) too.
-- If it keeps failing, please [report it](https://github.com/tulsiram-sunrise/avchetan/issues/new?template=bug-report.yml) with the log (Settings → Open log folder); the log never holds your entries.
+- If it keeps failing, please [report it](https://github.com/tulsiram-sunrise/avchetan/issues/new?template=bug-report.yml) with the log (**Settings → General → Open log folder**); the log never holds your entries.
 
 ## database_waits_for_recovery_key
 **"This PC's database isn't encrypted yet."** From v0.6.0 the database on a PC is encrypted at the first start after the PC has your [recovery key](backup-and-restore.md#your-recovery-key): the key is needed for the backup made just before, and for the copy of the database key that lets you open your data after Windows is reinstalled. Get the key to this PC as for [backup_needs_recovery_key](#backup_needs_recovery_key), then quit Avchetan from the tray and start it again.

@@ -2,6 +2,7 @@ import {
   BACKUPS_KEPT,
   backUpWithFolder,
   backupFileName,
+  backupTag,
   type ClientStore,
   type ExportKind,
   exportFiles,
@@ -39,18 +40,23 @@ async function createBackup(deps: DataDeps, name: string, replace: boolean): Pro
   );
 }
 
+/** This device's backup for `date`, tagged so devices sharing a folder keep apart. */
+const fileFor = (deps: DataDeps, date: string) =>
+  backupFileName(date, backupTag('phone', deps.store.deviceId));
+
 /** Daily database copies while the app is open (Android pauses the timer off screen). */
 export function startBackups(deps: DataDeps): Cancel {
   return startDailyBackups({
     scheduler: deps.platform.scheduler,
     today: () => today(deps),
+    fileName: (date) => fileFor(deps, date),
     backup: (name) => createBackup(deps, name, false),
   });
 }
 
 /** "Back up now": replaces today's copy with a fresh one. */
 export function backUpNow(deps: DataDeps): Promise<BackupList> {
-  return createBackup(deps, backupFileName(today(deps)), true);
+  return createBackup(deps, fileFor(deps, today(deps)), true);
 }
 
 /**
@@ -61,7 +67,7 @@ export async function pickBackupFolder(deps: DataDeps): Promise<BackupList | nul
   const folder = await deps.platform.files.pickBackupFolder();
   if (!folder) return null;
   await saveBackupFolder(deps.store, folder);
-  return createBackup(deps, backupFileName(today(deps)), false);
+  return createBackup(deps, fileFor(deps, today(deps)), false);
 }
 
 /** Stops saving backups to the folder; the copies already there stay. */

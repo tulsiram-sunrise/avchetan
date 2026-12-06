@@ -20,7 +20,7 @@ use serde_json::Value as Json;
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, Manager, Runtime, State, Webview};
 
-use crate::allow_list::{allowed_origins, ForNow, Origin, Sources};
+use crate::allow_list::{allowed_origins, reached_before_saved, ForNow, Origin, Sources};
 use crate::commands::db::DbState;
 use crate::commands::hub::HubState;
 use crate::error::{CommandError, CommandResult};
@@ -223,7 +223,9 @@ pub async fn http_fetch<R: Runtime>(
     };
     let url = Url::parse(&meta.url).map_err(|_| invalid("not an address"))?;
     let origin = Origin::of(&url).ok_or_else(|| not_allowed(None))?;
-    if meta.allow_for_now {
+    // Only the main window's pairing screens, and only for pairing's own paths, so a script in the
+    // webview can't widen the list to send data elsewhere (Day 16 security review).
+    if meta.allow_for_now && webview.label() == "main" && reached_before_saved(url.path()) {
         log::debug!("allowed for now: {}", origin.host());
         locked(&app.state::<HttpState>().for_now).allow(origin.clone(), Instant::now());
     }

@@ -3,7 +3,13 @@ import { openTestStore } from '@avchetan/db/testing';
 import type { HttpFetch } from '@avchetan/shared';
 import { MemorySecretStore } from '@avchetan/shared/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DEVICE_KEY_SECRET, isPaired, loadCredentials, loadServerUrls } from './config';
+import {
+  DEVICE_KEY_SECRET,
+  isPaired,
+  loadCredentials,
+  loadServerUrls,
+  PROTOCOL_1_TOKEN_SECRET,
+} from './config';
 import type { SyncDevice } from './engine';
 import {
   buildPairingLink,
@@ -13,7 +19,13 @@ import {
   pairWithSetupSecret,
   parsePairingLink,
 } from './pairing';
-import { decodeKey, newTransferKey, publicKeyOf, sealRecoveryKey } from './protocol';
+import {
+  decodeKey,
+  newTransferKey,
+  pairAgainProofMatches,
+  publicKeyOf,
+  sealRecoveryKey,
+} from './protocol';
 import {
   newRecoveryKey,
   type RecoveryKey,
@@ -152,6 +164,61 @@ describe('pairWithLink', () => {
     const secretKey = decodeKey((await secrets.get(DEVICE_KEY_SECRET)) ?? '') as Uint8Array;
     expect(hub.keyOf(store.deviceId)).toEqual(publicKeyOf(secretKey));
     expect(await store.sync.getState('hub_public_key')).toBe(hub.hubPublicKey);
+  });
+
+  it('pairing again with the same hub proves the key it replaces (Day 16)', async () => {
+    const { fetch, paired } = network({ [HOME]: hub });
+    await pairWithLink(deps(fetch), link);
+    const before = (await loadCredentials(store, secrets)) as { secretKey: Uint8Array };
+
+    await pairWithLink(deps(fetch), link);
+
+    const proof =
+      (paired[1]?.body as { previousKeyProof?: string } | undefined)?.previousKeyProof ?? '';
+    const ids = { serverId: SERVER, deviceId: store.deviceId };
+    const newPublic = hub.keyOf(store.deviceId) as Uint8Array;
+    expect(
+      pairAgainProofMatches(
+        hub.keyPair.secretKey,
+        publicKeyOf(before.secretKey),
+        ids,
+        newPublic,
+        proof,
+      ),
+    ).toBe(true);
+  });
+
+  it('forgets the sync token a v0.5 device kept, which can still be a server’s setup secret', async () => {
+    await secrets.set(PROTOCOL_1_TOKEN_SECRET, 'made-up-v05-token');
+
+    await pairWithLink(deps(network({ [HOME]: hub }).fetch), link);
+
+    expect(await secrets.get(PROTOCOL_1_TOKEN_SECRET)).toBeNull();
+  });
+
+  it('asks before moving to another hub, and sends it no proof of the old key', async () => {
+    const { fetch, paired } = network({ [HOME]: hub });
+    await pairWithLink(deps(fetch), link);
+    const other = new FakeHub(OTHER);
+    const otherLink = buildPairingLink({
+      serverId: OTHER,
+      urls: [HOME],
+      hubPublicKey: other.hubPublicKey,
+      code: CODE,
+    });
+    const second = network({ [HOME]: other });
+
+    await expect(pairWithLink(deps(second.fetch), otherLink)).rejects.toMatchObject({
+      code: 'pairing_other_hub',
+    });
+    expect(second.paired).toHaveLength(0);
+    expect(await store.sync.getState('expected_server_id')).toBe(SERVER);
+
+    // Only once the person agreed.
+    await pairWithLink(deps(second.fetch), otherLink, { otherHub: true });
+
+    expect(paired).toHaveLength(1);
+    expect(second.paired[0]?.body).not.toHaveProperty('previousKeyProof');
   });
 
   it('expects the server the code names from then on', async () => {

@@ -19,11 +19,26 @@ export function pgDumpEnv(url: string): Record<string, string> {
 }
 
 /**
+ * What pg_dump gets from the server's environment: where programs are and the locale, plus any
+ * `PG*` settings the operator made (a CA file, say). Never the rest, which holds the hub's key
+ * and API keys (Day 16 security review).
+ */
+export function pgDumpBaseEnv(from: NodeJS.ProcessEnv): Record<string, string> {
+  const kept = ['PATH', 'Path', 'SystemRoot', 'TEMP', 'TMP', 'HOME', 'LANG', 'LC_ALL', 'TZ'];
+  return Object.fromEntries(
+    Object.entries(from).filter(
+      (entry): entry is [string, string] =>
+        entry[1] !== undefined && (kept.includes(entry[0]) || entry[0].startsWith('PG')),
+    ),
+  );
+}
+
+/**
  * A gzipped `pg_dump` of the database at `url`, for the Cloud server's daily backup (the server
  * image carries the Postgres client).
  */
 export function pgDump(url: string, program = 'pg_dump'): Promise<Uint8Array> {
-  const env = { ...process.env, ...pgDumpEnv(url) };
+  const env = { ...pgDumpBaseEnv(process.env), ...pgDumpEnv(url) };
   return new Promise((resolve, reject) => {
     const child = spawn(program, ['--no-owner'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
     const gzip = createGzip();

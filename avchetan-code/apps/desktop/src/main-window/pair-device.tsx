@@ -36,7 +36,9 @@ function CopyAsText({ text }: { text: string }) {
           Copy as text
         </QuietButton>
         <span role="status" className="text-ink-muted">
-          {copy.isSuccess ? 'Copied. Paste it on the other device within 10 minutes.' : ''}
+          {copy.isSuccess
+            ? 'Copied. Paste it within a minute, when Avchetan clears the clipboard; the code works for 10 minutes.'
+            : ''}
         </span>
       </div>
       <ActionError errors={[copy.error]} />

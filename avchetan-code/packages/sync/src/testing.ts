@@ -107,7 +107,7 @@ export class FakeHub {
   reply(request: OpenedRequest, status: number, body: unknown): Response {
     const sealed = sealReply(
       request.keys,
-      { requestId: request.requestId, index: 0, final: true },
+      { requestId: request.requestId, index: 0, final: true, status },
       encoder.encode(JSON.stringify(body)),
     );
     return new Response(new Uint8Array(sealed), {
@@ -138,7 +138,7 @@ export const plainJson = (status: number, body: unknown) =>
 /** Pairs a test device with `hub` without going through `/v2/pair`. */
 export async function pairTestDevice(
   store: ClientStore,
-  secrets: Pick<SecretStore, 'set'>,
+  secrets: Pick<SecretStore, 'set' | 'delete'>,
   hub: FakeHub,
   options: { urls: readonly string[]; trustLocalNetwork?: boolean },
 ): Promise<void> {
