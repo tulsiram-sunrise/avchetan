@@ -70,7 +70,11 @@ function DeviceRow(props: { device: Device; isThisPc: boolean }) {
             >
               {remove.isPending ? 'Removing…' : 'Remove'}
             </button>
-            <QuietButton disabled={remove.isPending} onClick={() => setConfirming(false)}>
+            <QuietButton
+              focusOnShow
+              disabled={remove.isPending}
+              onClick={() => setConfirming(false)}
+            >
               Cancel
             </QuietButton>
           </div>

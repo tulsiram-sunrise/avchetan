@@ -13,6 +13,13 @@ import { type DeviceCredentials, decodeKey, encodeKey, publicKeySchema } from '.
 /** This device's X25519 private key for its hub (ADR-0035), base64url. Never leaves the store. */
 export const DEVICE_KEY_SECRET: SecretName = 'sync:deviceKey';
 
+/**
+ * Where v0.5 kept the shared sync token. On a Docker or Cloud server that token is still the
+ * setup secret that pairs a PC, so it doesn't stay on a device once it pairs with its own key
+ * (Day 16 security review).
+ */
+export const PROTOCOL_1_TOKEN_SECRET: SecretName = 'sync:token';
+
 const serverUrlsSchema = z.array(z.url());
 const SERVER_URLS_SETTING = defineSetting('sync.serverUrls', serverUrlsSchema, []);
 
@@ -68,12 +75,13 @@ export function cleanServerUrls(urls: readonly string[], trustLocalNetwork: bool
  */
 export async function saveConnection(
   store: ClientStore,
-  secrets: Pick<SecretStore, 'set'>,
+  secrets: Pick<SecretStore, 'set' | 'delete'>,
   connection: Connection & { deviceSecretKey: Uint8Array },
 ): Promise<void> {
   const cleaned = cleanServerUrls(connection.urls, connection.trustLocalNetwork);
   const hubPublicKey = publicKeySchema.parse(connection.hubPublicKey);
   await secrets.set(DEVICE_KEY_SECRET, encodeKey(connection.deviceSecretKey));
+  await secrets.delete(PROTOCOL_1_TOKEN_SECRET);
   await store.write(async (tx) => {
     await SERVER_URLS_SETTING.save(tx, cleaned, store.clock.now());
     await setSyncState(tx, 'expected_server_id', connection.serverId);
@@ -103,6 +111,7 @@ export async function removeConnection(
     await setSyncState(tx, 'recovery_recipient', '');
   });
   await secrets.delete(DEVICE_KEY_SECRET);
+  await secrets.delete(PROTOCOL_1_TOKEN_SECRET);
 }
 
 /** Whether this device holds a key for a hub: it was paired, and not removed since. */

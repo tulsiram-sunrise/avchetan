@@ -173,14 +173,18 @@ function ExportSetting(props: { onOpenFolder: () => void }) {
         </div>
       ) : step === 'plain' ? (
         <div className="flex flex-col gap-2 rounded-lg border border-line p-2">
-          <p className="text-sm text-danger">
+          <p role="alert" className="text-sm text-danger">
             Plain files aren't encrypted: anyone who gets the folder can read everything in it.
           </p>
           <div className="flex gap-2">
             <QuietButton disabled={exported.isPending} onClick={() => start('plain')}>
               Export plain files
             </QuietButton>
-            <QuietButton disabled={exported.isPending} onClick={() => setStep('choose')}>
+            <QuietButton
+              focusOnShow
+              disabled={exported.isPending}
+              onClick={() => setStep('choose')}
+            >
               Back
             </QuietButton>
           </div>

@@ -1,3 +1,4 @@
+import { toAppError } from '@avchetan/shared';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -7,6 +8,32 @@ import { Button, Failure, Field } from '../../src/ui/parts';
 
 const CODE_LIFETIME =
   'The code works once, for 10 minutes. Pairing makes this phone its own key: everything it and your hub send each other is encrypted, at home or away.';
+
+const isOtherHub = (error: unknown) => !!error && toAppError(error).code === 'pairing_other_hub';
+
+/**
+ * The code is for another hub than the one this phone syncs with: moving sends that hub
+ * everything on the phone, so it is the person's choice, never silent (Day 16 security review).
+ */
+function OtherHub({ pair, code }: { pair: ReturnType<typeof usePair>; code: string }) {
+  return (
+    <View className="gap-3">
+      <Text accessibilityRole="alert" className="text-base text-ink">
+        This code is for a different hub than the one this phone syncs with. Pairing with it sends
+        everything on this phone to that hub.
+      </Text>
+      <Text className="text-sm text-inkMuted">
+        Only go on if you set up a new hub yourself. If someone sent you this code, cancel.
+      </Text>
+      <Button
+        label="Pair with the other hub"
+        disabled={pair.isPending}
+        onPress={() => pair.mutate({ code, otherHub: true })}
+      />
+      <Button primary label="Cancel" onPress={() => router.back()} />
+    </View>
+  );
+}
 
 /**
  * For a phone that can't scan (security spec §4): the same code, copied as text on the PC and
@@ -40,9 +67,10 @@ function PasteCode({
           primary
           label={pair.isPending ? 'Checking the hub…' : 'Pair this phone'}
           disabled={!code.trim() || pair.isPending}
-          onPress={() => pair.mutate(code)}
+          onPress={() => pair.mutate({ code })}
         />
-        <Failure error={pair.error} />
+        {isOtherHub(pair.error) ? <OtherHub pair={pair} code={code} /> : null}
+        {isOtherHub(pair.error) ? null : <Failure error={pair.error} />}
         {onScan ? <Button label="Scan the code instead" onPress={onScan} /> : null}
       </View>
     </ScrollView>
@@ -56,6 +84,7 @@ export default function PairScreen() {
   const [paste, setPaste] = useState(params.paste === '1');
   // The camera reports the same code many times a second; pair with the first.
   const scanned = useRef(false);
+  const [scannedCode, setScannedCode] = useState('');
 
   if (pair.isSuccess) {
     return (
@@ -119,11 +148,17 @@ export default function PairScreen() {
     <View className="flex-1 bg-surface">
       {pair.isPending || pair.isError ? (
         <View className="gap-3 p-4">
-          <Text className="text-base text-ink">
-            {pair.isPending ? 'Checking the hub…' : "Couldn't pair."}
-          </Text>
-          <Failure error={pair.error} />
-          {pair.isError ? (
+          {isOtherHub(pair.error) ? (
+            <OtherHub pair={pair} code={scannedCode} />
+          ) : (
+            <>
+              <Text className="text-base text-ink">
+                {pair.isPending ? 'Checking the hub…' : "Couldn't pair."}
+              </Text>
+              <Failure error={pair.error} />
+            </>
+          )}
+          {pair.isError && !isOtherHub(pair.error) ? (
             <Button
               primary
               label="Scan again"
@@ -153,7 +188,8 @@ export default function PairScreen() {
             onBarcodeScanned={({ data }) => {
               if (scanned.current) return;
               scanned.current = true;
-              pair.mutate(data);
+              setScannedCode(data);
+              pair.mutate({ code: data });
             }}
           />
         </>

@@ -53,7 +53,7 @@ export async function trustDevice(
 export async function pairStore(
   hub: Hub,
   store: ClientStore,
-  secrets: Pick<SecretStore, 'set'>,
+  secrets: Pick<SecretStore, 'set' | 'delete'>,
   options: { urls: readonly string[]; platform?: DevicePlatform; name?: string },
 ): Promise<void> {
   const keyPair = newKeyPair();

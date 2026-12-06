@@ -30,6 +30,7 @@ import { searchRoutes } from './routes/search';
 import { statusRoutes } from './routes/status';
 import { syncRoutes } from './routes/sync';
 import { logRefusal, type SealedSession, sealedRequests } from './sealed';
+import { addressGroup } from './socket-address';
 
 const log = createLogger('http');
 
@@ -99,7 +100,7 @@ export function createApp(deps: AppDeps) {
   const addressLimited = createRateLimiter(nowMs, MAX_FROM_ADDRESS);
   const signIns = createSignInGuard(nowMs);
   const sleep = deps.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
-  const addressOf = (c: Context<AppEnv>) => deps.clientAddress?.(c) ?? 'unknown';
+  const addressOf = (c: Context<AppEnv>) => addressGroup(deps.clientAddress?.(c) ?? 'unknown');
   const tooLarge = () => {
     throw new ApiError(413, 'payload_too_large', 'Send less at once');
   };

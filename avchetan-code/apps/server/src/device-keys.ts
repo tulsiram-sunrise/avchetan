@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { DevicePlatform, ExtractionMode } from '@avchetan/db';
 import { devices, pairingCodes, serverMeta } from '@avchetan/db/pg';
 import { type Clock, derivedId } from '@avchetan/shared';
-import { decodeKey, encodeKey, hubSession } from '@avchetan/sync/protocol';
+import { decodeKey, encodeKey, hubSession, pairAgainProofMatches } from '@avchetan/sync/protocol';
 import { and, count, eq, gt, isNotNull, isNull, lte, or } from 'drizzle-orm';
 import { ApiError } from './api-error';
 import { hashToken, tokenMatches } from './auth';
@@ -32,6 +32,8 @@ export type PairDeviceRequest = {
   extractionMode: ExtractionMode;
   timeZone?: string | null | undefined;
   briefTime?: string | null | undefined;
+  /** From a device already paired here: proof it holds the key it replaces. */
+  previousKeyProof?: string | undefined;
 };
 
 type PairingDeps = {
@@ -110,6 +112,7 @@ export async function pairDevice(
   return db.transaction(async (tx) => {
     const now = clock.now();
     const sealedRecoveryKey = await useCredential(tx, deps, request, now);
+    await checkPairingAgain(tx, deps, request, devicePublic);
 
     const [known] = await tx
       .select({ id: devices.id })
@@ -154,6 +157,45 @@ export async function pairDevice(
     const recoveryRecipient = await loadRecoveryRecipient(tx, deps.serverId);
     return { deviceId: request.deviceId, serverTime: now, recoveryRecipient, sealedRecoveryKey };
   });
+}
+
+/**
+ * A device the hub already knows, paired with a key and not removed, replaces that key only with
+ * proof it holds it (`pairAgainProof`), so a pairing code can't take over another device's ID.
+ * The setup secret may replace it too: it already pairs any PC, and the desktop hub's own PC
+ * pairs with it at every start. Nothing pairs as the server's own device.
+ */
+async function checkPairingAgain(
+  tx: ServerDb,
+  deps: PairingDeps,
+  request: PairDeviceRequest,
+  devicePublic: Uint8Array,
+): Promise<void> {
+  const refuse = () =>
+    new ApiError(
+      409,
+      'device_already_paired',
+      'This device is already paired with your hub. Remove it on a paired PC, then pair it again',
+    );
+  if (request.deviceId === serverDeviceIdOf(deps.serverId)) throw refuse();
+  const [known] = await tx
+    .select({ publicKey: devices.publicKey, removedAt: devices.removedAt })
+    .from(devices)
+    .where(eq(devices.id, request.deviceId));
+  const oldPublic = known?.publicKey ? decodeKey(known.publicKey) : null;
+  if (!oldPublic || known?.removedAt) return;
+  if (request.credential.kind === 'setup_secret') return;
+  const ids = { serverId: deps.serverId, deviceId: request.deviceId };
+  const proven =
+    request.previousKeyProof !== undefined &&
+    pairAgainProofMatches(
+      deps.hubSecretKey,
+      oldPublic,
+      ids,
+      devicePublic,
+      request.previousKeyProof,
+    );
+  if (!proven) throw refuse();
 }
 
 /** The recovery key's public half (ADR-0036), or null while no device has set one. */

@@ -195,13 +195,22 @@ export function openRequest(
  * Where a reply frame sits: a plain reply is frame 0 and final; a stream (Ask) numbers its frames
  * and marks the last, so frames can't be dropped, reordered, cut short or moved to another reply.
  */
-export type ReplyFrame = { requestId: string; index: number };
+export type ReplyFrame = {
+  requestId: string;
+  index: number;
+  /**
+   * The reply's HTTP status, bound in so nobody between can turn a refusal into a success or the
+   * other way round (Day 16). A stream's frames go out under 200.
+   */
+  status?: number;
+};
 
 function replyAad(frame: ReplyFrame, flags: number): Uint8Array {
-  const position = new Uint8Array(5);
+  const position = new Uint8Array(7);
   const view = new DataView(position.buffer);
   view.setUint32(0, frame.index);
   view.setUint8(4, flags);
+  view.setUint16(5, frame.status ?? 200);
   return encodeFields([`${LABEL} reply`, frame.requestId, position]);
 }
 

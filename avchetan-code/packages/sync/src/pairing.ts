@@ -10,7 +10,7 @@ import {
 } from '@avchetan/shared';
 import { z } from 'zod';
 import { fetchHealth, requestPairing } from './api-client';
-import { saveConnection } from './config';
+import { loadCredentials, saveConnection } from './config';
 import type { SyncDevice } from './engine';
 import { connectHub } from './find-server';
 import {
@@ -22,6 +22,7 @@ import {
   openRecoveryKey,
   type PairingCredential,
   type PairResponse,
+  pairAgainProof,
   publicKeySchema,
   type StatusResponse,
   sealRecoveryKey,
@@ -155,6 +156,13 @@ async function pairAt(
   if (!hubPublic) throw new ValidationError('invalid_pairing_code', "The hub's key isn't valid");
   const device = typeof deps.device === 'function' ? await deps.device() : deps.device;
   const keyPair = newKeyPair();
+  const ids = { serverId: target.serverId, deviceId: deps.store.deviceId };
+  // Pairing again with the same hub: prove the key being replaced (ADR-0035, Day 16).
+  const previous = await loadCredentials(deps.store, deps.secrets);
+  const previousKeyProof =
+    previous?.serverId === target.serverId
+      ? pairAgainProof(previous.secretKey, hubPublic, ids, keyPair.publicKey)
+      : null;
   const answer = await requestPairing({
     fetch: deps.fetch,
     baseUrl: target.baseUrl,
@@ -163,7 +171,12 @@ async function pairAt(
     hubPublicKey: hubPublic,
     keyPair,
     now: () => deps.store.clock.now(),
-    request: { ...device, credential: target.credential },
+    request: {
+      ...device,
+      platform: pairingPlatform(device.platform),
+      credential: target.credential,
+      ...(previousKeyProof ? { previousKeyProof } : {}),
+    },
   });
   await saveConnection(deps.store, deps.secrets, {
     urls: target.urls,
@@ -173,6 +186,14 @@ async function pairAt(
     deviceSecretKey: keyPair.secretKey,
   });
   return settleWithHub(deps, answer, target.serverId, target.transferKey);
+}
+
+/** Only the hub runs the `server` device; an app never pairs as one. */
+function pairingPlatform(platform: SyncDevice['platform']) {
+  if (platform === 'server') {
+    throw new ValidationError('invalid_pairing_code', 'The hub’s own device doesn’t pair');
+  }
+  return platform;
 }
 
 /** Makes this device's recovery key agree with the hub's, after pairing (ADR-0036). */
@@ -218,8 +239,19 @@ export async function checkRecoveryKeyWithHub(
 export async function pairWithLink(
   deps: PairingDeps,
   text: string,
+  /** The person agreed to leave the hub this device is paired with for the code's. */
+  options: { otherHub?: boolean } = {},
 ): Promise<{ urls: string[]; recovery: RecoveryState }> {
   const link = parsePairingLink(text);
+  // Pairing with another hub sends it everything on this device, so it is never silent: a code
+  // someone talked the person into pasting would otherwise move their history (Day 16).
+  const current = await loadCredentials(deps.store, deps.secrets);
+  if (current && current.serverId !== link.serverId && !options.otherHub) {
+    throw new SyncError(
+      'pairing_other_hub',
+      'This code is for a different hub. Pairing sends everything on this device to it',
+    );
+  }
   const hubPublic = decodeKey(link.hubPublicKey) as Uint8Array;
   const answers = await Promise.all(
     link.urls.map((url) => proveHub(deps.fetch, url, link.serverId, hubPublic)),

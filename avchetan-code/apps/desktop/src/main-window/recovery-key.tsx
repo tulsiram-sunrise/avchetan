@@ -65,7 +65,7 @@ function KeyWithActions({ recoveryKey }: { recoveryKey: RecoveryKey }) {
         </QuietButton>
         <span role="status" className="break-all text-ink-muted">
           {copy.isSuccess
-            ? 'Copied. Windows keeps it out of the clipboard history.'
+            ? 'Copied. Windows keeps it out of the clipboard history, and Avchetan clears it in a minute.'
             : save.data
               ? `Saved to ${save.data}`
               : ''}
@@ -181,7 +181,9 @@ export function RecoveryKeySetting() {
             <>
               <KeyWithActions recoveryKey={shown} />
               <div>
-                <QuietButton onClick={() => show.reset()}>Hide the key</QuietButton>
+                <QuietButton focusOnShow onClick={() => show.reset()}>
+                  Hide the key
+                </QuietButton>
               </div>
             </>
           ) : (

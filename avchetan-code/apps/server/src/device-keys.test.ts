@@ -1,6 +1,6 @@
 import { devices, pairingCodes } from '@avchetan/db/pg';
 import { AppError, type Clock, createMonotonicClock } from '@avchetan/shared';
-import { encodeKey, newKeyPair } from '@avchetan/sync/protocol';
+import { encodeKey, type KeyPair, newKeyPair, pairAgainProof } from '@avchetan/sync/protocol';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { hashToken, loadServerIdentity, type ServerIdentity } from './auth';
@@ -60,6 +60,22 @@ function request(
     platform: deviceId === PC ? 'windows' : 'android',
     extractionMode: 'self',
     ...overrides,
+  };
+}
+
+/** A request made with a known key pair, and the proof that key gives when pairing again. */
+function keyed(
+  deviceId: string,
+  credential: PairDeviceRequest['credential'],
+  keyPair: KeyPair,
+  previous?: KeyPair,
+): PairDeviceRequest {
+  const ids = { serverId: identity.serverId, deviceId };
+  const proof =
+    previous && pairAgainProof(previous.secretKey, hub.publicKey, ids, keyPair.publicKey);
+  return {
+    ...request(deviceId, credential, { publicKey: encodeKey(keyPair.publicKey) }),
+    ...(proof ? { previousKeyProof: proof } : {}),
   };
 }
 
@@ -200,11 +216,12 @@ describe('pairing', () => {
   it('again keeps the platform a device first paired with, so a phone can’t become a PC', async () => {
     await pairPc();
     const first = await createPairingCode(deps(), PC);
-    await pairDevice(deps(), request(PHONE, { kind: 'code', code: first.code }));
+    const firstKey = newKeyPair();
+    await pairDevice(deps(), keyed(PHONE, { kind: 'code', code: first.code }, firstKey));
     const second = await createPairingCode(deps(), PC);
 
     await pairDevice(deps(), {
-      ...request(PHONE, { kind: 'code', code: second.code }),
+      ...keyed(PHONE, { kind: 'code', code: second.code }, newKeyPair(), firstKey),
       platform: 'windows',
     });
 
@@ -330,5 +347,64 @@ describe('removing a device', () => {
     await removeDevice(deps(), PC, PHONE);
 
     expect(await removedAt(PHONE)).toBe(first);
+  });
+});
+
+describe('pairing again with a code (Day 16 security review)', () => {
+  async function pairedPhone() {
+    await pairPc();
+    const keyPair = newKeyPair();
+    const { code } = await createPairingCode(deps(), PC);
+    await pairDevice(deps(), keyed(PHONE, { kind: 'code', code }, keyPair));
+    return keyPair;
+  }
+
+  it('works for a device that proves the key it replaces', async () => {
+    const old = await pairedPhone();
+    const { code } = await createPairingCode(deps(), PC);
+    const next = keyed(PHONE, { kind: 'code', code }, newKeyPair(), old);
+
+    await pairDevice(deps(), next);
+
+    expect(await storedKey(PHONE)).toBe(next.publicKey);
+  });
+
+  it('is refused without that proof, so a code can’t take over a paired device', async () => {
+    const old = await pairedPhone();
+    const { code } = await createPairingCode(deps(), PC);
+
+    const stolen = keyed(PHONE, { kind: 'code', code }, newKeyPair());
+    expect(await refusal(pairDevice(deps(), stolen))).toBe('device_already_paired');
+    // A proof made with some other key, or for another new key, is refused too.
+    const forged = keyed(PHONE, { kind: 'code', code }, newKeyPair(), newKeyPair());
+    expect(await refusal(pairDevice(deps(), forged))).toBe('device_already_paired');
+    const replayed = {
+      ...keyed(PHONE, { kind: 'code', code }, newKeyPair(), old),
+      publicKey: encodeKey(newKeyPair().publicKey),
+    };
+    expect(await refusal(pairDevice(deps(), replayed))).toBe('device_already_paired');
+
+    expect(await storedKey(PHONE)).toBe(encodeKey(old.publicKey));
+    // The refusal rolled back: the code still pairs a new device.
+    await pairDevice(deps(), request(SECOND_PHONE, { kind: 'code', code }));
+  });
+
+  it('needs no proof once the device was removed', async () => {
+    await pairedPhone();
+    await removeDevice(deps(), PC, PHONE);
+    const { code } = await createPairingCode(deps(), PC);
+    const fresh = request(PHONE, { kind: 'code', code });
+
+    await pairDevice(deps(), fresh);
+
+    expect(await storedKey(PHONE)).toBe(fresh.publicKey);
+  });
+
+  it('never takes the server’s own device', async () => {
+    await pairPc();
+    const { code } = await createPairingCode(deps(), PC);
+    const asServer = request(serverDeviceIdOf(identity.serverId), { kind: 'code', code });
+
+    expect(await refusal(pairDevice(deps(), asServer))).toBe('device_already_paired');
   });
 });

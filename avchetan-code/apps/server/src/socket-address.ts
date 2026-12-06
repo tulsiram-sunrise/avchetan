@@ -17,3 +17,23 @@ const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 /** Whether a request came from the server's own machine. */
 export const isLoopback = (address: string | undefined) => !!address && LOOPBACK.has(address);
+
+/**
+ * The key one sender's requests are counted under: an IPv4 address as it is, an IPv6 address by
+ * its /64, since one home or host usually gets a whole /64 and could otherwise use a new address
+ * for each request (Day 16 security review).
+ */
+export function addressGroup(address: string): string {
+  const plain = address.startsWith('::ffff:') ? address.slice(7) : address;
+  if (!plain.includes(':')) return plain;
+  const [head = '', tail = ''] = plain.split('::');
+  const front = head ? head.split(':') : [];
+  const back = tail ? tail.split(':') : [];
+  const groups = plain.includes('::')
+    ? [...front, ...Array(Math.max(0, 8 - front.length - back.length)).fill('0'), ...back]
+    : front;
+  return `${groups
+    .slice(0, 4)
+    .map((group) => Number.parseInt(group || '0', 16).toString(16))
+    .join(':')}::/64`;
+}

@@ -1,6 +1,7 @@
 import { localDate, systemTimeZone } from '@avchetan/shared';
 import { groupRecoveryKey, type RecoveryKey, recoveryKeyFileText } from '@avchetan/sync';
 import { router } from 'expo-router';
+import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { openGuidePage } from '../help';
@@ -30,6 +31,8 @@ export function RecoveryGuideLink() {
  * phone has no private clipboard, so the screen leads with saving the file.
  */
 export function KeyWithActions({ recoveryKey }: { recoveryKey: RecoveryKey }) {
+  // No screenshot, screen recording or recent-apps picture of the key while it is on screen.
+  usePreventScreenCapture('recovery-key');
   const { store } = useServices();
   const save = useSaveRecoveryKeyFile();
   const { head, groups } = groupRecoveryKey(recoveryKey);
