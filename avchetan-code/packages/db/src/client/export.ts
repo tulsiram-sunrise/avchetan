@@ -33,6 +33,12 @@ export type DataExport = {
 
 export type ExportFile = { name: string; content: string };
 
+/**
+ * What "Export everything" writes (security spec §12): one AES-256 ZIP locked with the recovery
+ * key (the default), or the plain files after a warning.
+ */
+export type ExportKind = 'encrypted' | 'plain';
+
 export async function collectExport(
   db: ClientDb,
   meta: { exportedAt: string; deviceId: string },

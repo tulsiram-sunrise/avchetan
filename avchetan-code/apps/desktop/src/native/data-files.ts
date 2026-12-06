@@ -26,6 +26,12 @@ export function createDataFiles(invoke: Invoke) {
     /** Writes into `Documents/Avchetan exports/<folder>/` and returns that folder's path. */
     writeExport: (folder: string, files: readonly ExportFile[]) =>
       callNative(invoke, 'export_write', { folder, files }, z.object({ folder: z.string() })),
+    /**
+     * Writes `Documents/Avchetan exports/<name>.zip`, AES-256 locked with the recovery key, which
+     * Rust reads from Credential Manager itself; returns the file's path.
+     */
+    writeExportZip: (name: string, files: readonly ExportFile[]) =>
+      callNative(invoke, 'export_write_zip', { name, files }, z.object({ file: z.string() })),
     openFolder: (folder: DataFolder) =>
       callNative(invoke, 'data_folder_open', { folder }, z.null()),
     /**

@@ -249,10 +249,18 @@ If the lock was on and you removed the device's lock, Avchetan turned the app lo
 **"The backup file is damaged."** The file was cut short or changed after it was written, so it can't be opened safely. Use another day's backup.
 
 ## export_failed
-**"Couldn't save the export."** Check that the disk has free space. On Android, pick a folder you can write to, such as *Downloads*, and try again.
+**"Couldn't save the export."** Check that the disk has free space. On Android, pick a folder you can write to, such as *Downloads*, and try again. An encrypted export is opened again with your recovery key before it is saved, and nothing is saved if that fails; if it keeps failing, please [report it](https://github.com/tulsiram-sunrise/avchetan/issues/new?template=bug-report.yml).
 
 ## export_invalid
 **"Invalid export file name."** This is a bug in Avchetan, not something you did. Please report it; your data is not affected.
+
+## export_needs_recovery_key
+**"Encrypted exports need your recovery key."** An encrypted export is locked with your [recovery key](backup-and-restore.md#your-recovery-key), and this device doesn't have it yet. Your entries are fine.
+- **A PC or phone waiting to pair:** pair it with your hub ([Pair your phone](pair-your-phone.md)); the key comes with the pairing code.
+- **Your data says "Enter it under Recovery key below":** copy the key from a device that has it, or paste the whole file you saved, under **Settings → Your data → Recovery key** (on the phone, **More → Your data**).
+- **You need the data now:** choose **Plain files…** instead, and delete the folder when you're done.
+
+To open an encrypted export, see [Open an encrypted export](backup-and-restore.md#open-an-encrypted-export): Windows' own ZIP viewer can't, 7-Zip can.
 
 ## open_failed
 **"Couldn't open the folder."** Open File Explorer and go to the folder by hand: `%APPDATA%\app.avchetan\backups` for backups, or `Documents\Avchetan exports` for exports.

@@ -243,6 +243,30 @@ async function writeExport(folder: string, files: readonly ExportFile[]): Promis
 }
 
 /**
+ * Asks where to save, then writes the encrypted export (one locked ZIP, security spec §12)
+ * there. Returns the file's name, or null when the person cancels the picker.
+ */
+async function writeExportZip(name: string, zip: Uint8Array): Promise<string | null> {
+  if (!/^avchetan-export-[\d-]+\.zip$/.test(name)) {
+    throw new NativeError('export_invalid', 'Invalid export file name');
+  }
+  let parent: Directory;
+  try {
+    parent = await Directory.pickDirectoryAsync();
+  } catch {
+    // The picker rejects when it is closed without choosing a folder.
+    return null;
+  }
+  try {
+    const file = parent.createFile(name, 'application/zip');
+    file.write(zip);
+    return file.name;
+  } catch (error) {
+    return wrap('export_failed', 'Could not save the export')(error);
+  }
+}
+
+/**
  * Saves the recovery key file (ADR-0036) in a folder the person picks. Returns the file's name,
  * or null when the picker is closed. Only a recovery key file is written.
  */
@@ -279,6 +303,7 @@ export function createDataFiles(databaseName: string) {
     ) => createBackup(databaseName, name, keep, replace, key, copyTo),
     pickBackupFolder,
     writeExport,
+    writeExportZip,
     saveRecoveryKey,
   };
 }

@@ -1,5 +1,6 @@
-import { BACKUPS_KEPT, loadBackupFolder } from '@avchetan/db/sqlite';
+import { BACKUPS_KEPT, type ExportKind, loadBackupFolder } from '@avchetan/db/sqlite';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { HelpLink } from '../help-link';
 import { useBackupsWaitForKey, useRecoveryState } from '../queries/recovery-key';
 import { backUpNow, exportEverything, pickBackupFolder, stopBackupFolder } from '../services/data';
@@ -34,7 +35,6 @@ function DataFiles() {
     onSuccess: (list) => queryClient.setQueryData(BACKUPS_KEY, list),
     onSettled: () => queryClient.invalidateQueries({ queryKey: FOLDER_KEY }),
   });
-  const exported = useMutation({ mutationFn: () => exportEverything(services) });
   const openFolder = useMutation({ mutationFn: files.openFolder });
   const newest = backups.data?.files[0];
   const waitsForKey = useBackupsWaitForKey().data === true;
@@ -44,21 +44,7 @@ function DataFiles() {
   return (
     <section className="flex flex-col gap-2">
       <h2 className="font-medium">Your data</h2>
-      <p className="text-sm text-ink-muted">
-        Export saves every entry and everything organized from it as JSON, plus a CSV per table that
-        opens in a spreadsheet. Keys and settings are not included.
-      </p>
-      <div className="flex gap-2">
-        <QuietButton disabled={exported.isPending} onClick={() => exported.mutate()}>
-          {exported.isPending ? 'Exporting…' : 'Export everything'}
-        </QuietButton>
-        <QuietButton onClick={() => openFolder.mutate('exports')}>Open exports folder</QuietButton>
-      </div>
-      {exported.data ? (
-        <p role="status" className="break-all text-sm text-ink-muted">
-          Saved to {exported.data}
-        </p>
-      ) : null}
+      <ExportSetting onOpenFolder={() => openFolder.mutate('exports')} />
       <p className="pt-2 text-sm text-ink-muted">
         An encrypted copy of this PC's database is made every day; the last {BACKUPS_KEPT} are kept.{' '}
         {newest
@@ -83,8 +69,97 @@ function DataFiles() {
         <QuietButton onClick={() => openFolder.mutate('backups')}>Open backups folder</QuietButton>
       </div>
       <BackupFolderSetting />
-      <ActionError errors={[exported.error, backup.error, backups.error, openFolder.error]} />
+      <ActionError errors={[backup.error, backups.error, openFolder.error]} />
     </section>
+  );
+}
+
+/**
+ * "Export everything" asks each time (security spec §12): an AES-256 ZIP locked with the recovery
+ * key, the default, or the plain files after a one-line warning.
+ */
+function ExportSetting(props: { onOpenFolder: () => void }) {
+  const services = useServices();
+  const [step, setStep] = useState<'closed' | 'choose' | 'plain'>('closed');
+  const state = useRecoveryState().data;
+  const hasKey = state === 'ready' || state === 'show_once';
+  const exported = useMutation({
+    mutationFn: (kind: ExportKind) => exportEverything(services, kind),
+    onSuccess: () => setStep('closed'),
+  });
+  const start = (kind: ExportKind) => {
+    exported.reset();
+    exported.mutate(kind);
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-ink-muted">
+        Export saves every entry and everything organized from it as JSON, plus a CSV per table that
+        opens in a spreadsheet. Keys and settings are not included.
+      </p>
+      <div className="flex gap-2">
+        <QuietButton
+          disabled={exported.isPending}
+          expanded={step !== 'closed'}
+          onClick={() => setStep(step === 'closed' ? 'choose' : 'closed')}
+        >
+          {exported.isPending ? 'Exporting…' : 'Export everything'}
+        </QuietButton>
+        <QuietButton onClick={props.onOpenFolder}>Open exports folder</QuietButton>
+      </div>
+      {step === 'choose' ? (
+        <div className="flex flex-col gap-2 rounded-lg border border-line p-2">
+          <p className="text-sm text-ink-muted">
+            Encrypted makes one ZIP that opens with your recovery key as its password, in 7-Zip or
+            another program that reads AES ZIPs (Windows' own ZIP viewer can't).
+          </p>
+          {hasKey ? null : (
+            <p role="status" className="text-sm text-danger">
+              Encrypted exports need your recovery key.{' '}
+              {state === 'enter_key'
+                ? 'Enter it under Recovery key below.'
+                : 'This PC gets it when it pairs with your hub.'}{' '}
+              <HelpLink code="export_needs_recovery_key" />
+            </p>
+          )}
+          <div className="flex gap-2">
+            <QuietButton
+              disabled={!hasKey || exported.isPending}
+              onClick={() => start('encrypted')}
+            >
+              Encrypted ZIP (recommended)
+            </QuietButton>
+            <QuietButton disabled={exported.isPending} onClick={() => setStep('plain')}>
+              Plain files…
+            </QuietButton>
+          </div>
+        </div>
+      ) : step === 'plain' ? (
+        <div className="flex flex-col gap-2 rounded-lg border border-line p-2">
+          <p className="text-sm text-danger">
+            Plain files aren't encrypted: anyone who gets the folder can read everything in it.
+          </p>
+          <div className="flex gap-2">
+            <QuietButton disabled={exported.isPending} onClick={() => start('plain')}>
+              Export plain files
+            </QuietButton>
+            <QuietButton disabled={exported.isPending} onClick={() => setStep('choose')}>
+              Back
+            </QuietButton>
+          </div>
+        </div>
+      ) : null}
+      {exported.data ? (
+        <p role="status" className="break-all text-sm text-ink-muted">
+          Saved to {exported.data}
+          {exported.variables === 'encrypted'
+            ? '. Its password is your recovery key, exactly as in the file you saved.'
+            : null}
+        </p>
+      ) : null}
+      <ActionError errors={[exported.error]} />
+    </div>
   );
 }
 

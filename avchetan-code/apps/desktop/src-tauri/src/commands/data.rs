@@ -13,6 +13,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::backup_crypto::{self, TempFile};
 use crate::commands::db::DbState;
 use crate::error::{CommandError, CommandResult};
+use crate::export_zip;
 
 const BACKUP_PREFIX: &str = "avchetan-";
 /// A backup made before v0.6.0: plain, still listed and pruned in the normal way.
@@ -327,6 +328,54 @@ pub fn export_write(
     }
     Ok(ExportResult {
         folder: dir.display().to_string(),
+    })
+}
+
+#[derive(Serialize)]
+pub struct ExportZipResult {
+    file: String,
+}
+
+/// Writes the export as one AES-256 ZIP locked with the recovery key (security spec §12) into
+/// `Documents/Avchetan exports/<name>.zip` and returns its path. The key is read here from
+/// Credential Manager; the webview never passes it.
+#[tauri::command(async)]
+pub fn export_write_zip(
+    app: AppHandle,
+    name: String,
+    files: Vec<ExportFile>,
+) -> CommandResult<ExportZipResult> {
+    if !is_plain_name(&name) || files.iter().any(|file| !is_export_file_name(&file.name)) {
+        return Err(CommandError::new(
+            "export_invalid",
+            "Invalid export file name",
+        ));
+    }
+    let key = backup_crypto::recovery_key_texts()?
+        .into_iter()
+        .next()
+        .ok_or_else(|| {
+            CommandError::new(
+                "export_needs_recovery_key",
+                "Encrypted exports need your recovery key",
+            )
+        })?;
+    let documents = app
+        .path()
+        .document_dir()
+        .map_err(|error| CommandError::new("export_failed", error.to_string()))?;
+    let dir = documents.join(EXPORTS_FOLDER);
+    fs::create_dir_all(&dir).map_err(io_failed("export_failed"))?;
+    let out = dir.join(format!("{name}.zip"));
+    let files: Vec<(String, String)> = files
+        .into_iter()
+        .map(|file| (file.name, file.content))
+        .collect();
+    let modified = export_zip::time_in_name(&name).unwrap_or_default();
+    export_zip::write_locked_zip(&out, &files, &key, modified)
+        .map_err(io_failed("export_failed"))?;
+    Ok(ExportZipResult {
+        file: out.display().to_string(),
     })
 }
 

@@ -1,6 +1,6 @@
 # Back up and restore
 
-Your data is already stored in more than one place: every device keeps a full copy, and the hub or server keeps one too. Backups protect you against mistakes and broken disks. Exports give you your data in plain files that you can open without Avchetan.
+Your data is already stored in more than one place: every device keeps a full copy, and the hub or server keeps one too. Backups protect you against mistakes and broken disks. Exports give you your data in files that you can open without Avchetan.
 
 ## Your recovery key
 
@@ -38,10 +38,27 @@ Don't point a sync tool at `%APPDATA%\app.avchetan` itself (see [database_unavai
 
 ## Export your data
 
-- **Windows:** **Settings → Your data → Export everything**. Avchetan makes a new folder under `Documents\Avchetan exports`, and **Open exports folder** opens it.
-- **Android:** **More → Your data → Export everything**, then choose a folder (for example *Downloads*) and tap **Use this folder**. Avchetan makes a new folder there.
+**Export everything** asks each time how to save it:
 
-Each export folder holds:
+- **Encrypted ZIP (recommended):** one `.zip` file whose password is your [recovery key](#your-recovery-key). It needs the key on that device; until it has one, only plain files can be made ([export_needs_recovery_key](troubleshooting.md#export_needs_recovery_key)).
+- **Plain files:** a folder of ordinary files, after a warning that anyone who gets the folder can read everything in it. Use it only when the files stay with you, and delete them when you're done.
+
+Where it goes:
+
+- **Windows:** **Settings → Your data → Export everything**, then choose. The ZIP (`avchetan-export-2026-12-06-101500.zip`) or the folder goes in `Documents\Avchetan exports`, and **Open exports folder** opens it.
+- **Android:** **More → Your data → Export everything**, choose, then choose a folder (for example *Downloads*) and tap **Use this folder**.
+
+### Open an encrypted export
+
+The ZIP is locked with AES-256, which **Windows' own ZIP viewer can't open** (it may list the files inside, but fails when you open or extract them). Use [7-Zip](https://www.7-zip.org), which is free:
+
+1. Install 7-Zip, then right-click the ZIP → **7-Zip → Extract Here** (on Windows 11, under **Show more options**).
+2. When it asks for the password, paste your recovery key exactly as it is in the file you saved: the line starting `AGE-SECRET-KEY-PQ-1`, with no spaces. If you copy it from **Show recovery key** or type it from a printout, leave out the spaces between the groups and type every letter in capitals.
+3. What comes out are plain files: anyone can read them, so delete them when you're done.
+
+On a Mac, *Keka* opens it; on Android, an app that reads AES ZIPs, such as *ZArchiver*.
+
+Inside the ZIP, or in a plain export's folder:
 
 - `avchetan-export.json`: every entry and everything organized from it (activities, tasks, tags, people and places, categories, projects), plus your Ask history and the corrections you made.
 - One `.csv` file per kind of data, which opens in Excel or Google Sheets.
