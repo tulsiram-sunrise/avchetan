@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 use rusqlite::config::DbConfig;
@@ -13,12 +13,23 @@ use rusqlite::types::{Value, ValueRef};
 use rusqlite::{params_from_iter, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
-use tauri::{State, WebviewWindow};
+use tauri::{AppHandle, Emitter, Runtime, State, WebviewWindow};
 
+use crate::db_crypt::{self, DbKey, KeyStore, Locked, Prepared, SystemKeys};
 use crate::error::{CommandError, CommandResult};
+
+/// Where the database is on the way to opening (db_crypt.rs).
+#[derive(Clone)]
+enum Phase {
+    /// Finding its key, or encrypting it once; `db_open` waits.
+    Preparing,
+    Ready(Prepared),
+    Locked(Locked),
+}
 
 pub struct DbState {
     path: PathBuf,
+    phase: Arc<(Mutex<Phase>, Condvar)>,
     connections: Mutex<HashMap<String, Arc<Mutex<Connection>>>>,
 }
 
@@ -26,12 +37,69 @@ impl DbState {
     pub fn new(path: PathBuf) -> Self {
         Self {
             path,
+            phase: Arc::new((Mutex::new(Phase::Preparing), Condvar::new())),
             connections: Mutex::new(HashMap::new()),
         }
     }
 
     pub fn path(&self) -> &Path {
         &self.path
+    }
+
+    /// Gets the database ready on its own thread (a conversion can take a while); the windows'
+    /// `db_open` calls wait for it. A locked database opens the main window, which asks for the
+    /// recovery key: at login no window is showing, and the dock is only seen with its hotkey.
+    pub fn prepare_in_background<R: Runtime>(&self, app: AppHandle<R>) {
+        let path = self.path.clone();
+        let phase = Arc::clone(&self.phase);
+        std::thread::spawn(move || {
+            let backup = |recovery: &age::pq::Identity| {
+                crate::commands::data::backup_before_encrypting(&path, recovery)
+            };
+            let next = match db_crypt::prepare(&path, &SystemKeys, &backup) {
+                Ok(prepared) => Phase::Ready(prepared),
+                Err(locked) => Phase::Locked(locked),
+            };
+            let locked = matches!(next, Phase::Locked(_));
+            set_phase(&phase, next);
+            if locked {
+                log::warn!("database locked");
+                let handle = app.clone();
+                crate::error::warn_on_err(
+                    "show the locked screen",
+                    app.run_on_main_thread(move || {
+                        crate::error::warn_on_err(
+                            "open main",
+                            crate::windows::open_main(&handle, "timeline", None, None),
+                        );
+                    }),
+                );
+            }
+        });
+    }
+
+    fn wait(&self) -> CommandResult<Phase> {
+        let (lock, ready) = &*self.phase;
+        let mut phase = lock.lock().map_err(|_| poisoned())?;
+        while matches!(*phase, Phase::Preparing) {
+            phase = ready.wait(phase).map_err(|_| poisoned())?;
+        }
+        Ok(phase.clone())
+    }
+
+    /// The database key once ready (`None` while it is still plain); an error while locked.
+    pub fn key(&self) -> CommandResult<Option<DbKey>> {
+        match self.wait()? {
+            Phase::Ready(Prepared::Encrypted(key)) => Ok(Some(key)),
+            Phase::Ready(Prepared::Plain { .. }) => Ok(None),
+            Phase::Locked(locked) => Err(locked.error()),
+            Phase::Preparing => unreachable!("wait returns once prepared"),
+        }
+    }
+
+    /// Opens a connection for Rust's own use (not a window's), with the key.
+    pub fn open(&self) -> CommandResult<Connection> {
+        open_connection(&self.path, self.key()?.as_ref())
     }
 
     fn connection(&self, label: &str) -> CommandResult<Arc<Mutex<Connection>>> {
@@ -41,6 +109,15 @@ impl DbState {
             .cloned()
             .ok_or_else(|| CommandError::new("db_not_open", "Database not opened for this window"))
     }
+}
+
+fn set_phase(phase: &(Mutex<Phase>, Condvar), next: Phase) {
+    let (lock, ready) = phase;
+    match lock.lock() {
+        Ok(mut current) => *current = next,
+        Err(poisoned) => *poisoned.into_inner() = next,
+    }
+    ready.notify_all();
 }
 
 fn poisoned() -> CommandError {
@@ -72,11 +149,11 @@ fn harden(connection: &Connection) -> rusqlite::Result<()> {
 /// Compiled statements kept per connection.
 const STATEMENT_CACHE: usize = 256;
 
-pub(crate) fn open_connection(path: &Path) -> CommandResult<Connection> {
+pub(crate) fn open_connection(path: &Path, key: Option<&DbKey>) -> CommandResult<Connection> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(open_failed)?;
     }
-    let connection = Connection::open(path).map_err(open_failed)?;
+    let connection = db_crypt::open_with(path, key).map_err(open_failed)?;
     harden(&connection).map_err(open_failed)?;
     connection
         .busy_timeout(Duration::from_millis(5000))
@@ -143,7 +220,7 @@ pub struct DbInfo {
 /// reloaded webview left open.
 #[tauri::command(async)]
 pub fn db_open(window: WebviewWindow, state: State<'_, DbState>) -> CommandResult<DbInfo> {
-    let connection = open_connection(&state.path)?;
+    let connection = state.open()?;
     state
         .connections
         .lock()
@@ -152,6 +229,88 @@ pub fn db_open(window: WebviewWindow, state: State<'_, DbState>) -> CommandResul
     Ok(DbInfo {
         path: state.path.display().to_string(),
     })
+}
+
+/// Told to every window when a locked database opens (with the recovery key, or started fresh),
+/// so a window still showing the locked screen reloads.
+const READY_EVENT: &str = "database:ready";
+
+#[derive(Serialize, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Encryption {
+    Encrypted,
+    /// Plain until this PC has a recovery key.
+    WaitsForRecoveryKey,
+    /// Plain, and the PC has its recovery key now: the next start encrypts it.
+    EncryptsAtNextStart,
+    /// Plain because encrypting it failed at this start; the next start tries again.
+    EncryptFailed,
+}
+
+fn encryption_now(prepared: &Prepared, has_recovery_key: bool) -> Encryption {
+    match prepared {
+        Prepared::Encrypted(_) => Encryption::Encrypted,
+        Prepared::Plain { failed: Some(_) } => Encryption::EncryptFailed,
+        Prepared::Plain { failed: None } if has_recovery_key => Encryption::EncryptsAtNextStart,
+        Prepared::Plain { failed: None } => Encryption::WaitsForRecoveryKey,
+    }
+}
+
+/// Whether this PC's database is encrypted (Settings → Your data). An encrypted one's key copy is
+/// brought up to date with the current recovery key here too, which changes when this PC takes
+/// its hub's key or one is typed in.
+#[tauri::command(async)]
+pub fn db_encryption_status(state: State<'_, DbState>) -> CommandResult<Encryption> {
+    let Phase::Ready(prepared) = state.wait()? else {
+        return Err(CommandError::new(
+            "database_unavailable",
+            "The database isn't open",
+        ));
+    };
+    let current = SystemKeys.recovery_keys()?.into_iter().next();
+    if let (Prepared::Encrypted(key), Some(current)) = (&prepared, &current) {
+        match db_crypt::ensure_wrapped(&state.path, key, current) {
+            Ok(true) => log::info!("database key copy follows the new recovery key"),
+            Ok(false) => {}
+            Err(error) => log::warn!("could not update the database key copy: {error}"),
+        }
+    }
+    Ok(encryption_now(&prepared, current.is_some()))
+}
+
+/// The locked screen: the recovery key typed in opens the database.
+#[tauri::command(async)]
+pub fn db_unlock(
+    app: AppHandle,
+    state: State<'_, DbState>,
+    recovery_key: String,
+) -> CommandResult<()> {
+    if !matches!(state.wait()?, Phase::Locked(_)) {
+        return Ok(());
+    }
+    let key = db_crypt::unlock_with(&state.path, &SystemKeys, &recovery_key)?;
+    set_phase(&state.phase, Phase::Ready(Prepared::Encrypted(key)));
+    crate::error::warn_on_err("tell the windows", app.emit(READY_EVENT, ()));
+    Ok(())
+}
+
+/// The locked screen's last way out: the locked file is moved aside (never deleted) and the app
+/// starts with a new database, which a paired PC fills again from its hub.
+#[tauri::command(async)]
+pub fn db_start_fresh(app: AppHandle, state: State<'_, DbState>) -> CommandResult<()> {
+    if !matches!(state.wait()?, Phase::Locked(_)) {
+        return Ok(());
+    }
+    db_crypt::move_aside(&state.path)
+        .map_err(|error| CommandError::new("database_unavailable", error.to_string()))?;
+    log::info!("locked database moved aside");
+    let next = match db_crypt::prepare(&state.path, &SystemKeys, &|_| Ok(())) {
+        Ok(prepared) => Phase::Ready(prepared),
+        Err(locked) => Phase::Locked(locked),
+    };
+    set_phase(&state.phase, next);
+    crate::error::warn_on_err("tell the windows", app.emit(READY_EVENT, ()));
+    Ok(())
 }
 
 /// One statement and its parameters.

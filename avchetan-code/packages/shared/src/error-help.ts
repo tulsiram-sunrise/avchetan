@@ -42,6 +42,17 @@ export const ERROR_HELP = {
   db_not_open: at('database_unavailable', 'Avchetan couldn’t open its database'),
   db_locked: at('database_unavailable', 'The database is busy. Try again in a moment'),
   migration_failed: at('database_unavailable', 'Avchetan couldn’t update its database'),
+  // The PC's database encrypted (security spec §13).
+  database_needs_recovery_key: at(
+    'database_needs_recovery_key',
+    'This PC’s data is locked: enter your recovery key',
+  ),
+  database_key_lost: at('database_key_lost', 'The key to this PC’s data is gone'),
+  database_encrypt_failed: at('database_encrypt_failed', 'Couldn’t encrypt this PC’s database'),
+  database_waits_for_recovery_key: at(
+    'database_waits_for_recovery_key',
+    'This PC’s database isn’t encrypted yet',
+  ),
   db_newer_than_app: at(
     'db_newer_than_app',
     'Your data was saved by a newer Avchetan. Install the latest version',

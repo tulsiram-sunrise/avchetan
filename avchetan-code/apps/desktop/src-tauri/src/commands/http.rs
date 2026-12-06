@@ -8,7 +8,6 @@
 //! reply) arrive as they come.
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -22,7 +21,7 @@ use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, Manager, Runtime, State, Webview};
 
 use crate::allow_list::{allowed_origins, ForNow, Origin, Sources};
-use crate::commands::db::{open_connection, DbState};
+use crate::commands::db::DbState;
 use crate::commands::hub::HubState;
 use crate::error::{CommandError, CommandResult};
 
@@ -103,14 +102,15 @@ fn stored_json(connection: &Connection, table: &str, key: &str) -> Option<Json> 
     serde_json::from_str(&text?).ok()
 }
 
+/// `open` opens the database (with its key) the first time; waits while it is being prepared.
 fn read_sources(
     reader: &Mutex<Option<Connection>>,
-    path: PathBuf,
+    open: impl FnOnce() -> CommandResult<Connection>,
     hub_port: Option<u16>,
 ) -> Sources {
     let mut reader = locked(reader);
     if reader.is_none() {
-        match open_connection(&path) {
+        match open() {
             Ok(connection) => *reader = Some(connection),
             Err(error) => log::warn!("could not read the saved addresses: {}", error.code),
         }
@@ -134,12 +134,13 @@ fn read_sources(
 async fn current_origins<R: Runtime>(app: &AppHandle<R>) -> CommandResult<Arc<HashSet<Origin>>> {
     let state = app.state::<HttpState>();
     let reader = Arc::clone(&state.reader);
-    let path = app.state::<DbState>().path().to_owned();
     let hub_port = app.state::<HubState>().serving_port();
-    let sources =
-        tauri::async_runtime::spawn_blocking(move || read_sources(&reader, path, hub_port))
-            .await
-            .map_err(|_| CommandError::new("http_failed", "could not read the saved addresses"))?;
+    let app = app.clone();
+    let sources = tauri::async_runtime::spawn_blocking(move || {
+        read_sources(&reader, || app.state::<DbState>().open(), hub_port)
+    })
+    .await
+    .map_err(|_| CommandError::new("http_failed", "could not read the saved addresses"))?;
     let mut origins = allowed_origins(&sources);
     origins.extend(locked(&state.for_now).current(Instant::now()));
     Ok(Arc::new(origins))
@@ -315,7 +316,11 @@ mod tests {
             .unwrap();
         let reader = Mutex::new(Some(connection));
 
-        let origins = allowed_origins(&read_sources(&reader, PathBuf::new(), Some(8787)));
+        let origins = allowed_origins(&read_sources(
+            &reader,
+            || unreachable!("already open"),
+            Some(8787),
+        ));
 
         for url in [
             "http://192.168.1.20:8787/v2/health",

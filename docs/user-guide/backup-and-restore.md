@@ -65,9 +65,19 @@ Inside the ZIP, or in a plain export's folder:
 
 Deleted entries, settings and API keys are never included.
 
+## This PC's database is encrypted
+
+From v0.6.0 the database Avchetan keeps on a PC (`%APPDATA%\app.avchetan\avchetan.db`) is encrypted, so a copied disk or a stolen laptop gives nobody your entries. You don't type anything for it: its key is kept in Windows Credential Manager, and a copy of that key, encrypted to your [recovery key](#your-recovery-key), is kept next to it (`avchetan.db.key.age`).
+
+- **When it happens:** at the first start after the PC has your recovery key, usually the second start after you install or update. Avchetan makes a backup first, encrypts a copy of the database, checks that the copy holds every entry, and only then removes the unencrypted file. On a large database the first start shows **Opening your data…** for a moment. If anything goes wrong, it keeps using the unencrypted file and tries again at the next start ([database_encrypt_failed](troubleshooting.md#database_encrypt_failed)).
+- **Check it:** **Settings → Your data** says *This PC's database is encrypted*, or why it isn't yet.
+- **After Windows is reinstalled,** or when you copy the `app.avchetan` folder to a new PC, the key is no longer in Credential Manager. Avchetan shows **This PC's data is locked** and asks for your recovery key once ([database_needs_recovery_key](troubleshooting.md#database_needs_recovery_key)). Copy `avchetan.db.key.age` together with `avchetan.db`.
+- **Phones** don't need this: Android already encrypts the app's storage. **A hub's data** (the PGlite folder on the PC that runs your hub, or a server's database) isn't encrypted by Avchetan; on that PC, turn on Windows Device Encryption or BitLocker ([Home Hub](setup-home-hub.md)).
+
 ## Restore
 
 - **A device broke or was replaced:** install Avchetan on the new device and pair it ([Pair your phone](pair-your-phone.md)). Everything downloads from the hub or server.
+- **Windows was reinstalled, or you moved your PC's folder to a new PC:** start Avchetan, and when it says **This PC's data is locked**, paste your recovery key and choose **Open my data** ([details](#this-pcs-database-is-encrypted)).
 - **The hub inside Avchetan:** open **Settings → Hub & sync → Home Hub on this PC → Hub backups**, choose a day and click **Restore…**, then confirm. An encrypted backup opens with the recovery key this PC holds (if it has none, enter it under **Settings → Your data** first). The hub stops, its current data is kept beside it (renamed `pglite-data-before-restore-…`), the backup goes back in, and the hub starts again. Your devices notice and send it everything they hold, so entries made since that day come back too. **Open backups folder** shows the files.
 - **The hub's data was lost:** start an empty hub and pair your devices again. They upload everything they hold. To get the hub's own state back too (its token, its device list, its search index), restore a snapshot:
   1. Stop the hub.
