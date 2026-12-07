@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Text, View } from 'react-native';
 import { useAction } from '../queries/entries';
 import { useServices } from '../services-context';
+import { usePalette } from '../theme/theme';
 import { Button, Failure } from './parts';
 
 /**
@@ -17,6 +18,7 @@ export function ConflictNotices() {
   });
   const keepMine = useAction('conflict.keepMine');
   const keepTheirs = useAction('conflict.keepTheirs');
+  const palette = usePalette();
   const busy = keepMine.isPending || keepTheirs.isPending;
   if (!notices.data?.length) return null;
 
@@ -26,7 +28,9 @@ export function ConflictNotices() {
         <View
           key={`${notice.table}:${notice.id}`}
           accessibilityRole="summary"
-          className="gap-2 rounded-lg bg-warn/15 p-3"
+          className="gap-2 rounded-lg p-3"
+          // NativeWind drops the opacity of a theme colour (bg-warn/15 draws nothing on Android).
+          style={{ backgroundColor: `${palette.warn}26` }}
         >
           <Text className="text-sm font-medium text-ink">
             Changed on two devices: {notice.kind.toLowerCase()} “{notice.title}”
