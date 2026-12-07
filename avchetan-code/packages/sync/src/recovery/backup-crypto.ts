@@ -30,6 +30,43 @@ export type EncryptedBackup = {
   reopen: (file: Uint8Array) => Promise<Uint8Array>;
 };
 
+/**
+ * age-encryption reads a whole result with `new Response(stream).arrayBuffer()`, which React
+ * Native's `Response` can't do (it turns the stream into the text "[object ReadableStream]").
+ * So every call here gives it a stream and reads the stream it returns, chunk by chunk.
+ */
+function streamOf(bytes: Uint8Array): ReadableStream<Uint8Array> {
+  return new ReadableStream({
+    start(controller) {
+      controller.enqueue(bytes);
+      controller.close();
+    },
+  });
+}
+
+async function bytesOf(stream: ReadableStream<Uint8Array>): Promise<Uint8Array> {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    length += value.length;
+  }
+  const all = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    all.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return all;
+}
+
+async function decryptWith(decrypter: Decrypter, file: Uint8Array): Promise<Uint8Array> {
+  return await bytesOf(await decrypter.decrypt(streamOf(file)));
+}
+
 /** Encrypts `plain` to the recovery key's public half (`age1pq1…`). */
 export async function encryptBackup(
   plain: Uint8Array,
@@ -45,13 +82,13 @@ export async function encryptBackup(
       return [];
     },
   });
-  const file = await encrypter.encrypt(plain);
+  const file = await bytesOf(await encrypter.encrypt(streamOf(plain)));
   return {
     file,
     reopen: async (written) => {
       const decrypter = new Decrypter();
       decrypter.addIdentity({ unwrapFileKey: () => fileKey });
-      return await decrypter.decrypt(written);
+      return await decryptWith(decrypter, written);
     },
   };
 }
@@ -67,7 +104,7 @@ export async function decryptBackup(file: Uint8Array, keys: RecoveryKey[]): Prom
   const decrypter = new Decrypter();
   for (const key of keys) decrypter.addIdentity(key);
   try {
-    return await decrypter.decrypt(file);
+    return await decryptWith(decrypter, file);
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
     if (message.includes('no identity matched')) {

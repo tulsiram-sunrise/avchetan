@@ -24,7 +24,7 @@ If the phone says it couldn't reach the hub, check that both are on the same Wi-
 
 ## Coming from v0.5
 
-Since v0.6.0 each device pairs with its own key instead of the shared sync token. After updating, **update the hub's PC first**, then each device, then pair each device again: show a new code on a paired PC and scan it, or paste it on another PC. Until then the device says *Avchetan now gives each device its own key. Pair this device again.* Nothing is lost: entries wait on the device and sync once it is paired. The PC that runs the hub in its desktop app pairs with it by itself. Step by step: [pair_again](troubleshooting.md#pair_again).
+Since v0.6.0 each device pairs with its own key instead of the shared sync token. After updating, **update the hub's PC first**, then each device, then pair each device again: show a new code on a paired PC and scan it, or paste it on another PC. Until then the device says *Avchetan now gives each device its own key. Pair this device again.* Nothing is lost: entries wait on the device and sync once it is paired. The PC that runs the hub in its desktop app pairs with it by itself, and its hub checklist says **A phone needs to pair again** until each phone has. Step by step: [pair_again](troubleshooting.md#pair_again).
 
 ## A PC with a hub in Docker or in the cloud
 

@@ -332,11 +332,40 @@ pub fn backup_before_encrypting(
 ) -> CommandResult<()> {
     let dir = backups_dir_of(database);
     fs::create_dir_all(&dir).map_err(io_failed("backup_failed"))?;
-    let name = format!(
-        "{BACKUP_PREFIX}{}{BACKUP_SUFFIX}",
-        crate::db_crypt::local_date()
-    );
+    let name = before_encrypting_name(database, &crate::db_crypt::local_date());
     write_checked_backup(database, None, &dir, &name, recovery)
+}
+
+/// The name of the backup made before encrypting: this PC's daily name, with its device tag
+/// (`avchetan-pc-3f9a-2026-12-07.db.age`, as `backupFileName` makes it), so it replaces that
+/// day's backup instead of sitting beside it under the date-only name from before Day 16.
+/// Found on the v0.6.0 test build. The database is still plain here, so the ID can be read.
+fn before_encrypting_name(database: &Path, date: &str) -> String {
+    let tag = Connection::open_with_flags(database, OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .ok()
+        .and_then(|connection| {
+            connection
+                .query_row(
+                    "SELECT value FROM sync_state WHERE key = 'device_id'",
+                    [],
+                    |row| row.get::<_, String>(0),
+                )
+                .ok()
+        })
+        .map(|id| pc_tag(&id))
+        .filter(|tag| is_tag(tag));
+    match tag {
+        Some(tag) => format!("{BACKUP_PREFIX}{tag}-{date}{BACKUP_SUFFIX}"),
+        // No ID yet (it is written at the first start): the date-only name is still recognised.
+        None => format!("{BACKUP_PREFIX}{date}{BACKUP_SUFFIX}"),
+    }
+}
+
+/// `backupTag('pc', id)` in packages/db: the kind and the last 4 hex digits of the ID.
+fn pc_tag(device_id: &str) -> String {
+    let hex: String = device_id.chars().filter(|c| *c != '-').collect();
+    let last = hex.get(hex.len().saturating_sub(4)..).unwrap_or("");
+    format!("pc-{}", last.to_ascii_lowercase())
 }
 
 /// One backup: a plain copy exported on its own connection (consistent while the windows keep
@@ -506,6 +535,36 @@ pub fn data_folder_open(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_the_backup_before_encrypting_with_this_pcs_tag() {
+        let dir = std::env::temp_dir().join(format!("avchetan-before-name-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let database = dir.join("avchetan.db");
+        let _ = fs::remove_file(&database);
+        let connection = Connection::open(&database).unwrap();
+        connection
+            .execute_batch("CREATE TABLE sync_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);")
+            .unwrap();
+
+        // No ID yet: the date-only name, which is still recognised.
+        assert_eq!(
+            before_encrypting_name(&database, "2026-12-07"),
+            "avchetan-2026-12-07.db.age"
+        );
+
+        connection
+            .execute(
+                "INSERT INTO sync_state VALUES ('device_id', '0193A1B2-C3D4-7E5F-8A9B-0C1D2E3F3F9A')",
+                [],
+            )
+            .unwrap();
+        drop(connection);
+        let name = before_encrypting_name(&database, "2026-12-07");
+        assert_eq!(name, "avchetan-pc-3f9a-2026-12-07.db.age");
+        assert!(is_encrypted_backup_name(&name));
+        fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn accepts_only_dated_backup_names() {

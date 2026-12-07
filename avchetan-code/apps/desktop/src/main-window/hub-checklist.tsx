@@ -216,6 +216,20 @@ function joining(error: unknown): boolean {
   return code === 'unknown_device' || code === 'not_configured';
 }
 
+/**
+ * The hub's phones, split by whether they hold a key. A phone from v0.5 is still listed after
+ * the update but can't sync until it pairs again, so it never counts as paired.
+ */
+export function phonesOf<T extends { platform: string; paired: boolean }>(
+  devices: readonly T[],
+): { phones: T[]; notPaired: T[] } {
+  const all = devices.filter((d) => d.platform === 'android' || d.platform === 'ios');
+  return {
+    phones: all.filter((phone) => phone.paired),
+    notPaired: all.filter((phone) => !phone.paired),
+  };
+}
+
 function PhonesRow() {
   const { store, platform } = useServices();
   const server = useQuery({
@@ -236,9 +250,26 @@ function PhonesRow() {
       <Row state="checking" title="Asking the hub about phones…" />
     );
   }
-  const phones = server.data.devices.filter(
-    (d) => d.platform === 'android' || d.platform === 'ios',
-  );
+  const { phones, notPaired } = phonesOf(server.data.devices);
+  if (notPaired.length > 0) {
+    return (
+      <Row
+        state="todo"
+        title={
+          notPaired.length === 1
+            ? 'A phone needs to pair again'
+            : `${notPaired.length} phones need to pair again`
+        }
+      >
+        <span className="text-ink-muted">
+          {notPaired.map((phone) => phone.name).join(', ')} synced before v0.6.0 and can't sync
+          until it pairs again: show the code, then scan it on the phone. A phone you no longer use
+          can be removed under Devices. <HelpLink code="pair_again" />
+        </span>
+        <PairDevice />
+      </Row>
+    );
+  }
   return phones.length > 0 ? (
     <Row
       state="ok"
