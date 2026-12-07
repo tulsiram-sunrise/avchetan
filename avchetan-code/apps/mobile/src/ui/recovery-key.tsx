@@ -13,6 +13,7 @@ import {
   useShowRecoveryKey,
 } from '../queries/recovery-key';
 import { useServices } from '../services-context';
+import { usePalette } from '../theme/theme';
 import { Button, Failure, Field } from './parts';
 
 export function RecoveryGuideLink() {
@@ -162,9 +163,15 @@ export function RecoveryKeySection() {
 /** On Days, while the hub has a key this phone doesn't hold. */
 export function RecoveryKeyBanner() {
   const state = useRecoveryState();
+  const palette = usePalette();
   if (state.data !== 'enter_key') return null;
   return (
-    <View accessibilityRole="alert" className="mx-4 mb-2 gap-2 rounded-lg bg-warn/15 p-3">
+    <View
+      accessibilityRole="alert"
+      className="mx-4 mb-2 gap-2 rounded-lg p-3"
+      // NativeWind drops the opacity of a theme colour (bg-warn/15 draws nothing on Android).
+      style={{ backgroundColor: `${palette.warn}26` }}
+    >
       <Text className="text-sm font-medium text-ink">Enter your recovery key on this phone</Text>
       <Text className="text-sm text-inkMuted">
         Your hub has a recovery key this phone doesn't have yet. Until you enter it, this phone
