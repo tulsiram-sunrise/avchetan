@@ -83,7 +83,9 @@ export default function CaptureScreen() {
           accessibilityRole="button"
           accessibilityLabel={dictation.listening ? 'Stop listening' : 'Say it instead of typing'}
           onPress={dictation.listening ? dictation.stop : dictation.start}
-          className={`rounded-full px-3 py-2 ${dictation.listening ? 'bg-danger/20' : 'border border-line'}`}
+          className={`rounded-full px-3 py-2 ${dictation.listening ? '' : 'border border-line'}`}
+          // NativeWind drops the opacity of a theme colour (bg-danger/20 draws nothing on Android).
+          style={dictation.listening ? { backgroundColor: `${palette.danger}33` } : undefined}
         >
           <Text className="text-base">{dictation.listening ? '■ Listening…' : '🎤'}</Text>
         </Pressable>
