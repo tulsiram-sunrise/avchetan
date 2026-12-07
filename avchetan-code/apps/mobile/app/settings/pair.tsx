@@ -51,8 +51,8 @@ function PasteCode({
     <ScrollView className="flex-1 bg-surface" keyboardShouldPersistTaps="handled">
       <View className="gap-3 p-4">
         <Text className="text-base text-ink">
-          On your PC, open Avchetan → Settings → Sync → Pair a phone or PC → Copy as text. Send it
-          to this phone your own way, then paste it here.
+          On your PC, open Avchetan → Settings → Hub & sync → Pair a phone or PC → Copy as text.
+          Send it to this phone your own way, then paste it here.
         </Text>
         <Text className="text-sm text-inkMuted">{CODE_LIFETIME}</Text>
         <Field
@@ -172,8 +172,8 @@ export default function PairScreen() {
       ) : (
         <>
           <Text className="px-4 pt-4 text-base text-ink">
-            On your PC, open Avchetan → Settings → Sync → Pair a phone or PC, and point the camera
-            at the code.
+            On your PC, open Avchetan → Settings → Hub & sync → Pair a phone or PC, and point the
+            camera at the code.
           </Text>
           <Text accessibilityRole="text" className="p-4 text-sm text-inkMuted">
             {CODE_LIFETIME}

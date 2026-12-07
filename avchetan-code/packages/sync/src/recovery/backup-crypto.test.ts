@@ -91,4 +91,26 @@ describe('encrypted backups', () => {
     expect(await decryptBackup(backup.file, [key])).toEqual(PLAIN);
     expect(await backup.reopen(backup.file)).toEqual(PLAIN);
   });
+
+  it("doesn't need a Response that reads streams (React Native's can't)", async () => {
+    // React Native's fetch polyfill turns a body it doesn't know into text: a stream becomes
+    // "[object ReadableStream]". Found on the v0.6.0 test build: every phone backup failed its check.
+    class ReactNativeResponse {
+      private readonly text: string;
+      constructor(body: unknown) {
+        this.text = body instanceof Uint8Array ? new TextDecoder().decode(body) : String(body);
+      }
+      async arrayBuffer(): Promise<ArrayBuffer> {
+        return new TextEncoder().encode(this.text).buffer as ArrayBuffer;
+      }
+    }
+    vi.stubGlobal('Response', ReactNativeResponse);
+    const key = newRecoveryKey();
+
+    const backup = await encryptBackup(PLAIN, recoveryRecipientOf(key));
+
+    expect(isAgeFile(backup.file)).toBe(true);
+    expect(await decryptBackup(backup.file, [key])).toEqual(PLAIN);
+    expect(await backup.reopen(backup.file)).toEqual(PLAIN);
+  });
 });

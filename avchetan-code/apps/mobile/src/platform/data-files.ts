@@ -4,7 +4,7 @@ import {
   backupsToPrune,
   type ExportFile,
 } from '@avchetan/db/sqlite';
-import { AppError, NativeError } from '@avchetan/shared';
+import { AppError, createLogger, errorFields, NativeError } from '@avchetan/shared';
 import {
   decryptBackup,
   encryptBackup,
@@ -31,6 +31,8 @@ const BACKUP_NAME = /^avchetan-[a-z]+-[0-9a-f]{4}-\d{4}-\d{2}-\d{2}\.db\.age$/;
 const LISTED_NAME = /^avchetan-(?:[a-z]+-[0-9a-f]{4}-)?\d{4}-\d{2}-\d{2}\.db(\.age)?$/;
 /** Plain copies a backup makes for a moment, with SQLite's side files. */
 const PLAIN_LEFTOVER = /\.(plain|check)\.partial(-journal|-wal|-shm)?$/;
+
+const log = createLogger('backup');
 
 const backupsPath = (): string => `${defaultDatabaseDirectory}/backups`;
 const asUri = (path: string) => `file://${path}`;
@@ -99,8 +101,9 @@ async function writeCheckedBackup(
     try {
       await check.write(await decryptBackup(await partial.bytes(), [key]));
       opened = (await checkedEntryCount(checkName)) === entries;
-    } catch {
-      // Reported below as a failed check.
+    } catch (error) {
+      // Reported below as a failed check; the log says why (the code, never the message).
+      log.warn('backup did not open', errorFields(error));
     }
     if (!opened) {
       const failed = new File(dir, `${name}.failed`);
