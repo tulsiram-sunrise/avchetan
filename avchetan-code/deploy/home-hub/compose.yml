@@ -18,6 +18,9 @@ services:
       # The hub's own key (ADR-0035). Empty: made on the first start and kept in /secrets.
       HUB_SECRET_KEY: ${HUB_SECRET_KEY:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # The server device keeps its copy of the entries here, so a restart doesn't pull them all
+      # again (rebuilt from the hub when lost; never backed up).
+      SERVER_DEVICE_FILE: /device/server-device.db
       # To organize entries for phones set to let the hub do it, set both, for example
       # EXTRACTION_PROVIDER=ollama EXTRACTION_MODEL=<a model you pulled in Ollama>.
       # Ollama runs on this machine, outside the container. Empty: the hub organizes nothing.
@@ -43,6 +46,7 @@ services:
       - hub-backups:/backups
       # A token the hub made itself (no SYNC_TOKEN), readable by the server only.
       - hub-secrets:/secrets
+      - hub-device:/device
     ports:
       # The desktop app reaches a hub over plain HTTP on 8787 only.
       - "8787:8787"
@@ -51,3 +55,4 @@ volumes:
   hub-data:
   hub-backups:
   hub-secrets:
+  hub-device:

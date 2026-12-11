@@ -1,7 +1,10 @@
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { ExtractionResult, ModelConfig } from '@avchetan/core';
 import type { ExtractionMode } from '@avchetan/db';
 import { rawLogs } from '@avchetan/db/pg';
-import type { ClientStore } from '@avchetan/db/sqlite';
+import { type ClientStore, rawLogs as clientRawLogs } from '@avchetan/db/sqlite';
 import { openTestStore } from '@avchetan/db/testing';
 import { createMonotonicClock, derivedId, type HttpFetch } from '@avchetan/shared';
 import { FakeNetworkMonitor, ManualScheduler, MemorySecretStore } from '@avchetan/shared/testing';
@@ -91,8 +94,13 @@ afterEach(async () => {
   await database.close();
 });
 
-async function serverDevice(graceMinutes = 15, models: ModelConfig[] = [groq]) {
+async function serverDevice(
+  graceMinutes = 15,
+  models: ModelConfig[] = [groq],
+  copy: { file?: string; dataEpoch?: string } = {},
+) {
   const device = await openServerDevice({
+    ...copy,
     fetch: serverFetch,
     db: database.db,
     serverId: identity.serverId,
@@ -274,5 +282,78 @@ describe('the server device', () => {
     });
     // The model said no project; the rule decides.
     expect(activities.map((activity) => activity.projectId)).toEqual([project.id]);
+  });
+});
+
+describe('server device: its copy on disk (v0.7.0 Day 2)', () => {
+  let folder: string;
+  let file: string;
+  beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), 'avchetan-server-device-'));
+    file = join(folder, 'server-device.db');
+  });
+  afterEach(() => {
+    for (const each of devices.splice(0)) each.stop();
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  async function restart(device: ServerDevice, dataEpoch = identity.dataEpoch) {
+    device.stop();
+    devices.splice(devices.indexOf(device), 1);
+    return serverDevice(15, [groq], { file, dataEpoch });
+  }
+  const entries = async (device: ServerDevice) => device.store.db.$count(clientRawLogs);
+  const cursor = async (device: ServerDevice) =>
+    Number((await device.store.sync.getState('pull_cursor')) || 0);
+
+  it('keeps its copy and its cursor across a restart, so it starts where it stopped', async () => {
+    const { store, engine } = await phone('self');
+    await capture(store, 'ran 5k');
+    await engine.syncNow();
+    const first = await serverDevice(15, [groq], { file, dataEpoch: identity.dataEpoch });
+    await first.engine.syncNow();
+    const pulledTo = await cursor(first);
+    expect(pulledTo).toBeGreaterThan(0);
+
+    const again = await restart(first);
+
+    expect(await entries(again)).toBe(1);
+    expect(await cursor(again)).toBe(pulledTo);
+    await capture(store, 'slept 7 hours');
+    await engine.syncNow();
+    await again.engine.syncNow();
+    expect(await entries(again)).toBe(2);
+  });
+
+  it("starts again when the hub's data was restored or moved in (a new data epoch)", async () => {
+    const { store, engine } = await phone('self');
+    await capture(store, 'ran 5k');
+    await engine.syncNow();
+    const first = await serverDevice(15, [groq], { file, dataEpoch: identity.dataEpoch });
+    await first.engine.syncNow();
+
+    const again = await restart(first, 'another-epoch');
+
+    expect(await entries(again)).toBe(0);
+    expect(await cursor(again)).toBe(0);
+  });
+
+  it('sets an unreadable file aside and pulls everything again', async () => {
+    writeFileSync(file, 'not a database, just some bytes that are long enough to look like one');
+    const { store, engine } = await phone('self');
+    await capture(store, 'ran 5k');
+    await engine.syncNow();
+
+    const device = await serverDevice(15, [groq], { file, dataEpoch: identity.dataEpoch });
+    await device.engine.syncNow();
+
+    expect(existsSync(`${file}.broken`)).toBe(true);
+    expect(await entries(device)).toBe(1);
+  });
+
+  it('keeps nothing on disk without a file', async () => {
+    const device = await serverDevice();
+    await device.engine.syncNow();
+    expect(existsSync(file)).toBe(false);
   });
 });

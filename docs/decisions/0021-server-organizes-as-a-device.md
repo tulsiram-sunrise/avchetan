@@ -17,6 +17,15 @@
 
 ## Consequences
 - One implementation of extraction and of applying its results.
-- The server holds a second copy of the synced data in memory, pulled again on every start. Small for one person's entries; revisit if a pull from zero becomes slow.
+- The server holds a second copy of the synced data in memory, pulled again on every start. Small for one person's entries; revisit if a pull from zero becomes slow. **Revisited in v0.7.0:** see [The copy on disk](#the-copy-on-disk-v070-2026-12-12).
 - The server claims through sync rather than `FOR UPDATE SKIP LOCKED`. A device that pushes its own lease late can still overlap with the server; derived IDs make the duplicate harmless, as ADR-0010 already relies on.
 - Writing the copy's seed categories exposed a bug for every new device: seeds now carry a fixed old timestamp, so they never overwrite a rename.
+
+## The copy on disk (v0.7.0, 2026-12-12)
+Measured on Day 1 of [v0.7.0](../roadmap.md#v070--faster-and-clearer-answers) with the 50,000-entry demo, the in-memory copy pulled all 147,309 rows again at every start and held about 120 MB more, and Ask, the brief and fallback extraction waited for it after every restart ([R27](../open-questions.md#resolved)).
+- **`SERVER_DEVICE_FILE`** (optional, Zod-checked): the device keeps its copy in that file (`node:sqlite`, WAL) and keeps its sync cursor, so a start only catches up. Unset, it stays in memory as before (hosts whose disk doesn't last). The file must be outside `PGLITE_DATA_DIR`, which a restore needs empty; the env check refuses it inside.
+- **Set** by the desktop hub (`server-device.db` next to `pglite-data`) and both Compose files (a `/device` volume). Never backed up: it is rebuilt from the hub.
+- **A file from another server, or from before the hub's data was restored or moved in** (a new data epoch, [ADR-0025](0025-server-data-epoch.md)), is started again instead of followed: the engine would otherwise push every row it holds back to the hub, undoing the restore. This one check at start covers the desktop's restore and import and Docker's restore.
+- **A file that won't open or fails `PRAGMA quick_check`** is moved aside as `.broken` and the device pulls everything again, with a warning that names only the error.
+- **Measured** (`bench:server-device`, the same hub each time, on the author's PC): in memory, every start pulled everything in about 24 s and the process settled at 592–649 MB; with the file, the first start pulled everything in 30 s and **later starts caught up in 0.2 s, at 496 MB**. (Day 1's 66 s was a hub just filled in the same process.)
+- Like the hub's PGlite data, the file isn't encrypted by Avchetan; the guides' advice to turn on Windows Device Encryption or BitLocker covers it.

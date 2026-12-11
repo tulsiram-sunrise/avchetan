@@ -235,6 +235,8 @@ async function main(): Promise<void> {
       fetch: (input, init) => Promise.resolve(app.fetch(new Request(input, init))),
       db: database.db,
       serverId: identity.serverId,
+      dataEpoch: identity.dataEpoch,
+      ...(env.SERVER_DEVICE_FILE ? { file: env.SERVER_DEVICE_FILE } : {}),
       hubPublicKey: hubKey.publicKey,
       models: organizing,
       graceMinutes: env.FALLBACK_GRACE_MINUTES,
