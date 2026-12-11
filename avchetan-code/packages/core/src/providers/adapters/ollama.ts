@@ -27,6 +27,8 @@ export const ollamaAdapter: ProviderAdapter = {
       name: provider,
       baseURL: baseUrl ?? DEFAULT_BASE_URL,
       supportsStructuredOutputs: true,
+      // Token counts on streamed answers too (Ask), which Ollama sends only when asked.
+      includeUsage: true,
       fetch,
     })(model),
   createEmbeddingModel: ({ provider, model, baseUrl }, { fetch }) =>

@@ -120,6 +120,29 @@ describe('ask', () => {
     expect(sentToModel()).toContain('"result":1');
   });
 
+  it('reports each pass of the model: its tokens and tools, never the text (v0.7.0 Day 1)', async () => {
+    await workout('ran 5k', 'Run');
+    doStream
+      .mockResolvedValueOnce(toolStream('aggregate_metrics', { agg: 'count', category: 'workout' }))
+      .mockResolvedValueOnce(textStream('You did 1 workout [1].'));
+    const timing = vi.fn();
+
+    await ask(store, { ...question(groq), onTiming: timing }, llm);
+
+    expect(timing).toHaveBeenCalledOnce();
+    const reported = timing.mock.calls[0]?.[0];
+    expect(reported).toMatchObject({
+      byCode: false,
+      steps: [
+        { inputTokens: 5, outputTokens: 3, tools: ['aggregate_metrics'] },
+        { inputTokens: 5, outputTokens: 3, tools: [] },
+      ],
+    });
+    expect(reported.firstTextMs).toBeGreaterThanOrEqual(0);
+    expect(reported.totalMs).toBeGreaterThanOrEqual(reported.firstTextMs);
+    expect(JSON.stringify(reported)).not.toMatch(/workout|ran 5k|You did/);
+  });
+
   it('tells the model today’s date', async () => {
     doStream.mockResolvedValue(textStream('Nothing found.'));
 
@@ -310,6 +333,19 @@ describe('ask: totals worked out by the app (v0.5.0 test build)', () => {
     expect(result.sources).toHaveLength(2);
     expect(seen.at(-1)).toBe(result.answer);
     expect(runs).toEqual([]);
+  });
+
+  it('reports an answer made by code alone with no passes of the model', async () => {
+    await sleep('2026-10-29', 7.5);
+    const timing = vi.fn();
+
+    await ask(
+      store,
+      { ...question(groq), question: 'How much I slept this month?', onTiming: timing },
+      llm,
+    );
+
+    expect(timing.mock.calls[0]?.[0]).toMatchObject({ byCode: true, firstTextMs: null, steps: [] });
   });
 
   it('says plainly when nothing was recorded, without the model', async () => {

@@ -1,5 +1,5 @@
 import type { ClientStore, RawLog } from '@avchetan/db/sqlite';
-import { LlmError, type LocalDate, localDate, weekdayOf } from '@avchetan/shared';
+import { createLogger, LlmError, type LocalDate, localDate, weekdayOf } from '@avchetan/shared';
 import { type LanguageModelUsage, type ModelMessage, stepCountIs, streamText } from 'ai';
 import type { LlmDeps } from '../llm/generate-structured';
 import { buildSystem, FINAL_STEP_NOTE } from '../prompts/analysis.v1';
@@ -20,6 +20,8 @@ import {
   normalizeCitations,
   type SearchHistory,
 } from './tools';
+
+const log = createLogger('ask');
 
 const MAX_STEPS = 6;
 const CLOUD_TIMEOUT_MS = 90_000;
@@ -42,6 +44,31 @@ export type AskRequest = {
   abortSignal?: AbortSignal;
   /** Search by meaning on the hub; without it Ask searches by words only. */
   searchHistory?: SearchHistory;
+  /** Receives how long each part took, once the answer is done (for the Ask benchmark). */
+  onTiming?: (timing: AskTiming) => void;
+};
+
+/** One pass of the model: its duration, prompt and answer size, and the tools it asked for. */
+export type AskStep = {
+  ms: number;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  tools: string[];
+};
+
+/**
+ * Where an answer's time went (v0.7.0 Day 1): durations, token counts and tool names only, never
+ * the question, the entries or the answer.
+ */
+export type AskTiming = {
+  /** Working out the question's totals before the model starts. */
+  computedMs: number;
+  /** From the start until the first words of the answer, or null when none came. */
+  firstTextMs: number | null;
+  totalMs: number;
+  /** True when code answered alone (a plain totals question). */
+  byCode: boolean;
+  steps: AskStep[];
 };
 
 /**
@@ -118,6 +145,9 @@ export async function ask(
   const today = localDate(store.clock.now(), request.timeZone);
   const citations = createCitations();
   const startedAt = Date.now();
+  const steps: AskStep[] = [];
+  let firstTextMs: number | null = null;
+  let computedMs = 0;
 
   let answer = '';
   let usage: LanguageModelUsage | undefined;
@@ -144,7 +174,9 @@ export async function ask(
   });
 
   const computed = await computedFacts(question, today, tools);
-  if (computed && isPlainTotalsQuestion(question)) {
+  computedMs = Date.now() - startedAt;
+  const byCode = computed !== null && isPlainTotalsQuestion(question);
+  if (computed && byCode) {
     // The app's own total answers it: no model, so nothing to wait for and nothing to get wrong.
     answer = computed.answer;
   } else {
@@ -180,8 +212,24 @@ export async function ask(
         ...(adapter.analysisOptions ? { providerOptions: adapter.analysisOptions } : {}),
       });
 
+      // A pass runs from the end of the one before: the stream announces a pass only once the
+      // model starts replying, so its thinking time comes before that.
+      let stepStartedAt = Date.now();
+      let stepTools: string[] = [];
       for await (const part of result.fullStream) {
-        if (part.type === 'text-delta') {
+        if (part.type === 'tool-call') {
+          stepTools.push(part.toolName);
+        } else if (part.type === 'finish-step') {
+          steps.push({
+            ms: Date.now() - stepStartedAt,
+            inputTokens: part.usage.inputTokens ?? null,
+            outputTokens: part.usage.outputTokens ?? null,
+            tools: stepTools,
+          });
+          stepStartedAt = Date.now();
+          stepTools = [];
+        } else if (part.type === 'text-delta') {
+          firstTextMs ??= Date.now() - startedAt;
           answer += part.text;
           onText(normalizeCitations(answer));
         } else if (part.type === 'finish') {
@@ -217,5 +265,24 @@ export async function ask(
     return rawLog ? [{ number, rawLog }] : [];
   });
   await store.recordAsk({ question, answer, citedIds: sources.map((s) => s.rawLog.id) });
+  const timing: AskTiming = {
+    computedMs,
+    firstTextMs,
+    totalMs: Date.now() - startedAt,
+    byCode,
+    steps,
+  };
+  // Durations, counts and tool names only (CLAUDE.md rule 11).
+  log.info('answered', {
+    byCode,
+    steps: steps.length,
+    stepMs: steps.map((step) => step.ms),
+    inputTokens: steps.map((step) => step.inputTokens),
+    tools: steps.map((step) => step.tools.join('+') || '-'),
+    computedMs,
+    firstTextMs,
+    totalMs: timing.totalMs,
+  });
+  request.onTiming?.(timing);
   return { answer, sources };
 }
