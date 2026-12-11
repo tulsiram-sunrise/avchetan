@@ -1,0 +1,162 @@
+# Screen time (v0.8.0)
+
+> **Status: planned 2026-12-12** ([roadmap v0.8.0](../roadmap.md#v080--screen-time)). The decisions ([R31](../open-questions.md#resolved)) were made one at a time on 2026-12-11 and 2026-12-12, from the author's own outline, which was checked against the code and corrected (see [What changed from the first outline](#what-changed-from-the-first-outline)). Each day below is its own branch and pull request.
+
+## Why
+
+Avchetan knows what you write down, but not where your day at the PC went. Writing "worked on the API for 2 hours" is exactly the kind of friction Avchetan exists to remove, and people forget most of the hours they don't write about. The PC can see which app is in front. It can add that up quietly, without filling your entries, and it can hand the brief, the weekly review, Ask and trends honest numbers: *5 h on screen, 2 h 10 m on Engineering, 2 focus blocks, 40 min after 11 pm*.
+
+It must stay what Avchetan is: **local-first, private, and free of model calls for every window switch.** Nothing here sends an entry to a model, keeps a window title, or records anything until you turn it on.
+
+## What's in it
+
+| Day | Item | Where |
+|---|---|---|
+| 1 | Clean-up first: `queries.ts` split by subject, both apps share query functions and keys, `SETTINGS_TABS` into services, creating a project returns its ID, small fixes in code this release touches | db + both apps |
+| 2 | ADR-0038 and the [data model](#5-data-model): `screen_buckets`, `focus_blocks`, `screen_ignored_apps` in both dialects, repositories, export and backup | db + server |
+| 3 | [The PC's collector](#2-on-the-pc-what-is-recorded-and-when) in Rust: foreground changes, idle, lock and sleep, a buffer in memory | PC (Rust) |
+| 4 | [Turning sessions into hours and focus blocks](#3-hours-projects-and-focus-blocks) (pure TypeScript, tested hard) | `packages/core` |
+| 5 | Recording on the PC: the 5-minute write, [Settings → Screen time](#1-turning-it-on), the tray, the offer after updating | PC |
+| 6 | [The Screen time card](#4-the-screen-time-card) on the PC's Days: totals, projects and apps, focus blocks, **Log as activity**, **Ignore app**, **Assign to project**, **Delete this day's screen time** | PC |
+| 7 | The same card on the phone; **Delete screen time…** in Settings; the Days page fixes | Phone + PC |
+| 8 | [The brief, the weekly review and Ask](#6-in-the-brief-the-weekly-review-and-ask) | core + both apps |
+| 9 | [Trends, the late-night pattern and rule suggestions](#7-trends-patterns-and-rule-suggestions) | core + both apps |
+| 10 | [The phone's time-zone setting](#8-the-phones-time-zone-setting-q30) (Q30) | Phone |
+| 11 | Quality day: test hygiene and the small code-review items ([Later](../roadmap.md#later--unscheduled)) | All |
+| 12 | Accessibility, the user guide read through, a privacy and security review of the release | All |
+| 13 | Test build and release | All |
+
+**Later, in v0.8.x:** the phone records its own screen time (Android's usage access), and the phone finds the PC over Bluetooth on a button press. Both are phone-side native work, so they ship together ([roadmap](../roadmap.md#v08x--the-phones-screen-time-and-find-my-pc)).
+
+## 1. Turning it on
+
+**Decided (2026-12-11):**
+- **Off by default** on every device. After updating to v0.8.0, the PC offers it once (*Avchetan can count how long you spend in each app. Turn on?*), with **Not now** as the safe choice. Otherwise it is in **Settings → Screen time**.
+- **When it records:** **Always**, or **Only these hours** (days of the week, a start and an end, for example Monday–Friday 9:00–19:00).
+- **Idle:** after **3 minutes** without keyboard or mouse input (1, 3, 5 or 10), you count as away until you are back. **Apps that count while you watch:** a short editable list (it starts with Zoom, Microsoft Teams, VLC and Media Player) keeps counting without input while it is in front, so a call or a video isn't cut off at 3 minutes. A browser can't be told apart by what it shows, so a call in a browser tab counts as idle; the guide says to raise the cutoff for that.
+- **Focus block length:** 25 minutes by default, editable.
+- **Pausing:** the tray's existing pause becomes **Pause window context and screen time for 1 hour**, one pause for both, kept across restarts as today.
+- **The deny-list is shared with window context:** an app on it is never recorded, not even its name.
+- **Forget the last hour** in the tray drops what is still in memory and the last hour's buckets and focus blocks.
+- **Settings stay on the PC** in v0.8.0. They are device settings (`defineSetting`), not synced, except the [ignored apps](#4-the-screen-time-card), which are synced so the phone can ignore an app too.
+
+There is **no** setting for how often it writes (fixed at 5 minutes), and no screen time on the phone's own settings until v0.8.x.
+
+## 2. On the PC: what is recorded, and when
+
+**Rust only collects; TypeScript decides.** The Rust side (`src-tauri/src/screen_time.rs`, new) knows which window is in front; everything that turns that into data (the deny-list, the ignore list, rules, projects, hours, focus blocks) is TypeScript in `packages/core`, tested with Vitest, as window context already does.
+
+- **Foreground changes** come from a Windows event hook (`SetWinEventHook` for `EVENT_SYSTEM_FOREGROUND`, out of context, on its own thread with a message loop), so there is no polling. It reuses `context.rs`'s reading of the window: the program's file name, its description and its title.
+- **Idle:** a check every 5 seconds of `GetLastInputInfo`. When idle passes the cutoff, the session ends at the last input, not at the moment it was noticed. Apps on the *count while you watch* list are exempt while they are in front.
+- **Lock and sleep end counting.** Locking the PC (`WTSRegisterSessionNotification`), sleep and shutdown end the current session at once; it starts again on unlock or wake. While the PC is locked, Windows' lock screen is in front, and it never counts.
+- **Never recorded:** Avchetan's own windows, the desktop and the taskbar (as window context skips them). A window run as administrator, whose program Windows won't tell, counts as **Unknown app**.
+- **The buffer lives in memory only:** a list of finished sessions (start, end, program, title, input-active or watching) plus the current one. Titles never reach the disk: TypeScript uses them to match [rules](window-context.md#rules) and then drops them.
+- **Every 5 minutes**, and on lock, sleep, pause, quit and at midnight, the webview takes the finished sessions (`screen_take_sessions`) and records them in **one transaction through the repository layer** (non-negotiable rule 2). Taking them empties the buffer only after the write succeeded (`screen_ack_sessions`), so a failed write loses nothing.
+- **A crash or a forced quit loses at most the last 5 minutes.** Nothing is ever counted twice (see [§5](#5-data-model)).
+- **The schedule and the pause** are checked in Rust, so nothing outside the hours is even held in memory.
+- **Logs** say how many sessions and buckets were written and how long it took. They never name an app, a title or a project (non-negotiable rule 11).
+- **Battery and CPU:** an event hook and a 5-second idle check. The test build measures the PC's CPU and memory with it on for a working day.
+
+## 3. Hours, projects and focus blocks
+
+`packages/core/src/screen-time/` (new, pure, tested):
+
+1. **Filter:** drop apps on the deny-list and the ignored list. Keep the program's file name and its description; the title is used only in step 2.
+2. **Match rules** with the existing `matchRules` ([window context](window-context.md#rules)): the first rule with a project gives the project; all matching rules give their tags. Then the title is dropped.
+3. **Split into hours** of the local day, in the time zone the PC uses (its setting, or Windows'). A session from 10:50 to 11:20 adds 10 minutes to 10:00 and 20 to 11:00; one across midnight goes to both dates. In a daylight-saving change, the repeated hour is one bucket (it can hold up to 2 hours), and the spec of the card says so.
+4. **Very short visits** (under 15 seconds) **still count in the total.** They don't count as a switch and don't start a focus block. (The first outline dropped them, which made the day's total too low.)
+5. **Focus blocks** (decided 2026-12-12): a stretch with one **project**, or one **app** when no rule gives a project, of at least 25 minutes. Visits of **up to 2 minutes** to other apps don't end it, and don't count toward it. Idle or a lock longer than the cutoff ends it. A block may cross hours and midnight; it belongs to the date it started.
+
+**Late at night:** screen time between midnight and 4:00 belongs to **the night before**. *Late screen time* is time after 23:00 on a day plus the time before 4:00 the next morning. The first outline put the after-midnight part on the wrong day, which would have shifted every "late night → next day" pattern by a day.
+
+## 4. The Screen time card
+
+On **Days**, on the PC and on the phone (decided 2026-12-11; the phone shows the PC's time, synced), a collapsed card under the day's entries:
+
+```
+┌ Screen time · 5 h 10 m ───────────────────────────────── ⌄ ┐
+│ Engineering   ████████████████░░░░  2 h 10 m               │
+│ Design        ██████░░░░░░░░░░░░░░  48 m                   │
+│ No project    ███████████░░░░░░░░░  1 h 32 m  (Figma, Edge…)│
+│ Focus: 10:05–11:40 Engineering 1 h 35 m   [Log as activity] │
+│        14:10–14:45 Design 35 m            [Logged ✓]       │
+│ Late: 40 m after 23:00                                      │
+│ [Delete this day's screen time]                             │
+└─────────────────────────────────────────────────────────────┘
+```
+
+- **By project first**, then **No project** with its apps; tapping a project or *No project* lists its apps and minutes.
+- **Log as activity** on a focus block makes a normal activity (the project, `duration_min`, the block's times in its title, in the **work** category or the project's usual one) with **no model call**. The block remembers its activity, so it can't be logged twice; deleting the activity offers to log it again.
+- **Ignore app** (from an app's line): asks first, then the app is added to the **ignored apps** (synced, decided 2026-12-12), the PC stops recording it, and its past time is deleted on every device.
+- **Assign to project** (from an app under *No project*): makes an app-only [rule](window-context.md#rules) for it, then offers: *Also give the last 7 days of Figma (3 h 20 m) to Design?* (decided 2026-12-12). **Yes** moves only time that has no project yet, never the current hour (see [§5](#5-data-model)). A rule with a title part applies from now only, because titles are never kept.
+- **Delete this day's screen time** asks first. **Settings → Screen time → Delete screen time…** deletes a range or everything. Deleting is a soft delete that syncs, so every device forgets it (decided 2026-12-12).
+- No card when the day has no screen time; *Screen time is off* with **Turn on** only on the PC, and only on today.
+
+## 5. Data model
+
+Three new **synced** tables (decided 2026-12-11: screen time syncs like everything else), in both dialects with a migration each and the schema parity test (non-negotiable rule 10). Only compact totals travel: no raw sessions, **no titles** (decided 2026-12-11).
+
+**`screen_buckets`**: one device's time in one app, for one project, in one hour.
+
+| Column | Notes |
+|---|---|
+| `id` | `derivedId('screen-bucket', deviceId, loggedDate, hour, app, projectId ?? '')` |
+| `device_id` | The recording device's ID |
+| `logged_date`, `hour` | Local date `YYYY-MM-DD` and hour 0–23 |
+| `app`, `app_name` | `Code.exe` and *Visual Studio Code* (Unknown app when Windows won't say) |
+| `project_id`, `tag_paths` | From rules at the time it was recorded |
+| `active_sec`, `switch_count` | Seconds in front (input or watching), and visits of 15 s or more |
+| sync columns | `created_at`, `updated_at`, `updated_by_device`, `deleted_at` |
+
+**`focus_blocks`**: `id` = `derivedId('focus-block', deviceId, startedAt)`; `device_id`, `logged_date` (the start's date), `started_at`, `ended_at`, `active_sec`, `project_id`, `app` (the main app when there is no project), `activity_id` (set by **Log as activity**).
+
+**`screen_ignored_apps`**: `id` = `derivedId('screen-ignored-app', app in lower case)`; `app`, `app_name`. Removing an app from the list soft-deletes its row.
+
+**Writing** (decided in the review of 2026-12-12):
+- **A write adds, it never replaces:** `active_sec = active_sec + n` and `switch_count = switch_count + m`, in the same transaction as the outbox entry. Writing totals instead would let a restart, which starts with an empty buffer, overwrite the earlier part of the hour with a smaller number.
+- **Adding to a deleted bucket starts it again** at `n` and clears `deleted_at`, so deleted time never comes back.
+- **Only the recording device writes its own buckets' time.** Other devices change a bucket only to delete it, or to move a **finished** hour's time to a project (*Assign to project*). Moving adds the seconds to the target bucket and soft-deletes the source, so a sync never meets two devices changing the same row's time. The current hour is never moved, because the PC is still adding to it.
+- **Size:** about 50–150 buckets and 0–6 focus blocks a day on a PC in daily use (the first outline guessed 20–40), so a year is about 50,000 small rows. The phone pulls them like other rows.
+- **Export** includes the three tables; **backups** include them, as everything else in the database.
+- The hub's [server device](../decisions/0021-server-organizes-as-a-device.md) has the same tables in its copy, so the hub's brief and Ask see screen time too.
+
+## 6. In the brief, the weekly review and Ask
+
+**What a model may see** (decided 2026-12-11): **totals, projects and focus blocks go to any model** you use; **app names go only to a model on your PC** (Ollama), as private entries do today. With a cloud model, the facts read *5 h 10 m on screen; Engineering 2 h 10 m; 2 focus blocks (longest 1 h 35 m, Engineering); 40 min late* and never name an app.
+
+- **Daily brief:** the day's totals and focus blocks among its facts (with v0.7.0's *You wrote* / *It looks like*, screen time is a fact code worked out, not something you wrote, so the brief labels it *On screen*).
+- **Weekly review:** the week's screen time by project, focus blocks, and late screen time per night.
+- **Ask:** screen-time questions are **answered by code, without a model**, like the totals v0.5.0 added (`question-facts.ts`): *How much screen time did I have today / yesterday / this week?*, *How long was I in VS Code this week?*, *How long on Engineering last week?*. Other questions get the period's screen totals among the facts v0.7.0 gathers.
+
+## 7. Trends, patterns and rule suggestions
+
+- **Trends:** **Screen time** and **Late screen time** as lines (per day, week or month), and a project's screen time beside its logged time.
+- **Patterns** (`patterns.ts`): `DayFact` gains `screen_min`, `focus_blocks` and `late_screen_min` (the night *before* the morning it is compared with), so a pattern like *4 of 5 nights with more than 45 minutes on screen after 23:00 were followed by low energy* can be found, with the usual minimum counts.
+- **Rule suggestions:** an app with **more than 2 hours in 7 days and no project** gets one dismissible suggestion, on the card and in **Settings → Screen time**: *You spent 3 h 20 m in Figma this week. Link it to a project?* **Link** opens *Assign to project*; **Not this app** hides it for good (a device setting).
+
+## 8. The phone's time-zone setting (Q30)
+
+**Decided (2026-12-12):** the phone gets **Settings → General → Time zone**, default **Use the phone's**, the same setting the PC has (`general.timezone`). It is per device and not synced. The phone's brief, Ask's *today* and its day grouping use it. Screen time keeps the date it was recorded on, so a phone set to another time zone shows the PC's day as the PC counted it.
+
+## Privacy, in short
+
+- Off until you turn it on; one pause for window context and screen time; **Forget the last hour**; delete a day, a range or everything.
+- Never kept: window titles, raw switches, anything from apps on the deny-list or the ignored list, anything outside your hours.
+- Synced and backed up like your entries: per-hour totals per app and project, and focus blocks. Encrypted on the way to the hub ([ADR-0035](../decisions/0035-protocol-2-encrypted-envelope.md)) and in backups ([ADR-0036](../decisions/0036-recovery-key-age-identity.md)).
+- App names reach only a model on your PC; totals and projects may reach the model you chose.
+- [Privacy](../user-guide/privacy.md) gets a *Screen time* section, and a new guide page, *Screen time*, explains all of it.
+
+## What changed from the first outline
+
+The author's first outline (kept outside the repository) was checked against the code on 2026-12-11 and in a second review on 2026-12-12. What was corrected:
+- The app deny-list is window context's (`filterContext`, `context.deny_list`); `allow_list.rs` is v0.6.0's list of network addresses.
+- Settings use `defineSetting` in `packages/db`, not a settings module in core; rule matching is TypeScript (`matchRules`), so Rust only collects.
+- Screen time syncs like everything else instead of an opt-in switch, which would have kept it from the hub's brief and Ask and needed the history queued when switched on.
+- Focus blocks are their own rows: the longest streak inside one hour can't show a block that crosses an hour.
+- Writes add instead of replacing; lock and sleep end counting; time after midnight belongs to the night before; very short visits count in the total; the recording device's ID, not *desktop* or *mobile*; no setting for the write interval; a realistic row count.
+- Added: apps that count while you watch, the synced ignore list, focus blocks that follow a project with 2-minute breaks, applying a new rule to the last 7 days, deleting screen time, and what a model may see.
+- Left for later: the alert for rapid switching between apps; the phone's own screen time (v0.8.x).
+
+## Not in v0.8.0
+
+The phone's own screen time and finding the PC over Bluetooth ([v0.8.x](../roadmap.md#v08x--the-phones-screen-time-and-find-my-pc)); an alert for rapid app switching; screen-time goals or limits; browser page addresses; screen time on Linux or macOS (the PC app is Windows only).
