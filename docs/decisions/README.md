@@ -40,6 +40,7 @@ Short records of significant decisions: context, decision, consequences. Accepte
 | [0034](0034-two-device-edits-keep-the-loser.md) | Edits made on two devices keep the losing version, and say so | Accepted |
 | [0035](0035-protocol-2-encrypted-envelope.md) | Protocol 2: every request and reply sealed between the device's key and the hub's | Accepted |
 | [0036](0036-recovery-key-age-identity.md) | The recovery key is an age post-quantum identity, carried to new devices sealed through pairing | Accepted |
+| [0037](0037-making-a-new-recovery-key.md) | A new recovery key reaches every device sealed to its own key | Proposed |
 
 ## Template
 
