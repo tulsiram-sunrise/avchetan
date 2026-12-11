@@ -389,7 +389,19 @@ Days (each its own branch and pull request; Days 3–8 change the protocol and a
 **Planned in detail 2026-12-11:** spec [faster and clearer answers (v0.7.0)](product/answers-v0.7.0.md), 9 days below; decisions in [R30](open-questions.md#resolved) (all four items; a new recovery key is made only on a paired PC, also offered on **Remove**, and reaches the other devices sealed to each device's own key through the hub, [ADR-0037](decisions/0037-making-a-new-recovery-key.md); old backups keep the old key and age out; code gathers Ask's entries up front and the model answers in at most 2 passes, for every provider; Ask, the brief and the weekly review answer in two labelled parts, *You wrote* and *It looks like*; the server device keeps its copy in a file wherever there is a data folder).
 
 Days (each its own branch and pull request):
-1. Measure first: each Ask step's duration and prompt size on the hub with Ollama on the CPU, for a fixed set of made-up questions over the 50,000-entry demo; the server device's memory after start and its catch-up time after a restart. Durations and counts only, never content.
+1. Measure first: each Ask step's duration and prompt size on the hub with Ollama on the CPU, for a fixed set of made-up questions over the 50,000-entry demo; the server device's memory after start and its catch-up time after a restart. Durations and counts only, never content. ✅ 2026-12-12. **Ask** now reports each pass of the model (`onTiming`, and an `answered` log line with pass durations, token counts and tool names, never text), and **Ollama now returns token counts on streamed answers** (`includeUsage`), which it never did, so `llm_runs` had no tokens for Ollama's Ask. Two dev scripts ([tooling/perf](../avchetan-code/tooling/perf/README.md)): `bench:ask` (seven made-up questions) and `bench:server-device` (`--hub` keeps the filled hub for Day 2). **Baseline**, `granite4.2:8b` on the author's CPU (no graphics card), the 50,000-entry demo, search by words:
+
+   | Question | Passes | First words | Total |
+   |---|---|---|---|
+   | How much did I sleep last week? | by code | — | 0.0 s |
+   | Did I sleep better last week than the week before? | 6 (the cap) | 85.5 s | 97.6 s |
+   | What did I do yesterday? | 3 | 75.6 s | 140.3 s |
+   | What did I promise Ravi? | 2 | 35.1 s | 46.3 s |
+   | Which chores are still open? | 2 | 32.4 s | 55.8 s |
+   | Have I been reading more this month than last month? | 6 (the cap) | 109.4 s | 121.9 s |
+   | Why was I tired on Monday? | 4 | 40.5 s | 51.4 s |
+
+   The six the model answered took **3.8 passes and 86 s on average, the slowest 140 s**. What the numbers show: every pass starts at about **2,200 tokens** (the rules and the tool descriptions) before any entry, and each lookup adds 80–1,800; a lookup pass takes 4–57 s, and the answering pass 12–119 s, longest when many entries came back (4,087 tokens, 307 out). Two questions used all 6 passes, the comparison ones calling `aggregate_metrics` once per week or month. An earlier run the same evening, while other work used the CPU, took 128 s on average with the same passes, so Day 3 compares runs on a quiet PC and runs each set twice. **Server device:** after each start it **pulls all 147,309 rows again in about 66 s** and holds **about 123 MB more** (RSS, after a GC; heap unchanged at 49 MB, so it is SQLite's memory), the same at the second start.
 2. [The server device keeps its copy on disk](product/answers-v0.7.0.md#4-the-server-devices-copy-on-disk) (`SERVER_DEVICE_FILE`, set by the desktop hub and both Compose files), measured again; the numbers go in [ADR-0021](decisions/0021-server-organizes-as-a-device.md).
 3. [Faster Ask](product/answers-v0.7.0.md#2-faster-ask): code gathers the entries up front, `MAX_STEPS` 6 → 2, measured against Day 1 and checked with the live eval.
 4. ["You wrote" apart from "It looks like"](product/answers-v0.7.0.md#3-you-wrote-apart-from-it-looks-like) in Ask (`analysis.v2`), shown as two headings on the PC and phone.

@@ -50,6 +50,8 @@ Hybrid retrieval: **deterministic SQL** for anything with numbers, dates, tags o
 
 Offline: `search_history` returns `{ unavailable: true }`; the model is instructed to answer from SQL tools and say semantic search was unavailable. If the analysis model itself is unreachable, show local stats only.
 
+**Where the time goes** (measured 2026-12-12 for v0.7.0, [roadmap Day 1](../roadmap.md#v070--faster-and-clearer-answers)): with Ollama on a processor, each pass of the model re-reads the whole prompt, which starts at about 2,200 tokens of rules and tool descriptions, so a question that looks things up five times costs five long passes (86 s on average, up to 140 s, on the 50,000-entry demo). Ask logs each answer's passes (`answered`: durations, token counts and tool names only), and `pnpm --filter @avchetan/server bench:ask` repeats the measurement.
+
 ## Performance targets
 
 - SQL tools: < 50 ms on 100k rows (indexes per [data-model](data-model.md)).

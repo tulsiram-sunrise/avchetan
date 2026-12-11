@@ -14,7 +14,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --passWithNoTests",
     "coverage": "vitest run --passWithNoTests --coverage --coverage.reporter=text-summary --coverage.include=src/**",
-    "bench:sync": "tsx scripts/bench-sync.ts"
+    "bench:sync": "tsx scripts/bench-sync.ts",
+    "bench:ask": "tsx scripts/bench-ask.ts",
+    "bench:server-device": "node --expose-gc --import tsx scripts/bench-server-device.ts"
   },
   "dependencies": {
     "@avchetan/core": "workspace:*",

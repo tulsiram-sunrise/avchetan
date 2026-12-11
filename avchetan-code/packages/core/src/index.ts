@@ -9,7 +9,14 @@ export {
   parseQuantity,
   toSnakeKey,
 } from '@avchetan/db';
-export { type AskRequest, type AskResult, type AskSource, ask } from './analysis/ask';
+export {
+  type AskRequest,
+  type AskResult,
+  type AskSource,
+  type AskStep,
+  type AskTiming,
+  ask,
+} from './analysis/ask';
 export {
   BRIEF_ENABLED_SETTING,
   BRIEF_FAILURE_SETTING,
