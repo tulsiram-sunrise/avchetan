@@ -43,10 +43,12 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends postgresql-client-18 \
   && rm -rf /var/lib/apt/lists/*
 COPY --from=build /out ./
-RUN mkdir /data /backups /secrets && chown node:node /data /backups /secrets && chmod 700 /secrets
+RUN mkdir /data /backups /secrets /device \
+  && chown node:node /data /backups /secrets /device && chmod 700 /secrets
 # /secrets holds a token and a hub key the server made itself, kept out of /data, whose
-# snapshots travel.
-VOLUME ["/data", "/backups", "/secrets"]
+# snapshots travel. /device holds the server device's copy when SERVER_DEVICE_FILE points there
+# (the Compose files do); it is rebuilt from the hub, so it is never backed up.
+VOLUME ["/data", "/backups", "/secrets", "/device"]
 USER node
 EXPOSE 8787
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

@@ -55,6 +55,7 @@ FALLBACK_EXTRACTION_ENABLED=true, FALLBACK_GRACE_MINUTES=15, EXTRACTION_LEARN_FR
 SHUTDOWN_ON_STDIN_CLOSE=false  (true: stop cleanly when stdin closes; set by the desktop app for its hub, ADR-0024)
 RESET_DATA_EPOCH=false  (true: a new data epoch on this start, after data was moved in; ADR-0025)
 RESTORE_SNAPSHOT  (a hub snapshot file: restore it into the empty PGLITE_DATA_DIR and exit; how the desktop app restores its hub)
+SERVER_DEVICE_FILE  (from v0.7.0: where the server's own device keeps its copy, ADR-0021; outside PGLITE_DATA_DIR. Unset: in memory, pulled again at every start. Set by the desktop hub and both Compose files)
 ```
 `.env.example` documents every variable; real `.env` is git-ignored.
 

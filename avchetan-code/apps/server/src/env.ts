@@ -1,3 +1,4 @@
+import { isAbsolute, relative, resolve } from 'node:path';
 import { LLM_PROVIDERS } from '@avchetan/core';
 import type { LogLevel } from '@avchetan/shared';
 import { SERVER_PROFILES } from '@avchetan/sync/protocol';
@@ -9,6 +10,12 @@ const flag = z
   .enum(['true', 'false'])
   .default('true')
   .transform((value) => value === 'true');
+
+/** Whether `path` is `folder` or inside it. */
+function isInside(path: string, folder: string): boolean {
+  const between = relative(resolve(folder), resolve(path));
+  return between === '' || (!between.startsWith('..') && !isAbsolute(between));
+}
 
 const envSchema = z
   .object({
@@ -22,6 +29,12 @@ const envSchema = z
      */
     BACKUPS_ENABLED: z.enum(['true', 'false']).optional(),
     BACKUP_DIR: z.string().min(1).default('./pglite-backups'),
+    /**
+     * Where the server's own device keeps its copy of the entries (v0.7.0, ADR-0021), so a
+     * restart picks up where it stopped. Unset: in memory, pulled again at every start (hosts
+     * whose disk doesn't last). Never inside PGLITE_DATA_DIR, which a restore needs empty.
+     */
+    SERVER_DEVICE_FILE: z.string().min(1).optional(),
     SERVER_PROFILE: z.enum(SERVER_PROFILES).default('cloud'),
     SYNC_TOKEN: z.string().min(32).optional(),
     /** Where a token the server makes itself (no SYNC_TOKEN) is saved, readable by its owner only. */
@@ -98,6 +111,13 @@ const envSchema = z
     path: ['DATABASE_URL'],
     message: 'DATABASE_URL is required when DB_DRIVER is postgres',
   })
+  .refine(
+    (env) => !env.SERVER_DEVICE_FILE || !isInside(env.SERVER_DEVICE_FILE, env.PGLITE_DATA_DIR),
+    {
+      path: ['SERVER_DEVICE_FILE'],
+      message: 'SERVER_DEVICE_FILE must be outside PGLITE_DATA_DIR, which a restore needs empty',
+    },
+  )
   .refine((env) => !env.EXTRACTION_PROVIDER || env.EXTRACTION_MODEL, {
     path: ['EXTRACTION_MODEL'],
     message: 'EXTRACTION_MODEL is required when EXTRACTION_PROVIDER is set',

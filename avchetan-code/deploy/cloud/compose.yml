@@ -37,6 +37,9 @@ services:
       # The server's own key (ADR-0035). Empty: made on the first start and kept in /secrets.
       HUB_SECRET_KEY: ${HUB_SECRET_KEY:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # The server device keeps its copy of the entries here, so a restart doesn't pull them all
+      # again (rebuilt from the hub when lost; never backed up).
+      SERVER_DEVICE_FILE: /device/server-device.db
       # A pg_dump each day, encrypted to your recovery key's public half and checked by opening
       # it; the newest 7 are kept in server-backups. None until a device has a recovery key.
       BACKUPS_ENABLED: "true"
@@ -58,6 +61,7 @@ services:
       # outlive the container.
       - server-secrets:/secrets
       - server-backups:/backups
+      - server-device:/device
     depends_on:
       postgres:
         condition: service_healthy
@@ -84,3 +88,4 @@ volumes:
   caddy-data:
   caddy-config:
   server-backups:
+  server-device:
