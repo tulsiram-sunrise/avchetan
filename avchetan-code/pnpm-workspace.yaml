@@ -36,3 +36,10 @@ auditConfig:
     - GHSA-g3hv-75wg-m249 # minimatch in glob and @expo/fingerprint
     - GHSA-c859-jr93-m5j4 # minimatch 10 escape() in glob; fixed only in minimatch 11
     - GHSA-c6wh-w8c3-cv3g # glob 13 ignore patterns with braces in @expo/config and others; fixed only in glob 14
+    # css-what 6 (css-select 5 in react-native-svg) is in the APK but never runs: it parses CSS
+    # only for SvgCss, SvgXml and LocalSvg, which the phone app doesn't use (it draws with Svg,
+    # Line, Path and Text). Fixed only in css-what 8, which css-select 5 can't take. Review when
+    # react-native-svg moves to css-select 7 or the app starts using SvgCss or SvgXml.
+    - GHSA-4x64-245j-54h4 # css-what re-emits raw CSS delimiters
+    - GHSA-2xp8-p559-r942 # css-what deeply nested selectors overflow the parser
+    - GHSA-9j36-46c5-8qff # css-what serializing deeply nested selectors
