@@ -36,6 +36,7 @@ The project started from an original discussion and first specification that are
 | [product/capture-box-redesign.md](product/capture-box-redesign.md) | Capture box redesign (v0.4.0): a keyboard that always works, fuzzy commands, a floating search-bar look, mode badge, live hints, status line |
 | [product/tasks-routines-reminders.md](product/tasks-routines-reminders.md) | Tasks, routines and reminders (v0.5.0): finishing a task (note, partly done, move, cancel), routines and chores, repeat rules, reminders, sleep hours, the brief's Went well / Needs attention |
 | [product/security-v0.6.0.md](product/security-v0.6.0.md) | Security (v0.6.0): encrypted hub traffic, a key for each device and the Devices list, the recovery key, encrypted backups and exports, backups to a folder you choose, the PC's database encrypted |
+| [product/answers-v0.7.0.md](product/answers-v0.7.0.md) | Faster and clearer answers (v0.7.0): making a new recovery key, faster Ask, "You wrote" apart from "It looks like", the server device's copy on disk |
 | [product/feature-audit-2026-11.md](product/feature-audit-2026-11.md) | Feature audit (November 2026, for discussion): what was tested, bugs found, gaps and ideas |
 | [product/glossary.md](product/glossary.md) | Shared vocabulary |
 
