@@ -24,6 +24,9 @@ pub const TOKEN_SECRET: &str = "hub:server:token";
 pub const KEY_SECRET: &str = "hub:server:key";
 const CONFIG_FILE: &str = "hub.json";
 const DATA_FOLDER: &str = "pglite-data";
+/// The hub's own device keeps its copy here, beside the data, never in it (ADR-0021, v0.7.0).
+/// A restore or an import gives the hub a new data epoch, and the device then starts it again.
+const SERVER_DEVICE_FILE: &str = "server-device.db";
 const BACKUP_FOLDER: &str = "backups";
 /// Left by an import until the hub has started with a new data epoch (sync-protocol.md).
 const RESET_EPOCH_MARKER: &str = "reset-data-epoch";
@@ -759,6 +762,7 @@ fn spawn(dir: &Path, config: &HubConfig) -> CommandResult<Child> {
         ])
         .env("PORT", config.port.to_string())
         .env("BACKUP_DIR", &backups)
+        .env("SERVER_DEVICE_FILE", dir.join(SERVER_DEVICE_FILE))
         .env("SYNC_TOKEN", token)
         .env("HUB_SECRET_KEY", key);
     if dir.join(RESET_EPOCH_MARKER).is_file() {

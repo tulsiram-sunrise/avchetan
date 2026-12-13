@@ -74,7 +74,7 @@ From v0.6.0 the database Avchetan keeps on a PC (`%APPDATA%\app.avchetan\avcheta
 - **When it happens:** at the first start after the PC has your recovery key, usually the second start after you install or update. Avchetan makes a backup first, encrypts a copy of the database, checks that the copy holds every entry, and only then removes the unencrypted file. On a large database the first start shows **Opening your data…** for a moment. If anything goes wrong, it keeps using the unencrypted file and tries again at the next start ([database_encrypt_failed](troubleshooting.md#database_encrypt_failed)).
 - **Check it:** **Settings → Your data** says *This PC's database is encrypted*, or why it isn't yet.
 - **After Windows is reinstalled,** or when you copy the `app.avchetan` folder to a new PC, the key is no longer in Credential Manager. Avchetan shows **This PC's data is locked** and asks for your recovery key once ([database_needs_recovery_key](troubleshooting.md#database_needs_recovery_key)). Copy `avchetan.db.key.age` together with `avchetan.db`.
-- **Phones** don't need this: Android already encrypts the app's storage. **A hub's data** (the PGlite folder on the PC that runs your hub, or a server's database) isn't encrypted by Avchetan; on that PC, turn on Windows Device Encryption or BitLocker ([Home Hub](setup-home-hub.md)).
+- **Phones** don't need this: Android already encrypts the app's storage. **A hub's data** (the PGlite folder on the PC that runs your hub, or a server's database, and from v0.7.0 the hub's working copy, `server-device.db`, next to it) isn't encrypted by Avchetan; on that PC, turn on Windows Device Encryption or BitLocker ([Home Hub](setup-home-hub.md)).
 
 ## Restore
 

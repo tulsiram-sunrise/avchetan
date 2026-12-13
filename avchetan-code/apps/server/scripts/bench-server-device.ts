@@ -4,6 +4,7 @@
  * Day 1; measured again after Day 2 keeps its copy on disk). Dev only.
  *
  *   pnpm --filter @avchetan/server bench:server-device [--db <path>] [--hub <folder>] [--starts 2]
+ *     [--on-disk]
  *
  * `--db` is a seeded demo database (`pnpm --filter @avchetan/desktop demo:seed`); by default the
  * 50,000-entry one kept at `%APPDATA%\app.avchetan.demo-50k`. A copy of it pushes everything to a
@@ -12,7 +13,9 @@
  *
  * Then the device starts `--starts` times, each as a server restart does: open, catch up, report
  * the time and the process's memory (after a GC), stop. Run with `--expose-gc` (the script does)
- * so the memory numbers aren't garbage waiting to be collected.
+ * so the memory numbers aren't garbage waiting to be collected. `--on-disk` keeps the device's
+ * copy in a file (SERVER_DEVICE_FILE, from v0.7.0) for the whole run, as the hubs now do, so the
+ * first start pulls everything and later starts only catch up.
  */
 import {
   copyFileSync,
@@ -47,6 +50,7 @@ const { values: args } = parseArgs({
     db: { type: 'string' },
     hub: { type: 'string' },
     starts: { type: 'string', default: '2' },
+    'on-disk': { type: 'boolean', default: false },
   },
 });
 const source = args.db ?? join(process.env.APPDATA ?? '', 'app.avchetan.demo-50k', 'avchetan.db');
@@ -147,6 +151,8 @@ async function main() {
         db: database.db,
         serverId: identity.serverId,
         hubPublicKey: hubKey.publicKey,
+        ...(args['on-disk'] ? { file: join(work, 'server-device.db') } : {}),
+        dataEpoch: identity.dataEpoch,
         models: [],
         graceMinutes: 10,
         llm: noLlm,

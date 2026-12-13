@@ -9,4 +9,19 @@ describe('loadEnv', () => {
     expect(loadEnv({ ...hub, SHUTDOWN_ON_STDIN_CLOSE: 'true' }).SHUTDOWN_ON_STDIN_CLOSE).toBe(true);
     expect(() => loadEnv({ ...hub, SHUTDOWN_ON_STDIN_CLOSE: 'yes' })).toThrow();
   });
+
+  it('keeps the server device in memory unless given a file outside the PGlite folder', () => {
+    expect(loadEnv(hub).SERVER_DEVICE_FILE).toBeUndefined();
+    const data = { ...hub, PGLITE_DATA_DIR: '/data' };
+    expect(loadEnv({ ...data, SERVER_DEVICE_FILE: '/device/copy.db' }).SERVER_DEVICE_FILE).toBe(
+      '/device/copy.db',
+    );
+    expect(
+      loadEnv({ ...data, SERVER_DEVICE_FILE: '/data-device/copy.db' }).SERVER_DEVICE_FILE,
+    ).toBe('/data-device/copy.db');
+    expect(() => loadEnv({ ...data, SERVER_DEVICE_FILE: '/data/copy.db' })).toThrow(
+      /outside PGLITE_DATA_DIR/,
+    );
+    expect(() => loadEnv({ ...data, SERVER_DEVICE_FILE: '/data' })).toThrow();
+  });
 });
