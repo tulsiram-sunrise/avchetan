@@ -151,6 +151,24 @@ describe('ask', () => {
     expect(JSON.stringify(doStream.mock.calls[0]?.[0].prompt)).toContain('friday 2026-10-30');
   });
 
+  it('asks for the two labelled parts, cited, also on the last pass (v0.7.0 Day 4)', async () => {
+    doStream
+      .mockResolvedValueOnce(toolStream('query_tasks', { status: 'open' }))
+      .mockResolvedValueOnce(textStream('You wrote:\nNothing about that.'));
+
+    const result = await ask(store, question(ollama), llm);
+
+    const first = JSON.stringify(doStream.mock.calls[0]?.[0].prompt);
+    expect(first).toContain('You wrote:');
+    expect(first).toContain('It looks like:');
+    expect(first).toContain('Leave this part and its label out when you have none.');
+    expect(first).toContain('even when there is only one entry');
+    expect(first).toContain("don't show enough to answer, say so plainly");
+    expect(sentToModel()).toContain('starting with \\"You wrote:\\"');
+    // The labels go to the apps as they came: they find them with answerParts.
+    expect(result.answer).toBe('You wrote:\nNothing about that.');
+  });
+
   it('ignores a citation the model made up', async () => {
     doStream.mockResolvedValue(textStream('Probably 5 [42].'));
 

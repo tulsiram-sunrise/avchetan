@@ -1,3 +1,4 @@
+import { ANSWER_PART_HEADINGS, answerParts } from '@avchetan/core';
 import type { RawLog } from '@avchetan/db/sqlite';
 import { createLogger, describeError, formatDay, localDate } from '@avchetan/shared';
 import { HelpLink } from '../help-link';
@@ -27,9 +28,20 @@ export function AskPanel() {
       <p className="text-xs text-ink-muted">{ask.question}</p>
 
       {ask.answer ? (
-        <p role="status" className="whitespace-pre-wrap break-words">
-          {ask.answer}
-        </p>
+        <div role="status" className="flex flex-col gap-1">
+          {answerParts(ask.answer).map(({ kind, text }, index) => (
+            // Parts only grow while the answer arrives, so their order is stable.
+            // biome-ignore lint/suspicious/noArrayIndexKey: see above
+            <div key={index}>
+              {kind ? (
+                <h3 className="text-xs font-semibold text-ink-muted">
+                  {ANSWER_PART_HEADINGS[kind]}
+                </h3>
+              ) : null}
+              <p className="whitespace-pre-wrap break-words">{text}</p>
+            </div>
+          ))}
+        </div>
       ) : null}
       {ask.status === 'asking' && !ask.answer ? (
         <p role="status" className="text-ink-muted">

@@ -101,6 +101,18 @@ describe('analysis tools', () => {
     const result = await run(toolsFor(false).query_tasks, { status: 'overdue' });
 
     expect(result.tasks.map((t: { title: string }) => t.title)).toEqual(['Late']);
+    // Said as "overdue", not "open": a model read "open" as not overdue (v0.7.0 Day 4).
+    expect(result.tasks[0].status).toBe('overdue');
+    // Added by hand, from no entry: no ref, so the model has nothing to cite for it.
+    expect(result.tasks[0]).not.toHaveProperty('ref');
+    const open = await run(toolsFor(false).query_tasks, { status: 'open' });
+    expect(open.tasks.map((t: { title: string; status: string }) => [t.title, t.status])).toEqual(
+      expect.arrayContaining([
+        ['Late', 'overdue'],
+        ['Later', 'open'],
+        ['Undated', 'open'],
+      ]),
+    );
   });
 
   it('tells done, partly done and cancelled tasks apart, and keeps cancelled ones out of overdue', async () => {
@@ -119,7 +131,9 @@ describe('analysis tools', () => {
     const done = await run(tools.query_tasks, { status: 'done' });
     const cancelled = await run(tools.query_tasks, { status: 'cancelled' });
 
-    expect(overdue.tasks).toMatchObject([{ title: 'Report', status: 'open', partlyDonePct: 50 }]);
+    expect(overdue.tasks).toMatchObject([
+      { title: 'Report', status: 'overdue', partlyDonePct: 50 },
+    ]);
     expect(done.tasks).toMatchObject([{ title: 'Paid rent', doneNote: 'paid online' }]);
     expect(cancelled.tasks).toMatchObject([{ title: 'Old plan', status: 'cancelled' }]);
   });
@@ -390,7 +404,7 @@ describe('people and promises', () => {
           person: 'Rahul',
           direction: 'i_owe',
           dueDate: '2026-10-28',
-          status: 'open',
+          status: 'overdue',
         },
       ],
     });
