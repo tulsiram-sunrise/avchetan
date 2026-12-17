@@ -4,6 +4,7 @@ import {
   type ClientStore,
   type DataScope,
   type RawLog,
+  type Task,
   taskState,
 } from '@avchetan/db/sqlite';
 import { type LocalDate, localDate, localTime } from '@avchetan/shared';
@@ -122,6 +123,20 @@ export function createAnalysisTools(
   const { scope, today, citations, searchHistory } = context;
   const { db, queries, people, repos } = store;
   const cite = (rawLogId: string | null) => (rawLogId ? citations.numberOf(rawLogId) : null);
+  /**
+   * A row from no entry (a task added by hand) gets no ref at all: given `ref: null`, a model
+   * cited another entry's number for it (v0.7.0 Day 4 live eval).
+   */
+  const refOf = (rawLogId: string | null) =>
+    rawLogId ? { ref: citations.numberOf(rawLogId) } : {};
+  /**
+   * An open task past its due date says "overdue": asked for overdue tasks, a model read "open"
+   * as "not overdue" and answered that there were none (v0.7.0 Day 4 live eval).
+   */
+  const stateOf = (task: Pick<Task, 'completedAt' | 'cancelledAt' | 'dueDate'>) => {
+    const state = taskState(task);
+    return state === 'open' && task.dueDate !== null && task.dueDate < today ? 'overdue' : state;
+  };
 
   /** The category IDs behind a slug: several, when categories were merged. */
   async function categoryIds(slug: string): Promise<string[]> {
@@ -282,7 +297,7 @@ export function createAnalysisTools(
           totalFound: rows.length,
           ...cutNote(matching.cut),
           activities: shown.map((row) => ({
-            ref: cite(row.rawLogId),
+            ...refOf(row.rawLogId),
             date: row.loggedDate,
             ...savedOf(row.rawLogId ? logOf.get(row.rawLogId) : undefined),
             category: slugOf(row.categoryId),
@@ -343,11 +358,11 @@ export function createAnalysisTools(
           totalFound: matches.length,
           ...cutNote(matches.length === MAX_ROWS),
           tasks: matches.slice(0, limit ?? DEFAULT_LIST).map((row) => ({
-            ref: cite(row.rawLogId),
+            ...refOf(row.rawLogId),
             title: row.title,
             notes: clip(row.notes),
             dueDate: row.dueDate,
-            status: taskState(row),
+            status: stateOf(row),
             ...(row.completionNote ? { doneNote: clip(row.completionNote) } : {}),
             ...(row.progressPct !== null && taskState(row) === 'open'
               ? { partlyDonePct: row.progressPct }
@@ -436,12 +451,12 @@ export function createAnalysisTools(
         return {
           totalFound: items.length,
           promises: items.slice(0, limit ?? DEFAULT_LIST).map((item) => ({
-            ref: cite(item.task.rawLogId),
+            ...refOf(item.task.rawLogId),
             title: item.task.title,
             person: item.entity.name,
             direction: item.role === 'owed_to' ? 'i_owe' : 'owed_to_me',
             dueDate: item.task.dueDate,
-            status: taskState(item.task),
+            status: stateOf(item.task),
           })),
         };
       },

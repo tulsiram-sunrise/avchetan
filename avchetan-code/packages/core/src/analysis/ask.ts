@@ -2,7 +2,7 @@ import type { ClientStore, RawLog } from '@avchetan/db/sqlite';
 import { createLogger, LlmError, localDate, weekdayOf } from '@avchetan/shared';
 import { type LanguageModelUsage, type ModelMessage, stepCountIs, streamText } from 'ai';
 import type { LlmDeps } from '../llm/generate-structured';
-import { buildSystem, FINAL_STEP_NOTE } from '../prompts/analysis.v1';
+import { buildSystem, FINAL_STEP_NOTE } from '../prompts/analysis.v2';
 import type { ModelConfig } from '../providers/config';
 import { modelTimeoutError, toLlmError } from '../providers/errors';
 import { PROVIDER_ADAPTERS } from '../providers/registry';

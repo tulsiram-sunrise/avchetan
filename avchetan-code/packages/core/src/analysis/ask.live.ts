@@ -7,6 +7,7 @@ import type { LlmRun } from '../llm/generate-structured';
 import { MODEL_PRESETS } from '../models/presets';
 import type { LlmProvider, ModelConfig } from '../providers/config';
 import { apiKeySecretName, createModel } from '../providers/registry';
+import { answerParts } from './answer-parts';
 import { ask } from './ask';
 
 /**
@@ -23,6 +24,12 @@ const QUESTIONS = [
 ];
 
 const PAUSE_MS = 15_000;
+
+/** Which labelled parts the app would show ("unlabelled" when the model ignored the rule). */
+const partsOf = (answer: string) =>
+  answerParts(answer)
+    .map((part) => part.kind ?? 'unlabelled')
+    .join(' + ');
 const provider: LlmProvider = process.env.LLM_CHECK_OLLAMA ? 'ollama' : 'groq';
 const apiKey = process.env.GROQ_API_KEY;
 
@@ -88,7 +95,7 @@ describe('live ask', () => {
           ? `${run.latencyMs} ms, ${run.inputTokens} in, ${run.outputTokens} out`
           : 'by code';
         process.stdout.write(
-          `\n? ${question}\n${answer}\nsources: ${sources.map((s) => s.number)} | ${cost}\n`,
+          `\n? ${question}\n${answer}\nsources: ${sources.map((s) => s.number)} | parts: ${partsOf(answer)} | ${cost}\n`,
         );
         if (provider === 'groq') await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
       }

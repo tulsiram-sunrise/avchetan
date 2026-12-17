@@ -53,11 +53,16 @@ Hybrid retrieval: **deterministic SQL** for anything with numbers, dates, tags o
     tool calls they are: aggregate_metrics, query_tasks, …, get_logs)
     → answers, or makes one more lookup with the tools
   → pass 2 (only after a lookup): no tools, told to answer
-  → streamed answer with citations → rendered in dock / Ask tab
+  → streamed answer with citations, in two labelled parts (analysis.v2):
+    "You wrote:" (entries only, cited) and "It looks like:" (the model's
+    reading, left out when none) → answer-parts.ts splits it → two headings
+    in the dock / Ask tab (no labels: shown as it came)
   → saved to ask_history (local only)
 ```
 
 **Gathering up front** (v0.7.0, [Faster Ask](../product/answers-v0.7.0.md#2-faster-ask)): `analysis/gather.ts` collects at most 15 entries and 4,000 characters (each entry cut to 400), most likely first, numbered with the same citations as the tools so `[1]` still links; task and promise lists hold at most 12. Private entries go in only for a model on this PC, the same rule as the tools. One path for every provider; `MAX_STEPS` is 2 and a pass writes at most 400 tokens.
+
+**Two parts** (v0.7.0, [You wrote apart from It looks like](../product/answers-v0.7.0.md#3-you-wrote-apart-from-it-looks-like)): the prompt asks for `You wrote:` and `It looks like:` on lines of their own, with a made-up example. `answerParts` (`analysis/answer-parts.ts`, exported from `@avchetan/core`) splits an answer at a label only at the start of a line and with its colon, in any case, also while it streams; an empty part or one that says *None* is dropped, and text with no label is one unlabelled part. The answer is stored and cited as one text; only the apps split it. Tasks and promises past their due date say `overdue` in tool results, not `open`.
 
 Offline: `search_history` returns `{ unavailable: true }`; the model is instructed to answer from SQL tools and say semantic search was unavailable. If the analysis model itself is unreachable, show local stats only.
 

@@ -10,6 +10,12 @@ export {
   toSnakeKey,
 } from '@avchetan/db';
 export {
+  ANSWER_PART_HEADINGS,
+  type AnswerPart,
+  type AnswerPartKind,
+  answerParts,
+} from './analysis/answer-parts';
+export {
   type AskRequest,
   type AskResult,
   type AskSource,

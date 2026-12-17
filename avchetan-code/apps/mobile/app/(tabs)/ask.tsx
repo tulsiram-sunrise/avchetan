@@ -1,4 +1,4 @@
-import { type AskSource, askQuestion } from '@avchetan/core';
+import { ANSWER_PART_HEADINGS, type AskSource, answerParts, askQuestion } from '@avchetan/core';
 import { formatDay } from '@avchetan/shared';
 import { router } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
@@ -56,7 +56,21 @@ export default function AskScreen() {
           {turn ? (
             <>
               <Text className="text-sm text-inkMuted">{turn.question}</Text>
-              {turn.answer ? <Text className="text-base text-ink">{turn.answer}</Text> : null}
+              {answerParts(turn.answer).map(({ kind, text }, index) => (
+                // Parts only grow while the answer arrives, so their order is stable.
+                // biome-ignore lint/suspicious/noArrayIndexKey: see above
+                <View key={index} className="gap-1">
+                  {kind ? (
+                    <Text
+                      accessibilityRole="header"
+                      className="text-xs font-semibold text-inkMuted"
+                    >
+                      {ANSWER_PART_HEADINGS[kind]}
+                    </Text>
+                  ) : null}
+                  <Text className="text-base text-ink">{text}</Text>
+                </View>
+              ))}
               {turn.asking && !turn.answer ? (
                 <Text className="text-sm text-inkMuted">Looking through your entries…</Text>
               ) : null}
