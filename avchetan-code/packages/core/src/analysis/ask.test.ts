@@ -90,7 +90,7 @@ async function workout(text: string, title: string, privacy?: 'local_only') {
 }
 
 const question = (model: ModelConfig, onText = (_text: string) => {}) => ({
-  question: 'how many workouts this week',
+  question: 'what workouts did I do this week',
   model,
   timeZone: 'UTC',
   onText,
@@ -166,7 +166,7 @@ describe('ask', () => {
     await ask(store, question(groq), llm);
 
     expect(await store.db.select().from(askHistory)).toMatchObject([
-      { question: 'how many workouts this week', answer: 'Nothing found.' },
+      { question: 'what workouts did I do this week', answer: 'Nothing found.' },
     ]);
     expect(runs).toMatchObject([
       { purpose: 'analysis', provider: 'groq', ok: true, inputTokens: 5, outputTokens: 3 },
@@ -237,20 +237,65 @@ describe('ask', () => {
     expect(sent[1]).toBeUndefined();
   });
 
-  it('makes the last step answer, with no tools, when the model keeps searching', async () => {
-    for (let step = 0; step < 5; step++) {
-      doStream.mockResolvedValueOnce(toolStream('list_categories', {}));
-    }
-    doStream.mockResolvedValueOnce(textStream('I found nothing about that.'));
+  it('makes the second pass answer, with no tools, after one more lookup (v0.7.0 Day 3)', async () => {
+    doStream
+      .mockResolvedValueOnce(toolStream('query_tasks', { status: 'open' }))
+      .mockResolvedValueOnce(textStream('I found nothing about that.'));
 
     const result = await ask(store, question(ollama), llm);
 
     expect(result.answer).toBe('I found nothing about that.');
-    expect(doStream).toHaveBeenCalledTimes(6);
+    expect(doStream).toHaveBeenCalledTimes(2);
     const last = doStream.mock.calls.at(-1)?.[0];
     expect(last?.tools ?? []).toEqual([]);
     expect(sentToModel()).toContain("You can't call any more tools.");
     expect(doStream.mock.calls[0]?.[0].tools?.length).toBeGreaterThan(0);
+  });
+
+  it('gives the model the likely entries before its first pass (v0.7.0 Day 3)', async () => {
+    const log = await workout('ran 5k by the river', 'Run');
+    doStream.mockResolvedValueOnce(textStream('You ran 5k [1].'));
+    const timing = vi.fn();
+
+    const result = await ask(store, { ...question(groq), onTiming: timing }, llm);
+
+    const first = JSON.stringify(doStream.mock.calls[0]?.[0].prompt);
+    expect(first).toContain('"toolName":"get_logs"');
+    expect(first).toContain('ran 5k by the river');
+    expect(result.sources).toMatchObject([{ number: 1, rawLog: { id: log.id } }]);
+    expect(timing.mock.calls[0]?.[0]).toMatchObject({ gathered: 1, steps: [{ tools: [] }] });
+  });
+
+  it('lists the category slugs instead of offering list_categories, and caps the answer', async () => {
+    doStream.mockResolvedValueOnce(textStream('None.'));
+
+    await ask(store, question(ollama), llm);
+
+    const sent = doStream.mock.calls[0]?.[0];
+    expect(JSON.stringify(sent?.prompt)).toContain('The category slugs are: ');
+    expect(JSON.stringify(sent?.prompt)).toContain('workout');
+    expect(sent?.tools?.map((tool) => tool.name)).not.toContain('list_categories');
+    expect(sent?.tools?.map((tool) => tool.name)).toContain('query_tasks');
+    expect(sent?.maxOutputTokens).toBe(400);
+  });
+
+  it('gathers no private entries for a cloud model', async () => {
+    await workout('a secret', 'Therapy session', 'local_only');
+    doStream.mockResolvedValueOnce(textStream('Nothing found.'));
+
+    await ask(store, question(groq), llm);
+
+    expect(sentToModel()).not.toContain('a secret');
+    expect(sentToModel()).toContain('found no entries');
+  });
+
+  it('gathers them for a model on this PC', async () => {
+    await workout('a secret', 'Therapy session', 'local_only');
+    doStream.mockResolvedValueOnce(textStream('One session [1].'));
+
+    await ask(store, question(ollama), llm);
+
+    expect(sentToModel()).toContain('a secret');
   });
 
   it('treats an empty answer as a refusal', async () => {
@@ -346,6 +391,39 @@ describe('ask: totals worked out by the app (v0.5.0 test build)', () => {
     );
 
     expect(timing.mock.calls[0]?.[0]).toMatchObject({ byCode: true, firstTextMs: null, steps: [] });
+  });
+
+  it('counts a category the question names, by code (v0.7.0 Day 3)', async () => {
+    await workout('ran 5k', 'Run');
+    await workout('gym, legs', 'Leg day');
+
+    const result = await ask(
+      store,
+      { ...question(groq), question: 'How many workouts did I do this week?' },
+      llm,
+    );
+
+    expect(doStream).not.toHaveBeenCalled();
+    expect(result.answer).toBe(
+      'Workout, this week (2026-10-26 to 2026-10-30): 2 activities. [1] [2]',
+    );
+    expect(result.sources).toHaveLength(2);
+  });
+
+  it('gives the model the count when the question asks more', async () => {
+    await workout('ran 5k', 'Run');
+    doStream.mockResolvedValueOnce(textStream('1 workout [1], fewer than usual.'));
+
+    await ask(
+      store,
+      { ...question(groq), question: 'how many workouts this week, fewer than usual?' },
+      llm,
+    );
+
+    expect(system()).toContain(
+      'Activities in category workout, this week (2026-10-26 to 2026-10-30): 1 activity, counted by the app. Sources: [1].',
+    );
+    expect(system()).toContain('"agg":"count"');
   });
 
   it('says plainly when nothing was recorded, without the model', async () => {

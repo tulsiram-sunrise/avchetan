@@ -40,17 +40,28 @@ Hybrid retrieval: **deterministic SQL** for anything with numbers, dates, tags o
 
 ```
 "? when did my shoulder last bother me"
-  → analysis model (system prompt: today, tz, tool rules, cite IDs)
-    → search_history("shoulder pain discomfort stiffness")      [server]
-    → get_logs([ids])                                          [local]
-    → query_activities(category=workout, from=…, to=…)          [local]
+  → code first (no model):
+    → the question's period and number added up, or a category it names
+      counted (question-facts.ts)                                        [local]
+      — a plain total or count is answered here, without the model
+    → gather.ts: open/overdue tasks, a named person, promises, when asked [local]
+                 entries by meaning (the question)   [server, when paired]
+                 by its words (shoulder, bother)      [local]
+                 the period's days (≤ 7 days), today and yesterday      [local]
+  → analysis model, pass 1 (system prompt: today, tz, category slugs, tool
+    rules, cite IDs; code's results already in the conversation as the
+    tool calls they are: aggregate_metrics, query_tasks, …, get_logs)
+    → answers, or makes one more lookup with the tools
+  → pass 2 (only after a lookup): no tools, told to answer
   → streamed answer with citations → rendered in dock / Ask tab
   → saved to ask_history (local only)
 ```
 
+**Gathering up front** (v0.7.0, [Faster Ask](../product/answers-v0.7.0.md#2-faster-ask)): `analysis/gather.ts` collects at most 15 entries and 4,000 characters (each entry cut to 400), most likely first, numbered with the same citations as the tools so `[1]` still links; task and promise lists hold at most 12. Private entries go in only for a model on this PC, the same rule as the tools. One path for every provider; `MAX_STEPS` is 2 and a pass writes at most 400 tokens.
+
 Offline: `search_history` returns `{ unavailable: true }`; the model is instructed to answer from SQL tools and say semantic search was unavailable. If the analysis model itself is unreachable, show local stats only.
 
-**Where the time goes** (measured 2026-12-12 for v0.7.0, [roadmap Day 1](../roadmap.md#v070--faster-and-clearer-answers)): with Ollama on a processor, each pass of the model re-reads the whole prompt, which starts at about 2,200 tokens of rules and tool descriptions, so a question that looks things up five times costs five long passes (86 s on average, up to 140 s, on the 50,000-entry demo). Ask logs each answer's passes (`answered`: durations, token counts and tool names only), and `pnpm --filter @avchetan/server bench:ask` repeats the measurement.
+**Where the time goes** (measured 2026-12-12 for v0.7.0, [roadmap Day 1](../roadmap.md#v070--faster-and-clearer-answers)): with Ollama on a processor, each pass of the model re-reads the whole prompt, which starts at about 2,200 tokens of rules and tool descriptions, so a question that looks things up five times costs five long passes (86 s on average, up to 140 s, on the 50,000-entry demo). Gathering up front (Day 3, 2026-12-17) brought that to **1.5 passes instead of 3.8 and about 72 s instead of 110–121 s** on average, measured with the old and new code taking turns on the same PC, since that PC's speed varied from evening to evening. Ask logs each answer's passes (`answered`: durations, token counts and tool names only), and `pnpm --filter @avchetan/server bench:ask` repeats the measurement.
 
 ## Performance targets
 
