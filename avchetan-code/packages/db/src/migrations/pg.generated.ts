@@ -180,5 +180,12 @@ export const pgMigrations: readonly Migration[] = [
       "ALTER TABLE \"pairing_codes\" ADD COLUMN \"sealed_recovery_key\" text;",
       "ALTER TABLE \"server_meta\" ADD COLUMN \"recovery_recipient\" text;"
     ]
+  },
+  {
+    "tag": "0016_recovery_key_copies",
+    "statements": [
+      "CREATE TABLE \"recovery_key_copies\" (\n\t\"device_id\" uuid PRIMARY KEY NOT NULL,\n\t\"copy\" text NOT NULL,\n\t\"recipient\" text NOT NULL,\n\t\"created_at\" timestamp(3) with time zone DEFAULT now() NOT NULL\n);",
+      "ALTER TABLE \"recovery_key_copies\" ENABLE ROW LEVEL SECURITY;"
+    ]
   }
 ];

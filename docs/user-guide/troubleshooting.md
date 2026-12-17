@@ -113,6 +113,12 @@ If no other PC is paired with the hub, pair this PC with the server's setup secr
 ## device_not_removable
 **"This device can't be removed here."** The list was out of date (the device was already removed, or the hub was restored from a backup), or it was this PC itself. Close and open the list again. To stop this PC syncing, use **Disconnect** instead.
 
+## recovery_key_not_allowed
+**"Only a PC paired with this hub can make a new recovery key."** A new [recovery key](backup-and-restore.md#your-recovery-key) is made on a PC, never on a phone, so a lost phone can't replace the key your other devices use. Make it in **Settings → Your data** on a PC that syncs with this hub.
+
+## recovery_key_devices_changed
+**"A device was paired or removed while the new recovery key was being made. Try again."** The PC seals the new key for every device paired with your hub, and the hub takes it only if none is left out. A device paired or was removed in the moment between, twice. Nothing changed: your devices still use the old key. Wait until no device is being paired, then make the new key again.
+
 ## pair_again
 **"Avchetan now gives each device its own key. Pair this device again."** This device synced with your hub before v0.6.0, when every device shared one sync token. Since v0.6.0 each device has its own key, made when it pairs, so it pairs once more. Nothing is lost: its entries wait on it and sync once it is paired.
 1. Update Avchetan on the hub's PC (or the server) first, then on this device ([install and update](install-and-update.md#updating-to-v060)).

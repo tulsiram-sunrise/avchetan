@@ -358,6 +358,19 @@ export const serverMeta = pgTable('server_meta', {
 }).enableRLS();
 
 /**
+ * A new recovery key sealed to one device's own key (ADR-0037), waiting for that device to take
+ * it. The hub can't open it. Replaced when a PC makes another key; deleted when the device says
+ * it took it, is removed, or pairs again with a new key.
+ */
+export const recoveryKeyCopies = pgTable('recovery_key_copies', {
+  deviceId: uuid('device_id').primaryKey(),
+  copy: text('copy').notNull(),
+  /** The new key's public half the copy was sealed for. */
+  recipient: text('recipient').notNull(),
+  createdAt: instant('created_at').notNull().defaultNow(),
+}).enableRLS();
+
+/**
  * pgvector with no fixed length, so a new embedding model needs no migration; each row records
  * its `dims`, and the server builds the index for the configured length (ADR-0012).
  */

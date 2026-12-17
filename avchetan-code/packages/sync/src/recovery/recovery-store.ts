@@ -140,13 +140,53 @@ export type HubRecovery = {
   received?: Uint8Array | null;
   /** Sets the hub's public half; answers the hub's value, which wins if another device was first. */
   setRecipient(recipient: string): Promise<string>;
+  /**
+   * This device's copy of a new key a PC made (ADR-0037), already opened with this device's own
+   * key; null when the hub has none for it. Hubs before v0.7.0 have none.
+   */
+  takeCopy?(recipient: string): Promise<Uint8Array | null>;
+  /** Tells the hub this device kept the key, so its copy goes. */
+  copyTaken?(recipient: string): Promise<void>;
 };
+
+/**
+ * A PC made a new key (ADR-0037): this device takes its sealed copy, if the hub has one, and keeps
+ * it, the old key moving to the older keys. Never throws: without a copy the person is asked for
+ * the key, as before v0.7.0.
+ */
+async function takeRecoveryCopy(deps: RecoveryDeps, hub: HubRecovery, recipient: string) {
+  if (!hub.takeCopy) return;
+  const held = await loadRecoveryKey(deps.secrets);
+  if (held && recoveryRecipientOf(held) === recipient) return;
+  let opened: Uint8Array | null;
+  try {
+    opened = await hub.takeCopy(recipient);
+  } catch (error) {
+    log.warn('recovery key copy not fetched', { code: (error as { code?: string }).code });
+    return;
+  }
+  if (!opened) return;
+  const key = recoveryKeyFromBytes(opened);
+  if (recoveryRecipientOf(key) !== recipient) {
+    log.warn('recovery key copy is not the hub key');
+    return;
+  }
+  await keepRecoveryKey(deps, key, true);
+  log.info('new recovery key taken from its copy');
+  try {
+    await hub.copyTaken?.(recipient);
+  } catch (error) {
+    // The copy stays on the hub, sealed to this device, until the next key or a removal.
+    log.warn('recovery key copy not confirmed', { code: (error as { code?: string }).code });
+  }
+}
 
 /**
  * After pairing, and at start on a paired device: makes this device's key agree with its hub's.
  * - The hub has a key and pairing carried it: this device keeps it (its own moves to the older).
  * - The hub has a key this device holds: nothing to do.
- * - The hub has a key this device doesn't hold: `enter_key`, the person types it.
+ * - The hub has a key this device doesn't hold: it takes the copy a PC left for it with a new
+ *   key (ADR-0037); without one, `enter_key`, the person types it.
  * - The hub has none: this device's key (made now if it has none, then shown once) becomes the
  *   hub's, unless another device got there first.
  */
@@ -164,12 +204,28 @@ export async function settleRecoveryKey(
       log.warn('carried recovery key is not the hub key');
     }
   }
-  if (!recipient) {
+  if (recipient) {
+    await takeRecoveryCopy(deps, hub, recipient);
+  } else {
     const key = await ensureRecoveryKey(deps, make);
     recipient = recoveryRecipientSchema.parse(await hub.setRecipient(recoveryRecipientOf(key)));
   }
   await saveHubRecipient(deps.store, recipient);
   return loadRecoveryState(deps);
+}
+
+/**
+ * The new key this PC just made (ADR-0037), after its hub took it (`recipient`), or with no hub
+ * (`null`): kept as this device's key, the old one moving to the older keys, and shown once.
+ */
+export async function keepNewRecoveryKey(
+  deps: RecoveryDeps,
+  key: RecoveryKey,
+  recipient: string | null,
+): Promise<void> {
+  await keepRecoveryKey(deps, key, false);
+  if (recipient) await saveHubRecipient(deps.store, recipient);
+  log.info('new recovery key made');
 }
 
 /** A device that stops syncing keeps its key but no longer follows a hub's. */

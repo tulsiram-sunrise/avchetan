@@ -28,6 +28,7 @@ import {
   sealRecoveryKey,
   transferKeySchema,
 } from './protocol';
+import { takeOwnCopy } from './recovery/recovery-copies';
 import { newRecoveryKey, recoveryKeyBytes } from './recovery/recovery-key';
 import { loadRecoveryKey, type RecoveryState, settleRecoveryKey } from './recovery/recovery-store';
 
@@ -213,6 +214,13 @@ function settleWithHub(
       recipient: answer.recoveryRecipient,
       received,
       setRecipient: async (recipient) => (await connectHub(deps)).recoveryRecipient(recipient),
+      // A new key a PC made since (ADR-0037), sealed to this device's own key.
+      takeCopy: async (recipient) => {
+        const credentials = await loadCredentials(deps.store, deps.secrets);
+        if (!credentials) return null;
+        return takeOwnCopy(await connectHub(deps), credentials, recipient);
+      },
+      copyTaken: async (recipient) => (await connectHub(deps)).recoveryCopyTaken(recipient),
     },
     () => newRecoveryKey(),
   );

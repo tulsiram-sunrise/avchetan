@@ -40,6 +40,7 @@ export {
   encryptBackup,
   isAgeFile,
 } from './recovery/backup-crypto';
+export { makeNewRecoveryKey } from './recovery/recovery-copies';
 export {
   groupRecoveryKey,
   newRecoveryKey,
@@ -51,6 +52,7 @@ export {
 export {
   ensureRecoveryKey,
   enterRecoveryKey,
+  keepNewRecoveryKey,
   loadAllRecoveryKeys,
   loadRecoveryKey,
   loadRecoveryState,

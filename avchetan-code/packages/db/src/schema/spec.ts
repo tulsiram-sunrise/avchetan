@@ -315,6 +315,15 @@ export const TABLES = {
       created_at: req('instant'),
     },
   },
+  recovery_key_copies: {
+    scope: 'server',
+    columns: {
+      device_id: req('uuid'),
+      copy: req('text'),
+      recipient: req('text'),
+      created_at: req('instant'),
+    },
+  },
   log_embeddings: {
     scope: 'server',
     columns: {
