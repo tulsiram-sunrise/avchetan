@@ -12,7 +12,10 @@ export type AnswerPart = { kind: AnswerPartKind | null; text: string };
 const LABEL = /^[ \t]*[-*•]?[ \t]*(you wrote|it looks like)[ \t]*:[ \t]*/gim;
 
 /** What a model writes under a label when it has nothing to say there (it was asked to leave it out). */
-const NOTHING = /^(none|nothing|n\/a|no reading|-|—)\.?$/i;
+const NOTHING = /^(none|nothing|null|n\/a|no reading|-|—)\.?$/i;
+
+/** Text a model wrote for "nothing here": "None.", "null", "-". */
+export const saysNothing = (text: string): boolean => NOTHING.test(text.trim());
 
 /**
  * Splits an answer at its labels, in any case, also while it is still arriving. An answer with no
@@ -35,6 +38,12 @@ export function answerParts(answer: string): AnswerPart[] {
   add(answer.length);
   return parts;
 }
+
+/**
+ * How the daily brief and the weekly review mark the model's reading in their saved `notes`
+ * (v0.7.0 Day 5). Saved text, so it never changes with a prompt version.
+ */
+export const NOTES_LOOKS_LIKE = 'It looks like:';
 
 /** The headings both apps show over the parts; the labels stay in English, like the app. */
 export const ANSWER_PART_HEADINGS: Record<AnswerPartKind, string> = {

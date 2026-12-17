@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type BriefFacts, buildPrompt, SYSTEM } from './daily-brief.v3';
+import { type BriefFacts, buildPrompt, SYSTEM } from './daily-brief.v4';
 
 const facts: BriefFacts = {
   day: '2026-11-07',

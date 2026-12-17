@@ -12,8 +12,9 @@ import {
 import { z } from 'zod';
 import { generateStructured, type LlmDeps } from '../llm/generate-structured';
 import { durationText } from '../normalize/day-summary';
-import { buildPrompt, SYSTEM } from '../prompts/weekly-review.v1';
+import { buildPrompt, SYSTEM } from '../prompts/weekly-review.v2';
 import type { ModelConfig } from '../providers/config';
+import { NOTES_LOOKS_LIKE, saysNothing } from './answer-parts';
 import {
   type Candidate,
   compareWeeks,
@@ -63,12 +64,30 @@ export function findWeeklyReview(
   return store.queries.activityById(store.db, weeklyReviewId(addDays(sunday, -6)));
 }
 
-/** The review's findings, one per line. */
-export const reviewFindings = (review: Pick<Activity, 'notes'> | null | undefined): string[] =>
+const reviewLines = (review: Pick<Activity, 'notes'> | null | undefined): string[] =>
   (review?.notes ?? '')
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
+
+/** The review's findings, one per line: what the entries show ("You wrote"). */
+export const reviewFindings = (review: Pick<Activity, 'notes'> | null | undefined): string[] =>
+  reviewLines(review).filter((line) => !line.startsWith(NOTES_LOOKS_LIKE));
+
+/** The model's reading across the findings ("It looks like", v0.7.0), or null when none. */
+export function reviewReading(review: Pick<Activity, 'notes'> | null | undefined): string | null {
+  const line = reviewLines(review).find((text) => text.startsWith(NOTES_LOOKS_LIKE));
+  return line?.slice(NOTES_LOOKS_LIKE.length).trim() || null;
+}
+
+/**
+ * The model's reading, kept only when it holds no numbers: the findings' numbers are checked
+ * against their patterns, and a reading has no pattern to check against.
+ */
+export function readingToKeep(reading: string | null | undefined): string | null {
+  const text = reading?.replace(/\s+/g, ' ').trim();
+  return text && !/\d/.test(text) && !saysNothing(text) ? text : null;
+}
 
 function parents(path: string): string[] {
   const parts = path.split('/');
@@ -233,6 +252,11 @@ export async function weekCandidates(
 
 const findingsSchema = z.object({
   findings: z.array(z.object({ candidate: z.string(), text: z.string().min(1).max(400) })).max(8),
+  /**
+   * Its reading across the findings (prompt v2); one left out or too long costs only the
+   * reading, never the findings.
+   */
+  reading: z.string().max(400).nullable().catch(null),
 });
 
 /**
@@ -285,6 +309,7 @@ export async function makeWeeklyReview(
   );
   const monday = addDays(request.sunday, -6);
   let written: { candidate: string; text: string }[] = [];
+  let reading: string | null = null;
   try {
     const { output } = await generateStructured(
       {
@@ -302,6 +327,7 @@ export async function makeWeeklyReview(
       llm,
     );
     written = output.findings;
+    reading = readingToKeep(output.reading);
   } catch (error) {
     log.warn('weekly review wording failed; using the plain sentences', {
       code: toAppError(error).code,
@@ -314,7 +340,7 @@ export async function makeWeeklyReview(
       categoryId: seedCategoryId('reflection'),
       title: WEEKLY_REVIEW_TITLE,
       loggedDate: request.sunday,
-      notes: findings.join('\n'),
+      notes: [...findings, ...(reading ? [`${NOTES_LOOKS_LIKE} ${reading}`] : [])].join('\n'),
       metrics: { kind: WEEKLY_REVIEW_KIND, week: monday },
     }),
   );

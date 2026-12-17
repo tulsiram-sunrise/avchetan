@@ -19,8 +19,9 @@ import {
 import { z } from 'zod';
 import { generateStructured, type LlmDeps } from '../llm/generate-structured';
 import { dayCategories } from '../normalize/day-summary';
-import { type BriefFacts, buildPrompt, SYSTEM } from '../prompts/daily-brief.v3';
+import { type BriefFacts, buildPrompt, SYSTEM } from '../prompts/daily-brief.v4';
 import type { ModelConfig } from '../providers/config';
+import { NOTES_LOOKS_LIKE, saysNothing } from './answer-parts';
 import { isFrictionTag, mayReadPrivate } from './review-rules';
 import { isSunday, makeWeeklyReview } from './weekly-review';
 
@@ -42,29 +43,65 @@ const MAX_TAGS = 20;
 export const briefTextSchema = z.object({
   wentWell: z.string().min(1).max(400),
   needsAttention: z.string().min(1).max(400).nullable(),
-  observation: z.string().min(1).max(400),
+  /** The model's own reading, shown under "It looks like"; null when it has none (prompt v4). */
+  observation: z.string().min(1).max(400).nullable(),
 });
 export type BriefText = z.infer<typeof briefTextSchema>;
 
 /**
- * The brief's `notes`: one line per bullet, Needs attention left out when nothing did.
- * Two lines are Went well and the observation, three have Needs attention in the middle.
- * Briefs made before prompt v3 have the same shape (Moved forward, Friction), so they read as
- * Went well and Needs attention.
+ * The labels each line of a brief's `notes` starts with since v0.7.0, so a brief without an
+ * observation can't be read as one with it. They stay in English, like the app.
  */
+const BRIEF_LABELS = {
+  wentWell: 'Went well:',
+  needsAttention: 'Needs attention:',
+  observation: NOTES_LOOKS_LIKE,
+} as const satisfies Record<keyof BriefText, string>;
+type BriefPart = keyof typeof BRIEF_LABELS;
+
+/** The brief's `notes`: one labelled line per part, parts with nothing to say left out. */
 export function briefNotes(text: BriefText): string {
-  return [text.wentWell, text.needsAttention, text.observation]
-    .filter((line): line is string => line !== null)
-    .map((line) => line.replace(/\s+/g, ' ').trim())
+  return (Object.keys(BRIEF_LABELS) as BriefPart[])
+    .flatMap((part) => {
+      const line = text[part];
+      // A model sometimes writes "null" or "None." for a part it has nothing for.
+      if (line === null || (part !== 'wentWell' && saysNothing(line))) return [];
+      return [`${BRIEF_LABELS[part]} ${line.replace(/\s+/g, ' ').trim()}`];
+    })
     .join('\n');
 }
 
-/** Reads `notes` back; anything else (an edited brief) shows as plain lines. */
+/** A labelled brief (v0.7.0 on), or null when a line has no label (an older or edited one). */
+function labelledBrief(lines: readonly string[]): BriefText | null {
+  const found: Partial<Record<BriefPart, string>> = {};
+  for (const line of lines) {
+    const part = (Object.keys(BRIEF_LABELS) as BriefPart[]).find((key) =>
+      line.startsWith(BRIEF_LABELS[key]),
+    );
+    if (!part || found[part] !== undefined) return null;
+    found[part] = line.slice(BRIEF_LABELS[part].length).trim();
+  }
+  if (!found.wentWell) return null;
+  return {
+    wentWell: found.wentWell,
+    needsAttention: found.needsAttention || null,
+    observation: found.observation || null,
+  };
+}
+
+/**
+ * Reads `notes` back. Briefs made before v0.7.0 have no labels: two lines are Went well and the
+ * observation, three have Needs attention in the middle (before prompt v3 they were Moved
+ * forward and Friction, read under the new names). Anything else (an edited brief) shows as
+ * plain lines.
+ */
 export function parseBriefNotes(notes: string | null): BriefText | { lines: string[] } {
   const lines = (notes ?? '')
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
+  const labelled = labelledBrief(lines);
+  if (labelled) return labelled;
   const [first, second, third] = lines;
   if (lines.length === 2 && first && second) {
     return { wentWell: first, needsAttention: null, observation: second };

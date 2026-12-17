@@ -1,6 +1,13 @@
-import { reviewFindings, weekChangesText, weekTotalsText } from '@avchetan/core';
+import {
+  ANSWER_PART_HEADINGS,
+  reviewFindings,
+  reviewReading,
+  weekChangesText,
+  weekTotalsText,
+} from '@avchetan/core';
 import { formatLocalDate } from '@avchetan/shared';
 import { requestBrief, useBriefMaking, useWeeklyReview, useWeekSummary } from '../queries/brief';
+import { PART_HEADING } from './daily-brief';
 import { QuietButton } from './ui';
 
 const short = (day: string) => formatLocalDate(day, { day: 'numeric', month: 'short' });
@@ -15,6 +22,7 @@ export function WeekCard(props: { sunday: string }) {
   const making = useBriefMaking(props.sunday);
   if (!summary.data || summary.data.totals.daysLogged === 0) return null;
   const findings = reviewFindings(review.data);
+  const reading = reviewReading(review.data);
   const changes = weekChangesText(summary.data);
 
   return (
@@ -28,11 +36,20 @@ export function WeekCard(props: { sunday: string }) {
       <p className="text-sm">{weekTotalsText(summary.data)}</p>
       {changes ? <p className="text-sm text-ink-muted">{changes}</p> : null}
       {findings.length > 0 ? (
-        <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm">
-          {findings.map((finding) => (
-            <li key={finding}>{finding}</li>
-          ))}
-        </ul>
+        <>
+          <h3 className={PART_HEADING}>{ANSWER_PART_HEADINGS.you_wrote}</h3>
+          <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm">
+            {findings.map((finding) => (
+              <li key={finding}>{finding}</li>
+            ))}
+          </ul>
+          {reading ? (
+            <>
+              <h3 className={PART_HEADING}>{ANSWER_PART_HEADINGS.looks_like}</h3>
+              <p className="text-sm">{reading}</p>
+            </>
+          ) : null}
+        </>
       ) : (
         <p className="text-sm text-ink-muted">
           {review.isSuccess && !making

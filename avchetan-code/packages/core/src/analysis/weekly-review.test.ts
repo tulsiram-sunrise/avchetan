@@ -11,7 +11,9 @@ import {
   collectDays,
   findWeeklyReview,
   makeWeeklyReview,
+  readingToKeep,
   reviewFindings,
+  reviewReading,
   sundayOf,
   weekCandidates,
   weekChangesText,
@@ -138,6 +140,57 @@ describe('weekly review', () => {
     expect(findings[0]).toBe(
       'On 4 of the 4 days with under 6.5 h sleep you logged low energy, and on 0 of the other 24 days.',
     );
+  });
+
+  it('saves the model’s reading apart from the findings (v0.7.0 Day 5)', async () => {
+    await sleepMonth();
+    const { llm, prompts } = fakeLlm({
+      findings: [{ candidate: SLEEP_ID, text: 'On all 4 short-sleep days you had low energy.' }],
+      reading: 'Short nights may be what drains your energy; an earlier bedtime could help.',
+    });
+
+    await makeWeeklyReview(store, { sunday: SUNDAY, timeZone: TZ, models: [groq] }, llm);
+
+    const review = await findWeeklyReview(store, SUNDAY);
+    expect(reviewReading(review)).toBe(
+      'Short nights may be what drains your energy; an earlier bedtime could help.',
+    );
+    expect(reviewFindings(review).join(' ')).not.toContain('bedtime');
+    expect(review?.notes?.split('\n').at(-1)).toMatch(/^It looks like: Short nights/);
+    expect(prompts[0]).toContain('reading');
+    expect(prompts[0]).toContain('It has no numbers at all');
+  });
+
+  it('drops a reading with a number, or none given, and keeps the findings', async () => {
+    await sleepMonth();
+    const withNumber = fakeLlm({
+      findings: [{ candidate: SLEEP_ID, text: 'On all 4 short-sleep days you had low energy.' }],
+      reading: 'Sleep 8 hours and you will feel better.',
+    });
+    await makeWeeklyReview(store, { sunday: SUNDAY, timeZone: TZ, models: [groq] }, withNumber.llm);
+    expect(reviewReading(await findWeeklyReview(store, SUNDAY))).toBeNull();
+
+    const without = fakeLlm({
+      findings: [{ candidate: SLEEP_ID, text: 'On all 4 short-sleep days you had low energy.' }],
+    });
+    await makeWeeklyReview(store, { sunday: SUNDAY, timeZone: TZ, models: [groq] }, without.llm);
+    const review = await findWeeklyReview(store, SUNDAY);
+    expect(reviewReading(review)).toBeNull();
+    expect(reviewFindings(review)[0]).toBe('On all 4 short-sleep days you had low energy.');
+  });
+
+  it('keeps a reading only without numbers and when it says something', () => {
+    expect(readingToKeep('  Rest   more. ')).toBe('Rest more.');
+    expect(readingToKeep('Sleep 8 hours.')).toBeNull();
+    expect(readingToKeep('null')).toBeNull();
+    expect(readingToKeep('None.')).toBeNull();
+    expect(readingToKeep(undefined)).toBeNull();
+  });
+
+  it('reads a review saved before v0.7.0 as findings only', () => {
+    const notes = { notes: 'One finding.\nAnother finding.' };
+    expect(reviewFindings(notes)).toEqual(['One finding.', 'Another finding.']);
+    expect(reviewReading(notes)).toBeNull();
   });
 
   it('uses the plain sentences when the model fails', async () => {
