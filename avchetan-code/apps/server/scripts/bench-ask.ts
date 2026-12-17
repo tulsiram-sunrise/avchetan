@@ -67,7 +67,7 @@ const llm: LlmDeps = {
 function describe(timing: AskTiming): string[] {
   const head =
     `  ${timing.byCode ? 'by code' : `${timing.steps.length} passes`}, first words ${s(timing.firstTextMs)},` +
-    ` total ${s(timing.totalMs)} (totals by code ${s(timing.computedMs)})`;
+    ` total ${s(timing.totalMs)} (totals by code ${s(timing.computedMs)}, ${timing.gathered} entries gathered in ${s(timing.gatheredMs)})`;
   return [
     head,
     ...timing.steps.map(

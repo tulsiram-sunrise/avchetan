@@ -211,7 +211,8 @@ describe('with a cloud model, nothing from a private entry is sent', () => {
     expectNothingPrivate(sentBodies);
   });
 
-  // At most five tool calls: the sixth step must answer.
+  // One lookup pass (v0.7.0 Day 3: MAX_STEPS 2), asking for all these tools at once; the second
+  // pass must answer.
   it.each<[string, [string, object][]]>([
     [
       'entries and tasks',
@@ -243,18 +244,17 @@ describe('with a cloud model, nothing from a private entry is sent', () => {
     const model = new MockLanguageModelV4({
       doStream: async (options) => {
         prompts.push(JSON.stringify(options.prompt));
-        const call = calls[step];
         step += 1;
-        if (call) {
+        if (step === 1) {
           return {
             stream: simulateReadableStream({
               chunks: [
-                {
+                ...calls.map(([toolName, input], index) => ({
                   type: 'tool-call' as const,
-                  toolCallId: `call-${step}`,
-                  toolName: call[0],
-                  input: JSON.stringify(call[1]),
-                },
+                  toolCallId: `call-${index + 1}`,
+                  toolName,
+                  input: JSON.stringify(input),
+                })),
                 {
                   type: 'finish' as const,
                   finishReason: { unified: 'tool-calls' as const, raw: undefined },
@@ -287,7 +287,7 @@ describe('with a cloud model, nothing from a private entry is sent', () => {
       { resolveModel: async () => model, recordRun: async () => {} },
     );
 
-    expect(step).toBe(calls.length + 1);
+    expect(step).toBe(2);
     // The question names the knee; everything else the model saw must not.
     expectNothingPrivate(prompts.map((prompt) => prompt.replace('how is my knee?', '')));
   });

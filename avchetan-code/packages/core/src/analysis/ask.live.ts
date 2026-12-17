@@ -75,15 +75,20 @@ describe('live ask', () => {
       };
 
       for (const question of QUESTIONS) {
+        const before = runs.length;
         const { answer, sources } = await ask(
           store,
           { question, model: config, timeZone: 'UTC', onText: () => {} },
           llm,
         );
         expect(answer.length).toBeGreaterThan(0);
-        const run = runs.at(-1) as LlmRun;
+        // A plain total or count is answered by code, with no model run.
+        const run = runs.length > before ? runs.at(-1) : undefined;
+        const cost = run
+          ? `${run.latencyMs} ms, ${run.inputTokens} in, ${run.outputTokens} out`
+          : 'by code';
         process.stdout.write(
-          `\n? ${question}\n${answer}\nsources: ${sources.map((s) => s.number)} | ${run.latencyMs} ms, ${run.inputTokens} in, ${run.outputTokens} out\n`,
+          `\n? ${question}\n${answer}\nsources: ${sources.map((s) => s.number)} | ${cost}\n`,
         );
         if (provider === 'groq') await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
       }

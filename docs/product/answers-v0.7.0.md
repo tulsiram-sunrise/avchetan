@@ -61,6 +61,7 @@ Ask, the brief and the server device share the hub's code, so they go first and 
 - **Private entries** go into the prompt only for a model on this PC, as the tools already check (`includePrivate: adapter.local`).
 - **Measured** (Day 1, before and after): each step's duration and the prompt's token count on the hub with Ollama on the CPU, for a fixed set of made-up questions over the 50,000-entry demo. Durations and counts only, never content. The numbers go in the pull request and in [retrieval](../architecture/retrieval.md#ask-mode-flow).
 - `ask.live.ts` runs the same questions against a real local model before and after, so a shorter answer path doesn't answer worse.
+- **Built (2026-12-17),** with three additions the measurements asked for: code also looks up open or overdue tasks, a person the question names and their promises, and lists the category slugs in the prompt (otherwise the model spent its one lookup there); code counts a category the question names and reads "how far" as distance (two answers were worse than before without it); and an answer is capped at 400 tokens. Numbers in the [roadmap](../roadmap.md#v070--faster-and-clearer-answers) (Day 3).
 
 ## 3. "You wrote" apart from "It looks like"
 

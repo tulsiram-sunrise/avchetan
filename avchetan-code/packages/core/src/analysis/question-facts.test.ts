@@ -65,3 +65,46 @@ describe('isPlainTotalsQuestion', () => {
     expect(isPlainTotalsQuestion(question)).toBe(false);
   });
 });
+
+describe('counting a category the question names (v0.7.0 Day 3)', () => {
+  const categories = [
+    { slug: 'workout', name: 'Workout' },
+    { slug: 'class', name: 'Class' },
+    { slug: 'other', name: 'Other' },
+  ];
+
+  it('counts the activities of one of the person’s categories when asked how many', () => {
+    expect(topicOf('how many workouts did I do this week?', categories)).toEqual({
+      category: 'workout',
+      counted: true,
+    });
+    expect(topicOf('how often did I go to class this month', categories)).toEqual({
+      category: 'class',
+      counted: true,
+    });
+    expect(topicOf('how many classes last week', categories)).toMatchObject({ category: 'class' });
+  });
+
+  it('counts nothing without "how many", an own category, or for "other"', () => {
+    expect(topicOf('what workouts did I do this week?', categories)).toBeNull();
+    expect(topicOf('how many workouts this week?')).toBeNull();
+    expect(topicOf('how many other things this week?', categories)).toBeNull();
+  });
+
+  it('keeps a known metric first', () => {
+    expect(topicOf('how many steps in workouts this week', categories)).toEqual({
+      metric: 'steps',
+    });
+  });
+
+  it('reads "how far" as distance', () => {
+    expect(topicOf('how far did I run in total this month?')).toEqual({ metric: 'distance_km' });
+  });
+
+  it('answers a plain count by code', () => {
+    expect(isPlainTotalsQuestion('how many workouts did I do this week?', categories)).toBe(true);
+    expect(isPlainTotalsQuestion('how many workouts this week, and why so few?', categories)).toBe(
+      false,
+    );
+  });
+});

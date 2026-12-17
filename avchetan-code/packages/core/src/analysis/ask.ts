@@ -1,16 +1,19 @@
 import type { ClientStore, RawLog } from '@avchetan/db/sqlite';
-import { createLogger, LlmError, type LocalDate, localDate, weekdayOf } from '@avchetan/shared';
+import { createLogger, LlmError, localDate, weekdayOf } from '@avchetan/shared';
 import { type LanguageModelUsage, type ModelMessage, stepCountIs, streamText } from 'ai';
 import type { LlmDeps } from '../llm/generate-structured';
 import { buildSystem, FINAL_STEP_NOTE } from '../prompts/analysis.v1';
 import type { ModelConfig } from '../providers/config';
 import { modelTimeoutError, toLlmError } from '../providers/errors';
 import { PROVIDER_ADAPTERS } from '../providers/registry';
+import { type Gathered, gatherEntries, gatherLookups, type Lookup } from './gather';
 import {
+  type CategoryName,
   factLine,
   isPlainTotalsQuestion,
   periodOf,
   plainAnswer,
+  type QuestionPeriod,
   type Totals,
   topicOf,
 } from './question-facts';
@@ -23,7 +26,26 @@ import {
 
 const log = createLogger('ask');
 
-const MAX_STEPS = 6;
+/**
+ * Code gathers the likely entries first (gather.ts), so the model answers in the first pass or
+ * looks once more and answers in the second (v0.7.0 Day 3; it was 6, and Day 1 measured 3.8
+ * passes and 86 s on average on the hub).
+ */
+const MAX_STEPS = 2;
+/**
+ * A pass writes at most this much. Answers are a few sentences (18–310 tokens measured on Day 3),
+ * but a small model once ran on to 1,723 tokens and 277 s, and wrote out its reasoning until the
+ * timeout; on a processor 400 tokens take about 80 s.
+ */
+const MAX_ANSWER_TOKENS = 400;
+
+/** The tools without list_categories, for when the prompt already lists the slugs. */
+function withoutCategoryList<Tools extends { list_categories: unknown }>(
+  tools: Tools,
+): Omit<Tools, 'list_categories'> {
+  const { list_categories: _listed, ...rest } = tools;
+  return rest;
+}
 const CLOUD_TIMEOUT_MS = 90_000;
 /**
  * Ask may look things up a few times before answering, and on a processor alone each step takes
@@ -63,6 +85,9 @@ export type AskStep = {
 export type AskTiming = {
   /** Working out the question's totals before the model starts. */
   computedMs: number;
+  /** Gathering the likely entries after that, and how many (both 0 when code answered alone). */
+  gatheredMs: number;
+  gathered: number;
   /** From the start until the first words of the answer, or null when none came. */
   firstTextMs: number | null;
   totalMs: number;
@@ -78,59 +103,78 @@ export type AskTiming = {
  */
 async function computedFacts(
   question: string,
-  today: LocalDate,
+  period: QuestionPeriod | null,
+  categories: readonly CategoryName[],
   tools: ReturnType<typeof createAnalysisTools>,
 ) {
-  const period = periodOf(question, today);
-  const topic = topicOf(question);
+  const topic = topicOf(question, categories);
   const execute = tools.aggregate_metrics.execute;
   if (!period || !topic || !execute) return null;
-  const input = (agg: 'sum' | 'avg') => ({
-    metric: topic.metric,
+  // A count has no metric: the tool counts the category's activities.
+  const first = topic.counted ? 'count' : 'sum';
+  const input = (agg: 'sum' | 'avg' | 'count') => ({
+    ...(topic.metric ? { metric: topic.metric } : {}),
     agg,
     from: period.from,
     to: period.to,
     ...(topic.category ? { category: topic.category } : {}),
   });
-  const totals = async (agg: 'sum' | 'avg') =>
+  const totals = async (agg: 'sum' | 'avg' | 'count') =>
     (await execute(
       input(agg),
       // Called by code, not the model: no call ID or messages of its own.
       { toolCallId: `computed-${agg}`, messages: [], context: {} } as never,
     )) as Totals;
-  const sum = await totals('sum');
-  // A category the person doesn't use says nothing about the question.
-  if (topic.category && sum.rows === 0) return null;
-  const all = { sum, average: await totals('avg') };
+  const sum = await totals(first);
+  // A fixed topic's category the person doesn't use says nothing about the question; one of
+  // their own categories with nothing in the period does.
+  if (topic.category && !topic.counted && sum.rows === 0) return null;
+  const all = { sum, average: topic.counted ? sum : await totals('avg') };
   return {
     line: factLine(topic, period, all),
     answer: plainAnswer(topic, period, all),
     /** The total as a lookup the model already made: what its rules ask facts to come from. */
-    messages: [
-      { role: 'user', content: question },
-      {
-        role: 'assistant',
-        content: [
-          {
-            type: 'tool-call',
-            toolCallId: 'computed-sum',
-            toolName: 'aggregate_metrics',
-            input: input('sum'),
-          },
-        ],
-      },
-      {
-        role: 'tool',
-        content: [
-          {
-            type: 'tool-result',
-            toolCallId: 'computed-sum',
-            toolName: 'aggregate_metrics',
-            output: { type: 'json', value: sum },
-          },
-        ],
-      },
-    ] satisfies ModelMessage[],
+    lookup: { toolName: 'aggregate_metrics', input: input(first), output: sum } satisfies Lookup,
+  };
+}
+
+/**
+ * The question, then code's lookups as tool calls the model already made, with their results: a
+ * small model trusts a tool result over a line in the system prompt (analysis prompt version 7).
+ */
+function lookupMessages(question: string, lookups: Lookup[]): ModelMessage[] {
+  const id = (index: number) => `prepared-${index + 1}`;
+  return [
+    { role: 'user', content: question },
+    {
+      role: 'assistant',
+      content: lookups.map(({ toolName, input }, index) => ({
+        type: 'tool-call' as const,
+        toolCallId: id(index),
+        toolName,
+        input,
+      })),
+    },
+    {
+      role: 'tool',
+      content: lookups.map(({ toolName, output }, index) => ({
+        type: 'tool-result' as const,
+        toolCallId: id(index),
+        toolName,
+        output: { type: 'json' as const, value: output as never },
+      })),
+    },
+  ];
+}
+
+/** The gathered entries as what they are: entries read by their ref (the get_logs tool). */
+function gatheredLookup(gathered: Gathered): Lookup {
+  return {
+    toolName: 'get_logs',
+    input: { refs: gathered.entries.map((entry) => entry.ref) },
+    output: gathered.entries.length
+      ? gathered.entries
+      : { found: 0, note: 'The app found no entries for this question by itself.' },
   };
 }
 
@@ -165,21 +209,43 @@ export async function ask(
       errorCode,
     });
 
+  // The privacy line: only a model on this PC may read private entries.
+  const scope = { includePrivate: adapter.local };
   const tools = createAnalysisTools(store, {
-    // The privacy line: only a model on this PC may read private entries.
-    scope: { includePrivate: adapter.local },
+    scope,
     today,
     citations,
     searchHistory: request.searchHistory,
   });
 
-  const computed = await computedFacts(question, today, tools);
+  const period = periodOf(question, today);
+  // For counting a category the question names, and in the prompt so the model never spends a
+  // pass on list_categories.
+  const categoryNames = (await store.repos.categories.listActive(store.db, scope)).map(
+    ({ slug, name }) => ({ slug, name }),
+  );
+  const categories = categoryNames.map((category) => category.slug);
+  const computed = await computedFacts(question, period, categoryNames, tools);
   computedMs = Date.now() - startedAt;
-  const byCode = computed !== null && isPlainTotalsQuestion(question);
+  const byCode = computed !== null && isPlainTotalsQuestion(question, categoryNames);
+  let gathered: Gathered = { entries: [], searchedFor: [] };
+  let lookups: Lookup[] = [];
+  let gatheredMs = 0;
   if (computed && byCode) {
     // The app's own total answers it: no model, so nothing to wait for and nothing to get wrong.
     answer = computed.answer;
   } else {
+    lookups = await gatherLookups(store, { question, today, scope, tools });
+    gathered = await gatherEntries(store, {
+      question,
+      period,
+      today,
+      timeZone: request.timeZone,
+      scope,
+      citations,
+      searchHistory: request.searchHistory,
+    });
+    gatheredMs = Date.now() - startedAt - computedMs;
     await answerWithModel();
   }
 
@@ -192,10 +258,17 @@ export async function ask(
           weekday: weekdayOf(today),
           semanticSearch: request.searchHistory !== undefined,
           computed: computed?.line ?? null,
+          categories,
         }),
-        ...(computed ? { messages: computed.messages } : { prompt: question }),
-        tools,
+        messages: lookupMessages(question, [
+          ...(computed ? [computed.lookup] : []),
+          ...lookups,
+          gatheredLookup(gathered),
+        ]),
+        // With the slugs in the prompt, list_categories only costs a pass (Day 3 bench, run 2).
+        tools: categories.length ? withoutCategoryList(tools) : tools,
         stopWhen: stepCountIs(MAX_STEPS),
+        maxOutputTokens: MAX_ANSWER_TOKENS,
         // The last step must answer: no tools, and told so.
         prepareStep: ({ stepNumber, messages }) =>
           stepNumber === MAX_STEPS - 1
@@ -267,6 +340,8 @@ export async function ask(
   await store.recordAsk({ question, answer, citedIds: sources.map((s) => s.rawLog.id) });
   const timing: AskTiming = {
     computedMs,
+    gatheredMs,
+    gathered: gathered.entries.length,
     firstTextMs,
     totalMs: Date.now() - startedAt,
     byCode,
@@ -280,6 +355,8 @@ export async function ask(
     inputTokens: steps.map((step) => step.inputTokens),
     tools: steps.map((step) => step.tools.join('+') || '-'),
     computedMs,
+    gatheredMs,
+    gathered: gathered.entries.length,
     firstTextMs,
     totalMs: timing.totalMs,
   });
