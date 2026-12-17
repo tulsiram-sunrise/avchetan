@@ -167,7 +167,7 @@ describe('the hub makes the daily brief', () => {
     await phone.engine.syncNow();
 
     const brief = await findDailyBrief(phone.store, DAY);
-    expect(brief?.notes).toBe('You went for a run.\nKeep it up.');
+    expect(brief?.notes).toBe('Went well: You went for a run.\nIt looks like: Keep it up.');
     expect(brief?.origin).toBe('system');
   });
 

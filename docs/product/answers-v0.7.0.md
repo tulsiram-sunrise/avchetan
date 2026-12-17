@@ -76,6 +76,12 @@ Ask, the brief and the server device share the hub's code, so they go first and 
 - Tests use the mock model and fixtures: the prompts carry the rule, the parser handles labels in any case, missing labels, an empty *It looks like*, and a label inside a sentence. The live eval checks a real local model follows it.
 - The labels stay in English, like the rest of the app; the answer itself stays in the question's language.
 - **Built in Ask (2026-12-17):** `analysis.v2` and `answerParts`, both apps' headings. The live eval also found overdue tasks listed as `open` (the model then said none were overdue); tool results now say `overdue`. Details and the live eval in the [roadmap](../roadmap.md#v070--faster-and-clearer-answers) (Day 4). The brief and the weekly review follow on Day 5.
+- **Decided on Day 5 (2026-12-17),** because the brief and the review are structured answers saved as `notes` lines that sync, not plain text with labels:
+  - **Daily brief:** **You wrote** goes over ✓ *Went well* and ! *Needs attention* (unchanged), **It looks like** over the observation, which may now be left out (`daily-brief.v4`).
+  - **Weekly review:** the findings are **You wrote** (counted by code from the entries, their numbers checked); `weekly-review.v2` adds one optional **It looks like** sentence across them, kept only with no numbers at all.
+  - **No entry links** in either: the brief sits at the top of its day in Days, just above the entries it came from, and each review finding is counted by code rather than quoted, so links would add screens without making them more truthful.
+  - `notes` lines carry their labels (`Went well: `, `Needs attention: `, `It looks like: `) so a brief without an observation can't be read as one with it; briefs and reviews saved before v0.7.0 read as before.
+- **Built in the brief and the weekly review (2026-12-17):** details and the live eval in the [roadmap](../roadmap.md#v070--faster-and-clearer-answers) (Day 5).
 
 ## 4. The server device's copy on disk
 

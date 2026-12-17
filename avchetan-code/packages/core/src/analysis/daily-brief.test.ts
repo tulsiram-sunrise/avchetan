@@ -5,6 +5,7 @@ import { MockLanguageModelV4 } from 'ai/test';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { buildCaptureInput } from '../capture';
 import type { LlmDeps } from '../llm/generate-structured';
+import { SYSTEM } from '../prompts/daily-brief.v4';
 import type { ModelConfig } from '../providers/config';
 import {
   createBriefRunner,
@@ -254,6 +255,44 @@ describe('brief notes', () => {
     expect(parseBriefNotes(briefNotes(text))).toEqual(text);
     const calm = { ...text, needsAttention: null };
     expect(parseBriefNotes(briefNotes(calm))).toEqual(calm);
+  });
+
+  it('are labelled, so a brief without a reading reads right (v0.7.0 Day 5)', () => {
+    const noReading = { ...text, observation: null };
+    expect(briefNotes(noReading)).toBe(
+      'Went well: You ran 5 km and worked 2 h on the schema.\nNeeds attention: Your shoulder hurt after the run.',
+    );
+    expect(parseBriefNotes(briefNotes(noReading))).toEqual(noReading);
+    expect(parseBriefNotes(briefNotes({ ...noReading, needsAttention: null }))).toEqual({
+      ...noReading,
+      needsAttention: null,
+    });
+    expect(briefNotes(text).split('\n').at(-1)).toBe(
+      'It looks like: Try a lighter warm-up tomorrow.',
+    );
+  });
+
+  it('leave out a part the model filled with "null" or "None."', () => {
+    const notes = briefNotes({ ...text, needsAttention: 'None.', observation: 'null' });
+    expect(notes).toBe('Went well: You ran 5 km and worked 2 h on the schema.');
+    expect(parseBriefNotes(notes)).toEqual({ ...text, needsAttention: null, observation: null });
+  });
+
+  it('read a brief saved before v0.7.0, without labels', () => {
+    expect(parseBriefNotes('Ran 5 km.\nTry stretching.')).toEqual({
+      wentWell: 'Ran 5 km.',
+      needsAttention: null,
+      observation: 'Try stretching.',
+    });
+    expect(parseBriefNotes('Ran 5 km.\nShoulder hurt.\nTry stretching.')).toEqual({
+      wentWell: 'Ran 5 km.',
+      needsAttention: 'Shoulder hurt.',
+      observation: 'Try stretching.',
+    });
+  });
+
+  it('let the model leave its reading out', () => {
+    expect(SYSTEM).toContain('Use null only when nothing in the day suggests one.');
   });
 
   it('show an edited brief as plain lines', () => {

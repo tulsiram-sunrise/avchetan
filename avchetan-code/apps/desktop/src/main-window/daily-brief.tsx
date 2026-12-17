@@ -1,4 +1,4 @@
-import { entriesSinceBrief, parseBriefNotes } from '@avchetan/core';
+import { ANSWER_PART_HEADINGS, entriesSinceBrief, parseBriefNotes } from '@avchetan/core';
 import type { Activity, PromiseItem, Task } from '@avchetan/db/sqlite';
 import { addDays, describeError, formatDueDate, formatMadeAt } from '@avchetan/shared';
 import type { ReactNode } from 'react';
@@ -100,8 +100,9 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
                 </div>
               ) : null,
           },
-          { key: 'observation', content: text.observation },
         ];
+  // The model's own reading, apart from what the day's entries say (v0.7.0 Day 5).
+  const reading = 'lines' in text ? null : text.observation;
 
   return (
     <section
@@ -111,6 +112,7 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
       <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
         Daily brief · {formatMadeAt(props.brief.updatedAt, props.day, timeZone.current())}
       </h2>
+      {'lines' in text ? null : <h3 className={PART_HEADING}>{ANSWER_PART_HEADINGS.you_wrote}</h3>}
       <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm">
         {bullets.map(({ key, content, mark }) => {
           if (content === null) return null;
@@ -129,6 +131,12 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
           );
         })}
       </ul>
+      {reading ? (
+        <>
+          <h3 className={PART_HEADING}>{ANSWER_PART_HEADINGS.looks_like}</h3>
+          <p className="text-sm">{reading}</p>
+        </>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {failed ? (
           <span role="alert" className="text-danger">
@@ -151,6 +159,9 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
     </section>
   );
 }
+
+/** "You wrote" and "It looks like" over the brief's parts, as in Ask (v0.7.0). */
+export const PART_HEADING = 'text-xs font-semibold text-ink-muted';
 
 type BriefMark = 'well' | 'attention';
 

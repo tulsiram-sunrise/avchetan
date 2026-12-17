@@ -33,7 +33,7 @@ The [daily brief](daily-brief.md) hands back one day. Patterns only show across 
 
 - **Totals line** (always shown, read live, so a late entry or a ticked task updates it): days with an entry, activities by category with their main metric totals, total time logged, tasks done, promises kept ([people and promises](people-and-promises.md)).
 - **Compared with recent weeks:** each total against the average of the previous 4 weeks that had entries. Only changes of at least 25% (or 1 for counts under 4) show, at most three.
-- **Findings:** 3 to 5 bullets, saved when the review is made. **Make it again** redoes them, for example after late entries.
+- **Findings:** 3 to 5 bullets under **You wrote**, saved when the review is made, then the AI's one-sentence reading under **It looks like** when it has one (v0.7.0, [answers §3](answers-v0.7.0.md#3-you-wrote-apart-from-it-looks-like)). **Make it again** redoes them, for example after late entries.
 - **Thin week:** totals and comparison only, with *Not enough days yet to see patterns*. There is no **Make it again** until a pattern could exist.
 - **Notification:** on Sundays the desktop notification reads "Your day and week in brief" (opens Sunday in Days), and so does the phone's brief reminder.
 
@@ -50,9 +50,9 @@ All in code, in `@avchetan/core` (`analysis/weekly-review.ts`), on a `ClientStor
 
 ## How the review is made
 
-1. **One structured call** to the analysis model (`generateStructured`, no tools, so small CPU models manage it). It gets the candidates with their numbers and short quotes from up to 5 entries they rest on, and returns `findings: [{ candidate, text }]`. Prompt in `prompts/weekly-review.v1.ts`.
-2. **Numbers are checked:** every number in a finding's text must be one of its candidate's numbers. A finding that fails is dropped. If fewer than 3 survive, the candidates' own template sentences fill in ("Knee pain: 3 of 4 run days, 0 of 9 other days").
-3. **Saved** like the brief: category `reflection`, `origin = 'system'`, `title = 'Weekly review'`, `logged_date` = the Sunday, `notes` = the findings as lines, `metrics = { kind: 'weekly_review', week: '<monday>' }`, ID `derivedId('weekly-review', <monday>)`, so two devices making it converge. One `llm_runs` row with `purpose = 'analysis'`.
+1. **One structured call** to the analysis model (`generateStructured`, no tools, so small CPU models manage it). It gets the candidates with their numbers and short quotes from up to 5 entries they rest on, and returns `findings: [{ candidate, text }]` and, since v0.7.0, `reading`: one sentence across the findings (a likely link or a suggestion), or null. Prompt in `prompts/weekly-review.v2.ts`.
+2. **Numbers are checked:** every number in a finding's text must be one of its candidate's numbers. A finding that fails is dropped. If fewer than 3 survive, the candidates' own template sentences fill in ("Knee pain: 3 of 4 run days, 0 of 9 other days"). The reading is kept only with no numbers at all (it has no candidate to check them against), and not when it says *null* or *None*; a missing or broken reading never costs the findings.
+3. **Saved** like the brief: category `reflection`, `origin = 'system'`, `title = 'Weekly review'`, `logged_date` = the Sunday, `notes` = the findings as lines, then the reading as a last line starting `It looks like: `, `metrics = { kind: 'weekly_review', week: '<monday>' }`, ID `derivedId('weekly-review', <monday>)`, so two devices making it converge. One `llm_runs` row with `purpose = 'analysis'`.
 4. **Thin weeks** save nothing; the card computes its totals live.
 
 System rows are not entries: like the brief, the review is left out of Days' dots, Ask's counting tools and the extraction vocabulary.

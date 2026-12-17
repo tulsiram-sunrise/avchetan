@@ -89,6 +89,7 @@ export {
   type MakeReviewResult,
   makeWeeklyReview,
   reviewFindings,
+  reviewReading,
   sundayOf,
   WEEKLY_REVIEW_KIND,
   type WeekSummary,

@@ -4,8 +4,11 @@ import type { LocalDate, Weekday } from '@avchetan/shared';
  * 2: entry times are labelled as when they were written, never when it happened (audit bug 3).
  * 3: Went well and Needs attention replace Moved forward and Friction; the app lists what was
  *    missed (docs/product/tasks-routines-reminders.md §10).
+ * 4: the observation may be null; the app shows it under "It looks like", and Went well and
+ *    Needs attention under "You wrote" (v0.7.0 Day 5). Longer rules about keeping facts apart
+ *    made granite put pain under Went well and repeat facts in the observation, so v3 stays.
  */
-export const version = 3;
+export const version = 4;
 
 /** What the day missed, counted by the app; cancelled tasks and skipped chores are left out. */
 export type BriefMissed = {
@@ -48,7 +51,7 @@ export const SYSTEM = `You write a short evening brief about one day of a person
 Write three things, each one plain sentence of at most 30 words:
 - wentWell: what went well, got done or moved forward, with the total time logged when it is given and the chores done.
 - needsAttention: what needs attention: everything under "Missed" (name the tasks and chores), then pain, tiredness, stress or blockers from the friction tags and the entries. Use null only when "Missed" is all none and there was no friction. Never invent any.
-- observation: one observation or gentle suggestion for tomorrow that follows from this day.
+- observation: one observation or gentle suggestion for tomorrow that follows from this day. Use null only when nothing in the day suggests one.
 
 Rules:
 - Use only the facts given. Copy numbers exactly; don't add them up yourself.

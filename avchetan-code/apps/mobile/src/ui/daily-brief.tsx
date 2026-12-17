@@ -1,4 +1,9 @@
-import { entriesSinceBrief, parseBriefNotes } from '@avchetan/core';
+import {
+  ANSWER_PART_HEADINGS,
+  type AnswerPartKind,
+  entriesSinceBrief,
+  parseBriefNotes,
+} from '@avchetan/core';
 import type { Activity, PromiseItem, Task } from '@avchetan/db/sqlite';
 import { addDays, describeError, formatMadeAt, systemTimeZone } from '@avchetan/shared';
 import type { ReactNode } from 'react';
@@ -132,8 +137,9 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
                 </View>
               ) : null,
           },
-          { key: 'observation', content: text.observation },
         ];
+  // The model's own reading, apart from what the day's entries say (v0.7.0 Day 5).
+  const reading = 'lines' in text ? null : text.observation;
 
   return (
     <View
@@ -143,6 +149,7 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
       <Text className="text-xs font-semibold uppercase tracking-wide text-inkMuted">
         Daily brief · {formatMadeAt(props.brief.updatedAt, props.day, systemTimeZone())}
       </Text>
+      {'lines' in text ? null : <PartHeading kind="you_wrote" />}
       {bullets.map(({ key, content, mark }) => {
         if (content === null) return null;
         const marked = mark ? BRIEF_MARKS[mark] : null;
@@ -172,6 +179,12 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
           </View>
         );
       })}
+      {reading ? (
+        <>
+          <PartHeading kind="looks_like" />
+          <Text className="text-sm text-ink">{reading}</Text>
+        </>
+      ) : null}
       <View className="items-start gap-2">
         <FailedBrief day={props.day} />
         {since > 0 && !props.making && !make.isPending ? (
@@ -188,6 +201,15 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
         )}
       </View>
     </View>
+  );
+}
+
+/** "You wrote" or "It looks like" over a part of the brief or the week, as in Ask (v0.7.0). */
+export function PartHeading(props: { kind: AnswerPartKind }) {
+  return (
+    <Text accessibilityRole="header" className="text-xs font-semibold text-inkMuted">
+      {ANSWER_PART_HEADINGS[props.kind]}
+    </Text>
   );
 }
 
