@@ -12,7 +12,7 @@ import {
   shiftMonth,
   weekOf,
 } from '@avchetan/shared';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useEntryTags } from '../queries/collections';
 import {
   useDayActivities,
@@ -74,29 +74,32 @@ export function DaysPage(props: {
     if (payload.view === 'timeline' && payload.day) select(payload.day);
   });
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      // Typing in a field must not move the day.
-      if (isTyping(event.target)) return;
-      if (event.ctrlKey || event.altKey || event.metaKey) return;
-      if (event.key === 'Escape' && monthOpen) {
-        event.preventDefault();
-        setMonthOpen(false);
-        return;
-      }
-      if (event.key === 'm' || event.key === 'M') {
-        event.preventDefault();
-        toggleMonth();
-        return;
-      }
-      const next = dayForKey(event.key, day, today);
-      if (!next) return;
+  // The listener is added once; it reads the latest day and month through this ref.
+  const onKeyRef = useRef<(event: KeyboardEvent) => void>(() => {});
+  onKeyRef.current = (event: KeyboardEvent) => {
+    // Typing in a field must not move the day.
+    if (isTyping(event.target)) return;
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.key === 'Escape' && monthOpen) {
       event.preventDefault();
-      select(next);
-    };
+      setMonthOpen(false);
+      return;
+    }
+    if (event.key === 'm' || event.key === 'M') {
+      event.preventDefault();
+      toggleMonth();
+      return;
+    }
+    const next = dayForKey(event.key, day, today);
+    if (!next) return;
+    event.preventDefault();
+    select(next);
+  };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => onKeyRef.current(event);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  });
+  }, []);
 
   return (
     <div className="flex flex-col">
@@ -560,7 +563,9 @@ function byLog<T extends { rawLogId: string | null }>(rows: T[] | undefined): Ma
   const groups = new Map<string, T[]>();
   for (const row of rows ?? []) {
     if (!row.rawLogId) continue;
-    groups.set(row.rawLogId, [...(groups.get(row.rawLogId) ?? []), row]);
+    const group = groups.get(row.rawLogId);
+    if (group) group.push(row);
+    else groups.set(row.rawLogId, [row]);
   }
   return groups;
 }

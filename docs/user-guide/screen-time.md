@@ -32,6 +32,11 @@ All in **Settings → Screen time**:
 
 Locking the PC (Windows key + L) or letting it sleep stops counting until you're back.
 
+These two work whether or not this PC records, and change every device:
+
+- **Ignored apps:** the apps you chose **Ignore app** for. **Take off** counts the app again from now on; the time deleted when you ignored it doesn't come back.
+- **Delete screen time…:** choose **These days** (from one date to another) or **Everything**, then **Delete**. It deletes the screen time on all your devices, from every PC. Activities you logged from focus blocks stay.
+
 ## Pause it, or forget the last hour
 
 Right-click the tray icon:
@@ -41,19 +46,19 @@ Right-click the tray icon:
 
 ## The Screen time card on Days
 
-On the PC, each day on **Days** has a **Screen time** card with the day's total from all your PCs. Click it to open it:
+Each day on **Days** has a **Screen time** card with the day's total from all your PCs, on the PC and on your phone (the phone shows the PC's time once it has synced; it doesn't count its own). Click or tap it to open it:
 
 - **Projects first**, each with a bar, then **No project** with its first apps in brackets. Click a line to see its apps and their minutes.
 - **Focus:** each focus block with its times, its project (or its app) and how long it was. **Log as activity** makes a normal activity from it, such as *Focused on Engineering, 10:05–11:40*, with its minutes, in the project's usual category (or **Work**). No AI is used. The block then says **Logged ✓**. If you delete that activity, the block shows **Log as activity** again.
 - **Late:** the time on screen from 23:00 to 04:00 the next morning.
 - **Delete this day's screen time** asks first, then deletes the day's screen time on all your devices. Activities you logged from focus blocks stay.
 
-From an app's line:
+From an app's line (on the phone, tap the app first):
 
 - **Ignore app** asks first. Avchetan then stops counting that app, and its past screen time is deleted on all your devices.
 - **Assign to project** (for an app under **No project**): choose a project. From then on, that app's time counts for it (this adds a [rule](capture-on-windows.md#window-context-and-rules), listed under **Settings → Capture box → Window context → Rules**). If the app has time with no project in the last 7 days, Avchetan asks: *Also give the last 7 days of Figma (3 h 20 min) to Design?* **Yes** moves only time that had no project, and never the hour that's going on now.
 
-A day with no screen time has no card. If screen time is off, today shows **Screen time is off** with **Turn on**.
+A day with no screen time has no card. If screen time is off, today on the PC shows **Screen time is off** with **Turn on**.
 
 ## Why some numbers look the way they do
 

@@ -52,6 +52,8 @@ const screenAppArgs = z.object({
   app: z.string().trim().min(1).max(260),
   appName: z.string().trim().min(1).max(260),
 });
+/** Every date screen time can hold. */
+const ALL_DAYS = { from: '1970-01-01', to: '9999-12-31' } as const;
 const routineFields = z.object({
   title: z.string(),
   kind: z.enum(['assumed', 'confirm']),
@@ -431,6 +433,25 @@ export const WRITE_ACTIONS = {
           },
           projectId,
         ),
+      ),
+  ),
+  /** Settings → Screen time → Ignored apps: **Take off** records the app again from now on. */
+  'screen.unignoreApp': action(z.object({ app: screenAppArgs.shape.app }), ({ store }, { app }) =>
+    store.write((tx) => store.repos.screenTime.unignoreApp(tx, app)),
+  ),
+  /** Settings → Screen time → **Delete screen time…**: dates, both included, or everything. */
+  'screen.deleteRange': action(
+    z.union([
+      z
+        .object({ from: localDateSchema, to: localDateSchema })
+        .refine(({ from, to }) => from <= to, 'The first date is after the last'),
+      z.object({ everything: z.literal(true) }),
+    ]),
+    ({ store }, range) =>
+      store.write((tx) =>
+        'everything' in range
+          ? store.repos.screenTime.deleteDays(tx, ALL_DAYS.from, ALL_DAYS.to)
+          : store.repos.screenTime.deleteDays(tx, range.from, range.to),
       ),
   ),
   /** **Delete this day's screen time**, on every device. */
