@@ -181,14 +181,12 @@ function HubChoice<M extends string>(props: {
   );
 }
 
-const PROVIDER_NAMES: Record<string, string> = {
-  groq: 'Groq',
-  ollama: 'Ollama',
-  google: 'Google Gemini',
-  openai: 'OpenAI',
-  anthropic: 'Anthropic',
-  openai_compatible: 'an OpenAI-compatible service',
-};
+/** The adapter's name for a provider the hub names, or the hub's word for one this app lacks. */
+function providerName(provider: string): string {
+  return Object.hasOwn(PROVIDER_ADAPTERS, provider)
+    ? PROVIDER_ADAPTERS[provider as keyof typeof PROVIDER_ADAPTERS].label
+    : provider;
+}
 
 /** Which of the hub's models does this job, when the hub says so. */
 function HubModelLine({ job, connected }: { job: 'organizing' | 'answers'; connected: boolean }) {
@@ -203,7 +201,7 @@ function HubModelLine({ job, connected }: { job: 'organizing' | 'answers'; conne
       </p>
     );
   }
-  const provider = PROVIDER_NAMES[model.provider] ?? model.provider;
+  const provider = providerName(model.provider);
   return (
     <p className="text-sm text-ink-muted">
       Your hub does this with {model.model} ({provider}).

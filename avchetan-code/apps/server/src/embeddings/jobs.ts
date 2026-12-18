@@ -1,11 +1,16 @@
 import { activities, entityTags, logEmbeddings, rawLogs, serverJobs, tasks } from '@avchetan/db/pg';
+import { derivedId } from '@avchetan/shared';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { ServerDb } from '../db/client';
 
 export const EMBED_JOB = 'embed';
 
-/** One job per raw log, so queuing it again only moves it forward. */
-const jobId = (rawLogId: unknown) => sql`md5(${EMBED_JOB} || ':' || ${rawLogId})::uuid`;
+/**
+ * One job per raw log, so queuing it again only moves it forward. Jobs queued before v0.8.0 had
+ * an ID made in SQL (md5); such a job may run once more beside its new one, which only writes
+ * the same vector again (the embedding is upserted by raw log).
+ */
+const jobId = (rawLogId: string) => derivedId('server_job', EMBED_JOB, rawLogId);
 
 type Change = { table: string; id: string };
 
@@ -64,7 +69,7 @@ async function insertJobs(db: ServerDb, rawLogIds: readonly string[]): Promise<v
     .insert(serverJobs)
     .values(
       rawLogIds.map((id) => ({
-        id: jobId(id) as unknown as string,
+        id: jobId(id),
         kind: EMBED_JOB,
         targetId: id,
         status: 'pending' as const,

@@ -50,7 +50,14 @@ export async function openAppServices(platform: Platform): Promise<AppServices> 
     timeZone,
     device,
     actions: createActionClient(tauriActionBus),
-    capture: createCaptureService({ store, timeZone: timeZone.current }),
+    capture: createCaptureService({
+      store,
+      timeZone: timeZone.current,
+      afterCapture: () => {
+        sync.schedule();
+        return extraction.wake();
+      },
+    }),
     extraction,
     sync,
     brief: createBriefService({ device, platform, sync }),

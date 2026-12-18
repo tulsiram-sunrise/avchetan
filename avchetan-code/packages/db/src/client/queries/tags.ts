@@ -14,17 +14,11 @@ export async function tagTargets(db: ClientDb, path: string) {
     );
 }
 
-/**
- * Entries with every word of `text` (each as the start of a word), newest first, from the local
- * search index (ADR-0029).
- */
+type TagTargets = { rawLogIds: readonly string[]; activityIds: readonly string[] };
 
-/** How often each tag is on these entries and activities, most used first. */
-export async function tagCounts(
-  db: ClientDb,
-  targets: { rawLogIds: readonly string[]; activityIds: readonly string[] },
-): Promise<{ path: string; count: number }[]> {
-  const onTargets = or(
+/** Tag links on these entries and activities; undefined when both lists are empty. */
+function tagLinksOn(targets: TagTargets) {
+  return or(
     targets.rawLogIds.length > 0
       ? and(
           eq(entityTags.targetType, 'raw_log'),
@@ -38,6 +32,14 @@ export async function tagCounts(
         )
       : undefined,
   );
+}
+
+/** How often each tag is on these entries and activities, most used first. */
+export async function tagCounts(
+  db: ClientDb,
+  targets: TagTargets,
+): Promise<{ path: string; count: number }[]> {
+  const onTargets = tagLinksOn(targets);
   if (!onTargets) return [];
   const rows = await db
     .select({ path: tags.path, value: count() })
@@ -52,23 +54,10 @@ export async function tagCounts(
 /** The tag paths on each of these entries and activities (docs/product/weekly-review.md). */
 export async function tagPathsOf(
   db: ClientDb,
-  targets: { rawLogIds: readonly string[]; activityIds: readonly string[] },
+  targets: TagTargets,
 ): Promise<Map<string, string[]>> {
   const paths = new Map<string, string[]>();
-  const onTargets = or(
-    targets.rawLogIds.length > 0
-      ? and(
-          eq(entityTags.targetType, 'raw_log'),
-          inArray(entityTags.targetId, [...targets.rawLogIds]),
-        )
-      : undefined,
-    targets.activityIds.length > 0
-      ? and(
-          eq(entityTags.targetType, 'activity'),
-          inArray(entityTags.targetId, [...targets.activityIds]),
-        )
-      : undefined,
-  );
+  const onTargets = tagLinksOn(targets);
   if (!onTargets) return paths;
   const rows = await db
     .select({ targetId: entityTags.targetId, path: tags.path })

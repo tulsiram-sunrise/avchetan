@@ -41,7 +41,7 @@ import {
   llmFromEnv,
   secretsFromEnv,
 } from './from-env';
-import { followHubCommands } from './hub-input';
+import { followHubCommands, HUB_READY_LINE } from './hub-input';
 import { loadHubKey, recordHubPublicKey } from './hub-key';
 import { createLineSink } from './log-sink';
 import { pairingUrls } from './pairing';
@@ -297,13 +297,15 @@ async function main(): Promise<void> {
       })
     : null;
 
-  const server = serve({ fetch: app.fetch, hostname: env.BIND_HOST, port: env.PORT }, (address) =>
+  const server = serve({ fetch: app.fetch, hostname: env.BIND_HOST, port: env.PORT }, (address) => {
     log.info('listening', {
       port: address.port,
       driver: env.DB_DRIVER,
       profile: env.SERVER_PROFILE,
-    }),
-  );
+    });
+    // Run by the desktop app: tell it the hub is up.
+    if (env.SHUTDOWN_ON_STDIN_CLOSE) process.stdout.write(`${HUB_READY_LINE}\n`);
+  });
 
   let stopping = false;
   const shutDown = () => {

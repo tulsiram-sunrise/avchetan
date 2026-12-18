@@ -33,10 +33,20 @@ describe('createClientDatabase.write', () => {
   it('runs concurrent write transactions one at a time, in order', async () => {
     const { raw, database } = await setup();
     const order: string[] = [];
+    // The first write holds its transaction until the test lets it go.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let started = () => {};
+    const inside = new Promise<void>((resolve) => {
+      started = resolve;
+    });
     const slow = database.write(async (tx) => {
       order.push('a:start');
       await tx.run('INSERT INTO probe (n) VALUES (1)');
-      await new Promise((r) => setTimeout(r, 20));
+      started();
+      await held;
       order.push('a:end');
     });
     const fast = database.write(async (tx) => {
@@ -44,6 +54,10 @@ describe('createClientDatabase.write', () => {
       await tx.run('INSERT INTO probe (n) VALUES (2)');
       order.push('b:end');
     });
+    await inside;
+    // The second write was asked for while the first is open: it must still be waiting.
+    expect(order).toEqual(['a:start']);
+    release();
     await Promise.all([slow, fast]);
     expect(order).toEqual(['a:start', 'a:end', 'b:start', 'b:end']);
     expect(raw.prepare('SELECT count(*) AS c FROM probe').get()).toEqual({ c: 2 });

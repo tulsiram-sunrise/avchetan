@@ -7,6 +7,9 @@ import type { ServerDb } from '../db/client';
  * pending, not private unless the server's model is local (ADR-0010), under the attempt cap,
  * out of any lease, and either from a device that delegates extraction or waiting longer than
  * the grace period. The device's own copy then checks each one is still claimable there.
+ *
+ * The grace period runs on the database's clock, which set `created_on_server_at`, so a server
+ * whose clock differs from the database's still waits the full time; leases use `now`.
  */
 export async function logsLeftWaiting(
   db: ServerDb,

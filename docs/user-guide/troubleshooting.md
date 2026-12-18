@@ -294,6 +294,9 @@ If the lock was on and you removed the device's lock, Avchetan turned the app lo
 ## export_failed
 **"Couldn't save the export."** Check that the disk has free space. On Android, pick a folder you can write to, such as *Downloads*, and try again. An encrypted export is opened again with your recovery key before it is saved, and nothing is saved if that fails; if it keeps failing, please [report it](https://github.com/tulsiram-sunrise/avchetan/issues/new?template=bug-report.yml).
 
+## folder_picker_failed
+**"Android's folder picker didn't open."** The screen for choosing a folder (for an export or a backup copy) failed before you could choose. Try again. If it keeps failing, check that Android's *Files* app isn't turned off in Android's settings (Apps → Files), then restart the phone.
+
 ## export_invalid
 **"Invalid export file name."** This is a bug in Avchetan, not something you did. Please report it; your data is not affected.
 

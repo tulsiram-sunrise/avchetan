@@ -9,7 +9,7 @@ let database: ServerDatabase;
 
 beforeEach(async () => {
   database = await openTestDatabase();
-  await database.migrate(() => new Date().toISOString());
+  await database.migrate(() => '2026-12-01T10:00:00.000Z');
 });
 
 afterEach(() => database.close());

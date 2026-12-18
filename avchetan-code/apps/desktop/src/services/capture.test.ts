@@ -1,11 +1,7 @@
 import { entityTags } from '@avchetan/db/sqlite';
 import { openTestStore } from '@avchetan/db/testing';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createCaptureService } from './capture';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('capture service', () => {
   it('saves a pending desktop capture with explicit tags and privacy', async () => {
@@ -35,14 +31,32 @@ describe('capture service', () => {
     expect(rawLog).toMatchObject({ source: 'desktop_voice', content: 'आज gym गया' });
   });
 
-  it('never touches the network', async () => {
-    const fetchSpy = vi.fn();
-    vi.stubGlobal('fetch', fetchSpy);
+  it('returns while organizing and sync are still running', async () => {
     const { store } = await openTestStore();
+    // Work that never finishes, like a model or a hub that doesn't answer.
+    const afterCapture = vi.fn(() => new Promise<void>(() => {}));
 
-    await createCaptureService({ store, timeZone: () => 'UTC' }).capture('Drank water');
+    const rawLog = await createCaptureService({
+      store,
+      timeZone: () => 'UTC',
+      afterCapture,
+    }).capture('Drank water');
 
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(rawLog.status).toBe('pending_llm');
+    expect(afterCapture).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the entry when the work after it fails', async () => {
+    const { store } = await openTestStore();
+    const service = createCaptureService({
+      store,
+      timeZone: () => 'UTC',
+      afterCapture: () => Promise.reject(new Error('offline')),
+    });
+
+    await service.capture('Drank water');
+
+    expect(await store.queries.pendingCount(store.db)).toBe(1);
   });
 
   it('records how long each capture took', async () => {

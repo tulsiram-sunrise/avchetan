@@ -236,6 +236,9 @@ describe('applyRemoteChanges (LWW)', () => {
 
   it('lets the newer edit win on both devices, regardless of delivery order', async () => {
     const { a, b } = await twoDevices();
+    // The seed categories tie on time, and random device IDs break the tie: leave them out so
+    // the counts below are only the task's.
+    for (const { store } of [a, b]) await store.sync.ackOutbox(await store.sync.listOutbox());
     const task = await a.store.write((tx) => a.store.repos.tasks.create(tx, { title: 'Buy milk' }));
     await deliver(a.store, b.store);
 
@@ -250,8 +253,8 @@ describe('applyRemoteChanges (LWW)', () => {
     // The older edit arrives first and is skipped; then the newer one wins.
     const toB = await deliver(a.store, b.store);
     const toA = await deliver(b.store, a.store);
-    expect(toB.skipped).toBeGreaterThanOrEqual(1);
-    expect(toA.applied).toBeGreaterThanOrEqual(1);
+    expect(toB).toEqual({ applied: 0, skipped: 1 });
+    expect(toA).toEqual({ applied: 1, skipped: 0 });
 
     const title = async (s: TestStore) =>
       (await getById(s.store.db, SYNCED_TABLES.tasks, task.id))?.title;

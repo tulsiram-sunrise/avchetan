@@ -14,6 +14,7 @@ import {
 import { Directory, File } from 'expo-file-system';
 import { defaultDatabaseDirectory, openDatabaseAsync } from 'expo-sqlite';
 import { folderName } from './folder-name';
+import { isPickerClosed } from './picker-closed';
 
 export type BackupList = {
   folder: string;
@@ -247,12 +248,17 @@ async function createBackup(
  * permission across restarts). Null when the picker is closed.
  */
 async function pickBackupFolder(): Promise<BackupFolder | null> {
+  const picked = await pickFolder();
+  return picked ? { location: picked.uri, name: folderName(picked.uri) } : null;
+}
+
+/** Android's folder picker: null when closed without choosing; a failure to open throws. */
+async function pickFolder(): Promise<Directory | null> {
   try {
-    const picked = await Directory.pickDirectoryAsync();
-    return { location: picked.uri, name: folderName(picked.uri) };
-  } catch {
-    // The picker rejects when it is closed without choosing a folder.
-    return null;
+    return await Directory.pickDirectoryAsync();
+  } catch (error) {
+    if (isPickerClosed(error)) return null;
+    return wrap('folder_picker_failed', 'The folder picker failed')(error);
   }
 }
 
@@ -261,13 +267,8 @@ async function pickBackupFolder(): Promise<BackupFolder | null> {
  * new folder there. Returns that folder's name, or null when the person cancels the picker.
  */
 async function writeExport(folder: string, files: readonly ExportFile[]): Promise<string | null> {
-  let parent: Directory;
-  try {
-    parent = await Directory.pickDirectoryAsync();
-  } catch {
-    // The picker rejects when it is closed without choosing a folder.
-    return null;
-  }
+  const parent = await pickFolder();
+  if (!parent) return null;
   try {
     const dir = parent.createDirectory(folder);
     for (const file of files) {
@@ -288,13 +289,8 @@ async function writeExportZip(name: string, zip: Uint8Array): Promise<string | n
   if (!/^avchetan-export-[\d-]+\.zip$/.test(name)) {
     throw new NativeError('export_invalid', 'Invalid export file name');
   }
-  let parent: Directory;
-  try {
-    parent = await Directory.pickDirectoryAsync();
-  } catch {
-    // The picker rejects when it is closed without choosing a folder.
-    return null;
-  }
+  const parent = await pickFolder();
+  if (!parent) return null;
   try {
     const file = parent.createFile(name, 'application/zip');
     file.write(zip);
@@ -313,13 +309,8 @@ async function saveRecoveryKey(text: string): Promise<string | null> {
   if (!isKeyFile || text.length > 4096) {
     throw new NativeError('save_failed', 'Not a recovery key file');
   }
-  let parent: Directory;
-  try {
-    parent = await Directory.pickDirectoryAsync();
-  } catch {
-    // The picker rejects when it is closed without choosing a folder.
-    return null;
-  }
+  const parent = await pickFolder();
+  if (!parent) return null;
   try {
     const name = 'Avchetan recovery key.txt';
     parent.createFile(name, 'text/plain').write(text);

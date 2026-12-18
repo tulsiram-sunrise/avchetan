@@ -337,9 +337,11 @@ function EntryResult(props: { hit: EntryHitRow; onOpen: (day: string, id: string
   const categories = useResolvedCategories();
   // The day Days shows it on: typed on this PC's calendar.
   const day = localDate(hit.log.capturedAt, timeZone.current());
-  const names = hit.categoryIds
-    .map((id) => categories.data?.get(id)?.name)
-    .filter((name): name is string => Boolean(name));
+  // Keyed by ID: two categories may share a name (an archived one and a new one).
+  const chips = hit.categoryIds.flatMap((id) => {
+    const name = categories.data?.get(id)?.name;
+    return name ? [{ id, name }] : [];
+  });
   return (
     <li>
       <button type="button" className={rowClass} onClick={() => props.onOpen(day, hit.log.id)}>
@@ -349,11 +351,11 @@ function EntryResult(props: { hit: EntryHitRow; onOpen: (day: string, id: string
         <span className="line-clamp-4 whitespace-pre-wrap break-words">
           <Highlighted parts={hit.parts} />
         </span>
-        {names.length + hit.tags.length > 0 ? (
+        {chips.length + hit.tags.length > 0 ? (
           <span className="flex flex-wrap gap-1.5 text-xs text-ink-muted">
-            {names.map((name) => (
-              <span key={name} className="rounded-full border border-line px-2">
-                {name}
+            {chips.map((chip) => (
+              <span key={chip.id} className="rounded-full border border-line px-2">
+                {chip.name}
               </span>
             ))}
             {hit.tags.map((tag) => (

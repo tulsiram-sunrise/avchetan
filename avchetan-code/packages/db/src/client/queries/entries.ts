@@ -133,7 +133,8 @@ export async function correctedEntries(
       )
       .groupBy(table.rawLogId);
   const latest = new Map<string, string>();
-  for (const { rawLogId, at } of [...(await corrected(activities)), ...(await corrected(tasks))]) {
+  const [fromActivities, fromTasks] = await Promise.all([corrected(activities), corrected(tasks)]);
+  for (const { rawLogId, at } of [...fromActivities, ...fromTasks]) {
     if (rawLogId && (latest.get(rawLogId) ?? '') < at) latest.set(rawLogId, at);
   }
   if (latest.size === 0) return [];

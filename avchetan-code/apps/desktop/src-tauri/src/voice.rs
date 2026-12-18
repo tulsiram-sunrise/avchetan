@@ -68,6 +68,7 @@ pub struct VoiceState {
     inner: Arc<Mutex<Inner>>,
     /// Bumped on every use of the model; the unload timer only drops a model nobody touched.
     used: Arc<AtomicU64>,
+    unloader: Unloader,
     downloading: AtomicBool,
     cancel_download: Arc<AtomicBool>,
 }
@@ -79,6 +80,7 @@ impl VoiceState {
             models_dir: data_dir.join(MODELS_FOLDER),
             inner: Arc::default(),
             used: Arc::default(),
+            unloader: Unloader::default(),
             downloading: AtomicBool::new(false),
             cancel_download: Arc::default(),
         }
@@ -190,6 +192,7 @@ pub fn voice_start<R: Runtime>(
     let label = window.label().to_owned();
     let shared = Arc::clone(&state.inner);
     let used = Arc::clone(&state.used);
+    let unload = state.unloader.sender(&state.inner, &state.used);
     let device = request.device;
 
     thread::spawn(move || {
@@ -239,7 +242,10 @@ pub fn voice_start<R: Runtime>(
             }
         }
         emit_phase(&app, &label, Phase::Idle);
-        schedule_unload(shared, used);
+        if let Some(unload) = &unload {
+            // Gone only if its thread ended, which leaves the model loaded: memory, not harm.
+            let _ = unload.send(());
+        }
     });
 
     match ready_rx.recv() {
@@ -592,16 +598,62 @@ fn clean_transcript(text: &str) -> String {
     out.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn schedule_unload(shared: Arc<Mutex<Inner>>, used: Arc<AtomicU64>) {
-    let seen = used.load(Ordering::SeqCst);
-    thread::spawn(move || {
-        thread::sleep(UNLOAD_AFTER);
-        if used.load(Ordering::SeqCst) == seen {
-            if let Ok(mut inner) = shared.lock() {
-                inner.model = None;
+/// Drops the loaded model `UNLOAD_AFTER` its last use, with one thread for the whole app
+/// instead of one per dictation. Each dictation sends a note when it ends.
+#[derive(Default)]
+struct Unloader {
+    tx: Mutex<Option<Sender<()>>>,
+}
+
+impl Unloader {
+    fn sender(&self, shared: &Arc<Mutex<Inner>>, used: &Arc<AtomicU64>) -> Option<Sender<()>> {
+        let mut tx = self.tx.lock().ok()?;
+        if tx.is_none() {
+            let (sender, rx) = mpsc::channel();
+            let (shared, used) = (Arc::clone(shared), Arc::clone(used));
+            thread::spawn(move || {
+                unload_loop(&rx, UNLOAD_AFTER, &used, || match shared.lock() {
+                    Ok(mut inner) => {
+                        inner.model = None;
+                        true
+                    }
+                    Err(_) => false,
+                });
+            });
+            *tx = Some(sender);
+        }
+        tx.clone()
+    }
+}
+
+/// Waits for a use without waking, then for `after` with no further use, and calls `unload`
+/// unless the model was used meanwhile (a dictation still running bumps `used` and sends its
+/// own note when it ends). Returns when every sender is gone or `unload` fails.
+fn unload_loop(
+    rx: &mpsc::Receiver<()>,
+    after: Duration,
+    used: &AtomicU64,
+    mut unload: impl FnMut() -> bool,
+) {
+    while rx.recv().is_ok() {
+        let mut seen = used.load(Ordering::SeqCst);
+        loop {
+            match rx.recv_timeout(after) {
+                Ok(()) => seen = used.load(Ordering::SeqCst),
+                Err(RecvTimeoutError::Timeout) => {
+                    if used.load(Ordering::SeqCst) != seen {
+                        seen = used.load(Ordering::SeqCst);
+                        continue;
+                    }
+                    if !unload() {
+                        return;
+                    }
+                    break;
+                }
+                Err(RecvTimeoutError::Disconnected) => return,
             }
         }
-    });
+    }
 }
 
 // ---------- Microphones ----------
@@ -856,6 +908,48 @@ fn to_hex(bytes: &[u8]) -> String {
         let _ = write!(out, "{b:02x}");
         out
     })
+}
+
+#[cfg(test)]
+mod unload_tests {
+    use super::*;
+
+    #[test]
+    fn unloads_once_after_the_last_use_and_not_while_in_use() {
+        let (tx, rx) = mpsc::channel();
+        let used = Arc::new(AtomicU64::new(0));
+        let unloads = Arc::new(AtomicU64::new(0));
+        let (thread_used, thread_unloads) = (Arc::clone(&used), Arc::clone(&unloads));
+        let worker = thread::spawn(move || {
+            unload_loop(&rx, Duration::from_millis(60), &thread_used, || {
+                thread_unloads.fetch_add(1, Ordering::SeqCst);
+                true
+            });
+        });
+
+        // Three uses close together: one unload, after the last.
+        for _ in 0..3 {
+            tx.send(()).unwrap();
+            thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(unloads.load(Ordering::SeqCst), 0);
+        thread::sleep(Duration::from_millis(150));
+        assert_eq!(unloads.load(Ordering::SeqCst), 1);
+
+        // A dictation starts after a note and is still running when the time is up: kept.
+        tx.send(()).unwrap();
+        thread::sleep(Duration::from_millis(30));
+        used.fetch_add(1, Ordering::SeqCst);
+        thread::sleep(Duration::from_millis(50));
+        assert_eq!(unloads.load(Ordering::SeqCst), 1);
+        // It ends and sends its note: dropped once more after the wait.
+        tx.send(()).unwrap();
+        thread::sleep(Duration::from_millis(150));
+        assert_eq!(unloads.load(Ordering::SeqCst), 2);
+
+        drop(tx);
+        worker.join().unwrap();
+    }
 }
 
 #[cfg(test)]

@@ -124,10 +124,6 @@ function StarterPicker(props: { added: ReadonlySet<string>; onClose: () => void 
   );
 }
 
-/**
- * One notification in the evening when chores are still unticked, on this phone only
- * (product/tasks-routines-reminders.md §4). Turning it on asks Android for permission.
- */
 /** Off by default (tasks-routines-reminders.md §11); kept per device. */
 function DayCoverageSetting() {
   const on = useDayCoverageOn();
@@ -158,6 +154,10 @@ function DayCoverageSetting() {
   );
 }
 
+/**
+ * One notification in the evening when chores are still unticked, on this phone only
+ * (product/tasks-routines-reminders.md §4). Turning it on asks Android for permission.
+ */
 function EveningReminder() {
   const evening = useChoreEvening();
   const ring = useRing();

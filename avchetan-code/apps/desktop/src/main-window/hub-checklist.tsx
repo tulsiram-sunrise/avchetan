@@ -205,7 +205,6 @@ function NetworkRows(props: { port: number }) {
   );
 }
 
-/** The phones the hub knows. Asked of the hub itself, so it is only shown while it runs. */
 /**
  * Right after the hub is turned on, this PC hasn't synced with it yet: the hub doesn't know it
  * (or Sync isn't saved yet). That clears with the first sync, a few seconds later.
@@ -230,6 +229,7 @@ export function phonesOf<T extends { platform: string; paired: boolean }>(
   };
 }
 
+/** The phones the hub knows. Asked of the hub itself, so it is only shown while it runs. */
 function PhonesRow() {
   const { store, platform } = useServices();
   const server = useQuery({
