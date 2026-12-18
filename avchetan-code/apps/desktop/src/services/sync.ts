@@ -32,14 +32,20 @@ export function createSyncService(
 ): SyncEngine {
   const { fetch, secrets, network, scheduler } = platform;
   // A PC may make a new recovery key while this one runs (ADR-0037): take this PC's copy, then
-  // keep the database key's copy encrypted to it (db_crypt.rs). The main window reads the key's
-  // state again when it next gets focus.
+  // keep the database key's copy encrypted to it (db_crypt.rs). A key this PC made but never
+  // showed (the hub's answer was lost) opens the main window, which shows it once.
   const followKey = followRecoveryKey(
     () => checkRecoveryKeyWithHub({ store, secrets, fetch }),
-    () =>
+    (state) => {
       void platform.files
         .encryptionStatus()
-        .catch(() => log.warn('could not check the database encryption')),
+        .catch(() => log.warn('could not check the database encryption'));
+      if (state === 'show_once') {
+        void platform.shell
+          .openMain('timeline')
+          .catch(() => log.warn('could not open the recovery key screen'));
+      }
+    },
     () => Date.parse(store.clock.now()),
   );
   return createSyncEngine({

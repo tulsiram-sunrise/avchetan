@@ -200,6 +200,10 @@ export const ERROR_HELP = {
     'recovery_key_not_allowed',
     'Only a PC paired with this hub can make a new recovery key',
   ),
+  recovery_key_not_held: at(
+    'recovery_key_not_held',
+    'This PC doesn’t hold your recovery key yet. Enter it under Settings → Your data first',
+  ),
   recovery_key_devices_changed: at(
     'recovery_key_devices_changed',
     'A device was paired or removed while the new recovery key was being made. Try again',

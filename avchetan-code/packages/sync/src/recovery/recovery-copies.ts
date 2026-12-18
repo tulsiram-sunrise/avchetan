@@ -22,7 +22,7 @@ import {
   recoveryKeyBytes,
   recoveryRecipientOf,
 } from './recovery-key';
-import { keepNewRecoveryKey } from './recovery-store';
+import { keepNewRecoveryKey, loadRecoveryKey, noteRecoveryKeyMaking } from './recovery-store';
 
 const log = createLogger('recovery-key');
 
@@ -32,20 +32,26 @@ const log = createLogger('recovery-key');
  * holds.
  */
 
-/** This device's copy of the hub's key, opened; null when the hub has none for it. */
+/**
+ * This device's copy of the hub's key, opened; null when the hub has none for it, or when the
+ * copy wasn't made by a device holding `held`, this device's key (the hub can't make one).
+ */
 export async function takeOwnCopy(
   api: Pick<ApiClient, 'recoveryCopy'>,
   credentials: DeviceCredentials,
   recipient: string,
+  held: RecoveryKey,
 ): Promise<Uint8Array | null> {
   const answer = await api.recoveryCopy();
   // Another key was made since this device last asked: its copy is for that one.
   if (!answer.copy || answer.recipient !== recipient) return null;
-  return openRecoveryCopy(answer.copy, credentials.secretKey, publicKeyOf(credentials.secretKey), {
-    serverId: credentials.serverId,
-    deviceId: credentials.deviceId,
-    recipient,
-  });
+  return openRecoveryCopy(
+    answer.copy,
+    credentials.secretKey,
+    publicKeyOf(credentials.secretKey),
+    { serverId: credentials.serverId, deviceId: credentials.deviceId, recipient },
+    recoveryKeyBytes(held),
+  );
 }
 
 type NewKeyDeps = { store: ClientStore; fetch: HttpFetch; secrets: SecretStore };
@@ -64,10 +70,20 @@ export async function makeNewRecoveryKey(
   if (!credentials) {
     throw new SyncError('not_configured', 'Set up Sync first, so this device can reach your hub');
   }
+  // The copies prove they come from a device holding the current key (recovery-copy.ts).
+  const old = await loadRecoveryKey(deps.secrets);
+  if (!old) {
+    throw new SyncError(
+      'recovery_key_not_held',
+      'This PC doesn’t hold your recovery key yet. Enter it under Settings → Your data first',
+    );
+  }
+  const oldSecret = recoveryKeyBytes(old);
   const api = await connectHub(deps);
   const key = make();
   const recipient = recoveryRecipientOf(key);
   const secret = recoveryKeyBytes(key);
+  await noteRecoveryKeyMaking(deps, recipient);
   for (let attempt = 1; ; attempt++) {
     const { devices } = await api.recoveryKeyDevices();
     const copies = devices.map(({ deviceId, publicKey }) => {
@@ -75,11 +91,12 @@ export async function makeNewRecoveryKey(
       if (!devicePublic) throw new SyncError('bad_response', 'The hub sent a damaged device key');
       return {
         deviceId,
-        copy: sealRecoveryCopy(secret, devicePublic, {
-          serverId: credentials.serverId,
-          deviceId,
-          recipient,
-        }),
+        copy: sealRecoveryCopy(
+          secret,
+          devicePublic,
+          { serverId: credentials.serverId, deviceId, recipient },
+          oldSecret,
+        ),
       };
     });
     try {
