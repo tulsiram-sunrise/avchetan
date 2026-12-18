@@ -1,0 +1,272 @@
+import { derivedId, isUtcInstant, isValidLocalDate, ValidationError } from '@avchetan/shared';
+import { and, asc, eq, gte, lte } from 'drizzle-orm';
+import { z } from 'zod';
+import { focusBlocks, screenBuckets, screenIgnoredApps } from '../../schema/sqlite/tables';
+import type { ClientDb, Tx } from '../database';
+import {
+  getById,
+  insertSynced,
+  live,
+  type RepoDeps,
+  type Row,
+  softDeleteSynced,
+  updateSynced,
+  upsertSynced,
+} from '../synced';
+
+/**
+ * Screen time (ADR-0038, docs/product/screen-time.md#5-data-model). The recording device adds
+ * time to its hourly buckets: a write adds to the stored seconds and visits, never replaces them,
+ * so a restart (whose buffer starts empty) can't overwrite the hour's earlier time.
+ */
+export type ScreenBucket = Row<typeof screenBuckets>;
+export type FocusBlock = Row<typeof focusBlocks>;
+export type ScreenIgnoredApp = Row<typeof screenIgnoredApps>;
+
+const localDateSchema = z.string().refine(isValidLocalDate, 'Expected YYYY-MM-DD');
+const instantSchema = z.string().refine(isUtcInstant, 'Expected a UTC instant');
+const seconds = z.int().nonnegative();
+const appSchema = z.string().trim().min(1).max(260);
+
+/** Time to add to one hour of one app and project, from one write. */
+export const screenTimeAddSchema = z.object({
+  loggedDate: localDateSchema,
+  hour: z.int().min(0).max(23),
+  app: appSchema,
+  appName: z.string().trim().min(1).max(260),
+  projectId: z.uuid().nullable(),
+  tagPaths: z.array(z.string()),
+  activeSec: seconds,
+  switchCount: seconds,
+  /** The longest unbroken visit in this hour that this write saw. */
+  maxStreakSec: seconds,
+});
+export type ScreenTimeAdd = z.infer<typeof screenTimeAddSchema>;
+
+/** A focus block as found so far; it may grow at the next write. */
+export const focusBlockFieldsSchema = z
+  .object({
+    loggedDate: localDateSchema,
+    startedAt: instantSchema,
+    endedAt: instantSchema,
+    activeSec: seconds,
+    projectId: z.uuid().nullable(),
+    app: appSchema.nullable(),
+  })
+  .refine((block) => block.startedAt <= block.endedAt, 'A focus block ends after it starts');
+export type FocusBlockFields = z.infer<typeof focusBlockFieldsSchema>;
+
+function parse<T>(schema: z.ZodType<T>, value: unknown): T {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) {
+    throw new ValidationError('invalid_screen_time', 'Screen time that can’t be stored', {
+      details: { issues: parsed.error.issues.length },
+    });
+  }
+  return parsed.data;
+}
+
+/** Windows file names ignore case, so `code.exe` and `Code.exe` are one app. */
+const appKey = (app: string) => app.trim().toLowerCase();
+
+export const screenBucketId = (
+  deviceId: string,
+  loggedDate: string,
+  hour: number,
+  app: string,
+  projectId: string | null,
+) => derivedId('screen_bucket', deviceId, loggedDate, hour, appKey(app), projectId ?? 'none');
+
+export const focusBlockId = (deviceId: string, startedAt: string) =>
+  derivedId('focus_block', deviceId, startedAt);
+
+export const screenIgnoredAppId = (app: string) => derivedId('screen_ignored_app', appKey(app));
+
+export function screenTimeRepo(deps: RepoDeps) {
+  return {
+    /**
+     * Adds one write's time to this device's buckets. A live bucket gains the seconds and
+     * visits and keeps the longer streak; a deleted one starts again at what this write brings,
+     * so deleted time never comes back.
+     */
+    async addTime(tx: Tx, parts: readonly ScreenTimeAdd[]): Promise<ScreenBucket[]> {
+      const saved: ScreenBucket[] = [];
+      for (const raw of parts) {
+        const part = parse(screenTimeAddSchema, raw);
+        const id = screenBucketId(
+          deps.deviceId,
+          part.loggedDate,
+          part.hour,
+          part.app,
+          part.projectId,
+        );
+        const fields = { ...part, app: part.app.trim(), appName: part.appName.trim() };
+        const existing = await getById(tx, screenBuckets, id);
+        if (!existing) {
+          saved.push(
+            await insertSynced(tx, deps, screenBuckets, {
+              ...fields,
+              id,
+              deviceId: deps.deviceId,
+            }),
+          );
+        } else if (existing.deletedAt) {
+          // Starts again from this write; upsert clears `deleted_at`.
+          saved.push(
+            await upsertSynced(tx, deps, screenBuckets, {
+              ...fields,
+              id,
+              deviceId: deps.deviceId,
+            }),
+          );
+        } else {
+          saved.push(
+            await updateSynced(tx, deps, screenBuckets, id, {
+              appName: fields.appName,
+              tagPaths: [...new Set([...existing.tagPaths, ...fields.tagPaths])],
+              activeSec: existing.activeSec + fields.activeSec,
+              switchCount: existing.switchCount + fields.switchCount,
+              maxStreakSec: Math.max(existing.maxStreakSec, fields.maxStreakSec),
+            }),
+          );
+        }
+      }
+      return saved;
+    },
+
+    /**
+     * Saves a focus block found on this device. The same start is the same block: a later write
+     * only makes it longer. A block deleted by the person stays deleted.
+     */
+    async saveFocusBlock(tx: Tx, raw: FocusBlockFields): Promise<FocusBlock> {
+      const block = parse(focusBlockFieldsSchema, raw);
+      const id = focusBlockId(deps.deviceId, block.startedAt);
+      const existing = await getById(tx, focusBlocks, id);
+      if (!existing) {
+        return insertSynced(tx, deps, focusBlocks, {
+          ...block,
+          id,
+          deviceId: deps.deviceId,
+          activityId: null,
+        });
+      }
+      if (existing.deletedAt) return existing;
+      const endedAt = block.endedAt > existing.endedAt ? block.endedAt : existing.endedAt;
+      const activeSec = Math.max(existing.activeSec, block.activeSec);
+      if (endedAt === existing.endedAt && activeSec === existing.activeSec) return existing;
+      return updateSynced(tx, deps, focusBlocks, id, { endedAt, activeSec });
+    },
+
+    /** Every device's buckets from `from` to `to` (local dates, both included). */
+    listBuckets(db: ClientDb, from: string, to: string): Promise<ScreenBucket[]> {
+      return db
+        .select()
+        .from(screenBuckets)
+        .where(
+          and(
+            live(screenBuckets),
+            gte(screenBuckets.loggedDate, from),
+            lte(screenBuckets.loggedDate, to),
+          ),
+        )
+        .orderBy(asc(screenBuckets.loggedDate), asc(screenBuckets.hour), asc(screenBuckets.app));
+    },
+
+    /** Every device's focus blocks that started from `from` to `to`, oldest first. */
+    listFocusBlocks(db: ClientDb, from: string, to: string): Promise<FocusBlock[]> {
+      return db
+        .select()
+        .from(focusBlocks)
+        .where(
+          and(
+            live(focusBlocks),
+            gte(focusBlocks.loggedDate, from),
+            lte(focusBlocks.loggedDate, to),
+          ),
+        )
+        .orderBy(asc(focusBlocks.startedAt));
+    },
+
+    /**
+     * Deletes every device's screen time from `from` to `to` (local dates, both included):
+     * buckets and focus blocks are soft-deleted, and the deletion syncs.
+     */
+    async deleteDays(
+      tx: Tx,
+      from: string,
+      to: string,
+    ): Promise<{ buckets: number; focusBlocks: number }> {
+      parse(z.object({ from: localDateSchema, to: localDateSchema }), { from, to });
+      const buckets = await tx
+        .select({ id: screenBuckets.id })
+        .from(screenBuckets)
+        .where(
+          and(
+            live(screenBuckets),
+            gte(screenBuckets.loggedDate, from),
+            lte(screenBuckets.loggedDate, to),
+          ),
+        );
+      const blocks = await tx
+        .select({ id: focusBlocks.id })
+        .from(focusBlocks)
+        .where(
+          and(
+            live(focusBlocks),
+            gte(focusBlocks.loggedDate, from),
+            lte(focusBlocks.loggedDate, to),
+          ),
+        );
+      const deletedBuckets = await softDeleteSynced(
+        tx,
+        deps,
+        screenBuckets,
+        buckets.map((row) => row.id),
+      );
+      const deletedBlocks = await softDeleteSynced(
+        tx,
+        deps,
+        focusBlocks,
+        blocks.map((row) => row.id),
+      );
+      return { buckets: deletedBuckets.length, focusBlocks: deletedBlocks.length };
+    },
+
+    /** The synced list of apps screen time doesn't record, by name. */
+    listIgnoredApps(db: ClientDb): Promise<ScreenIgnoredApp[]> {
+      return db
+        .select()
+        .from(screenIgnoredApps)
+        .where(live(screenIgnoredApps))
+        .orderBy(asc(screenIgnoredApps.appName));
+    },
+
+    /** Adds an app to the ignore list (again, if it was taken off). */
+    ignoreApp(tx: Tx, app: string, appName: string): Promise<ScreenIgnoredApp> {
+      const fields = parse(z.object({ app: appSchema, appName: appSchema }), { app, appName });
+      return upsertSynced(tx, deps, screenIgnoredApps, {
+        id: screenIgnoredAppId(fields.app),
+        app: fields.app.trim(),
+        appName: fields.appName.trim(),
+      });
+    },
+
+    /** Takes an app off the ignore list; returns whether it was on it. */
+    async unignoreApp(tx: Tx, app: string): Promise<boolean> {
+      const deleted = await softDeleteSynced(tx, deps, screenIgnoredApps, [
+        screenIgnoredAppId(app),
+      ]);
+      return deleted.length > 0;
+    },
+
+    /** Whether `app` is on the ignore list (case ignored). */
+    async isIgnored(db: ClientDb, app: string): Promise<boolean> {
+      const row = await db
+        .select({ id: screenIgnoredApps.id })
+        .from(screenIgnoredApps)
+        .where(and(eq(screenIgnoredApps.id, screenIgnoredAppId(app)), live(screenIgnoredApps)))
+        .get();
+      return row !== undefined;
+    },
+  };
+}

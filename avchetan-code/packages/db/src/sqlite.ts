@@ -139,6 +139,18 @@ export {
   starterRoutineId,
 } from './client/repos/routines';
 export {
+  type FocusBlock,
+  type FocusBlockFields,
+  focusBlockFieldsSchema,
+  focusBlockId,
+  type ScreenBucket,
+  type ScreenIgnoredApp,
+  type ScreenTimeAdd,
+  screenBucketId,
+  screenIgnoredAppId,
+  screenTimeAddSchema,
+} from './client/repos/screen-time';
+export {
   MAX_NIGHT_H,
   MIN_NIGHT_H,
   SLEEP_EVENT_KEY,

@@ -294,6 +294,51 @@ export const routineDays = pgTable(
   ],
 ).enableRLS();
 
+/** ADR-0038: hourly totals; a write adds to `active_sec` and `switch_count`. */
+export const screenBuckets = pgTable(
+  'screen_buckets',
+  {
+    ...syncColumns(),
+    deviceId: text('device_id').notNull(),
+    loggedDate: localDate('logged_date').notNull(),
+    hour: integer('hour').notNull(),
+    app: text('app').notNull(),
+    appName: text('app_name').notNull(),
+    projectId: uuid('project_id'),
+    tagPaths: jsonArray<string>('tag_paths'),
+    activeSec: integer('active_sec').notNull(),
+    switchCount: integer('switch_count').notNull(),
+    maxStreakSec: integer('max_streak_sec').notNull(),
+  },
+  (t) => [seqIndex('screen_buckets', t), index('screen_buckets_logged_date_idx').on(t.loggedDate)],
+).enableRLS();
+
+export const focusBlocks = pgTable(
+  'focus_blocks',
+  {
+    ...syncColumns(),
+    deviceId: text('device_id').notNull(),
+    loggedDate: localDate('logged_date').notNull(),
+    startedAt: instant('started_at').notNull(),
+    endedAt: instant('ended_at').notNull(),
+    activeSec: integer('active_sec').notNull(),
+    projectId: uuid('project_id'),
+    app: text('app'),
+    activityId: uuid('activity_id'),
+  },
+  (t) => [seqIndex('focus_blocks', t), index('focus_blocks_logged_date_idx').on(t.loggedDate)],
+).enableRLS();
+
+export const screenIgnoredApps = pgTable(
+  'screen_ignored_apps',
+  {
+    ...syncColumns(),
+    app: text('app').notNull(),
+    appName: text('app_name').notNull(),
+  },
+  (t) => [seqIndex('screen_ignored_apps', t)],
+).enableRLS();
+
 // ------------------------------------------------------------ server-only tables
 
 export const devices = pgTable(

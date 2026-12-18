@@ -31,6 +31,9 @@ export const SYNCED_TABLES = {
   context_rules: S.contextRules,
   routines: S.routines,
   routine_days: S.routineDays,
+  screen_buckets: S.screenBuckets,
+  focus_blocks: S.focusBlocks,
+  screen_ignored_apps: S.screenIgnoredApps,
 } as const;
 
 export type SyncedTableName = keyof typeof SYNCED_TABLES;

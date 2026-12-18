@@ -158,3 +158,43 @@ describe('routine rows', () => {
     ).toMatchObject({ success: true });
   });
 });
+
+describe('screen time rows', () => {
+  async function bucketRow() {
+    const { store } = await openTestStore();
+    const [row] = await store.write((tx) =>
+      store.repos.screenTime.addTime(tx, [
+        {
+          loggedDate: '2026-12-18',
+          hour: 23,
+          app: 'Code.exe',
+          appName: 'Visual Studio Code',
+          projectId: null,
+          tagPaths: [],
+          activeSec: 600,
+          switchCount: 2,
+          maxStreakSec: 400,
+        },
+      ]),
+    );
+    if (!row) throw new Error('no bucket');
+    return row;
+  }
+
+  it('accepts a real bucket unchanged', async () => {
+    const row = await bucketRow();
+
+    expect(SYNCED_ROW_SCHEMAS.screen_buckets?.parse(row)).toEqual(row);
+  });
+
+  it('refuses an hour outside 0–23 and negative seconds', async () => {
+    const row = await bucketRow();
+    const bad = [{ hour: 24 }, { hour: -1 }, { activeSec: -5 }, { maxStreakSec: -1 }];
+
+    for (const change of bad) {
+      expect(SYNCED_ROW_SCHEMAS.screen_buckets?.safeParse({ ...row, ...change }).success).toBe(
+        false,
+      );
+    }
+  });
+});

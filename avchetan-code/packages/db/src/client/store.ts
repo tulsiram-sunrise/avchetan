@@ -38,6 +38,7 @@ import { extractionRepo } from './repos/extraction';
 import { projectsRepo } from './repos/projects';
 import { rawLogsRepo } from './repos/raw-logs';
 import { routinesRepo } from './repos/routines';
+import { screenTimeRepo } from './repos/screen-time';
 import { tagsRepo } from './repos/tags';
 import { tasksRepo } from './repos/tasks';
 import * as search from './search';
@@ -114,6 +115,7 @@ export async function openClientStore(options: OpenClientStoreOptions) {
     entities: entitiesRepo(deps),
     contextRules: contextRulesRepo(deps),
     routines: routinesRepo(deps),
+    screenTime: screenTimeRepo(deps),
     conflicts: conflictsRepo(deps, rawLogs),
   };
   const repos = { ...baseRepos, extraction: extractionRepo(deps, baseRepos) };
