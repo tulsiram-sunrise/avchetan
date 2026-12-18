@@ -227,6 +227,8 @@ fn table_counts(connection: &Connection) -> rusqlite::Result<Vec<(String, i64)>>
 }
 
 /// The database key, encrypted to `recovery`, next to the database (written whole or not at all).
+/// The new file must open with `recovery` and give back `key` before it replaces the old one
+/// (answers spec §1, step 5): a copy that doesn't open would leave a lost key unrecoverable.
 fn write_wrapped(database: &Path, key: &DbKey, recovery: &Identity) -> io::Result<()> {
     let bytes = backup_crypto::encrypt_bytes(key.0.as_bytes(), &recovery.to_public())?;
     let target = wrapped_path(database);
@@ -235,14 +237,23 @@ fn write_wrapped(database: &Path, key: &DbKey, recovery: &Identity) -> io::Resul
     io::Write::write_all(&mut file, &bytes)?;
     file.sync_all()?;
     drop(file);
+    if read_key_file(&partial, std::slice::from_ref(recovery)).as_ref() != Some(key) {
+        crate::error::warn_on_err("remove a bad key copy", fs::remove_file(&partial));
+        return Err(io::Error::other("the new database key copy didn't open"));
+    }
     fs::rename(&partial, target)
+}
+
+/// The database key in a key copy file, if any of `identities` opens it.
+fn read_key_file(path: &Path, identities: &[Identity]) -> Option<DbKey> {
+    let bytes = fs::read(path).ok()?;
+    let plain = backup_crypto::decrypt_bytes(&bytes, identities).ok()?;
+    DbKey::parse(std::str::from_utf8(&plain).ok()?)
 }
 
 /// The database key in the copy next to the database, if any of `identities` opens it.
 fn read_wrapped(database: &Path, identities: &[Identity]) -> Option<DbKey> {
-    let bytes = fs::read(wrapped_path(database)).ok()?;
-    let plain = backup_crypto::decrypt_bytes(&bytes, identities).ok()?;
-    DbKey::parse(std::str::from_utf8(&plain).ok()?)
+    read_key_file(&wrapped_path(database), identities)
 }
 
 /// Keeps the copy next to the database encrypted to the current recovery key (it changes when
@@ -813,6 +824,8 @@ mod tests {
             Some(key.clone())
         );
         assert_eq!(read_wrapped(&database, &[old]), None);
+        // Checked, then moved into place: no partial copy is left behind.
+        assert!(!sibling(&wrapped_path(&database), ".partial").exists());
         assert!(!ensure_wrapped(&database, &key, &new).expect("again"));
         fs::remove_dir_all(dir).expect("clean up");
     }

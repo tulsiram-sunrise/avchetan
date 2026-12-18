@@ -14,6 +14,15 @@ Anyone with the key can open your encrypted backups and exports, so don't share 
 
 The key looks like `AGE-SECRET-KEY-PQ-1` followed by 58 letters and digits, shown in groups of five. It's a standard [age](https://age-encryption.org) key of the post-quantum kind, so backups made today stay closed even to a future quantum computer, and the saved file also works with the free `age` tool (version 1.3 or later), without Avchetan.
 
+### Make a new recovery key
+
+Make a new key if a device that had it was lost or stolen, or someone else saw it. On a PC, open **Settings → Your data → Make a new recovery key…**, read what happens and click **Make a new key**. (**Remove** on the Devices list offers the same when a device was lost or stolen: [details](pair-your-phone.md#if-a-device-was-lost-or-stolen).) Windows Hello checks it's you first, if you have it set up.
+
+- The new key is shown once, full screen, like the first one: **Copy** or **Save as a file**, put it somewhere safe in place of the old one, then **I've saved it**.
+- **Your other devices get it the next time they sync**, encrypted to each device's own key on the way, so your hub can't read it. A device you removed gets nothing. A phone can't make a new key; only a PC can, paired with your hub or used on its own.
+- **New backups and exports use the new key at once.** Older ones stay locked with the old key: every device keeps the old key to open them, and the old backups are deleted as new ones are made (7 are kept). An export you saved elsewhere still needs the old key, so keep the old one too until you no longer need such an export.
+- If the hub can't be reached, nothing changes and the PC says why; try again once it's back ([recovery_key_devices_changed](troubleshooting.md#recovery_key_devices_changed) if a device paired meanwhile).
+
 ## Automatic backups
 
 Every backup is encrypted to your [recovery key](#your-recovery-key) and checked by opening it before an older one is deleted. A device that doesn't have the key yet makes no backup until it gets it, and **Your data** says so ([backup_needs_recovery_key](troubleshooting.md#backup_needs_recovery_key)). Backups made before v0.6.0 aren't encrypted; they stay until newer ones replace them.

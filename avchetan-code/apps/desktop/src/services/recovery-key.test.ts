@@ -1,11 +1,21 @@
 import { openTestStore } from '@avchetan/db/testing';
 import type { HttpFetch } from '@avchetan/shared';
 import { MemorySecretStore } from '@avchetan/shared/testing';
-import { loadRecoveryKey, saveServerUrls } from '@avchetan/sync';
+import {
+  loadAllRecoveryKeys,
+  loadRecoveryKey,
+  loadRecoveryState,
+  saveServerUrls,
+} from '@avchetan/sync';
 import { describe, expect, it, vi } from 'vitest';
 import type { HubStatus } from '../native/hub';
 import { finishSetup } from './first-run';
-import { prepareRecoveryKey, startRecoveryKey } from './recovery-key';
+import {
+  makeNewKeyOnThisPc,
+  newKeyWay,
+  prepareRecoveryKey,
+  startRecoveryKey,
+} from './recovery-key';
 
 const noNetwork: HttpFetch = async () => {
   throw new TypeError('fetch failed');
@@ -106,5 +116,49 @@ describe('startRecoveryKey', () => {
 
     expect(cancelled).toBe(false);
     expect(tasks).toHaveLength(1);
+  });
+});
+
+async function pairedFor(deps: Awaited<ReturnType<typeof setUp>>) {
+  await deps.secrets.set('sync:deviceKey', 'A'.repeat(43));
+  await deps.store.sync.setStates({
+    expected_server_id: '0192a000-0000-7000-8000-0000000000aa',
+    hub_public_key: 'A'.repeat(43),
+  });
+}
+
+describe('making a new recovery key on this PC (ADR-0037)', () => {
+  it('goes through the hub on a paired PC', async () => {
+    const deps = await setUp('hub');
+    await pairedFor(deps);
+
+    expect(await newKeyWay({ ...deps, hub: hubTurned(true) })).toBe('hub');
+  });
+
+  it('keeps the new key on a PC on its own, shows it once, and keeps the old for old backups', async () => {
+    const deps = await setUp('standalone');
+    await prepareRecoveryKey({ ...deps, hub: hubTurned(false) });
+    const old = await loadRecoveryKey(deps.secrets);
+    expect(await newKeyWay({ ...deps, hub: hubTurned(false) })).toBe('alone');
+
+    await makeNewKeyOnThisPc({ ...deps, hub: hubTurned(false) });
+
+    const keys = await loadAllRecoveryKeys(deps.secrets);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).not.toBe(old);
+    expect(keys[1]).toBe(old);
+    expect(await loadRecoveryState(deps)).toBe('show_once');
+  });
+
+  it('is not offered on a PC with no key yet or waiting to pair', async () => {
+    const waiting = await setUp('connect');
+    const noKey = await setUp('standalone');
+
+    expect(await newKeyWay({ ...waiting, hub: hubTurned(false) })).toBeNull();
+    expect(await newKeyWay({ ...noKey, hub: hubTurned(false) })).toBeNull();
+    await expect(makeNewKeyOnThisPc({ ...noKey, hub: hubTurned(false) })).rejects.toMatchObject({
+      code: 'recovery_key_not_allowed',
+    });
+    expect(await loadRecoveryKey(noKey.secrets)).toBeNull();
   });
 });

@@ -40,6 +40,7 @@ export {
   encryptBackup,
   isAgeFile,
 } from './recovery/backup-crypto';
+export { FOLLOW_RECOVERY_KEY_MS, followRecoveryKey } from './recovery/follow-recovery-key';
 export { makeNewRecoveryKey } from './recovery/recovery-copies';
 export {
   groupRecoveryKey,

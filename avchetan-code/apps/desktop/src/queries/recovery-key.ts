@@ -1,12 +1,17 @@
+import { createLogger } from '@avchetan/shared';
 import {
   enterRecoveryKey,
+  loadAllRecoveryKeys,
   loadRecoveryKey,
   loadRecoveryState,
   markRecoveryKeySaved,
   type RecoveryKey,
 } from '@avchetan/sync';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { makeNewKeyOnThisPc, newKeyWay } from '../services/recovery-key';
 import { useServices } from '../services-context';
+
+const log = createLogger('recovery-key');
 
 /** What this PC should do about its recovery key (ADR-0036). */
 export const recoveryStateQuery = ['recovery', 'state'] as const;
@@ -57,6 +62,62 @@ export function useNewRecoveryKey(enabled: boolean) {
     enabled,
     // Never kept in the cache once the screen is gone.
     gcTime: 0,
+  });
+}
+
+/**
+ * Whether the key shown once replaces an older one (ADR-0037), which changes what the screen says.
+ * Only the yes or no is cached.
+ */
+export function useKeyReplacesOlder(enabled: boolean) {
+  const { platform } = useServices();
+  return useQuery({
+    queryKey: [...recoveryStateQuery, 'replaces-older'],
+    queryFn: async () => (await loadAllRecoveryKeys(platform.secrets)).length > 1,
+    enabled,
+  });
+}
+
+/** How this PC can make a new recovery key: through its hub, with no hub, or not at all. */
+export function useNewKeyWay() {
+  const { store, platform } = useServices();
+  return useQuery({
+    queryKey: [...recoveryStateQuery, 'new-key-way'],
+    queryFn: () =>
+      newKeyWay({ store, secrets: platform.secrets, fetch: platform.fetch, hub: platform.hub }),
+  });
+}
+
+export type MadeKey = 'made' | 'refused';
+
+/**
+ * **Make a new recovery key** (answers spec §1): Windows Hello first whenever it is set up, as
+ * **Show recovery key**. Once made, this PC's database key copy follows the new key, and the
+ * state turns to `show_once`, which shows the key full screen.
+ */
+export function useMakeNewRecoveryKey() {
+  const { store, platform } = useServices();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (): Promise<MadeKey> => {
+      if (await platform.lock.available()) {
+        const outcome = await platform.lock.confirm('Make a new Avchetan recovery key');
+        if (outcome !== 'verified' && outcome !== 'unavailable') return 'refused';
+      }
+      await makeNewKeyOnThisPc({
+        store,
+        secrets: platform.secrets,
+        fetch: platform.fetch,
+        hub: platform.hub,
+      });
+      // Keeps the database key's copy encrypted to the new key (db_crypt.rs); the next start
+      // does it too if this fails.
+      await platform.files
+        .encryptionStatus()
+        .catch(() => log.warn('could not check the database encryption'));
+      return 'made';
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: recoveryStateQuery }),
   });
 }
 

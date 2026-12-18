@@ -52,11 +52,15 @@ On a PC paired with your hub, open **Settings → Hub & sync → Sync → Device
 
 ### If a device was lost or stolen
 
-Removing it stops it syncing, so it sees nothing new from then on. It still holds what it had, protected by its own lock ([app lock](app-lock.md), and Android's or Windows' encryption), and it still holds your [recovery key](backup-and-restore.md#your-recovery-key), which is the same on every device. Whoever has the device and can unlock it could therefore also open your encrypted backups and exports, including ones made later, if they get those files too. Until Avchetan can replace the recovery key (planned for v0.7.0):
+Removing it stops it syncing, so it sees nothing new from then on. It still holds what it had, protected by its own lock ([app lock](app-lock.md), and Android's or Windows' encryption), and it still holds your [recovery key](backup-and-restore.md#your-recovery-key). From v0.7.0 you replace that key at the same time:
 
-1. **Remove** the device as above, straight away.
-2. Keep your backup folder and exports somewhere the device can't reach: not a cloud folder that device was signed in to. If it was signed in to one (OneDrive, Google Drive), change that account's password and sign the device out there.
-3. If the device still ran v0.5 and your hub runs in Docker or the cloud, change the server's setup secret (`SYNC_TOKEN`): a v0.5 device keeps the old shared token, which is that secret ([secret_leaked](troubleshooting.md#secret_leaked)).
+1. On a PC paired with your hub, **Remove** the device as above, straight away. Before clicking **Remove**, tick **Was it lost or stolen? Also make a new recovery key.** (It is never ticked for you: a phone you replaced isn't lost.)
+2. Windows Hello checks it's you, if you have it set up. Avchetan makes a new key and shows it once, full screen: save it as you did the first one ([Make a new recovery key](backup-and-restore.md#make-a-new-recovery-key)), then click **I've saved it**.
+3. Your other devices get the new key the next time they sync, without you typing it. The removed device gets nothing.
+4. Keep your backup folder and exports somewhere the lost device can't reach: not a cloud folder it was signed in to. If it was signed in to one (OneDrive, Google Drive), change that account's password and sign the device out there. Backups and exports made **before** the new key still open with the old one, which the lost device holds.
+5. If the device still ran v0.5 and your hub runs in Docker or the cloud, change the server's setup secret (`SYNC_TOKEN`): a v0.5 device keeps the old shared token, which is that secret ([secret_leaked](troubleshooting.md#secret_leaked)).
+
+If you forgot the tick, make the new key afterwards: **Settings → Your data → Make a new recovery key…** does the same.
 
 ## Check it worked
 
