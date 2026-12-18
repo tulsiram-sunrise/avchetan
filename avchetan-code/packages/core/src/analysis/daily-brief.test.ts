@@ -5,7 +5,7 @@ import { MockLanguageModelV4 } from 'ai/test';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { buildCaptureInput } from '../capture';
 import type { LlmDeps } from '../llm/generate-structured';
-import { SYSTEM } from '../prompts/daily-brief.v4';
+import { SYSTEM } from '../prompts/daily-brief.v5';
 import type { ModelConfig } from '../providers/config';
 import {
   createBriefRunner,
@@ -174,6 +174,57 @@ describe('makeDailyBrief', () => {
   });
 });
 
+describe('the brief’s screen time (v0.8.0 Day 8)', () => {
+  async function screenDay() {
+    const project = await store.write((tx) =>
+      store.repos.projects.create(tx, { name: 'Engineering' }),
+    );
+    await store.write((tx) =>
+      store.repos.screenTime.addTime(tx, [
+        {
+          loggedDate: DAY,
+          hour: 9,
+          app: 'Figma.exe',
+          appName: 'Figma',
+          projectId: project.id,
+          tagPaths: [],
+          activeSec: 7200,
+          switchCount: 1,
+          maxStreakSec: 3600,
+        },
+      ]),
+    );
+  }
+
+  it('saves an On screen line that names no app, and tells a cloud model no app either', async () => {
+    await screenDay();
+    await capture('Long design review');
+    organizeAll();
+    const { llm, prompts } = fakeLlm();
+
+    const result = await makeDailyBrief(store, { day: DAY, timeZone: TZ, models: [groq] }, llm);
+
+    if (result.status !== 'made') throw new Error('no brief');
+    expect(parseBriefNotes(result.brief.notes)).toMatchObject({
+      onScreen: '2 h on screen; Engineering 2 h',
+    });
+    expect(prompts[0]).toContain('On screen (counted by the app): 2 h on screen; Engineering 2 h');
+    expect(prompts[0]).not.toContain('Figma');
+  });
+
+  it('tells a model on this PC the apps, but still saves none', async () => {
+    await screenDay();
+    await capture('Long design review');
+    organizeAll();
+    const { llm, prompts } = fakeLlm();
+
+    const result = await makeDailyBrief(store, { day: DAY, timeZone: TZ, models: [ollama] }, llm);
+
+    expect(prompts[0]).toContain('apps: Figma 2 h');
+    expect(result.status === 'made' && result.brief.notes).not.toContain('Figma');
+  });
+});
+
 describe('what needs attention (§10)', () => {
   const daily = { freq: 'daily', start: DAY } as const;
 
@@ -252,9 +303,9 @@ describe('what needs attention (§10)', () => {
 
 describe('brief notes', () => {
   it('read back with and without a Needs attention line', () => {
-    expect(parseBriefNotes(briefNotes(text))).toEqual(text);
+    expect(parseBriefNotes(briefNotes(text))).toEqual({ ...text, onScreen: null });
     const calm = { ...text, needsAttention: null };
-    expect(parseBriefNotes(briefNotes(calm))).toEqual(calm);
+    expect(parseBriefNotes(briefNotes(calm))).toEqual({ ...calm, onScreen: null });
   });
 
   it('are labelled, so a brief without a reading reads right (v0.7.0 Day 5)', () => {
@@ -262,10 +313,11 @@ describe('brief notes', () => {
     expect(briefNotes(noReading)).toBe(
       'Went well: You ran 5 km and worked 2 h on the schema.\nNeeds attention: Your shoulder hurt after the run.',
     );
-    expect(parseBriefNotes(briefNotes(noReading))).toEqual(noReading);
+    expect(parseBriefNotes(briefNotes(noReading))).toEqual({ ...noReading, onScreen: null });
     expect(parseBriefNotes(briefNotes({ ...noReading, needsAttention: null }))).toEqual({
       ...noReading,
       needsAttention: null,
+      onScreen: null,
     });
     expect(briefNotes(text).split('\n').at(-1)).toBe(
       'It looks like: Try a lighter warm-up tomorrow.',
@@ -275,7 +327,12 @@ describe('brief notes', () => {
   it('leave out a part the model filled with "null" or "None."', () => {
     const notes = briefNotes({ ...text, needsAttention: 'None.', observation: 'null' });
     expect(notes).toBe('Went well: You ran 5 km and worked 2 h on the schema.');
-    expect(parseBriefNotes(notes)).toEqual({ ...text, needsAttention: null, observation: null });
+    expect(parseBriefNotes(notes)).toEqual({
+      ...text,
+      needsAttention: null,
+      observation: null,
+      onScreen: null,
+    });
   });
 
   it('read a brief saved before v0.7.0, without labels', () => {
@@ -283,12 +340,20 @@ describe('brief notes', () => {
       wentWell: 'Ran 5 km.',
       needsAttention: null,
       observation: 'Try stretching.',
+      onScreen: null,
     });
     expect(parseBriefNotes('Ran 5 km.\nShoulder hurt.\nTry stretching.')).toEqual({
       wentWell: 'Ran 5 km.',
       needsAttention: 'Shoulder hurt.',
       observation: 'Try stretching.',
+      onScreen: null,
     });
+  });
+
+  it('keep the app’s own On screen line apart from the model’s parts (v0.8.0 Day 8)', () => {
+    const notes = briefNotes(text, '2 h on screen; Engineering 2 h');
+    expect(notes.split('\n').at(-1)).toBe('On screen: 2 h on screen; Engineering 2 h');
+    expect(parseBriefNotes(notes)).toEqual({ ...text, onScreen: '2 h on screen; Engineering 2 h' });
   });
 
   it('let the model leave its reading out', () => {

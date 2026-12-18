@@ -14,6 +14,8 @@ import { generateStructured, type LlmDeps } from '../llm/generate-structured';
 import { durationText } from '../normalize/day-summary';
 import { buildPrompt, SYSTEM } from '../prompts/weekly-review.v2';
 import type { ModelConfig } from '../providers/config';
+import { screenDurationText } from '../screen-time/day';
+import { hasScreenTime, type ScreenTotals, screenTotals } from '../screen-time/facts';
 import { NOTES_LOOKS_LIKE, saysNothing } from './answer-parts';
 import {
   type Candidate,
@@ -187,6 +189,8 @@ export type WeekSummary = {
   tasksDone: number;
   promisesKept: number;
   changes: WeekChange[];
+  /** Seconds on screen that week, from every PC. */
+  screenSec: number;
 };
 
 /**
@@ -211,7 +215,7 @@ export async function weekSummary(
   );
   const from = dayRange(monday, options.timeZone).from;
   const to = dayRange(options.sunday, options.timeZone).to;
-  const [done, kept] = await Promise.all([
+  const [done, kept, screen] = await Promise.all([
     store.queries.tasksCompletedBetween(store.db, { includePrivate: true, from, to }),
     store.people.promises(store.db, {
       includePrivate: true,
@@ -219,6 +223,7 @@ export async function weekSummary(
       direction: 'i_owe',
       status: 'done',
     }),
+    screenTotals(store, monday, options.sunday),
   ]);
   return {
     monday,
@@ -230,6 +235,7 @@ export async function weekSummary(
       ({ task }) => task.completedAt !== null && task.completedAt >= from && task.completedAt < to,
     ).length,
     changes: compareWeeks(totals, earlier, name),
+    screenSec: screen.totalSec,
   };
 }
 
@@ -244,10 +250,55 @@ export async function weekCandidates(
     timeZone: options.timeZone,
     includePrivate: options.includePrivate,
   });
-  return findCandidates(days, options.sunday, {
+  const found = findCandidates(days, options.sunday, {
     isFriction: isFrictionTag,
     categoryName: await categoryNames(store),
-  }).slice(0, MAX_CANDIDATES);
+  });
+  const screen = screenCandidate(
+    await screenTotals(store, addDays(options.sunday, -6), options.sunday),
+  );
+  // Screen time always has a place when the week has some (docs/product/screen-time.md#6).
+  return screen ? [...found.slice(0, MAX_CANDIDATES - 1), screen] : found.slice(0, MAX_CANDIDATES);
+}
+
+const SHORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+/**
+ * The week's screen time as a pattern with its numbers: by project (never apps, which only a
+ * local model may read), focus blocks, and each late night. Null for a week without any.
+ */
+export function screenCandidate(totals: ScreenTotals): Candidate | null {
+  if (!hasScreenTime(totals)) return null;
+  const parts = [`You were on screen ${screenDurationText(totals.totalSec)} this week`];
+  if (totals.projects.length > 0) {
+    parts[0] += `: ${totals.projects
+      .slice(0, 4)
+      .map((project) => `${project.name} ${screenDurationText(project.activeSec)}`)
+      .join(', ')}`;
+  }
+  const { focus } = totals;
+  if (focus.count > 0) {
+    parts.push(
+      `${focus.count} ${focus.count === 1 ? 'focus block' : 'focus blocks'}, the longest ${screenDurationText(focus.longestSec)}`,
+    );
+  }
+  if (totals.lateNights.length > 0) {
+    const nights = totals.lateNights
+      .map(({ night, activeSec }) => {
+        const weekday = SHORT_WEEKDAYS[new Date(`${night}T00:00:00Z`).getUTCDay()];
+        return `${weekday} ${screenDurationText(activeSec)}`;
+      })
+      .join(', ');
+    const count = totals.lateNights.length;
+    parts.push(`after 23:00 on ${count} ${count === 1 ? 'night' : 'nights'} (${nights})`);
+  }
+  return {
+    id: 'screen-week',
+    kind: 'screen',
+    template: `${parts.join('; ')}.`,
+    strength: 0,
+    rawLogIds: [],
+  };
 }
 
 const findingsSchema = z.object({
@@ -363,6 +414,7 @@ export function weekTotalsText(summary: WeekSummary): string {
   if (summary.tasksDone > 0) {
     parts.push(`${summary.tasksDone} ${summary.tasksDone === 1 ? 'task' : 'tasks'} done`);
   }
+  if (summary.screenSec >= 60) parts.push(`${screenDurationText(summary.screenSec)} on screen`);
   if (summary.promisesKept > 0) {
     parts.push(
       `${summary.promisesKept} ${summary.promisesKept === 1 ? 'promise' : 'promises'} kept`,

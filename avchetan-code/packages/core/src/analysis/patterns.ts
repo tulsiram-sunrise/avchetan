@@ -21,7 +21,8 @@ export type DayFact = {
 
 export type Candidate = {
   id: string;
-  kind: 'together' | 'change' | 'streak';
+  /** `screen`: the week's screen time (screen-time/facts.ts), added by the weekly review. */
+  kind: 'together' | 'change' | 'streak' | 'screen';
   /** A plain sentence with every number the finding may use. */
   template: string;
   strength: number;

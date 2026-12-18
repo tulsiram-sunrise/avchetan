@@ -2,6 +2,7 @@ import {
   ANSWER_PART_HEADINGS,
   type AnswerPartKind,
   entriesSinceBrief,
+  ON_SCREEN_HEADING,
   parseBriefNotes,
 } from '@avchetan/core';
 import type { Activity, PromiseItem, Task } from '@avchetan/db/sqlite';
@@ -185,6 +186,15 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
           <Text className="text-sm text-ink">{reading}</Text>
         </>
       ) : null}
+      {/* Counted by the app, not written and not the model's reading (v0.8.0 Day 8). */}
+      {'lines' in text || !text.onScreen ? null : (
+        <>
+          <Text accessibilityRole="header" className="text-xs font-semibold text-inkMuted">
+            {ON_SCREEN_HEADING}
+          </Text>
+          <Text className="text-sm text-ink">{text.onScreen}</Text>
+        </>
+      )}
       <View className="items-start gap-2">
         <FailedBrief day={props.day} />
         {since > 0 && !props.making && !make.isPending ? (

@@ -19,8 +19,9 @@ import {
 import { z } from 'zod';
 import { generateStructured, type LlmDeps } from '../llm/generate-structured';
 import { dayCategories } from '../normalize/day-summary';
-import { type BriefFacts, buildPrompt, SYSTEM } from '../prompts/daily-brief.v4';
+import { type BriefFacts, buildPrompt, SYSTEM } from '../prompts/daily-brief.v5';
 import type { ModelConfig } from '../providers/config';
+import { screenFactsText, screenTotals } from '../screen-time/facts';
 import { NOTES_LOOKS_LIKE, saysNothing } from './answer-parts';
 import { isFrictionTag, mayReadPrivate } from './review-rules';
 import { isSunday, makeWeeklyReview } from './weekly-review';
@@ -59,22 +60,40 @@ const BRIEF_LABELS = {
 } as const satisfies Record<keyof BriefText, string>;
 type BriefPart = keyof typeof BRIEF_LABELS;
 
-/** The brief's `notes`: one labelled line per part, parts with nothing to say left out. */
-export function briefNotes(text: BriefText): string {
-  return (Object.keys(BRIEF_LABELS) as BriefPart[])
-    .flatMap((part) => {
-      const line = text[part];
-      // A model sometimes writes "null" or "None." for a part it has nothing for.
-      if (line === null || (part !== 'wentWell' && saysNothing(line))) return [];
-      return [`${BRIEF_LABELS[part]} ${line.replace(/\s+/g, ' ').trim()}`];
-    })
-    .join('\n');
+/**
+ * The day's screen time line, written by the app (never the model) and shown under its own
+ * heading (v0.8.0 Day 8). It syncs with the brief, so it never names an app.
+ */
+export const ON_SCREEN_LABEL = 'On screen:';
+export const ON_SCREEN_HEADING = 'On screen';
+
+/** A brief as read back: the model's parts, and the app's own screen-time line. */
+export type ParsedBrief = BriefText & { onScreen: string | null };
+
+/**
+ * The brief's `notes`: one labelled line per part, parts with nothing to say left out, then
+ * the app's screen-time line when the day has one.
+ */
+export function briefNotes(text: BriefText, onScreen: string | null = null): string {
+  const lines = (Object.keys(BRIEF_LABELS) as BriefPart[]).flatMap((part) => {
+    const line = text[part];
+    // A model sometimes writes "null" or "None." for a part it has nothing for.
+    if (line === null || (part !== 'wentWell' && saysNothing(line))) return [];
+    return [`${BRIEF_LABELS[part]} ${line.replace(/\s+/g, ' ').trim()}`];
+  });
+  if (onScreen) lines.push(`${ON_SCREEN_LABEL} ${onScreen}`);
+  return lines.join('\n');
 }
 
 /** A labelled brief (v0.7.0 on), or null when a line has no label (an older or edited one). */
-function labelledBrief(lines: readonly string[]): BriefText | null {
+function labelledBrief(lines: readonly string[]): ParsedBrief | null {
   const found: Partial<Record<BriefPart, string>> = {};
+  let onScreen: string | null = null;
   for (const line of lines) {
+    if (line.startsWith(ON_SCREEN_LABEL) && onScreen === null) {
+      onScreen = line.slice(ON_SCREEN_LABEL.length).trim() || null;
+      continue;
+    }
     const part = (Object.keys(BRIEF_LABELS) as BriefPart[]).find((key) =>
       line.startsWith(BRIEF_LABELS[key]),
     );
@@ -86,6 +105,7 @@ function labelledBrief(lines: readonly string[]): BriefText | null {
     wentWell: found.wentWell,
     needsAttention: found.needsAttention || null,
     observation: found.observation || null,
+    onScreen,
   };
 }
 
@@ -95,7 +115,7 @@ function labelledBrief(lines: readonly string[]): BriefText | null {
  * forward and Friction, read under the new names). Anything else (an edited brief) shows as
  * plain lines.
  */
-export function parseBriefNotes(notes: string | null): BriefText | { lines: string[] } {
+export function parseBriefNotes(notes: string | null): ParsedBrief | { lines: string[] } {
   const lines = (notes ?? '')
     .split('\n')
     .map((line) => line.trim())
@@ -104,10 +124,10 @@ export function parseBriefNotes(notes: string | null): BriefText | { lines: stri
   if (labelled) return labelled;
   const [first, second, third] = lines;
   if (lines.length === 2 && first && second) {
-    return { wentWell: first, needsAttention: null, observation: second };
+    return { wentWell: first, needsAttention: null, observation: second, onScreen: null };
   }
   if (lines.length === 3 && first && second && third) {
-    return { wentWell: first, needsAttention: second, observation: third };
+    return { wentWell: first, needsAttention: second, observation: third, onScreen: null };
   }
   return { lines };
 }
@@ -158,6 +178,7 @@ export async function collectBriefFacts(
     store.repos.categories.listResolved(db),
     store.repos.routines.daysOn(db, day),
   ]);
+  const screen = await screenTotals(store, day, day);
   const categoryOf = new Map(resolved.map(({ id, resolved }) => [id, resolved]));
   const tags = await queries.tagCounts(db, {
     rawLogIds: entries.map((entry) => entry.id),
@@ -231,6 +252,8 @@ export async function collectBriefFacts(
     rolledOver: rolledOver.length,
     tags: tags.slice(0, MAX_TAGS),
     frictionTags: tags.filter((tag) => isFrictionTag(tag.path)).map((tag) => tag.path),
+    // App names only to a model on this PC, like private entries.
+    screen: screenFactsText(screen, { apps: includePrivate }),
   };
 }
 
@@ -258,6 +281,10 @@ export async function makeDailyBrief(
     includePrivate: mayReadPrivate(request.models),
   });
   if (!facts) return { status: 'empty' };
+  // Shown with the brief and synced with it: never an app name.
+  const onScreen = screenFactsText(await screenTotals(store, request.day, request.day), {
+    apps: false,
+  });
 
   const { output } = await generateStructured(
     {
@@ -275,7 +302,7 @@ export async function makeDailyBrief(
       categoryId: seedCategoryId('reflection'),
       title: DAILY_BRIEF_TITLE,
       loggedDate: request.day,
-      notes: briefNotes(output),
+      notes: briefNotes(output, onScreen),
       metrics: { kind: DAILY_BRIEF_KIND },
     }),
   );

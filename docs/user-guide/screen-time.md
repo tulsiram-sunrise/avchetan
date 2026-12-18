@@ -60,6 +60,14 @@ From an app's line (on the phone, tap the app first):
 
 A day with no screen time has no card. If screen time is off, today on the PC shows **Screen time is off** with **Turn on**.
 
+## In the brief, the weekly review and Ask
+
+- **Daily brief:** an **On screen** line with the day's total, projects, focus blocks and time after 23:00 ([Daily brief](daily-brief.md)).
+- **Your week:** the week's time on screen in the first lines, and a bullet with the week by project, focus blocks and each night after 23:00.
+- **Ask:** Avchetan answers these itself, without the AI: *How much screen time did I have today?* (or yesterday, this week, last month…), *How long was I in Visual Studio Code this week?* (the app's name as Avchetan shows it), *How long on Engineering last week?*. Other questions about a day or a period get its screen time among the facts the AI reads.
+
+**What the AI sees:** totals, projects, focus blocks and late time go to whichever model you use. **App names** go only to a model on your own computer (Ollama), as with private entries; a cloud model never sees which apps you used. The brief's **On screen** line never names an app, because it syncs with the brief.
+
 ## Why some numbers look the way they do
 
 - **Short visits:** a glance at an app of under 15 seconds counts in its time, but not as a switch.

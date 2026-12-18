@@ -7,9 +7,10 @@ import {
   type Task,
   taskState,
 } from '@avchetan/db/sqlite';
-import { type LocalDate, localDate, localTime } from '@avchetan/shared';
+import { isValidLocalDate, type LocalDate, localDate, localTime } from '@avchetan/shared';
 import { tool } from 'ai';
 import { z } from 'zod';
+import { screenToolOutput, screenTotals } from '../screen-time/facts';
 import { aggregate, aggregationSchema, groupingSchema, streaks } from './compute';
 
 const MAX_ROWS = 5000;
@@ -489,6 +490,25 @@ export function createAnalysisTools(
           saved: savedAt(log),
           text: clip(log.content),
         }));
+      },
+    }),
+
+    // Screen time (docs/product/screen-time.md#6): app names only to a model on this PC, the
+    // same line as private entries.
+    screen_time: tool({
+      description:
+        'Screen time on the PC for a period: minutes on screen, by project, focus blocks and ' +
+        'minutes after 23:00 each night. Counted by the app, not written by the person.',
+      inputSchema: z.object({
+        from: z.string().describe('YYYY-MM-DD'),
+        to: z.string().describe('YYYY-MM-DD'),
+      }),
+      execute: async ({ from, to }) => {
+        if (!isValidLocalDate(from) || !isValidLocalDate(to) || from > to) {
+          return { error: 'Give from and to as YYYY-MM-DD, from on or before to.' };
+        }
+        const totals = await screenTotals(store, from, to);
+        return screenToolOutput(totals, { apps: scope.includePrivate });
       },
     }),
   };
