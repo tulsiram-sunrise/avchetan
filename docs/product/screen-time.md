@@ -70,6 +70,13 @@ There are no screen-time settings on the phone until v0.8.x.
 4. **Very short visits** (under 15 seconds) **still count in the total.** They don't count as a switch and don't start a focus block. (The first outline dropped them, which made the day's total too low.)
 5. **Focus blocks** (decided 2026-12-12): a stretch with one **project**, or one **app** when no rule gives a project, of at least 25 minutes. Visits of **up to 2 minutes** to other apps don't end it, and don't count toward it. Idle or a lock longer than the cutoff ends it. A block may cross hours and midnight; it belongs to the date it started.
 
+**Built on Day 4 (2026-12-18)** as `prepareSessions`, `bucketsFrom` and `findFocusBlocks` in `packages/core/src/screen-time/`, with property tests (hours in seven zones with daylight saving and half-hour offsets; a day fed in one write or several gives the same focus blocks; every stretch of 25 minutes on one project or app is inside a block of it). Details settled while building it:
+- A browser's title is matched against rules too: it is never kept, so the browser-titles setting, which is about keeping, doesn't apply.
+- Hours are found by the local minute, so zones with half-hour offsets (India) are cut right.
+- A visit is counted in the hour it started. A save can cut a visit; the next write sees only its own part, so a visit cut within its first 15 seconds isn't counted, and `max_streak_sec` is the longest within one write (the bucket keeps the larger).
+- A focus block's break is the clock time since its project or app was last in front (gaps included). Nothing recorded for longer than the idle cutoff ends it. When a break ends a block, the visits on break are looked at again as the start of the next block, so a switch from one project to another for 40 minutes makes two blocks, back to back.
+- The search carries its state from one write to the next in memory; after a restart a block still going starts again.
+
 **Late at night:** screen time between midnight and 4:00 belongs to **the night before**. *Late screen time* is time after 23:00 on a day plus the time before 4:00 the next morning. The first outline put the after-midnight part on the wrong day, which would have shifted every "late night → next day" pattern by a day.
 
 ## 4. The Screen time card

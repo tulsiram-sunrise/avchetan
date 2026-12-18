@@ -75,9 +75,13 @@ export function isBrowser(app: string): boolean {
 }
 
 /** The program's description; without one (the shell then sends the file name), `Notepad`. */
+export function displayAppName(app: string, appName: string): string {
+  const name = appName.trim();
+  return name && name !== app ? name : app.replace(/.exe$/i, '');
+}
+
 function displayName(raw: WindowContext): string {
-  const name = raw.app_name.trim();
-  return name && name !== raw.app ? name : raw.app.replace(/.exe$/i, '');
+  return displayAppName(raw.app, raw.app_name);
 }
 
 /** Applies the switch, the pause, the deny-list and the browser rule. `now` is a UTC ISO time. */

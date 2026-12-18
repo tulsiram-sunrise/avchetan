@@ -1,0 +1,97 @@
+import { z } from 'zod';
+import {
+  type ContextRuleInput,
+  displayAppName,
+  isDenied,
+  matchRules,
+  ruleOutcome,
+} from '../context/window-context';
+
+/**
+ * Screen time, step 1 and 2 (docs/product/screen-time.md §3): what the PC's collector hands over,
+ * filtered and given its project. Window titles are used for rules here and then dropped; nothing
+ * after this step sees them.
+ */
+
+/** One session as `screen_take_sessions` returns it (src-tauri/src/screen_time.rs). */
+export const screenSessionSchema = z
+  .object({
+    seq: z.int().nonnegative(),
+    startedAtMs: z.int(),
+    endedAtMs: z.int(),
+    app: z.string().min(1),
+    appName: z.string(),
+    title: z.string(),
+    /** Counted without input (an app that counts while you watch). */
+    watching: z.boolean(),
+    /** The same app going on (a new title, or a save cut it): not another visit. */
+    continues: z.boolean(),
+  })
+  .refine((session) => session.endedAtMs > session.startedAtMs, 'A session ends after it starts');
+export type ScreenSession = z.infer<typeof screenSessionSchema>;
+
+export const takenSessionsSchema = z.object({
+  sessions: z.array(screenSessionSchema),
+  upTo: z.int().nonnegative(),
+  dropped: z.int().nonnegative(),
+});
+export type TakenSessions = z.infer<typeof takenSessionsSchema>;
+
+/** A session ready to be counted: no title, with what the rules gave it. */
+export type PreparedSession = {
+  startMs: number;
+  endMs: number;
+  app: string;
+  appName: string;
+  projectId: string | null;
+  tagPaths: string[];
+  watching: boolean;
+  continues: boolean;
+};
+
+export type PrepareOptions = {
+  /** Window context's deny-list, shared with screen time: never recorded, not even the name. */
+  denyList: readonly string[];
+  /** The synced ignore list (`screen_ignored_apps`), by file name. */
+  ignoredApps: readonly string[];
+  /** Enabled rules, oldest first. */
+  rules: readonly ContextRuleInput[];
+};
+
+/**
+ * Drops denied and ignored apps and matches rules (the first rule with a project gives it; all
+ * matching rules give their tags), oldest first. A browser's title is matched too: it is never
+ * kept, so the browser-titles setting, which is about keeping, doesn't apply.
+ */
+export function prepareSessions(
+  sessions: readonly ScreenSession[],
+  options: PrepareOptions,
+): PreparedSession[] {
+  return [...sessions]
+    .sort((a, b) => a.startedAtMs - b.startedAtMs || a.seq - b.seq)
+    .flatMap((session) => {
+      if (isDenied(session.app, options.denyList) || isDenied(session.app, options.ignoredApps)) {
+        return [];
+      }
+      const matches = matchRules(
+        { app: session.app, app_name: session.appName, window_title: session.title },
+        options.rules,
+      );
+      const { projectId, tagPaths } = ruleOutcome(matches);
+      return [
+        {
+          startMs: session.startedAtMs,
+          endMs: session.endedAtMs,
+          app: session.app,
+          appName: displayAppName(session.app, session.appName),
+          projectId,
+          tagPaths,
+          watching: session.watching,
+          continues: session.continues,
+        },
+      ];
+    });
+}
+
+/** Windows file names ignore case: `code.exe` and `Code.exe` are one app. */
+export const appKey = (app: string) => app.trim().toLowerCase();
