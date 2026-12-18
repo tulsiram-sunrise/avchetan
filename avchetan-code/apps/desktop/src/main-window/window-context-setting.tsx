@@ -10,7 +10,7 @@ import {
 import type { ContextRule } from '@avchetan/db/sqlite';
 import { createLogger } from '@avchetan/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { z } from 'zod';
 import { GUIDE_URL, openExternal } from '../help';
 import { emitAppEvent } from '../native/events';
