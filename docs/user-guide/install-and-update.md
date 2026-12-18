@@ -53,6 +53,14 @@ Avchetan doesn't check for updates by itself yet. To hear about new versions, op
 
 Update every device that syncs together to the same version. Your version is shown in **Settings → General → About** on Windows and at the bottom of **More** on Android.
 
+### Updating to v0.7.0
+
+Nothing needs pairing again. Update in this order:
+
+1. **The hub first:** the PC whose desktop app runs it, or your hub in Docker or your cloud server (pull the new image or deploy again). A hub on v0.6.0 can't take a [new recovery key](backup-and-restore.md#make-a-new-recovery-key), and a device on v0.6.0 can't take its copy of one: it asks you to enter the key instead.
+2. **Then each device.**
+3. **Hub in Docker only:** in the folder you cloned, run `git pull`, then the same `docker compose … up -d --build` command you started the hub with. The new `compose.yml` adds a `/device` volume where the hub keeps its working copy (`server-device.db`), so it starts in a moment instead of reading everything again. Without it the hub works as before.
+
 ### Updating to v0.6.0
 
 v0.6.0 gives each device its own key, and everything a device and your hub send each other is encrypted with it. A hub on v0.6.0 no longer talks to devices on v0.5, so update in this order:
