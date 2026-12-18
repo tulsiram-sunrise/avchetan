@@ -50,6 +50,24 @@ fn read_foreground() -> Option<WindowContext> {
     None
 }
 
+/// The app name screen time keeps for a window whose program Windows won't tell (one run as
+/// administrator).
+pub const UNKNOWN_APP: &str = "(unknown)";
+pub const UNKNOWN_APP_NAME: &str = "Unknown app";
+
+/// The window in front, for screen time (docs/product/screen-time.md §2). `None` for nothing
+/// to count: no window, Avchetan's own, the desktop or the taskbar. A program Windows won't name
+/// is `UNKNOWN_APP`, so its time still counts. Not added to the recent apps.
+#[cfg(windows)]
+pub fn screen_foreground() -> Option<WindowContext> {
+    win::foreground_window().and_then(|hwnd| win::screen_context_of(hwnd, std::process::id()))
+}
+
+#[cfg(not(windows))]
+pub fn screen_foreground() -> Option<WindowContext> {
+    None
+}
+
 fn remember(recent: &mut Vec<RecentApp>, context: &WindowContext) {
     recent.retain(|seen| !seen.app.eq_ignore_ascii_case(&context.app));
     recent.insert(
@@ -136,13 +154,31 @@ mod win {
         (!hwnd.is_null()).then_some(hwnd)
     }
 
-    pub fn context_of(hwnd: HWND, own_pid: u32) -> Option<WindowContext> {
+    /// The process behind a window worth counting: `None` for none, our own or the shell's.
+    fn countable_pid(hwnd: HWND, own_pid: u32) -> Option<u32> {
         let mut pid = 0u32;
         // SAFETY: hwnd came from Windows; pid is a valid out pointer.
         unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
         if pid == 0 || pid == own_pid || SHELL_CLASSES.contains(&class_name(hwnd).as_str()) {
             return None;
         }
+        Some(pid)
+    }
+
+    pub fn screen_context_of(hwnd: HWND, own_pid: u32) -> Option<WindowContext> {
+        let pid = countable_pid(hwnd, own_pid)?;
+        Some(describe(hwnd, pid).unwrap_or_else(|| WindowContext {
+            app: super::UNKNOWN_APP.to_owned(),
+            app_name: super::UNKNOWN_APP_NAME.to_owned(),
+            window_title: window_title(hwnd),
+        }))
+    }
+
+    pub fn context_of(hwnd: HWND, own_pid: u32) -> Option<WindowContext> {
+        describe(hwnd, countable_pid(hwnd, own_pid)?)
+    }
+
+    fn describe(hwnd: HWND, pid: u32) -> Option<WindowContext> {
         let path = process_path(pid)?;
         let app = Path::new(&path).file_name()?.to_string_lossy().into_owned();
         // Store apps often have no readable description: `Notepad` for Notepad.exe.

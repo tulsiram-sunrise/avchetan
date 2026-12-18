@@ -15,6 +15,8 @@ mod export_zip;
 mod hotkey;
 mod mdns;
 mod notify;
+mod screen_time;
+mod session;
 mod text_scale;
 mod tray;
 mod voice;
@@ -101,6 +103,7 @@ pub fn run() {
             app.manage(voice::VoiceState::new(&data_dir));
             app.manage(app_lock::LockState::default());
             app_lock::watch_session(app.handle());
+            screen_time::init(app.handle());
             app.manage(hotkey::HotkeyState::default());
             app.manage(hotkey::HoldState::default());
             hotkey::register_default(app.handle());
@@ -163,6 +166,11 @@ pub fn run() {
             tray::tray_set_pending,
             tray::tray_set_context,
             context::context_recent_apps,
+            screen_time::screen_configure,
+            screen_time::screen_take_sessions,
+            screen_time::screen_ack_sessions,
+            screen_time::screen_forget,
+            screen_time::screen_status,
             notify::brief_notify,
             notify::reminder_notify,
             text_scale::text_scale,

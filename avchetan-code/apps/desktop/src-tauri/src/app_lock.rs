@@ -428,92 +428,16 @@ mod hello {
     }
 }
 
-/// Locks the app when Windows locks the session or goes to sleep. A hidden top-level window of
-/// its own receives both notices (message-only windows get neither).
-#[cfg(windows)]
+/// Locks the app when Windows locks the session or goes to sleep (crate::session).
 pub fn watch_session<R: Runtime>(app: &AppHandle<R>) {
-    use std::sync::OnceLock;
-    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
-    use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
-    use windows_sys::Win32::System::RemoteDesktop::{
-        WTSRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION,
-    };
-    use windows_sys::Win32::UI::WindowsAndMessaging::{
-        CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, RegisterClassW,
-        TranslateMessage, MSG, PBT_APMSUSPEND, WM_POWERBROADCAST, WM_WTSSESSION_CHANGE, WNDCLASSW,
-        WS_OVERLAPPED,
-    };
-
-    /// `WTS_SESSION_LOCK` (wtsapi32.h).
-    const WTS_SESSION_LOCK: usize = 0x7;
-
-    static ON_LOCK: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
-
-    unsafe extern "system" fn window_proc(
-        hwnd: HWND,
-        message: u32,
-        wparam: WPARAM,
-        lparam: LPARAM,
-    ) -> LRESULT {
-        let lock = (message == WM_WTSSESSION_CHANGE && wparam == WTS_SESSION_LOCK)
-            || (message == WM_POWERBROADCAST && wparam == PBT_APMSUSPEND as usize);
-        if lock {
-            if let Some(on_lock) = ON_LOCK.get() {
-                on_lock();
-            }
-        }
-        DefWindowProcW(hwnd, message, wparam, lparam)
-    }
-
+    use crate::session::{subscribe, SessionEvent};
     let app = app.clone();
-    if ON_LOCK
-        .set(Box::new(move || lock_immediately(&app)))
-        .is_err()
-    {
-        return;
-    }
-    std::thread::spawn(|| unsafe {
-        let class_name: Vec<u16> = "AvchetanSessionWatch\0".encode_utf16().collect();
-        let instance = GetModuleHandleW(std::ptr::null());
-        let class = WNDCLASSW {
-            lpfnWndProc: Some(window_proc),
-            hInstance: instance,
-            lpszClassName: class_name.as_ptr(),
-            ..std::mem::zeroed()
-        };
-        RegisterClassW(&class);
-        // Never shown: a top-level window, because message-only windows miss both broadcasts.
-        let hwnd = CreateWindowExW(
-            0,
-            class_name.as_ptr(),
-            class_name.as_ptr(),
-            WS_OVERLAPPED,
-            0,
-            0,
-            0,
-            0,
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-            instance,
-            std::ptr::null(),
-        );
-        if hwnd.is_null() {
-            log::warn!("session watch: no window");
-            return;
-        }
-        if WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION) == 0 {
-            log::warn!("session watch: not registered");
-        }
-        let mut message: MSG = std::mem::zeroed();
-        while GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) > 0 {
-            TranslateMessage(&message);
-            DispatchMessageW(&message);
+    subscribe(move |event| {
+        if matches!(event, SessionEvent::Locked | SessionEvent::Suspending) {
+            lock_immediately(&app);
         }
     });
 }
-
-#[cfg(not(windows))]
-pub fn watch_session<R: Runtime>(_app: &AppHandle<R>) {}
 
 #[cfg(test)]
 mod tests {
