@@ -151,6 +151,7 @@ export function screenTimeRepo(deps: RepoDeps) {
         });
       }
       if (existing.deletedAt) return existing;
+      // biome-ignore lint/complexity/useMathMinMax: ISO instants are strings; Math.max gives NaN.
       const endedAt = block.endedAt > existing.endedAt ? block.endedAt : existing.endedAt;
       const activeSec = Math.max(existing.activeSec, block.activeSec);
       if (endedAt === existing.endedAt && activeSec === existing.activeSec) return existing;
