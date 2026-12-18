@@ -39,6 +39,22 @@ Right-click the tray icon:
 - **Pause window context and screen time for 1 hour** pauses both. While paused, the same item says until when and resumes early. It turns back on by itself.
 - **Forget the last hour** drops everything screen time recorded on this PC in the last hour, whether it was saved yet or not.
 
+## The Screen time card on Days
+
+On the PC, each day on **Days** has a **Screen time** card with the day's total from all your PCs. Click it to open it:
+
+- **Projects first**, each with a bar, then **No project** with its first apps in brackets. Click a line to see its apps and their minutes.
+- **Focus:** each focus block with its times, its project (or its app) and how long it was. **Log as activity** makes a normal activity from it, such as *Focused on Engineering, 10:05–11:40*, with its minutes, in the project's usual category (or **Work**). No AI is used. The block then says **Logged ✓**. If you delete that activity, the block shows **Log as activity** again.
+- **Late:** the time on screen from 23:00 to 04:00 the next morning.
+- **Delete this day's screen time** asks first, then deletes the day's screen time on all your devices. Activities you logged from focus blocks stay.
+
+From an app's line:
+
+- **Ignore app** asks first. Avchetan then stops counting that app, and its past screen time is deleted on all your devices.
+- **Assign to project** (for an app under **No project**): choose a project. From then on, that app's time counts for it (this adds a [rule](capture-on-windows.md#window-context-and-rules), listed under **Settings → Capture box → Window context → Rules**). If the app has time with no project in the last 7 days, Avchetan asks: *Also give the last 7 days of Figma (3 h 20 min) to Design?* **Yes** moves only time that had no project, and never the hour that's going on now.
+
+A day with no screen time has no card. If screen time is off, today shows **Screen time is off** with **Turn on**.
+
 ## Why some numbers look the way they do
 
 - **Short visits:** a glance at an app of under 15 seconds counts in its time, but not as a switch.

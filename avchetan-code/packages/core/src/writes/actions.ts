@@ -1,8 +1,15 @@
 import type { RawLogSource } from '@avchetan/db';
-import { type ClientStore, CONFLICT_COLUMNS, type ConflictTable } from '@avchetan/db/sqlite';
+import {
+  type ClientStore,
+  CONFLICT_COLUMNS,
+  type ConflictTable,
+  seedCategoryId,
+} from '@avchetan/db/sqlite';
 import {
   AppError,
+  addDays,
   isValidLocalDate,
+  isValidTimeZone,
   type LocalDate,
   repeatRuleSchema,
   type UtcInstant,
@@ -10,9 +17,11 @@ import {
 } from '@avchetan/shared';
 import { z } from 'zod';
 import { buildCaptureInput } from '../capture';
+import { displayAppName } from '../context/window-context';
 import { EXTRACTION_PROMPT_VERSION } from '../extraction/extract';
 import { normalizeTagPath } from '../normalize/tags';
 import { findStarter, starterFields } from '../routines/starters';
+import { focusTimesText } from '../screen-time/day';
 
 /** What a write needs from the device it runs on. */
 export type WriteContext = {
@@ -39,6 +48,10 @@ const conflictArgs = z.object({
   id: z.string().min(1),
 });
 const localDateSchema = z.string().refine(isValidLocalDate, 'Invalid date');
+const screenAppArgs = z.object({
+  app: z.string().trim().min(1).max(260),
+  appName: z.string().trim().min(1).max(260),
+});
 const routineFields = z.object({
   title: z.string(),
   kind: z.enum(['assumed', 'confirm']),
@@ -334,6 +347,95 @@ export const WRITE_ACTIONS = {
   ),
   'conflict.keepTheirs': action(conflictArgs, ({ store }, { table, id }) =>
     store.write((tx) => store.repos.conflicts.keepTheirs(tx, table, id)),
+  ),
+
+  // The Screen time card (docs/product/screen-time.md#4-the-screen-time-card).
+  /**
+   * **Log as activity**: a normal activity with the project, `duration_min` and the block's times,
+   * in the project's usual category or Work, with no model call. Logging a block whose activity
+   * is still there returns that activity, so a block is never logged twice.
+   */
+  'screen.logFocusBlock': action(
+    idArgs.extend({ timeZone: z.string().refine(isValidTimeZone, 'Invalid time zone') }),
+    ({ store }, { id, timeZone }) =>
+      store.write(async (tx) => {
+        const { activities, categories, projects, screenTime } = store.repos;
+        const block = await screenTime.focusBlockById(tx, id);
+        if (!block || block.deletedAt) {
+          throw new AppError('not_found', 'That focus block was deleted');
+        }
+        if (block.activityId) {
+          const logged = await store.queries.activityById(tx, block.activityId);
+          if (logged && !logged.deletedAt) return logged;
+        }
+        const project = block.projectId ? await projects.getById(tx, block.projectId) : undefined;
+        const usual = project ? await activities.usualCategoryOf(tx, project.id) : null;
+        const work = (await categories.findBySlug(tx, 'work'))?.id ?? seedCategoryId('work');
+        const subject = project
+          ? project.name
+          : block.app
+            ? displayAppName(block.app, block.app)
+            : null;
+        const times = focusTimesText(block, timeZone);
+        const activity = await activities.create(tx, {
+          categoryId: usual ?? work,
+          title: subject ? `Focused on ${subject}, ${times}` : `Focused work, ${times}`,
+          loggedDate: block.loggedDate,
+          metrics: { duration_min: Math.max(1, Math.round(block.activeSec / 60)) },
+          projectId: project?.id ?? null,
+          occurredAt: block.startedAt,
+          origin: 'user',
+        });
+        await screenTime.setFocusBlockActivity(tx, block.id, activity.id);
+        return activity;
+      }),
+  ),
+  /** **Ignore app**: the PC stops recording it, and its past time goes on every device. */
+  'screen.ignoreApp': action(screenAppArgs, ({ store }, { app, appName }) =>
+    store.write(async (tx) => {
+      await store.repos.screenTime.ignoreApp(tx, app, appName);
+      return store.repos.screenTime.deleteApp(tx, app);
+    }),
+  ),
+  /** **Assign to project**: an app-only rule; time recorded from now on gets the project. */
+  'screen.assignApp': action(
+    z.object({ app: screenAppArgs.shape.app, projectId: z.uuid() }),
+    ({ store }, { app, projectId }) =>
+      store.write((tx) =>
+        store.repos.contextRules.create(tx, {
+          appPattern: app,
+          titlePattern: null,
+          projectId,
+          tagPaths: [],
+          enabled: true,
+        }),
+      ),
+  ),
+  /** *Also give the last 7 days…?* Moves only unassigned time in finished hours. */
+  'screen.moveRecent': action(
+    z.object({
+      app: screenAppArgs.shape.app,
+      projectId: z.uuid(),
+      today: localDateSchema,
+      currentHour: z.int().min(0).max(23),
+    }),
+    ({ store }, { app, projectId, today, currentHour }) =>
+      store.write((tx) =>
+        store.repos.screenTime.moveToProject(
+          tx,
+          {
+            app,
+            from: addDays(today, -6),
+            to: today,
+            before: { loggedDate: today, hour: currentHour },
+          },
+          projectId,
+        ),
+      ),
+  ),
+  /** **Delete this day's screen time**, on every device. */
+  'screen.deleteDay': action(z.object({ day: localDateSchema }), ({ store }, { day }) =>
+    store.write((tx) => store.repos.screenTime.deleteDays(tx, day, day)),
   ),
 
   'contextRule.delete': action(idArgs, ({ store }, { id }) =>
