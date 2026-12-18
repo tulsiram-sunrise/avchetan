@@ -358,3 +358,52 @@ describe('activities.usualCategoryOf', () => {
     expect(await activities.usualCategoryOf(store.db, project.id)).toBe(health.id);
   });
 });
+
+describe('screenTime sums', () => {
+  it('adds each day up, with the evening and the early morning apart', async () => {
+    const { store } = await openTestStore();
+    await store.write((tx) =>
+      store.repos.screenTime.addTime(tx, [
+        part({ hour: 2, activeSec: 100 }),
+        part({ hour: 9, activeSec: 200 }),
+        part({ hour: 23, activeSec: 300 }),
+        part({ hour: 23, app: 'Figma.exe', activeSec: 50 }),
+        part({ loggedDate: '2026-12-19', hour: 1, activeSec: 70 }),
+      ]),
+    );
+
+    const days = await store.repos.screenTime.dailyTotals(store.db, {
+      from: '2026-12-18',
+      to: '2026-12-19',
+      eveningFrom: 23,
+      morningUntil: 4,
+    });
+
+    expect(days).toEqual([
+      { loggedDate: '2026-12-18', activeSec: 650, eveningSec: 350, morningSec: 100 },
+      { loggedDate: '2026-12-19', activeSec: 70, eveningSec: 0, morningSec: 70 },
+    ]);
+  });
+
+  it('sums a project in all and since a day', async () => {
+    const { store } = await openTestStore();
+    await store.write((tx) =>
+      store.repos.screenTime.addTime(tx, [
+        part({ loggedDate: '2026-11-30', activeSec: 600 }),
+        part({ activeSec: 300 }),
+        part({ projectId: null, activeSec: 1000 }),
+      ]),
+    );
+    expect(await store.repos.screenTime.projectSeconds(store.db, PROJECT, '2026-12-01')).toEqual({
+      allSec: 900,
+      sinceSec: 300,
+    });
+    expect(
+      await store.repos.screenTime.projectSeconds(
+        store.db,
+        '01900000-0000-7000-8000-000000000009',
+        '2026-12-01',
+      ),
+    ).toEqual({ allSec: 0, sinceSec: 0 });
+  });
+});

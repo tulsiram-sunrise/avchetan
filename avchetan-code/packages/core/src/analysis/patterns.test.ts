@@ -47,6 +47,28 @@ describe('findCandidates', () => {
     });
   });
 
+  it('finds late screen time the night before low energy, among screen-time days only (v0.8.0)', () => {
+    // Screen time from the 15th day on; 4 late nights, 3 this week, 3 of them before low energy.
+    // The days without screen time also have no low energy: they must not count as "other days".
+    const days = window((index, day) => {
+      if (index < 14) return;
+      const late = [16, 22, 24, 26].includes(index);
+      day.screen = { screenMin: 300, lateMin: late ? 60 : 0, focusBlocks: 0 };
+      if ([22, 24, 26].includes(index)) day.metrics.set('energy', 2);
+    });
+    const late = findCandidates(days, SUNDAY, options).find((c) => c.id.includes('screen:late'));
+    expect(late?.template).toBe(
+      'On 3 of the 4 days with 45 min or more on screen after 23:00 the night before you logged low energy, and on 0 of the other 10 days.',
+    );
+  });
+
+  it('never reads screen time as a logged number in the week’s changes', () => {
+    const days = window((index, day) => {
+      day.screen = { screenMin: index > 20 ? 600 : 120, lateMin: 0, focusBlocks: 0 };
+    });
+    expect(findCandidates(days, SUNDAY, options).filter((c) => c.kind === 'change')).toEqual([]);
+  });
+
   it('needs 3 days, and something this week', () => {
     const twoDays = window((index, day) => {
       if ([20, 24].includes(index)) {

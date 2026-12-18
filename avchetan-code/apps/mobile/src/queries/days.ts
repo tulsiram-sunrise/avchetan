@@ -6,6 +6,7 @@ import {
   dayTasksQuery,
   monthDotsQuery,
   resolvedCategoriesQuery,
+  ruleSuggestionsQuery,
   unassignedScreenTimeQuery,
 } from '@avchetan/core';
 import {
@@ -141,4 +142,10 @@ export function useUnassignedScreenTime(app: string | null, today: string, curre
     ...unassignedScreenTimeQuery(store, app ?? '', today, currentHour),
     enabled: app !== null,
   });
+}
+
+/** Apps with over 2 hours and no project in the last 7 days, for *Link it to a project?* */
+export function useRuleSuggestions(today: string) {
+  const { store } = useServices();
+  return useQuery(ruleSuggestionsQuery(store, today));
 }

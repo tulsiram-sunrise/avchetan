@@ -1,6 +1,12 @@
 import type { ClientStore, TrendFilter } from '@avchetan/db/sqlite';
-import type { LocalDate } from '@avchetan/shared';
+import { addDays, type LocalDate } from '@avchetan/shared';
 import { bucketTrend, type TrendRange, type TrendSlot, trendWindow } from '../analysis/trends';
+import { isScreenTrendKey, screenTrendKeys, screenTrendPoints } from '../screen-time/daily';
+
+/** Screen time has no category or tag of its own: it shows only without a filter. */
+const unfiltered = (filter: TrendFilter) => !filter.categoryId && !filter.tagPath;
+/** How far back the list of numbers looks for screen time. */
+const SCREEN_KEYS_DAYS = 366;
 
 /**
  * Trends (docs/product/finding-and-using-data.md#4-trends), shared by both apps (see
@@ -9,10 +15,15 @@ import { bucketTrend, type TrendRange, type TrendSlot, trendWindow } from '../an
 const local = { includePrivate: true } as const;
 
 /** The metrics that appear in the data (with the filter), most used first. */
-export function trendKeysQuery(store: ClientStore, filter: TrendFilter) {
+export function trendKeysQuery(store: ClientStore, filter: TrendFilter, today: LocalDate) {
   return {
-    queryKey: ['trend-keys', filter] as const,
-    queryFn: () => store.trends.trendKeys(store.db, { ...local, ...filter }),
+    queryKey: ['trend-keys', filter, today] as const,
+    queryFn: async () => {
+      const keys = await store.trends.trendKeys(store.db, { ...local, ...filter });
+      if (!unfiltered(filter)) return keys;
+      // Screen time and late screen time (docs/product/screen-time.md#7), after the logged ones.
+      return [...keys, ...(await screenTrendKeys(store, addDays(today, -SCREEN_KEYS_DAYS), today))];
+    },
   };
 }
 
@@ -29,13 +40,16 @@ export function trendQuery(
     queryKey: ['trend', key, range, today, filter] as const,
     queryFn: async () => {
       const metric = key ?? '';
-      const points = await store.trends.trendPoints(store.db, {
-        ...local,
-        ...filter,
-        key: metric,
-        from: window.previous.from,
-        to: window.to,
-      });
+      const points =
+        isScreenTrendKey(metric) && unfiltered(filter)
+          ? await screenTrendPoints(store, metric, window.previous.from, window.to)
+          : await store.trends.trendPoints(store.db, {
+              ...local,
+              ...filter,
+              key: metric,
+              from: window.previous.from,
+              to: window.to,
+            });
       return { window, trend: bucketTrend(metric, window, points) };
     },
   };
@@ -50,14 +64,17 @@ export function trendActivitiesQuery(
 ) {
   return {
     queryKey: ['trend-activities', key, bar, filter] as const,
-    queryFn: () =>
-      store.trends.trendActivities(store.db, {
-        ...local,
-        ...filter,
-        key,
-        from: bar?.start ?? '',
-        to: bar?.end ?? '',
-        limit: 200,
-      }),
+    queryFn: async () =>
+      // Screen time comes from the PC's hours, not from activities.
+      isScreenTrendKey(key)
+        ? []
+        : store.trends.trendActivities(store.db, {
+            ...local,
+            ...filter,
+            key,
+            from: bar?.start ?? '',
+            to: bar?.end ?? '',
+            limit: 200,
+          }),
   };
 }

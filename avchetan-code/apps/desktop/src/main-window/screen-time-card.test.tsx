@@ -105,4 +105,29 @@ describe('ScreenTimeCard', () => {
     expect(await screen.findByText('Screen time is off.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Turn on' })).toBeTruthy();
   });
+
+  it('suggests linking an app with over 2 hours and no project, on today only', async () => {
+    const { store } = await openTestStore();
+    await store.write((tx) =>
+      store.repos.screenTime.addTime(tx, [part(), part({ hour: 10 }), part({ hour: 11 })]),
+    );
+    const run = renderCard(store);
+
+    expect(
+      await screen.findByText(
+        'You spent 2 h 30 min in Figma in the last 7 days. Link it to a project?',
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: "Don't suggest Figma again" }));
+    await waitFor(() =>
+      expect(run).toHaveBeenCalledWith('screen.hideSuggestion', { app: 'Figma.exe' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Link Figma to a project' }));
+    expect(await screen.findByText(/No projects yet/)).toBeTruthy();
+    cleanup();
+
+    renderCard(store, '2026-12-17');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText(/Link it to a project/)).toBeNull();
+  });
 });

@@ -71,11 +71,13 @@ export function CollectionPage(props: {
           <h1 className="text-xl font-semibold">{props.title}</h1>
         </div>
         <p className="text-sm text-ink-muted">{facts.join(' · ')}</p>
-        {totals.length > 0 ? (
+        {totals.length > 0 || data?.screenLine ? (
           <ul aria-label="Totals" className="text-sm">
             {totals.map((total) => (
               <li key={total.key}>{metricTotalText(total)}</li>
             ))}
+            {/* Counted from screen time, beside the time logged (v0.8.0 Day 9). */}
+            {data?.screenLine ? <li>{data.screenLine}</li> : null}
           </ul>
         ) : null}
       </div>

@@ -190,7 +190,7 @@ A tag's page includes the tags nested under it: `#health` also shows entries tag
 
 **Trends** in the sidebar draws one of your numbers over time as bars.
 
-- **Pick a number** from the ones in your entries (distance, sleep, body weight…), most used first. **In** narrows it to one category or one tag (with the tags under it).
+- **Pick a number** from the ones in your entries (distance, sleep, body weight…), most used first. With [screen time](screen-time.md#trends-patterns-and-project-pages) on, **screen time** and **screen time after 23:00** come last; clicking their bar opens that day. **In** narrows it to one category or one tag (with the tags under it).
 - **Pick a range:** **4 weeks** (a bar per day), **3 months** (a bar per week, from Monday) or **1 year** (a bar per month). The last bar is today, this week or this month so far.
 - Amounts such as distance, minutes or steps are **added up** in each bar; ratings and readings such as mood, sleep hours or body weight are **averaged**. A day with nothing logged has no bar (it is not counted as zero).
 - Under the chart: the range's total or average and how it changed from the same length of time before, for example *42 km in all · up 6 km (17%) on the 4 weeks before*.

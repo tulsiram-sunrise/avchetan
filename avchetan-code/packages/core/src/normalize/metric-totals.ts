@@ -39,6 +39,9 @@ const NAMES = new Map([
   ['heart_rate_avg_bpm', 'average heart rate'],
   ['weight_body_kg', 'body weight'],
   ['calories_kcal', 'calories'],
+  // Screen time's own trend keys (screen-time/daily.ts).
+  ['screen_time_pc_min', 'screen time'],
+  ['late_screen_time_pc_min', 'screen time after 23:00'],
 ]);
 
 /** `distance_km` → *distance*, `heart_rate_avg_bpm` → *average heart rate*. */
