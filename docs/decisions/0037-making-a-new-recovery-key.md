@@ -28,11 +28,12 @@ Decided with the user on 2026-12-11 ([R30](../open-questions.md#resolved), spec 
 - A device offline for a long time keeps backing up with the old key until it syncs; every other device still holds that key, so nothing is lost.
 - A Standalone phone can't make a new key; a Standalone PC can, with nothing to seal.
 - The hub chooses which public keys the PC seals to (it answers `/v2/recovery-key/devices`). A hub that lied could add a key of its own and get a copy it can open. This is the same trust a device already gives the hub when it pairs (the hub hands out the sealed transfer key and the device list), and the hub's data is in reach of whoever runs it anyway; what this ADR rules out is a hub that only stores the copies seeing the key.
+- **A hub can't make a key of its own** (found in the v0.7.0 security review, 2026-12-18). A device's public key is no secret, so without more a hub could seal a key it made to every device and set it as the hub's key, and each device would quietly adopt a key the hub knows; before v0.7.0 a changed hub key made devices ask for it. So every copy carries a **proof** made from the *old* recovery key, which every device holds and the hub never does; a device opens a copy only if the proof matches the key it holds, and otherwise asks for the key as before. A PC that doesn't hold the current key can't make a new one (`recovery_key_not_held`). A device that missed one new key while a second was made also asks: its copy proves a key it never held.
 - A copy the device couldn't confirm (`/copy/taken` failed) stays on the hub, sealed to that device, until the next new key, a removal or pairing again. It is harmless: only that device opens it.
 
 ## How it is built (Day 6, 2026-12-17)
 
-**The copy** (`packages/sync/src/protocol/recovery-copy.ts`), 105 bytes, base64url (140 characters):
+**The copy** (`packages/sync/src/protocol/recovery-copy.ts`), 137 bytes, base64url (183 characters):
 
 | Bytes | Field |
 |---|---|
@@ -40,8 +41,9 @@ Decided with the user on 2026-12-11 ([R30](../open-questions.md#resolved), spec 
 | 32 | ephemeral X25519 public key |
 | 24 | XChaCha20 nonce |
 | 48 | the recovery key's 32 bytes (the age identity's seed) sealed with XChaCha20-Poly1305, with its 16-byte tag |
+| 32 | the proof (added 2026-12-18): HMAC-SHA-256 over the length-prefixed proof label, server ID, device ID, new public half and the 105 bytes before it, keyed by HKDF-SHA-256 of the old key's 32 bytes (salt `avchetan/2 recovery copy proof`, info that label and the server ID) |
 
-The key is HKDF-SHA-256 of the X25519 shared secret (ephemeral key with the device's key): salt `avchetan/2 recovery copy`, info the length-prefixed fields (`encodeFields`) label, server ID, device ID, the new public half (`age1pq1…`), the ephemeral public key and the device's public key. The associated data is the version and the ephemeral key. So a copy opens only with that device's key, for that hub, as that public half; a low-order device key is refused. `recovery-copy.test.ts` pins a known answer (fixed device key `0xa0…0xbf`, ephemeral key `1…32`, nonce `33…56`, key bytes `0…31`) so the layout can't change by accident.
+The key is HKDF-SHA-256 of the X25519 shared secret (ephemeral key with the device's key): salt `avchetan/2 recovery copy`, info the length-prefixed fields (`encodeFields`) label, server ID, device ID, the new public half (`age1pq1…`), the ephemeral public key and the device's public key. The associated data is the version and the ephemeral key. So a copy opens only with that device's key, for that hub, as that public half; a low-order device key is refused. `recovery-copy.test.ts` pins a known answer (fixed device key `0xa0…0xbf`, ephemeral key `1…32`, nonce `33…56`, key bytes `0…31`, old key bytes `64…95`) so the layout can't change by accident; the proof was also checked against Node's own HMAC and HKDF.
 
 **The hub** (`apps/server/src/recovery-key.ts`; table `recovery_key_copies`, pg migration `0016_recovery_key_copies`):
 - `POST /v2/recovery-key/devices`: from a paired PC (`recovery_key_not_allowed` otherwise), every device with a public key, not removed and not the server's own, **the asking PC included**.

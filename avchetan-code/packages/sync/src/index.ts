@@ -47,6 +47,7 @@ export {
   newRecoveryKey,
   parseRecoveryKey,
   type RecoveryKey,
+  recoveryKeyBytes,
   recoveryKeyFileText,
   recoveryRecipientOf,
 } from './recovery/recovery-key';

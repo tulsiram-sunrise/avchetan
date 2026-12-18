@@ -12,10 +12,11 @@ import {
   newRecoveryKey,
   RECOVERY_KEY_SECRET,
   type RecoveryKey,
+  recoveryKeyBytes,
   recoveryRecipientOf,
   removeHubDevice,
 } from '@avchetan/sync';
-import { encodeKey, newKeyPair, sealRecoveryCopy } from '@avchetan/sync/protocol';
+import { decodeKey, encodeKey, newKeyPair, sealRecoveryCopy } from '@avchetan/sync/protocol';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from './app';
@@ -108,6 +109,37 @@ describe('a new recovery key reaches every device through the hub (ADR-0037)', (
     expect(await copiesOnHub()).toEqual([]);
   });
 
+  it('a key the hub makes itself is never taken: the devices ask for it, as before', async () => {
+    const old = newRecoveryKey();
+    const pc = await device('windows', old);
+    const phone = await device('android', old);
+    await checkRecoveryKeyWithHub(pc);
+    // A dishonest hub knows every device's public key, but not the recovery key: it seals a key
+    // of its own to each device, with a proof made from a key it guessed.
+    const its = newRecoveryKey();
+    const { devices: listed } = await listRecoveryKeyDevices(database.db, pc.store.deviceId);
+    await replaceRecoveryKey(
+      { db: database.db, serverId: identity.serverId, now: START },
+      pc.store.deviceId,
+      {
+        recipient: recoveryRecipientOf(its),
+        copies: listed.map(({ deviceId, publicKey }) => ({
+          deviceId,
+          copy: sealRecoveryCopy(
+            recoveryKeyBytes(its),
+            decodeKey(publicKey) as Uint8Array,
+            { serverId: identity.serverId, deviceId, recipient: recoveryRecipientOf(its) },
+            recoveryKeyBytes(newRecoveryKey()),
+          ),
+        })),
+      },
+    );
+
+    expect(await checkRecoveryKeyWithHub(phone)).toBe('enter_key');
+    expect(await checkRecoveryKeyWithHub(pc)).toBe('enter_key');
+    expect(await loadAllRecoveryKeys(phone.secrets)).toEqual([old]);
+  });
+
   it('asks for the key, as before, when a device has no copy', async () => {
     const old = newRecoveryKey();
     const pc = await device('windows', old);
@@ -154,7 +186,7 @@ describe('a new recovery key reaches every device through the hub (ADR-0037)', (
     expect((await copiesOnHub()).map((row) => row.deviceId)).toEqual([joined]);
   });
 
-  it('takes the PC’s own copy at the next start if the reply was lost', async () => {
+  it('takes the PC’s own copy at the next start if the reply was lost, and shows it once', async () => {
     const old = newRecoveryKey();
     let lost = false;
     // The hub takes the new key, but the PC never hears back (it stopped, or the network did).
@@ -173,7 +205,8 @@ describe('a new recovery key reaches every device through the hub (ADR-0037)', (
     expect(lost).toBe(true);
     expect(await loadRecoveryKey(pc.secrets)).toBe(old);
 
-    expect(await checkRecoveryKeyWithHub(pc)).toBe('ready');
+    // Nobody saw the key yet: it is shown once, as if the reply had come.
+    expect(await checkRecoveryKeyWithHub(pc)).toBe('show_once');
     const taken = await loadRecoveryKey(pc.secrets);
     expect(taken && recoveryRecipientOf(taken)).toBe(await recipientOnHub());
     expect(await loadAllRecoveryKeys(pc.secrets)).toEqual([taken, old]);
@@ -212,11 +245,12 @@ describe('the hub’s side (ADR-0037)', () => {
 
   const sealFor = (deviceId: string, devicePublic: Uint8Array, key: RecoveryKey) => ({
     deviceId,
-    copy: sealRecoveryCopy(new Uint8Array(32).fill(9), devicePublic, {
-      serverId: identity.serverId,
-      deviceId,
-      recipient: recoveryRecipientOf(key),
-    }),
+    copy: sealRecoveryCopy(
+      new Uint8Array(32).fill(9),
+      devicePublic,
+      { serverId: identity.serverId, deviceId, recipient: recoveryRecipientOf(key) },
+      new Uint8Array(32).fill(8),
+    ),
   });
   const everyCopy = (key: RecoveryKey) => [
     sealFor(PC, pcKey.publicKey, key),

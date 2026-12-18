@@ -25,6 +25,18 @@ export const OLDER_RECOVERY_KEYS_SECRET: SecretName = 'recovery:older';
  */
 const RECOVERY_KEY_SAVED = defineSetting('recovery.saved', z.boolean(), false);
 
+/**
+ * The public half of a new key this PC is giving its hub (ADR-0037), until it keeps the key. If the
+ * hub's answer is lost, the PC later takes its own copy of that key: nobody has seen it yet, so it
+ * is shown once rather than taken as saved (found in the v0.7.0 review, 2026-12-18).
+ */
+const RECOVERY_KEY_MAKING = defineSetting('recovery.making', z.string(), '');
+
+/** Before the hub hears of a new key made on this PC. */
+export async function noteRecoveryKeyMaking({ store }: RecoveryDeps, recipient: string) {
+  await store.write((tx) => RECOVERY_KEY_MAKING.save(tx, recipient, store.clock.now()));
+}
+
 export type RecoveryDeps = { store: ClientStore; secrets: SecretStore };
 
 /**
@@ -171,8 +183,11 @@ async function takeRecoveryCopy(deps: RecoveryDeps, hub: HubRecovery, recipient:
     log.warn('recovery key copy is not the hub key');
     return;
   }
-  await keepRecoveryKey(deps, key, true);
-  log.info('new recovery key taken from its copy');
+  // A key this PC made itself and never kept (the hub's answer was lost) hasn't been shown yet.
+  const madeHere = (await RECOVERY_KEY_MAKING.load(deps.store.db)) === recipient;
+  await keepRecoveryKey(deps, key, !madeHere);
+  if (madeHere) await noteRecoveryKeyMaking(deps, '');
+  log.info('new recovery key taken from its copy', { madeHere });
   try {
     await hub.copyTaken?.(recipient);
   } catch (error) {
@@ -225,6 +240,7 @@ export async function keepNewRecoveryKey(
 ): Promise<void> {
   await keepRecoveryKey(deps, key, false);
   if (recipient) await saveHubRecipient(deps.store, recipient);
+  await noteRecoveryKeyMaking(deps, '');
   log.info('new recovery key made');
 }
 

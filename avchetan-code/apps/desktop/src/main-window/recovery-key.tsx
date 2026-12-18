@@ -1,6 +1,6 @@
 import { createLogger, localDate } from '@avchetan/shared';
 import { groupRecoveryKey, type RecoveryKey, recoveryKeyFileText } from '@avchetan/sync';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { GUIDE_URL, openExternal } from '../help';
 import { emitAppEvent } from '../native/events';
 import {
@@ -88,10 +88,14 @@ export function RecoveryKeyScreen() {
   const replaces = useKeyReplacesOlder(true);
   const way = useNewKeyWay();
   const saved = useMarkRecoveryKeySaved();
+  // The screen replaces whatever was open (Settings, after a new key): focus starts at its title,
+  // so a screen reader reads it and Tab goes on to Copy.
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => title.current?.focus(), []);
 
   return (
     <main className="mx-auto flex h-screen max-w-2xl flex-col justify-center gap-4 p-8">
-      <h1 className="text-xl font-semibold">
+      <h1 ref={title} tabIndex={-1} className="text-xl font-semibold outline-none">
         {replaces.data ? 'Your new recovery key' : 'Your recovery key'}
       </h1>
       {replaces.data ? (
@@ -100,8 +104,8 @@ export function RecoveryKeyScreen() {
           {way.data === 'hub'
             ? 'Your other devices get it the next time they sync; a removed device doesn’t. '
             : ''}
-          Keep it somewhere safe and away from this PC, in place of the old one: a password manager,
-          or printed and put away. Anyone who has it can open your backups.
+          Keep it somewhere safe and away from this PC: a password manager, or printed and put away.
+          Anyone who has it can open your backups.
         </p>
       ) : (
         <p className="text-sm">
@@ -115,8 +119,9 @@ export function RecoveryKeyScreen() {
       {replaces.data ? (
         <p className="text-sm text-ink-muted">
           Backups and exports made before now still open only with the old key. Your devices keep it
-          for their older backups, which are removed as new ones are made; keep the old key too
-          while you still need an export you saved elsewhere.
+          to open them in Avchetan. Keep your saved old key too, marked as old, for about a week
+          until those backups are replaced, and longer if you still need an export you saved
+          elsewhere.
         </p>
       ) : null}
       <p className="text-sm text-ink-muted">
@@ -144,11 +149,15 @@ export function RecoveryKeyScreen() {
 function MakeNewRecoveryKey({ way }: { way: 'hub' | 'alone' }) {
   const make = useMakeNewRecoveryKey();
   const [open, setOpen] = useState(false);
+  // After Cancel, focus goes back to the button that opened it.
+  const [cancelled, setCancelled] = useState(false);
 
   if (!open) {
     return (
       <div>
-        <QuietButton onClick={() => setOpen(true)}>Make a new recovery key…</QuietButton>
+        <QuietButton focusOnShow={cancelled} onClick={() => setOpen(true)}>
+          Make a new recovery key…
+        </QuietButton>
       </div>
     );
   }
@@ -174,7 +183,14 @@ function MakeNewRecoveryKey({ way }: { way: 'hub' | 'alone' }) {
         >
           {make.isPending ? 'Making a new key…' : 'Make a new key'}
         </button>
-        <QuietButton focusOnShow disabled={make.isPending} onClick={() => setOpen(false)}>
+        <QuietButton
+          focusOnShow
+          disabled={make.isPending}
+          onClick={() => {
+            setOpen(false);
+            setCancelled(true);
+          }}
+        >
           Cancel
         </QuietButton>
       </div>

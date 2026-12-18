@@ -116,6 +116,9 @@ If no other PC is paired with the hub, pair this PC with the server's setup secr
 ## recovery_key_not_allowed
 **"Only a PC paired with this hub can make a new recovery key."** A new [recovery key](backup-and-restore.md#your-recovery-key) is made on a PC, never on a phone, so a lost phone can't replace the key your other devices use. Make it with **Settings → Your data → [Make a new recovery key…](backup-and-restore.md#make-a-new-recovery-key)** on a PC that syncs with this hub, or on a PC used on its own.
 
+## recovery_key_not_held
+**"This PC doesn't hold your recovery key yet. Enter it under Settings → Your data first."** A new [recovery key](backup-and-restore.md#make-a-new-recovery-key) reaches your other devices only with a proof made from the key they hold now, so your hub can't slip them a key of its own. A PC that doesn't hold the current key can't make that proof. Enter the key under **Settings → Your data → Recovery key** (copy it from another device, or paste the file you saved), then make the new key.
+
 ## recovery_key_devices_changed
 **"A device was paired or removed while the new recovery key was being made. Try again."** The PC seals the new key for every device paired with your hub, and the hub takes it only if none is left out. A device paired or was removed in the moment between, twice. Nothing changed: your devices still use the old key. Wait until no device is being paired, then make the new key again.
 

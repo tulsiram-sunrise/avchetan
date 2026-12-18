@@ -217,8 +217,10 @@ function settleWithHub(
       // A new key a PC made since (ADR-0037), sealed to this device's own key.
       takeCopy: async (recipient) => {
         const credentials = await loadCredentials(deps.store, deps.secrets);
-        if (!credentials) return null;
-        return takeOwnCopy(await connectHub(deps), credentials, recipient);
+        // Without a key of its own the device can't check the copy's proof: it asks instead.
+        const held = await loadRecoveryKey(deps.secrets);
+        if (!credentials || !held) return null;
+        return takeOwnCopy(await connectHub(deps), credentials, recipient, held);
       },
       copyTaken: async (recipient) => (await connectHub(deps)).recoveryCopyTaken(recipient),
     },
