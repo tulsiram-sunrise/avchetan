@@ -17,11 +17,13 @@ import {
   saveDayCoverage,
   saveOverdueOpen,
 } from '@avchetan/db/sqlite';
-import { type LocalMonth, localDate, msUntilNextDay, systemTimeZone } from '@avchetan/shared';
+import { type LocalMonth, localDate, msUntilNextDay } from '@avchetan/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer } from 'react';
 import { AppState } from 'react-native';
+import { appTimeZone } from '../services/time-zone';
 import { useServices } from '../services-context';
+import { useTimeZoneChoice } from './time-zone';
 
 /** Days view queries (docs/product/days-view.md). Every write refreshes all queries here. */
 
@@ -31,7 +33,9 @@ import { useServices } from '../services-context';
  */
 export function useToday(): string {
   const { store } = useServices();
-  const zone = systemTimeZone();
+  // Read so a new choice in More → Time zone draws today again.
+  useTimeZoneChoice();
+  const zone = appTimeZone();
   const today = localDate(store.clock.now(), zone);
   const [, recheck] = useReducer((n: number) => n + 1, 0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: each new day sets the next timer
@@ -51,7 +55,7 @@ export function useToday(): string {
 
 export function useDayEntries(day: string) {
   const { store } = useServices();
-  const zone = systemTimeZone();
+  const zone = appTimeZone();
   return useQuery(dayEntriesQuery(store, day, zone));
 }
 
@@ -62,13 +66,13 @@ export function useDayActivities(day: string) {
 
 export function useDayTasks(day: string, today: string) {
   const { store } = useServices();
-  const zone = systemTimeZone();
+  const zone = appTimeZone();
   return useQuery(dayTasksQuery(store, day, today, zone));
 }
 
 export function useMonthDots(month: LocalMonth) {
   const { store } = useServices();
-  const zone = systemTimeZone();
+  const zone = appTimeZone();
   return useQuery({
     ...monthDotsQuery(store, month, zone),
     placeholderData: (previous) => previous,
@@ -121,7 +125,7 @@ export function useSetDayCoverageOn() {
 /** How much of a day is accounted for; today's grows as the hours go by. */
 export function useDayCoverage(day: string, today: string, enabled: boolean) {
   const { store } = useServices();
-  const zone = systemTimeZone();
+  const zone = appTimeZone();
   return useQuery({
     ...dayCoverageQuery(store, day, today, zone),
     enabled,

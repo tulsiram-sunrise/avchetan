@@ -6,7 +6,7 @@ import {
   type RawLog,
   type Task,
 } from '@avchetan/db/sqlite';
-import { formatDueDate, formatLocalDate, localDate, systemTimeZone } from '@avchetan/shared';
+import { formatDueDate, formatLocalDate, localDate } from '@avchetan/shared';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -17,6 +17,7 @@ import {
   useEntryTags,
 } from '../queries/collections';
 import { useToday } from '../queries/days';
+import { appTimeZone } from '../services/time-zone';
 import { EntryRow } from './entry-row';
 import { SectionTitle, ShowMore } from './parts';
 import { TaskRow } from './task-row';
@@ -33,7 +34,7 @@ export function CollectionView(props: { of: Collection; empty: string }) {
   const today = useToday();
   const summary = useCollectionSummary(props.of);
   const data = summary.data;
-  const zone = systemTimeZone();
+  const zone = appTimeZone();
   const dayOf = (instant: string) => formatDueDate(localDate(instant, zone), today);
   const facts = data
     ? [
@@ -95,7 +96,7 @@ function EntriesByDay(props: { of: Collection; total: number }) {
   const ids = useMemo(() => entries.map((entry) => entry.id), [entries]);
   const tagsOf = useEntryTags(ids);
   const days = useMemo(() => {
-    const zone = systemTimeZone();
+    const zone = appTimeZone();
     const groups: { day: string; entries: RawLog[] }[] = [];
     for (const entry of entries) {
       const day = localDate(entry.capturedAt, zone);

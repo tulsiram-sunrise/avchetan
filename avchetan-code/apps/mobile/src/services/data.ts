@@ -10,15 +10,16 @@ import {
   saveBackupFolder,
   startDailyBackups,
 } from '@avchetan/db/sqlite';
-import { type Cancel, localDate, systemTimeZone, ValidationError } from '@avchetan/shared';
+import { type Cancel, localDate, ValidationError } from '@avchetan/shared';
 import { loadRecoveryKey, type RecoveryKey } from '@avchetan/sync';
 import type { Platform } from '../platform';
 import type { BackupList } from '../platform/data-files';
 import { lockedExportZip } from './export-zip';
+import { appTimeZone } from './time-zone';
 
 type DataDeps = { store: ClientStore; platform: Platform };
 
-const today = ({ store }: DataDeps) => localDate(store.clock.now(), systemTimeZone());
+const today = ({ store }: DataDeps) => localDate(store.clock.now(), appTimeZone());
 
 /**
  * The key backups are encrypted to. Without one (a phone waiting to pair, or whose hub has a key
@@ -92,7 +93,7 @@ export async function exportEverything(
     );
   }
   const data = await store.exportData();
-  const name = exportFolderName(data.exportedAt, systemTimeZone());
+  const name = exportFolderName(data.exportedAt, appTimeZone());
   if (!key) return platform.files.writeExport(name, exportFiles(data));
   // ZIP dates are local and have no zone, which a Date gives.
   const zip = await lockedExportZip(exportFiles(data), key, new Date(data.exportedAt));

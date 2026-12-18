@@ -1,4 +1,9 @@
-import { loadBriefSettings, loadExtractionMode, type PendingProcessor } from '@avchetan/core';
+import {
+  loadBriefSettings,
+  loadExtractionMode,
+  type PendingProcessor,
+  type TimeZoneCache,
+} from '@avchetan/core';
 import type { ClientStore } from '@avchetan/db/sqlite';
 import { createLogger } from '@avchetan/shared';
 import {
@@ -10,7 +15,6 @@ import {
 } from '@avchetan/sync';
 import type { Platform } from '../platform';
 import { announce } from './extraction';
-import type { TimeZoneCache } from './time-zone';
 
 const log = createLogger('sync');
 

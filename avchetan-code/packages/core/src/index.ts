@@ -213,6 +213,13 @@ export type { DeviceDeps } from './device/device-deps';
 export type { DeviceWords, HubClient } from './device/hub-client';
 export { readCommand } from './device/read-command';
 export {
+  createTimeZoneCache,
+  loadTimeZone,
+  localToday,
+  saveTimeZone,
+  type TimeZoneCache,
+} from './device/time-zone';
+export {
   DETAILED_LOG_SETTING,
   loadDetailedLogUntil,
   startDetailedLog,

@@ -8,7 +8,7 @@ import {
   toSearchFilters,
 } from '@avchetan/core';
 import { type HighlightPart, type RawLog, TASK_STATE_LABELS, taskState } from '@avchetan/db/sqlite';
-import { formatDueDate, formatTime, localDate, systemTimeZone } from '@avchetan/shared';
+import { formatDueDate, formatTime, localDate } from '@avchetan/shared';
 import { router } from 'expo-router';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -21,6 +21,7 @@ import {
   useSearchTasks,
   useSimilarEntries,
 } from '../src/queries/search';
+import { appTimeZone } from '../src/services/time-zone';
 import { useSearchState } from '../src/stores/search';
 import { usePalette } from '../src/theme/theme';
 import { Chip, SectionTitle } from '../src/ui/parts';
@@ -217,7 +218,7 @@ function Results(props: { query: string; choice: FilterChoice }) {
   const { query, choice } = props;
   const today = useToday();
   const filtered = choiceIsSet(choice, today);
-  const filters = useMemo(() => toSearchFilters(choice, today, systemTimeZone()), [choice, today]);
+  const filters = useMemo(() => toSearchFilters(choice, today, appTimeZone()), [choice, today]);
   const [limits, setLimits] = useState({ entries: SEARCH_PAGE, tasks: SEARCH_PAGE });
   // biome-ignore lint/correctness/useExhaustiveDependencies: query and filters are the trigger.
   useEffect(() => setLimits({ entries: SEARCH_PAGE, tasks: SEARCH_PAGE }), [query, filters]);
@@ -337,7 +338,7 @@ function Row(props: { onPress: () => void; children: ReactNode }) {
 function EntryResult(props: { log: RawLog; parts: readonly HighlightPart[] }) {
   const { log } = props;
   const today = useToday();
-  const day = localDate(log.capturedAt, systemTimeZone());
+  const day = localDate(log.capturedAt, appTimeZone());
   return (
     <Row onPress={() => router.navigate({ pathname: '/', params: { day, entry: log.id } })}>
       <Text className="text-xs text-inkMuted">

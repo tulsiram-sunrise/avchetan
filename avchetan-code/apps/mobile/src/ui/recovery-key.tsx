@@ -1,4 +1,4 @@
-import { localDate, systemTimeZone } from '@avchetan/shared';
+import { localDate } from '@avchetan/shared';
 import { groupRecoveryKey, type RecoveryKey, recoveryKeyFileText } from '@avchetan/sync';
 import { router } from 'expo-router';
 import { usePreventScreenCapture } from 'expo-screen-capture';
@@ -12,6 +12,7 @@ import {
   useSaveRecoveryKeyFile,
   useShowRecoveryKey,
 } from '../queries/recovery-key';
+import { appTimeZone } from '../services/time-zone';
 import { useServices } from '../services-context';
 import { usePalette } from '../theme/theme';
 import { Button, Failure, Field } from './parts';
@@ -59,7 +60,7 @@ export function KeyWithActions({ recoveryKey }: { recoveryKey: RecoveryKey }) {
           disabled={save.isPending}
           onPress={() =>
             save.mutate(
-              recoveryKeyFileText(recoveryKey, localDate(store.clock.now(), systemTimeZone())),
+              recoveryKeyFileText(recoveryKey, localDate(store.clock.now(), appTimeZone())),
             )
           }
         />

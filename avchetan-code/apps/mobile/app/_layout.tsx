@@ -159,6 +159,7 @@ function AppRoutes({ startup }: { startup: Startup }) {
             <Stack.Screen name="settings/pair" options={{ title: 'Scan pairing code' }} />
             <Stack.Screen name="settings/check" options={{ title: 'Setup check' }} />
             <Stack.Screen name="settings/log" options={{ title: 'Log' }} />
+            <Stack.Screen name="settings/time-zone" options={{ title: 'Time zone' }} />
             <Stack.Screen name="setup" options={{ title: 'Welcome', headerBackVisible: false }} />
             <Stack.Screen
               name="recovery-key"

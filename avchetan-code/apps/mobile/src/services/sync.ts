@@ -1,12 +1,13 @@
 import { loadBriefSettings, loadExtractionMode, type PendingProcessor } from '@avchetan/core';
 import type { ClientStore } from '@avchetan/db/sqlite';
-import { systemTimeZone } from '@avchetan/shared';
+
 import { createSyncEngine, type SyncDevice, type SyncEngine } from '@avchetan/sync';
 import { discoverHubs } from '../../modules/hub-discovery';
 import type { Platform } from '../platform';
 import { refreshAll } from '../query-client';
 import { usePullProgress } from '../stores/pull-progress';
 import { scheduleNotifications } from './notifications';
+import { appTimeZone } from './time-zone';
 
 /**
  * Pulled changes per page, each applied in one transaction. Smaller than the server's 500, so the
@@ -44,7 +45,7 @@ export function createSyncService(
       const brief = await loadBriefSettings(store);
       return {
         ...(await thisPhone(store)),
-        timeZone: systemTimeZone(),
+        timeZone: appTimeZone(),
         briefTime: brief.enabled ? brief.time : null,
       };
     },
