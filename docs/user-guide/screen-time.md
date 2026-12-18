@@ -8,6 +8,7 @@ Avchetan can count how long each app is in front on your PC, hour by hour and by
 - **Never kept:** window titles (which page, which document, which chat). Avchetan looks at a title only for a moment, to match your rules, and then forgets it.
 - **Never recorded at all:** the apps under **Never note these apps** in **Settings → Capture box → Window context** (password managers to start with), Avchetan itself, the desktop and the taskbar.
 - Screen time is stored like your entries: on your PC, and on your hub and your phone when they sync. It counts as your data in exports and backups.
+- **Deleted** screen time keeps no app and no minutes. An empty row stays behind only so that the deletion reaches your other devices.
 
 ## Turn it on
 
@@ -32,17 +33,18 @@ All in **Settings → Screen time**:
 
 Locking the PC (Windows key + L) or letting it sleep stops counting until you're back.
 
-These two work whether or not this PC records, and change every device:
+These work whether or not this PC records:
 
-- **Ignored apps:** the apps you chose **Ignore app** for. **Take off** counts the app again from now on; the time deleted when you ignored it doesn't come back.
+- **Ignored apps:** the apps you chose **Ignore app** for, the same list on every device. **Take off** counts the app again from now on; the time deleted when you ignored it doesn't come back.
+- **Suggestions:** apps with more than 2 hours and no project in the last 7 days, each with **Link** and **Not this app** ([Link an app to a project](#link-an-app-to-a-project)).
 - **Delete screen time…:** choose **These days** (from one date to another) or **Everything**, then **Delete**. It deletes the screen time on all your devices, from every PC. Activities you logged from focus blocks stay.
 
 ## Pause it, or forget the last hour
 
 Right-click the tray icon:
 
-- **Pause window context and screen time for 1 hour** pauses both. While paused, the same item says until when and resumes early. It turns back on by itself.
-- **Forget the last hour** drops everything screen time recorded on this PC in the last hour, whether it was saved yet or not.
+- **Pause window context and screen time for 1 hour** pauses both. While paused, the item reads **Resume window context and screen time (paused until 14:30)**; click it to resume early. It turns back on by itself. With screen time off, the item pauses only window context.
+- **Forget the last hour** drops everything screen time recorded on this PC in the last hour, whether it was saved yet or not. It is greyed out while screen time is off.
 
 ## The Screen time card on Days
 
