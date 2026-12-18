@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { DevicePlatform, ExtractionMode } from '@avchetan/db';
-import { devices, pairingCodes, serverMeta } from '@avchetan/db/pg';
+import { devices, pairingCodes, recoveryKeyCopies, serverMeta } from '@avchetan/db/pg';
 import { type Clock, derivedId } from '@avchetan/shared';
 import { decodeKey, encodeKey, hubSession, pairAgainProofMatches } from '@avchetan/sync/protocol';
 import { and, count, eq, gt, isNotNull, isNull, lte, or } from 'drizzle-orm';
@@ -110,12 +110,19 @@ export async function pairDevice(
   }
 
   return db.transaction(async (tx) => {
+    // Making a new recovery key takes the same lock (recovery-key.ts), so a device can't pair
+    // between the hub listing who needs a copy and storing the copies.
+    await tx
+      .select({ serverId: serverMeta.serverId })
+      .from(serverMeta)
+      .where(eq(serverMeta.serverId, deps.serverId))
+      .for('update');
     const now = clock.now();
     const sealedRecoveryKey = await useCredential(tx, deps, request, now);
     await checkPairingAgain(tx, deps, request, devicePublic);
 
     const [known] = await tx
-      .select({ id: devices.id })
+      .select({ id: devices.id, publicKey: devices.publicKey })
       .from(devices)
       .where(eq(devices.id, request.deviceId));
     if (!known) {
@@ -154,6 +161,10 @@ export async function pairDevice(
         // Pairing again also brings back a removed device, with its new key.
         set: { name, extractionMode, ...brief, publicKey, lastSeenAt: now, removedAt: null },
       });
+    if (known?.publicKey !== publicKey) {
+      // A new recovery key's copy waiting for this device was sealed to its old key (ADR-0037).
+      await tx.delete(recoveryKeyCopies).where(eq(recoveryKeyCopies.deviceId, request.deviceId));
+    }
     const recoveryRecipient = await loadRecoveryRecipient(tx, deps.serverId);
     return { deviceId: request.deviceId, serverTime: now, recoveryRecipient, sealedRecoveryKey };
   });
@@ -299,10 +310,14 @@ export async function removeDevice(
       'This device can’t be removed here. Check the list again',
     );
   }
-  await db
-    .update(devices)
-    .set({ removedAt: clock.now() })
-    .where(and(eq(devices.id, deviceId), isNull(devices.removedAt)));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(devices)
+      .set({ removedAt: clock.now() })
+      .where(and(eq(devices.id, deviceId), isNull(devices.removedAt)));
+    // A removed device gets no new recovery key (ADR-0037).
+    await tx.delete(recoveryKeyCopies).where(eq(recoveryKeyCopies.deviceId, deviceId));
+  });
 }
 
 /** The server's own device: the same ID on every start, so it is one device however often it restarts. */

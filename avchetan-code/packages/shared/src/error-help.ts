@@ -196,6 +196,14 @@ export const ERROR_HELP = {
     'Only a PC paired with this hub can remove a device',
   ),
   device_not_removable: at('device_not_removable', 'This device can’t be removed here'),
+  recovery_key_not_allowed: at(
+    'recovery_key_not_allowed',
+    'Only a PC paired with this hub can make a new recovery key',
+  ),
+  recovery_key_devices_changed: at(
+    'recovery_key_devices_changed',
+    'A device was paired or removed while the new recovery key was being made. Try again',
+  ),
   pair_again: at(
     'pair_again',
     'Avchetan now gives each device its own key. Pair this device again',

@@ -19,6 +19,8 @@ import {
   type HubCommandResponse,
   healthResponseSchema,
   type KeyPair,
+  type NewRecoveryKeyRequest,
+  newRecoveryKeyResponseSchema,
   openSealedReply,
   type PairingCodeRequest,
   type PairingCodeResponse,
@@ -33,8 +35,13 @@ import {
   pairResponseSchema,
   pullResponseSchema,
   pushResponseSchema,
+  type RecoveryCopyResponse,
+  type RecoveryKeyDevicesResponse,
   type RegisterDeviceRequest,
   readSealedEvents,
+  recoveryCopyResponseSchema,
+  recoveryCopyTakenResponseSchema,
+  recoveryKeyDevicesResponseSchema,
   recoveryRecipientResponseSchema,
   registerDeviceResponseSchema,
   removeDeviceResponseSchema,
@@ -235,6 +242,28 @@ export function createApiClient({ fetch, baseUrl, credentials, now }: ApiClientO
         recoveryRecipientResponseSchema,
       );
       return answer.recipient;
+    },
+    /** Who a new recovery key is sealed for, with their keys; only a paired PC may ask (ADR-0037). */
+    recoveryKeyDevices(): Promise<RecoveryKeyDevicesResponse> {
+      return call(transport, '/recovery-key/devices', {}, recoveryKeyDevicesResponseSchema);
+    },
+    /** Replaces the hub's recovery key, leaving a sealed copy for every device (ADR-0037). */
+    async newRecoveryKey(request: NewRecoveryKeyRequest): Promise<string> {
+      const answer = await call(transport, '/recovery-key', request, newRecoveryKeyResponseSchema);
+      return answer.recipient;
+    },
+    /** The hub's recovery key and this device's sealed copy of it, if a PC left one. */
+    recoveryCopy(): Promise<RecoveryCopyResponse> {
+      return call(transport, '/recovery-key/copy', {}, recoveryCopyResponseSchema);
+    },
+    /** This device kept the key with this public half, so the hub drops its copy. */
+    async recoveryCopyTaken(recipient: string): Promise<void> {
+      await call(
+        transport,
+        '/recovery-key/copy/taken',
+        { recipient },
+        recoveryCopyTakenResponseSchema,
+      );
     },
     /** Stops another device's key on the hub; only a paired PC may (security spec §5). */
     async removeDevice(deviceId: string): Promise<void> {

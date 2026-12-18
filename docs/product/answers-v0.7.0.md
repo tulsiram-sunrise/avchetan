@@ -45,6 +45,8 @@ Ask, the brief and the server device share the hub's code, so they go first and 
 5. Every PC, on taking a new key, **re-encrypts its database key copy** (`avchetan.db.key.age`) to the new key: it writes the new file, opens it, and only then replaces the old one.
 6. The PC that made the key takes it the same way at once, without waiting for a sync.
 
+**Built on the hub and in `packages/sync` (2026-12-17),** as above, with one addition: the PC that makes the key also gets a copy sealed to itself, so if the hub took the key but its answer was lost, the PC takes its own copy at the next start. Details in [ADR-0037](../decisions/0037-making-a-new-recovery-key.md#how-it-is-built-day-6-2026-12-17); the screens are Day 7.
+
 **Without a hub:** a Standalone PC makes the new key and re-encrypts its own backups' future copies and its database key copy. Nothing is sealed. A Standalone phone can't make a new key (PC only); the guide says so.
 
 **A device offline for weeks** picks up its copy when it next syncs. Until then its backups use the old key, which every device still holds, so nothing is lost. The copy waits on the hub until the device takes it or is removed.

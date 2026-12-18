@@ -8,7 +8,7 @@ Single user, but the data is intimate (health, moods, relationships) and API key
 |---|---|---|---|
 | LLM API keys | OS keychain (`keyring` crate via Rust command) | `expo-secure-store` | env vars |
 | Device sync key (protocol 2) | OS keychain | `expo-secure-store` | env `HUB_SECRET_KEY` or its key file (the hub's key); `SYNC_TOKEN` is the setup secret |
-| Recovery key ([ADR-0036](../decisions/0036-recovery-key-age-identity.md)) | OS keychain (`recovery:key`; older keys `recovery:older`) | `expo-secure-store` | never: the hub keeps only its public half (`server_meta.recovery_recipient`) |
+| Recovery key ([ADR-0036](../decisions/0036-recovery-key-age-identity.md)) | OS keychain (`recovery:key`; older keys `recovery:older`) | `expo-secure-store` | never: the hub keeps only its public half (`server_meta.recovery_recipient`), and a new key's copies sealed to each device's own key, which it can't open (`recovery_key_copies`, [ADR-0037](../decisions/0037-making-a-new-recovery-key.md)) |
 
 - Never in SQLite, settings JSON, localStorage/AsyncStorage, logs, crash reports, exports, or git.
 - `.env` is git-ignored; `.env.example` contains names only.

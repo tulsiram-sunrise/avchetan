@@ -7,6 +7,7 @@ import {
 } from '@avchetan/shared';
 import { z } from 'zod';
 import { publicKeySchema } from './envelope';
+import { recoveryCopySchema } from './recovery-copy';
 import { recoveryRecipientSchema, sealedRecoveryKeySchema } from './recovery-transfer';
 
 export { fromBase64Url, toBase64Url } from './base64url';
@@ -39,6 +40,12 @@ export {
   proofMatches,
 } from './hub-key-proof';
 export { pairAgainProof, pairAgainProofMatches } from './pair-again-proof';
+export {
+  openRecoveryCopy,
+  type RecoveryCopyIds,
+  recoveryCopySchema,
+  sealRecoveryCopy,
+} from './recovery-copy';
 export {
   newTransferKey,
   openRecoveryKey,
@@ -367,3 +374,46 @@ export type PairResponse = z.infer<typeof pairResponseSchema>;
  */
 export const recoveryRecipientRequestSchema = z.object({ recipient: recoveryRecipientSchema });
 export const recoveryRecipientResponseSchema = z.object({ recipient: recoveryRecipientSchema });
+
+/** At most one copy per device the hub takes (`MAX_DEVICES` on the server). */
+export const MAX_RECOVERY_COPIES = 50;
+
+/**
+ * `POST /v2/recovery-key/devices` (ADR-0037), from a paired PC about to make a new recovery key:
+ * every device that needs a copy, with the key it paired with: the asking PC too, not the
+ * server's own device, a removed device, or one from before v0.6.0 that hasn't paired again.
+ */
+export const recoveryKeyDevicesResponseSchema = z.object({
+  devices: z
+    .array(z.object({ deviceId: z.uuid(), publicKey: publicKeySchema }))
+    .max(MAX_RECOVERY_COPIES),
+});
+export type RecoveryKeyDevicesResponse = z.infer<typeof recoveryKeyDevicesResponseSchema>;
+
+/**
+ * `POST /v2/recovery-key` (ADR-0037): a paired PC replaces the hub's recovery key with a new one,
+ * carrying the new key sealed to each device `/v2/recovery-key/devices` listed. The hub refuses
+ * it (`recovery_key_devices_changed`) unless the copies are for exactly those devices.
+ */
+export const newRecoveryKeyRequestSchema = z.object({
+  recipient: recoveryRecipientSchema,
+  copies: z
+    .array(z.object({ deviceId: z.uuid(), copy: recoveryCopySchema }))
+    .max(MAX_RECOVERY_COPIES),
+});
+export type NewRecoveryKeyRequest = z.infer<typeof newRecoveryKeyRequestSchema>;
+export const newRecoveryKeyResponseSchema = z.object({ recipient: recoveryRecipientSchema });
+
+/**
+ * `POST /v2/recovery-key/copy` (ADR-0037): the hub's key and, if a PC made it for this device,
+ * the copy sealed to this device's key. `copy` is null when there is none.
+ */
+export const recoveryCopyResponseSchema = z.object({
+  recipient: recoveryRecipientSchema.nullable(),
+  copy: recoveryCopySchema.nullable(),
+});
+export type RecoveryCopyResponse = z.infer<typeof recoveryCopyResponseSchema>;
+
+/** `POST /v2/recovery-key/copy/taken`: the device kept the key with this public half. */
+export const recoveryCopyTakenRequestSchema = z.object({ recipient: recoveryRecipientSchema });
+export const recoveryCopyTakenResponseSchema = z.object({ deleted: z.boolean() });
