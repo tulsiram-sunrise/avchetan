@@ -282,6 +282,8 @@ const WRITES: Record<string, Write> = {
   'screenTime.deleteDays': (s, tx) => s.repos.screenTime.deleteDays(tx, TODAY, TODAY),
   'screenTime.ignoreApp': (s, tx) => s.repos.screenTime.ignoreApp(tx, 'vlc.exe', 'VLC'),
   'screenTime.unignoreApp': (s, tx) => s.repos.screenTime.unignoreApp(tx, 'SPOTIFY.EXE'),
+  'screenTime.forgetOwn': (s, tx) =>
+    s.repos.screenTime.forgetOwn(tx, [{ loggedDate: TODAY, hour: 9 }], '2026-10-26T09:30:00.000Z'),
 };
 
 /** A store with the fixtures written and synced, so the outbox starts empty. */

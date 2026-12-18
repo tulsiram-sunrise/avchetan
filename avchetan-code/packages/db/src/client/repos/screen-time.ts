@@ -233,6 +233,51 @@ export function screenTimeRepo(deps: RepoDeps) {
       return { buckets: deletedBuckets.length, focusBlocks: deletedBlocks.length };
     },
 
+    /**
+     * **Forget the last hour**: deletes this device's buckets for these local hours and its focus
+     * blocks that ended after `since` (a UTC instant). Other devices' time stays.
+     */
+    async forgetOwn(
+      tx: Tx,
+      hours: readonly { loggedDate: string; hour: number }[],
+      since: string,
+    ): Promise<{ buckets: number; focusBlocks: number }> {
+      parse(instantSchema, since);
+      const bucketIds: string[] = [];
+      for (const { loggedDate, hour } of hours) {
+        const rows = await tx
+          .select({ id: screenBuckets.id })
+          .from(screenBuckets)
+          .where(
+            and(
+              live(screenBuckets),
+              eq(screenBuckets.deviceId, deps.deviceId),
+              eq(screenBuckets.loggedDate, loggedDate),
+              eq(screenBuckets.hour, hour),
+            ),
+          );
+        bucketIds.push(...rows.map((row) => row.id));
+      }
+      const blocks = await tx
+        .select({ id: focusBlocks.id })
+        .from(focusBlocks)
+        .where(
+          and(
+            live(focusBlocks),
+            eq(focusBlocks.deviceId, deps.deviceId),
+            gte(focusBlocks.endedAt, since),
+          ),
+        );
+      const buckets = await softDeleteSynced(tx, deps, screenBuckets, bucketIds);
+      const deleted = await softDeleteSynced(
+        tx,
+        deps,
+        focusBlocks,
+        blocks.map((row) => row.id),
+      );
+      return { buckets: buckets.length, focusBlocks: deleted.length };
+    },
+
     /** The synced list of apps screen time doesn't record, by name. */
     listIgnoredApps(db: ClientDb): Promise<ScreenIgnoredApp[]> {
       return db

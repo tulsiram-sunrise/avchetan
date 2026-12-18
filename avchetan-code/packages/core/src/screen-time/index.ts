@@ -19,6 +19,13 @@ export {
   splitIntoHours,
 } from './hours';
 export {
+  type CollectorPort,
+  createScreenRecorder,
+  type SaveResult,
+  type ScreenRecorder,
+  type ScreenRecorderDeps,
+} from './recorder';
+export {
   appKey,
   type PreparedSession,
   type PrepareOptions,
@@ -28,3 +35,22 @@ export {
   type TakenSessions,
   takenSessionsSchema,
 } from './sessions';
+export {
+  type CollectorConfig,
+  collectorConfig,
+  DEFAULT_SCREEN_TIME_SETTINGS,
+  DEFAULT_WATCH_APPS,
+  FOCUS_MIN,
+  IDLE_CUTOFF_CHOICES,
+  loadScreenTimeSettings,
+  RECORDING_DAYS_AHEAD,
+  type RecordingWindow,
+  recordingWindows,
+  SAVE_EVERY_MIN,
+  SCREEN_TIME_SETTINGS,
+  SCREEN_WEEKDAYS,
+  type ScreenSchedule,
+  type ScreenTimeSettings,
+  saveScreenTimeSettings,
+  screenScheduleSchema,
+} from './settings';

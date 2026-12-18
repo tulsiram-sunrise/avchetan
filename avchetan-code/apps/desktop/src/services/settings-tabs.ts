@@ -8,6 +8,7 @@ export const SETTINGS_TABS = [
   { id: 'ai', label: 'AI' },
   { id: 'capture', label: 'Capture box' },
   { id: 'voice', label: 'Voice' },
+  { id: 'screen', label: 'Screen time' },
   { id: 'brief', label: 'Daily brief' },
   { id: 'privacy', label: 'Privacy' },
   { id: 'hub', label: 'Hub & sync' },

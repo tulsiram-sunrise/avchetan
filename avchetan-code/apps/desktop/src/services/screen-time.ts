@@ -1,0 +1,105 @@
+import {
+  type CollectorPort,
+  createScreenRecorder,
+  loadScreenTimeSettings,
+  type ScreenTimeSettings,
+} from '@avchetan/core';
+import type { ClientStore } from '@avchetan/db/sqlite';
+import {
+  type Cancel,
+  createLogger,
+  msUntilNextDay,
+  type Scheduler,
+  type TimeZone,
+  toAppError,
+} from '@avchetan/shared';
+
+const log = createLogger('screen-time');
+
+export type ScreenTimeDeps = {
+  store: ClientStore;
+  scheduler: Scheduler;
+  collector: CollectorPort;
+  timeZone: () => TimeZone;
+  /** Screen time was written: other windows look again. */
+  announce: () => void;
+};
+
+/**
+ * Screen time on the PC (docs/product/screen-time.md §1–2), run by the dock: tells the collector
+ * the settings, saves at the *Save every* interval and at midnight, and on request (lock, sleep,
+ * quit, a settings change such as the pause). Nothing runs while it is off.
+ */
+export function startScreenTime(deps: ScreenTimeDeps) {
+  const { store, scheduler } = deps;
+  const recorder = createScreenRecorder({
+    store,
+    collector: deps.collector,
+    timeZone: deps.timeZone,
+  });
+  let saving: { every: number; cancel: Cancel } | null = null;
+  let midnight: Cancel | null = null;
+
+  async function save(): Promise<void> {
+    try {
+      const saved = await recorder.save();
+      if (saved.buckets > 0 || saved.focusBlocks > 0) deps.announce();
+    } catch (error) {
+      // Held in the collector until the next save.
+      log.warn('screen time not saved', { code: toAppError(error).code });
+    }
+  }
+
+  function stopTimers() {
+    saving?.cancel();
+    saving = null;
+    midnight?.();
+    midnight = null;
+  }
+
+  function atMidnight() {
+    midnight?.();
+    // A second past it, so the new day has begun; the hours ahead are sent again too.
+    const wait = msUntilNextDay(store.clock.now(), deps.timeZone()) + 1_000;
+    midnight = scheduler.after(wait, () => {
+      void save().then(() => refresh());
+    });
+  }
+
+  /** At start and after any settings change (the pause included). */
+  async function refresh(): Promise<ScreenTimeSettings | null> {
+    try {
+      const settings = await loadScreenTimeSettings(store);
+      await recorder.configure(store.clock.now());
+      // Paused, outside the hours or turned off: what was held is written now.
+      await save();
+      if (!settings.enabled) {
+        stopTimers();
+        return settings;
+      }
+      const every = settings.saveEveryMin * 60_000;
+      if (saving?.every !== every) {
+        saving?.cancel();
+        saving = { every, cancel: scheduler.every(every, () => void save()) };
+      }
+      atMidnight();
+      return settings;
+    } catch (error) {
+      log.warn('screen time not configured', { code: toAppError(error).code });
+      return null;
+    }
+  }
+
+  async function forgetLastHour(): Promise<void> {
+    try {
+      await recorder.forgetLastHour(store.clock.now());
+      deps.announce();
+    } catch (error) {
+      log.warn('could not forget the last hour', { code: toAppError(error).code });
+    }
+  }
+
+  return { refresh, save, forgetLastHour, stop: stopTimers };
+}
+
+export type ScreenTimeService = ReturnType<typeof startScreenTime>;

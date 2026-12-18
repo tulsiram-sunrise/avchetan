@@ -63,7 +63,7 @@ A rule says: *in this app, with a title like this, the entry belongs to this pro
 - **Core** `context/` (pure, tested): `filterContext` (switch, pause, deny-list, browsers, title length), `matchRules` (glob, contains or regex, `{project}` tags), and applying `rule_matches` in extraction post-processing.
 - **DB:** a `contextRules` repository (create, update, soft delete, list enabled oldest first) through the usual sync-aware writes. The table already exists in both dialects; no migration.
 - **Desktop UI:** the context line in the dock, the Window context section in Settings, the line on Days and **Make a rule from this**. **Phone:** the *from …* line on Days and the entry page.
-- **Tray:** **Pause window context for 1 hour** / **Resume now**, from client-local setting `context.paused_until`.
+- **Tray:** **Pause window context for 1 hour** / **Resume now**, from client-local setting `context.paused_until`. With [screen time](screen-time.md) on (v0.8.0) the same pause covers both, and the item says **Pause window context and screen time for 1 hour**.
 
 ## Errors
 

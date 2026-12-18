@@ -384,6 +384,11 @@ fn now_ms() -> i64 {
         .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 
+/// Whether the dock has turned screen time on.
+pub fn enabled() -> bool {
+    with_collector(|c| c.enabled())
+}
+
 /// The window in front, read only while screen time is on.
 fn front_if_enabled() -> Option<Option<WindowContext>> {
     with_collector(|c| c.enabled()).then(screen_foreground)

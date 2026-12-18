@@ -34,6 +34,7 @@ import { HubSetting } from './hub-setting';
 import { LearnedSetting } from './learned-setting';
 import { PrivateTagsSetting } from './private-tags-setting';
 import { RemindersSetting } from './reminders-setting';
+import { ScreenTimeSetting } from './screen-time-setting';
 import { SeeThroughSetting } from './see-through-setting';
 import { SyncSetting } from './sync-setting';
 import { ActionError, QuietButton } from './ui';
@@ -73,6 +74,8 @@ function TabContent({ tab }: { tab: SettingsTab }) {
       );
     case 'voice':
       return <VoiceSetting />;
+    case 'screen':
+      return <ScreenTimeSetting />;
     case 'brief':
       return <DailyBriefSetting />;
     case 'privacy':
