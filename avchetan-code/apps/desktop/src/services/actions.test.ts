@@ -77,6 +77,16 @@ describe('actions', () => {
     expect(onDone).toHaveBeenCalledOnce();
   });
 
+  it('answers with what the write returned, such as the new project and its ID', async () => {
+    const made = await actions.run('project.create', { name: 'Garden shed', description: null });
+    const again = await actions.run('project.create', { name: 'garden shed', description: null });
+
+    const [project] = await store.repos.projects.listActive(store.db);
+    expect(made).toMatchObject({ id: project?.id, name: 'Garden shed' });
+    // The same name gives the project that has it, so a picker can use the ID either way.
+    expect(again).toMatchObject({ id: project?.id });
+  });
+
   it('reopens a task', async () => {
     const task = await newTask();
     await actions.run('task.setDone', { id: task.id, done: true });

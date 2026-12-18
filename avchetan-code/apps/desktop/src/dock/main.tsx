@@ -56,8 +56,8 @@ async function settleNativeState({ store, platform }: AppServices): Promise<void
     chores.map(async ([name, chore]) => {
       try {
         await chore();
-      } catch {
-        log.warn('startup chore failed', { chore: name });
+      } catch (error) {
+        log.warn('startup chore failed', { chore: name, code: toAppError(error).code });
       }
     }),
   );
@@ -116,7 +116,9 @@ void bootstrap(
     });
     onAppEvent('brief:make', ({ day }) => {
       // The failure is saved for Days to show.
-      services.brief.makeNow(day).catch(() => undefined);
+      services.brief
+        .makeNow(day)
+        .catch((error: unknown) => log.warn('brief not made', { code: toAppError(error).code }));
     }).catch(() => log.warn('could not subscribe to brief requests'));
     startBackups(services);
     // Today's routine days (ADR-0031), and each new day's once the date changes.

@@ -361,6 +361,13 @@ export {
   PROVIDER_ADAPTERS,
   type ProviderDeps,
 } from './providers/registry';
+// The screens' queries, shared by both apps (queries/days.ts).
+export * from './queries/brief';
+export * from './queries/collections';
+export * from './queries/days';
+export * from './queries/people';
+export * from './queries/search';
+export * from './queries/trends';
 export {
   CHORE_EVENING_SETTING,
   type ChoreEveningNotice,
@@ -416,6 +423,7 @@ export {
   NO_FILTERS,
   toSearchFilters,
 } from './search/filters';
+export { TASK_GROUP_TITLES } from './tasks/task-groups';
 export {
   DEFAULT_VOICE_SETTINGS,
   insertDictation,

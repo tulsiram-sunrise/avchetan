@@ -1,5 +1,5 @@
 import type { DockClipboard } from '@avchetan/core';
-import { createLogger } from '@avchetan/shared';
+import { createLogger, toAppError } from '@avchetan/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AppServices } from '../app-services';
 import { emitAppEvent } from '../native/events';
@@ -61,7 +61,7 @@ async function announceCapture({ store, platform }: AppServices): Promise<void> 
   try {
     await emitAppEvent('logs:changed', { tables: ['raw_logs'] });
     await platform.shell.setTrayPending(await store.queries.pendingCount(store.db));
-  } catch {
-    log.warn('could not announce capture');
+  } catch (error) {
+    log.warn('could not announce capture', { code: toAppError(error).code });
   }
 }

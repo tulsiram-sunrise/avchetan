@@ -6,7 +6,7 @@ import { useSeeThrough } from '../queries/settings';
 import { DEFAULT_SEE_THROUGH, panelBackground } from '../services/see-through';
 import { useServices } from '../services-context';
 import { useDockStore } from '../stores/dock-store';
-import { useTableInvalidation } from '../use-app-event';
+import { useRefreshAfterWrites } from '../use-app-event';
 import { isHidden, useLockStatus } from '../use-lock';
 import { AskPanel } from './ask-panel';
 import { CaptureInput } from './capture-input';
@@ -32,7 +32,7 @@ export function DockApp() {
   const voice = useVoice(inputRef);
   const recording = voice.phase === 'listening' || voice.phase === 'starting';
   const cancelVoice = voice.cancel;
-  useTableInvalidation();
+  useRefreshAfterWrites();
   const locked = isHidden(useLockStatus());
   const shell = useRef<HTMLDivElement>(null);
   const backdrop = useQuery({

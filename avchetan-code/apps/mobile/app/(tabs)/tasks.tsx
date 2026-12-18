@@ -1,4 +1,5 @@
-import { LIST_PAGE, TASK_GROUP_TITLES, TASK_GROUPS, type TaskGroup } from '@avchetan/db/sqlite';
+import { TASK_GROUP_TITLES } from '@avchetan/core';
+import { LIST_PAGE, TASK_GROUPS, type TaskGroup } from '@avchetan/db/sqlite';
 import { useState } from 'react';
 import { Pressable, SectionList, Text, View } from 'react-native';
 import { useToday } from '../../src/queries/days';

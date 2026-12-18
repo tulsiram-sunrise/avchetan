@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { LockScreen } from '../lock-screen';
 import type { MainView } from '../native/events';
 import { useRecoveryState } from '../queries/recovery-key';
-import { useAppEvent, useTableInvalidation } from '../use-app-event';
+import { useAppEvent, useRefreshAfterWrites } from '../use-app-event';
 import { isHidden, useLockStatus } from '../use-lock';
 import { CategoriesPage } from './categories-page';
 import { CheckPage } from './check-page';
@@ -68,7 +68,7 @@ export function MainApp(props: {
   const [searchChoice, setSearchChoice] = useState<FilterChoice>(NO_FILTERS);
   const [searchFocus, setSearchFocus] = useState(0);
   const [keysOpen, setKeysOpen] = useState(false);
-  useTableInvalidation();
+  useRefreshAfterWrites();
   useAppEvent('main:navigate', (payload) => {
     setView(payload.view);
     if (payload.day) setTarget({ ...NO_TARGET, day: payload.day });

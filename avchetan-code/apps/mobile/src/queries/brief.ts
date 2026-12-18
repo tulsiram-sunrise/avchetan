@@ -1,13 +1,14 @@
 import {
   type BriefSettings,
-  findDailyBrief,
-  findWeeklyReview,
+  briefFailureQuery,
+  dailyBriefQuery,
   loadAnalysisMode,
   loadAnalysisModel,
-  loadBriefFailure,
   loadBriefSettings,
+  rolledOverQuery,
   saveBriefSettings,
-  weekSummary,
+  weeklyReviewQuery,
+  weekSummaryQuery,
 } from '@avchetan/core';
 import { systemTimeZone } from '@avchetan/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -23,26 +24,17 @@ import { useServices } from '../services-context';
 
 export function useDailyBrief(day: string) {
   const { store } = useServices();
-  return useQuery({
-    queryKey: ['days', 'brief', day],
-    queryFn: async () => {
-      const brief = await findDailyBrief(store, day);
-      return brief && brief.deletedAt === null ? brief : null;
-    },
-  });
+  return useQuery(dailyBriefQuery(store, day));
 }
 
 export function useRolledOver(day: string) {
   const { store } = useServices();
-  return useQuery({
-    queryKey: ['days', 'rolled-over', day],
-    queryFn: () => store.queries.rolledOverTasks(store.db, { day, includePrivate: true }),
-  });
+  return useQuery(rolledOverQuery(store, day));
 }
 
 export function useBriefFailure() {
   const { store } = useServices();
-  return useQuery({ queryKey: ['days', 'brief-failure'], queryFn: () => loadBriefFailure(store) });
+  return useQuery(briefFailureQuery(store));
 }
 
 export function useBriefMaking(day: string): boolean {
@@ -107,20 +99,11 @@ export function useChooseReminder() {
 /** The numbers of the week ending `sunday`, read live (docs/product/weekly-review.md). */
 export function useWeekSummary(sunday: string) {
   const { store } = useServices();
-  return useQuery({
-    queryKey: ['days', 'week-summary', sunday],
-    queryFn: () => weekSummary(store, { sunday, timeZone: systemTimeZone() }),
-  });
+  return useQuery(weekSummaryQuery(store, sunday, systemTimeZone()));
 }
 
 /** The saved review of that week, or null (none yet, a thin week, or deleted). */
 export function useWeeklyReview(sunday: string) {
   const { store } = useServices();
-  return useQuery({
-    queryKey: ['days', 'weekly-review', sunday],
-    queryFn: async () => {
-      const review = await findWeeklyReview(store, sunday);
-      return review && review.deletedAt === null ? review : null;
-    },
-  });
+  return useQuery(weeklyReviewQuery(store, sunday));
 }

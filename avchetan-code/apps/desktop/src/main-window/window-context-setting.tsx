@@ -11,6 +11,7 @@ import type { ContextRule } from '@avchetan/db/sqlite';
 import { createLogger } from '@avchetan/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { z } from 'zod';
 import { GUIDE_URL, openExternal } from '../help';
 import { emitAppEvent } from '../native/events';
 import { useAction, useProjects } from '../queries/organize';
@@ -18,6 +19,9 @@ import { useServices } from '../services-context';
 import { ActionError, fieldClass, panelClass, QuietButton } from './ui';
 
 const log = createLogger('settings');
+
+/** What `project.create` answers across the windows: only the ID is used. */
+const createdProjectSchema = z.object({ id: z.string().min(1) });
 
 const settingsKey = ['settings', 'context'] as const;
 const rulesKey = ['context_rules'] as const;
@@ -371,27 +375,23 @@ function ProjectPicker(props: { value: string; onChange: (id: string) => void })
   const create = useAction('project.create');
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
-  const [waitingFor, setWaitingFor] = useState<string | null>(null);
   const { onChange } = props;
-
-  // The dock writes the project; pick it once it shows up in the list.
-  useEffect(() => {
-    if (!waitingFor) return;
-    const made = projects.find((project) => project.name.toLowerCase() === waitingFor);
-    if (made) {
-      onChange(made.id);
-      setWaitingFor(null);
-      setAdding(false);
-      setName('');
-    }
-  }, [projects, waitingFor, onChange]);
 
   const add = () => {
     const trimmed = name.trim();
     if (!trimmed) return;
     create.mutate(
       { name: trimmed, description: null },
-      { onSuccess: () => setWaitingFor(trimmed.toLowerCase()) },
+      {
+        // The dock answers with the project it made (or the one that had that name already).
+        onSuccess: (made) => {
+          const project = createdProjectSchema.safeParse(made);
+          if (project.success) onChange(project.data.id);
+          else log.warn('the new project came back without its ID');
+          setAdding(false);
+          setName('');
+        },
+      },
     );
   };
 

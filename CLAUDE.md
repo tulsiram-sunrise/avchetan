@@ -38,7 +38,7 @@ avchetan-code/apps/server       Hono sync/search/fallback-extraction server
 avchetan-code/packages/shared   ids, clock, logger, Result/errors, common Zod types
 avchetan-code/packages/db       Drizzle schemas (sqlite + pg), migrations, repositories, outbox enqueue
 avchetan-code/packages/core     LLM provider registry, extraction + analysis, prompts, tag/metric normalization
-avchetan-code/packages/sync     sync client engine + wire protocol schemas (shared with server)
+avchetan-code/packages/sync     sync and hub client: sync engine, pairing, hub clients, recovery key, wire protocol (shared with server)
 avchetan-code/tooling           shared tsconfig, scripts
 avchetan-code/deploy            Compose files for self-hosting (home-hub/, cloud/)
 avchetan-code/assets/brand      the icon's SVG masters (`pnpm icons` makes every icon from them)

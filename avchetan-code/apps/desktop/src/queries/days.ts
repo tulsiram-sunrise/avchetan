@@ -1,6 +1,12 @@
-import { dayCoverage } from '@avchetan/core';
 import {
-  type Category,
+  dayActivitiesQuery,
+  dayCoverageQuery,
+  dayEntriesQuery,
+  dayTasksQuery,
+  monthDotsQuery,
+  resolvedCategoriesQuery,
+} from '@avchetan/core';
+import {
   DAY_COVERAGE_SETTING,
   loadDayCoverage,
   loadOverdueOpen,
@@ -8,34 +14,10 @@ import {
   saveDayCoverage,
   saveOverdueOpen,
 } from '@avchetan/db/sqlite';
-import {
-  firstOfMonth,
-  type LocalMonth,
-  lastOfMonth,
-  localDate,
-  msUntilNextDay,
-} from '@avchetan/shared';
+import { type LocalMonth, localDate, msUntilNextDay } from '@avchetan/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer } from 'react';
 import { useServices } from '../services-context';
-
-/**
- * The Days view reads several tables, so its queries share the `days` key, which
- * `useTableInvalidation` refreshes when any of those tables change.
- */
-export const DAY_TABLES = [
-  'raw_logs',
-  'activities',
-  'tasks',
-  'categories',
-  // Tag chips on entries, and the tag and project pages (queries/collections.ts).
-  'tags',
-  'entity_tags',
-  'projects',
-  // The day's chore checklist (queries/routines.ts).
-  'routines',
-  'routine_days',
-] as const;
 
 /**
  * Today's local date from the store's clock. Moves on by itself at midnight, and when the
@@ -62,40 +44,25 @@ export function useToday(): string {
 export function useDayEntries(day: string) {
   const { store, timeZone } = useServices();
   const zone = timeZone.current();
-  return useQuery({
-    queryKey: ['days', 'entries', day, zone],
-    queryFn: () => store.queries.dayEntries(store.db, { day, timeZone: zone }),
-  });
+  return useQuery(dayEntriesQuery(store, day, zone));
 }
 
 export function useDayActivities(day: string) {
   const { store } = useServices();
-  return useQuery({
-    queryKey: ['days', 'activities', day],
-    queryFn: () => store.queries.activitiesOn(store.db, day),
-  });
+  return useQuery(dayActivitiesQuery(store, day));
 }
 
 export function useDayTasks(day: string, today: string) {
   const { store, timeZone } = useServices();
   const zone = timeZone.current();
-  return useQuery({
-    queryKey: ['days', 'tasks', day, today, zone],
-    queryFn: () => store.queries.dayTasks(store.db, { day, today, timeZone: zone }),
-  });
+  return useQuery(dayTasksQuery(store, day, today, zone));
 }
 
 export function useMonthDots(month: LocalMonth) {
   const { store, timeZone } = useServices();
   const zone = timeZone.current();
   return useQuery({
-    queryKey: ['days', 'month', month, zone],
-    queryFn: () =>
-      store.queries.monthDots(store.db, {
-        from: firstOfMonth(month),
-        to: lastOfMonth(month),
-        timeZone: zone,
-      }),
+    ...monthDotsQuery(store, month, zone),
     placeholderData: (previous) => previous,
   });
 }
@@ -103,13 +70,7 @@ export function useMonthDots(month: LocalMonth) {
 /** Every category, following merges, with what the calendar needs: name, slug and colour. */
 export function useResolvedCategories() {
   const { store } = useServices();
-  return useQuery({
-    queryKey: ['categories', 'resolved_full'],
-    queryFn: async () => {
-      const rows = await store.repos.categories.listResolved(store.db);
-      return new Map<string, Category>(rows.map(({ id, resolved }) => [id, resolved]));
-    },
-  });
+  return useQuery(resolvedCategoriesQuery(store));
 }
 
 const overdueOpenQuery = ['settings', OVERDUE_OPEN_SETTING.key] as const;
@@ -154,22 +115,8 @@ export function useDayCoverage(day: string, today: string, enabled: boolean) {
   const { store, timeZone } = useServices();
   const zone = timeZone.current();
   return useQuery({
-    queryKey: ['days', 'coverage', day, today, zone],
+    ...dayCoverageQuery(store, day, today, zone),
     enabled,
     refetchInterval: day === today ? 5 * 60_000 : false,
-    queryFn: async () => {
-      const [activities, routineDays] = await Promise.all([
-        store.queries.activitiesOn(store.db, day),
-        store.repos.routines.daysOn(store.db, day),
-      ]);
-      return dayCoverage({
-        day,
-        today,
-        now: store.clock.now(),
-        timeZone: zone,
-        activities,
-        routineDays,
-      });
-    },
   });
 }

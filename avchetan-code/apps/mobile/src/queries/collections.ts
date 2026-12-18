@@ -1,15 +1,15 @@
+import {
+  collectionEntriesQuery,
+  collectionOpenTasksQuery,
+  collectionSummaryQuery,
+  entryTagsQuery,
+} from '@avchetan/core';
 import type { Collection } from '@avchetan/db/sqlite';
-import { firstOfMonth, type LocalMonth } from '@avchetan/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useServices } from '../services-context';
 import { useToday } from './days';
 
-/**
- * Tag and project pages (docs/product/finding-and-using-data.md#2-tag-and-project-pages). Every
- * write refreshes every query, so these need no special keys. Reads include private entries:
- * they stay on this phone, and the lock hides every screen.
- */
-const local = { includePrivate: true } as const;
+/** Tag and project pages, with core's shared queries (core `queries/collections.ts`). */
 
 /** Every tag with how many links it has, by path. */
 export function useTagList() {
@@ -37,27 +37,14 @@ export function useProjectList() {
 export function useCollectionSummary(of: Collection) {
   const { store } = useServices();
   const today = useToday();
-  const monthStart = firstOfMonth(today.slice(0, 7) as LocalMonth);
-  return useQuery({
-    queryKey: ['collection', of, monthStart],
-    queryFn: () => store.collections.collectionSummary(store.db, { ...local, of, monthStart }),
-  });
+  return useQuery(collectionSummaryQuery(store, of, today));
 }
 
-/** The first `limit` entries, newest first, with what was organized from each. */
 export function useCollectionEntries(of: Collection, limit: number) {
   const { store } = useServices();
+  // "Show more" keeps the shown entries while the next ones load.
   return useQuery({
-    queryKey: ['collection-entries', of, limit],
-    queryFn: async () => {
-      const entries = await store.collections.collectionEntries(store.db, { ...local, of, limit });
-      const extracted = await store.queries.extractedFrom(
-        store.db,
-        entries.map((entry) => entry.id),
-      );
-      return { entries, ...extracted };
-    },
-    // "Show more" keeps the shown entries while the next ones load.
+    ...collectionEntriesQuery(store, of, limit),
     placeholderData: keepPreviousData,
   });
 }
@@ -65,8 +52,7 @@ export function useCollectionEntries(of: Collection, limit: number) {
 export function useCollectionOpenTasks(of: Collection, limit: number) {
   const { store } = useServices();
   return useQuery({
-    queryKey: ['collection-tasks', of, limit],
-    queryFn: () => store.collections.collectionOpenTasks(store.db, { ...local, of, limit }),
+    ...collectionOpenTasksQuery(store, of, limit),
     placeholderData: keepPreviousData,
   });
 }
@@ -77,8 +63,7 @@ const NO_TAGS: string[] = [];
 export function useEntryTags(rawLogIds: readonly string[]): (rawLogId: string) => string[] {
   const { store } = useServices();
   const tags = useQuery({
-    queryKey: ['entry-tags', rawLogIds],
-    queryFn: () => store.queries.entryTagPaths(store.db, rawLogIds),
+    ...entryTagsQuery(store, rawLogIds),
     enabled: rawLogIds.length > 0,
     placeholderData: keepPreviousData,
   });

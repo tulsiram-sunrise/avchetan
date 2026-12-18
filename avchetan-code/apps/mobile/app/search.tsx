@@ -223,14 +223,14 @@ function Results(props: { query: string; choice: FilterChoice }) {
   useEffect(() => setLimits({ entries: SEARCH_PAGE, tasks: SEARCH_PAGE }), [query, filters]);
   const entries = useSearchEntries(query, filters, limits.entries);
   const tasks = useSearchTasks(query, filters, limits.tasks);
-  const people = useSearchPeople(query, !filtered);
+  const people = useSearchPeople(query, SEARCH_PAGE, !filtered);
   const wordIds = useMemo(
     () => (entries.isSuccess ? entries.data.hits.map((hit) => hit.log.id) : undefined),
     [entries.isSuccess, entries.data],
   );
   const similar = useSimilarEntries(query, filters, wordIds);
 
-  const peopleShown = filtered ? [] : (people.data ?? []);
+  const peopleShown = filtered ? [] : (people.data?.people ?? []);
   const loaded = entries.isSuccess && tasks.isSuccess && (filtered || people.isSuccess);
   const none =
     loaded && entries.data.hits.length + tasks.data.hits.length + peopleShown.length === 0;

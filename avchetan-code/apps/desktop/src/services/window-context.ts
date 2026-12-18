@@ -16,7 +16,7 @@ import {
   type WindowContext,
 } from '@avchetan/core';
 import type { ClientStore } from '@avchetan/db/sqlite';
-import { createLogger } from '@avchetan/shared';
+import { createLogger, toAppError } from '@avchetan/shared';
 
 const log = createLogger('window-context');
 
@@ -40,9 +40,9 @@ export async function readDockWindow(
     const matches = matchRules(context, rules);
     log.debug('window context kept', { rules: matches.length });
     return { context, matches };
-  } catch {
+  } catch (error) {
     // Capture must work without context.
-    log.warn('could not read window context settings');
+    log.warn('could not read window context settings', { code: toAppError(error).code });
     return null;
   }
 }
@@ -64,8 +64,8 @@ export async function readDockClipboard(
       cut: clipboard?.kind === 'attached' && clipboard.cut,
     });
     return clipboard;
-  } catch {
-    log.warn('could not read clipboard snap settings');
+  } catch (error) {
+    log.warn('could not read clipboard snap settings', { code: toAppError(error).code });
     return null;
   }
 }
