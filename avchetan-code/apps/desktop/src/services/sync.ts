@@ -1,9 +1,18 @@
 import { loadBriefSettings, loadExtractionMode, type PendingProcessor } from '@avchetan/core';
 import type { ClientStore } from '@avchetan/db/sqlite';
-import { createSyncEngine, type SyncDevice, type SyncEngine } from '@avchetan/sync';
+import { createLogger } from '@avchetan/shared';
+import {
+  checkRecoveryKeyWithHub,
+  createSyncEngine,
+  followRecoveryKey,
+  type SyncDevice,
+  type SyncEngine,
+} from '@avchetan/sync';
 import type { Platform } from '../platform';
 import { announce } from './extraction';
 import type { TimeZoneCache } from './time-zone';
+
+const log = createLogger('sync');
 
 /** What the hub keeps about this PC when it pairs; each sync adds its zone and brief time. */
 export async function thisPc(store: ClientStore): Promise<SyncDevice> {
@@ -22,6 +31,17 @@ export function createSyncService(
   timeZone: TimeZoneCache,
 ): SyncEngine {
   const { fetch, secrets, network, scheduler } = platform;
+  // A PC may make a new recovery key while this one runs (ADR-0037): take this PC's copy, then
+  // keep the database key's copy encrypted to it (db_crypt.rs). The main window reads the key's
+  // state again when it next gets focus.
+  const followKey = followRecoveryKey(
+    () => checkRecoveryKeyWithHub({ store, secrets, fetch }),
+    () =>
+      void platform.files
+        .encryptionStatus()
+        .catch(() => log.warn('could not check the database encryption')),
+    () => Date.parse(store.clock.now()),
+  );
   return createSyncEngine({
     store,
     fetch,
@@ -41,6 +61,7 @@ export function createSyncService(
     onSynced: () => {
       void announce(store, platform);
       void extraction.wake();
+      void followKey();
     },
   });
 }

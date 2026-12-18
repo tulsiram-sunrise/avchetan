@@ -114,7 +114,7 @@ If no other PC is paired with the hub, pair this PC with the server's setup secr
 **"This device can't be removed here."** The list was out of date (the device was already removed, or the hub was restored from a backup), or it was this PC itself. Close and open the list again. To stop this PC syncing, use **Disconnect** instead.
 
 ## recovery_key_not_allowed
-**"Only a PC paired with this hub can make a new recovery key."** A new [recovery key](backup-and-restore.md#your-recovery-key) is made on a PC, never on a phone, so a lost phone can't replace the key your other devices use. Make it in **Settings → Your data** on a PC that syncs with this hub.
+**"Only a PC paired with this hub can make a new recovery key."** A new [recovery key](backup-and-restore.md#your-recovery-key) is made on a PC, never on a phone, so a lost phone can't replace the key your other devices use. Make it with **Settings → Your data → [Make a new recovery key…](backup-and-restore.md#make-a-new-recovery-key)** on a PC that syncs with this hub, or on a PC used on its own.
 
 ## recovery_key_devices_changed
 **"A device was paired or removed while the new recovery key was being made. Try again."** The PC seals the new key for every device paired with your hub, and the hub takes it only if none is left out. A device paired or was removed in the moment between, twice. Nothing changed: your devices still use the old key. Wait until no device is being paired, then make the new key again.

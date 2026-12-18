@@ -55,3 +55,5 @@ The key is HKDF-SHA-256 of the X25519 shared secret (ephemeral key with the devi
 **Decided while building it:**
 - **The PC that makes the key gets a copy too.** If it stops, or the hub's answer is lost, after the hub took the new key but before the PC kept it, the PC takes its own copy at its next start instead of asking for a key nobody was shown. That is the spec's "the PC that made the key takes it the same way".
 - A copy for an older public half is never handed out, so two keys made one after the other can't leave a device holding the first.
+
+**Added on Day 7 (2026-12-18):** a device takes its copy at start and also after syncing (the PC at most every 10 minutes, `followRecoveryKey`), so a PC that runs for weeks needn't restart. A PC on its own makes a key with nothing to seal (`keepNewRecoveryKey(deps, key, null)`). Every PC writes its database key copy to the new key, opens the new file to check it, then replaces the old one.

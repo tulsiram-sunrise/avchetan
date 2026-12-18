@@ -6,7 +6,10 @@ import { emitAppEvent } from '../native/events';
 import {
   useCopyPrivate,
   useEnterRecoveryKey,
+  useKeyReplacesOlder,
+  useMakeNewRecoveryKey,
   useMarkRecoveryKeySaved,
+  useNewKeyWay,
   useNewRecoveryKey,
   useRecoveryState,
   useSaveRecoveryKeyFile,
@@ -82,18 +85,40 @@ function KeyWithActions({ recoveryKey }: { recoveryKey: RecoveryKey }) {
  */
 export function RecoveryKeyScreen() {
   const key = useNewRecoveryKey(true);
+  const replaces = useKeyReplacesOlder(true);
+  const way = useNewKeyWay();
   const saved = useMarkRecoveryKeySaved();
 
   return (
     <main className="mx-auto flex h-screen max-w-2xl flex-col justify-center gap-4 p-8">
-      <h1 className="text-xl font-semibold">Your recovery key</h1>
-      <p className="text-sm">
-        This key opens your encrypted backups and exports if this PC is lost or Windows is
-        reinstalled. Your other devices get the same key when they pair. Keep it somewhere safe and
-        away from this PC: a password manager, or printed and put away. Anyone who has it can open
-        your backups.
-      </p>
+      <h1 className="text-xl font-semibold">
+        {replaces.data ? 'Your new recovery key' : 'Your recovery key'}
+      </h1>
+      {replaces.data ? (
+        <p className="text-sm">
+          This key replaces your old one. New backups and exports use it from now on.{' '}
+          {way.data === 'hub'
+            ? 'Your other devices get it the next time they sync; a removed device doesn’t. '
+            : ''}
+          Keep it somewhere safe and away from this PC, in place of the old one: a password manager,
+          or printed and put away. Anyone who has it can open your backups.
+        </p>
+      ) : (
+        <p className="text-sm">
+          This key opens your encrypted backups and exports if this PC is lost or Windows is
+          reinstalled. Your other devices get the same key when they pair. Keep it somewhere safe
+          and away from this PC: a password manager, or printed and put away. Anyone who has it can
+          open your backups.
+        </p>
+      )}
       {key.data ? <KeyWithActions recoveryKey={key.data} /> : null}
+      {replaces.data ? (
+        <p className="text-sm text-ink-muted">
+          Backups and exports made before now still open only with the old key. Your devices keep it
+          for their older backups, which are removed as new ones are made; keep the old key too
+          while you still need an export you saved elsewhere.
+        </p>
+      ) : null}
       <p className="text-sm text-ink-muted">
         You can see it again in Settings → Your data, after Windows Hello. <GuideLink />
       </p>
@@ -109,6 +134,57 @@ export function RecoveryKeyScreen() {
       </div>
       <ActionError errors={[key.error, saved.error]} />
     </main>
+  );
+}
+
+/**
+ * **Make a new recovery key…** (answers spec §1): explains what happens, then Windows Hello, then
+ * the new key full screen once. Also offered by **Remove** on the Devices list.
+ */
+function MakeNewRecoveryKey({ way }: { way: 'hub' | 'alone' }) {
+  const make = useMakeNewRecoveryKey();
+  const [open, setOpen] = useState(false);
+
+  if (!open) {
+    return (
+      <div>
+        <QuietButton onClick={() => setOpen(true)}>Make a new recovery key…</QuietButton>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-line p-3 text-sm">
+      <p>
+        Make a new key if a device that had it was lost or stolen, or someone saw it. The old key
+        then opens nothing made from now on.
+      </p>
+      <p className="text-ink-muted">
+        {way === 'hub'
+          ? 'Your other paired devices get the new key the next time they sync. '
+          : 'This PC has no hub, so it is the only device that gets it. '}
+        Backups and exports made before now stay locked with the old key, which your devices keep to
+        open them. You'll see the new key once, to save it.
+      </p>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-white disabled:opacity-50"
+          disabled={make.isPending}
+          onClick={() => make.mutate()}
+        >
+          {make.isPending ? 'Making a new key…' : 'Make a new key'}
+        </button>
+        <QuietButton focusOnShow disabled={make.isPending} onClick={() => setOpen(false)}>
+          Cancel
+        </QuietButton>
+      </div>
+      {make.data === 'refused' ? (
+        <p role="status" className="text-ink-muted">
+          Windows Hello didn't confirm it's you, so no new key was made.
+        </p>
+      ) : null}
+      <ActionError errors={[make.error]} />
+    </div>
   );
 }
 
@@ -161,6 +237,7 @@ export function RecoveryKeySetting() {
   const state = useRecoveryState();
   const show = useShowRecoveryKey();
   const hello = useHelloAvailable();
+  const way = useNewKeyWay();
   const shown = show.data?.kind === 'shown' ? show.data.key : null;
 
   return (
@@ -203,6 +280,7 @@ export function RecoveryKeySetting() {
               Set up Windows Hello (a PIN, face or fingerprint) so only you can see the key here.
             </p>
           ) : null}
+          {way.data && !shown ? <MakeNewRecoveryKey way={way.data} /> : null}
         </>
       ) : null}
       <ActionError errors={[state.error, show.error]} />

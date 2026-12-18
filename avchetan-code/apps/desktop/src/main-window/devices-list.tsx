@@ -1,7 +1,8 @@
 import type { DevicePlatform } from '@avchetan/db';
 import { formatAgo } from '@avchetan/shared';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { HelpLink } from '../help-link';
+import { useMakeNewRecoveryKey } from '../queries/recovery-key';
 import { useHubDevices, useRemoveHubDevice } from '../queries/sync';
 import { ActionError, QuietButton } from './ui';
 
@@ -23,10 +24,18 @@ type Device = {
   paired: boolean;
 };
 
-function DeviceRow(props: { device: Device; isThisPc: boolean }) {
-  const { device, isThisPc } = props;
+function DeviceRow(props: {
+  device: Device;
+  isThisPc: boolean;
+  /** After a removal the person said was a lost or stolen device. */
+  onLost: () => void;
+}) {
+  const { device, isThisPc, onLost } = props;
   const remove = useRemoveHubDevice();
   const [confirming, setConfirming] = useState(false);
+  // Never ticked for you: a replaced phone isn't lost (answers spec §1).
+  const [lost, setLost] = useState(false);
+  const lostId = useId();
   const now = Date.now();
 
   return (
@@ -61,12 +70,33 @@ function DeviceRow(props: { device: Device; isThisPc: boolean }) {
             Remove {device.name}? It stops syncing at once and the other devices keep working. What
             is on it stays on it; to sync it again, pair it again.
           </p>
+          <div className="flex items-start gap-2 text-sm">
+            <input
+              id={lostId}
+              type="checkbox"
+              className="mt-1"
+              checked={lost}
+              disabled={remove.isPending}
+              onChange={(event) => setLost(event.target.checked)}
+            />
+            <label htmlFor={lostId}>
+              Was it lost or stolen? Also make a new recovery key, so the one on it opens nothing
+              made from now on.
+            </label>
+          </div>
           <div className="flex gap-2">
             <button
               type="button"
               className="rounded-lg bg-danger px-3 py-1 text-xs text-white disabled:opacity-50"
               disabled={remove.isPending}
-              onClick={() => remove.mutate(device.id, { onSuccess: () => setConfirming(false) })}
+              onClick={() =>
+                remove.mutate(device.id, {
+                  onSuccess: () => {
+                    setConfirming(false);
+                    if (lost) onLost();
+                  },
+                })
+              }
             >
               {remove.isPending ? 'Removing…' : 'Remove'}
             </button>
@@ -92,6 +122,8 @@ function DeviceRow(props: { device: Device; isThisPc: boolean }) {
 export function DevicesList(props: { enabled: boolean }) {
   const hub = useHubDevices(props.enabled);
   const [open, setOpen] = useState(false);
+  // Here, not in the row: the removed device's row goes once the list is read again.
+  const makeKey = useMakeNewRecoveryKey();
 
   return (
     <div className="flex flex-col gap-2">
@@ -114,13 +146,26 @@ export function DevicesList(props: { enabled: boolean }) {
                   key={device.id}
                   device={device}
                   isThisPc={device.id === hub.data.thisDevice}
+                  onLost={() => makeKey.mutate()}
                 />
               ))}
             </ul>
           ) : hub.isPending ? (
             <p className="text-sm text-ink-muted">Asking the hub…</p>
           ) : null}
-          <ActionError errors={[hub.error]} />
+          {makeKey.isPending ? (
+            <p role="status" className="text-sm text-ink-muted">
+              Making a new recovery key…
+            </p>
+          ) : null}
+          {makeKey.data === 'refused' || makeKey.isError ? (
+            <p role="alert" className="text-sm">
+              The device was removed, but no new recovery key was made
+              {makeKey.data === 'refused' ? ", as Windows Hello didn't confirm it's you" : ''}. Make
+              one in Settings → Your data.
+            </p>
+          ) : null}
+          <ActionError errors={[hub.error, makeKey.error]} />
         </>
       ) : null}
     </div>

@@ -5,15 +5,20 @@ import {
   type HttpFetch,
   type Scheduler,
   type SecretStore,
+  SyncError,
   toAppError,
 } from '@avchetan/shared';
 import {
   checkRecoveryKeyWithHub,
   ensureRecoveryKey,
   isPaired,
+  keepNewRecoveryKey,
+  loadRecoveryKey,
   loadRecoveryState,
   loadServerUrls,
+  makeNewRecoveryKey,
   newRecoveryKey,
+  type RecoveryKey,
   type RecoveryState,
 } from '@avchetan/sync';
 import type { Hub } from '../native/hub';
@@ -31,6 +36,17 @@ export type RecoveryKeyDeps = {
   hub: Pick<Hub, 'status'>;
 };
 
+/** Set up to work without a hub: no server address saved and no hub on this PC. */
+async function onItsOwn(deps: RecoveryKeyDeps): Promise<boolean> {
+  const [done, mode, urls, hub] = await Promise.all([
+    isSetupDone(deps.store),
+    setupMode(deps.store),
+    loadServerUrls(deps.store),
+    deps.hub.status(),
+  ]);
+  return done && mode !== 'connect' && urls.length === 0 && !hub.config.enabled;
+}
+
 /** `settled` is false when the hub couldn't be asked, so it is asked again later. */
 async function settle(deps: RecoveryKeyDeps): Promise<{ state: RecoveryState; settled: boolean }> {
   const { store, secrets } = deps;
@@ -45,14 +61,7 @@ async function settle(deps: RecoveryKeyDeps): Promise<{ state: RecoveryState; se
       return { state: await loadRecoveryState({ store, secrets }), settled: false };
     }
   }
-  const [done, mode, urls, hub] = await Promise.all([
-    isSetupDone(store),
-    setupMode(store),
-    loadServerUrls(store),
-    deps.hub.status(),
-  ]);
-  const onItsOwn = done && mode !== 'connect' && urls.length === 0 && !hub.config.enabled;
-  if (onItsOwn) await ensureRecoveryKey({ store, secrets }, () => newRecoveryKey());
+  if (await onItsOwn(deps)) await ensureRecoveryKey({ store, secrets }, () => newRecoveryKey());
   return { state: await loadRecoveryState({ store, secrets }), settled: true };
 }
 
@@ -97,4 +106,39 @@ export function startRecoveryKey(
   };
   void attempt();
   return stop;
+}
+
+/**
+ * How this PC can make a new recovery key (ADR-0037): through its hub when paired, which gives it
+ * to every other device; with no hub, where there is nobody else to give it to. `null` on a PC
+ * that holds no key yet or waits to pair: it has no key to replace.
+ */
+export type NewKeyWay = 'hub' | 'alone' | null;
+
+export async function newKeyWay(deps: RecoveryKeyDeps): Promise<NewKeyWay> {
+  if (await isPaired(deps.store, deps.secrets)) return 'hub';
+  if ((await loadRecoveryKey(deps.secrets)) && (await onItsOwn(deps))) return 'alone';
+  return null;
+}
+
+/**
+ * **Make a new recovery key** in Your data, or after **Remove** (answers spec §1): the new key
+ * becomes this PC's and is shown once; the old one is kept only to open older backups. A paired
+ * PC gives it to every other device through the hub first, so nothing changes if the hub refuses.
+ */
+export async function makeNewKeyOnThisPc(
+  deps: RecoveryKeyDeps,
+  make: () => RecoveryKey = () => newRecoveryKey(),
+): Promise<void> {
+  const way = await newKeyWay(deps);
+  if (way === 'hub') {
+    await makeNewRecoveryKey(deps, make);
+  } else if (way === 'alone') {
+    await keepNewRecoveryKey(deps, make(), null);
+  } else {
+    throw new SyncError(
+      'recovery_key_not_allowed',
+      'Only a PC paired with your hub, or one on its own, can make a new recovery key',
+    );
+  }
 }
