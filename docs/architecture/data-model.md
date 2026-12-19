@@ -212,6 +212,26 @@ One day of an `assumed` or `confirm` routine.
 
 ID = `derivedId('routine_day', routine_id, scheduled_date)`. Made only on the day itself (`ensureDays`), never for the past. A newly made day's `created_at` and `updated_at` are midnight UTC at the start of the day before, so any tick wins over another device making the same day later ([ADR-0031](../decisions/0031-routine-days-derived-rows.md)). Days are never deleted.
 
+### `screen_buckets` (v0.8.0)
+One device's time in one app, for one project, in one local hour ([ADR-0038](../decisions/0038-screen-time-hourly-buckets.md), [screen time](../product/screen-time.md#5-data-model)).
+
+| Column | Type | Notes |
+|---|---|---|
+| `device_id` | text | The recording device |
+| `logged_date`, `hour` | local date, int | Hour 0–23 |
+| `app`, `app_name` | text | `Code.exe`, *Visual Studio Code* |
+| `project_id` | UUID, nullable | From rules when recorded |
+| `tag_paths` | JSON array | From rules when recorded |
+| `active_sec`, `switch_count`, `max_streak_sec` | int | Seconds in front, visits of 15 s or more, the longest visit |
+
+ID = `derivedId('screen_bucket', device_id, logged_date, hour, app in lower case, project_id ?? 'none')`. A write **adds** to `active_sec` and `switch_count` and keeps the larger `max_streak_sec`; it never writes a total. Only the recording device adds time; a write to a deleted bucket starts it again.
+
+### `focus_blocks` (v0.8.0)
+`device_id`, `logged_date` (the start's), `started_at`, `ended_at`, `active_sec`, `project_id` (nullable), `app` (nullable: the main app when there is no project), `activity_id` (nullable, set by **Log as activity**). ID = `derivedId('focus_block', device_id, started_at)`. Saving it again only makes it longer; a deleted one stays deleted.
+
+### `screen_ignored_apps` (v0.8.0)
+`app`, `app_name`. ID = `derivedId('screen_ignored_app', app in lower case)`. Taking an app off the list soft-deletes the row; adding it back brings the same row back.
+
 ## Client-local tables
 
 | Table | Columns | Purpose |

@@ -16,7 +16,7 @@ It must stay what Avchetan is: **local-first, private, and free of model calls f
 | 2 | ADR-0038 and the [data model](#5-data-model): `screen_buckets`, `focus_blocks`, `screen_ignored_apps` in both dialects, repositories, export and backup | db + server |
 | 3 | [The PC's collector](#2-on-the-pc-what-is-recorded-and-when) in Rust: foreground changes, idle, lock and sleep, a buffer in memory | PC (Rust) |
 | 4 | [Turning sessions into hours and focus blocks](#3-hours-projects-and-focus-blocks) (pure TypeScript, tested hard) | `packages/core` |
-| 5 | Recording on the PC: the 5-minute write, [Settings → Screen time](#1-turning-it-on), the tray, the offer after updating | PC |
+| 5 | Recording on the PC: the timed write, [Settings → Screen time](#1-turning-it-on), the tray, the offer after updating | PC |
 | 6 | [The Screen time card](#4-the-screen-time-card) on the PC's Days: totals, projects and apps, focus blocks, **Log as activity**, **Ignore app**, **Assign to project**, **Delete this day's screen time** | PC |
 | 7 | The same card on the phone; **Delete screen time…** in Settings; the Days page fixes | Phone + PC |
 | 8 | [The brief, the weekly review and Ask](#6-in-the-brief-the-weekly-review-and-ask) | core + both apps |
@@ -35,12 +35,13 @@ It must stay what Avchetan is: **local-first, private, and free of model calls f
 - **When it records:** **Always**, or **Only these hours** (days of the week, a start and an end, for example Monday–Friday 9:00–19:00).
 - **Idle:** after **3 minutes** without keyboard or mouse input (1, 3, 5 or 10), you count as away until you are back. **Apps that count while you watch:** a short editable list (it starts with Zoom, Microsoft Teams, VLC and Media Player) keeps counting without input while it is in front, so a call or a video isn't cut off at 3 minutes. A browser can't be told apart by what it shows, so a call in a browser tab counts as idle; the guide says to raise the cutoff for that.
 - **Focus block length:** 25 minutes by default, editable.
+- **Save every:** **15 minutes** by default, any whole number from 1 to 60 (decided 2026-12-18, the user's first outline; the plan of 2026-12-12 had fixed it at 5). It also saves on lock, sleep, pause, quit and at midnight.
 - **Pausing:** the tray's existing pause becomes **Pause window context and screen time for 1 hour**, one pause for both, kept across restarts as today.
 - **The deny-list is shared with window context:** an app on it is never recorded, not even its name.
 - **Forget the last hour** in the tray drops what is still in memory and the last hour's buckets and focus blocks.
 - **Settings stay on the PC** in v0.8.0. They are device settings (`defineSetting`), not synced, except the [ignored apps](#4-the-screen-time-card), which are synced so the phone can ignore an app too.
 
-There is **no** setting for how often it writes (fixed at 5 minutes), and no screen time on the phone's own settings until v0.8.x.
+There are no screen-time settings on the phone until v0.8.x.
 
 ## 2. On the PC: what is recorded, and when
 
@@ -51,8 +52,8 @@ There is **no** setting for how often it writes (fixed at 5 minutes), and no scr
 - **Lock and sleep end counting.** Locking the PC (`WTSRegisterSessionNotification`), sleep and shutdown end the current session at once; it starts again on unlock or wake. While the PC is locked, Windows' lock screen is in front, and it never counts.
 - **Never recorded:** Avchetan's own windows, the desktop and the taskbar (as window context skips them). A window run as administrator, whose program Windows won't tell, counts as **Unknown app**.
 - **The buffer lives in memory only:** a list of finished sessions (start, end, program, title, input-active or watching) plus the current one. Titles never reach the disk: TypeScript uses them to match [rules](window-context.md#rules) and then drops them.
-- **Every 5 minutes**, and on lock, sleep, pause, quit and at midnight, the webview takes the finished sessions (`screen_take_sessions`) and records them in **one transaction through the repository layer** (non-negotiable rule 2). Taking them empties the buffer only after the write succeeded (`screen_ack_sessions`), so a failed write loses nothing.
-- **A crash or a forced quit loses at most the last 5 minutes.** Nothing is ever counted twice (see [§5](#5-data-model)).
+- **At the *Save every* interval** (15 minutes by default), and on lock, sleep, pause, quit and at midnight, the webview takes the finished sessions (`screen_take_sessions`) and records them in **one transaction through the repository layer** (non-negotiable rule 2). Taking them empties the buffer only after the write succeeded (`screen_ack_sessions`), so a failed write loses nothing.
+- **A crash or a forced quit loses at most the time since the last save** (one interval). Nothing is ever counted twice (see [§5](#5-data-model)).
 - **The schedule and the pause** are checked in Rust, so nothing outside the hours is even held in memory.
 - **Logs** say how many sessions and buckets were written and how long it took. They never name an app, a title or a project (non-negotiable rule 11).
 - **Battery and CPU:** an event hook and a 5-second idle check. The test build measures the PC's CPU and memory with it on for a working day.
@@ -100,20 +101,21 @@ Three new **synced** tables (decided 2026-12-11: screen time syncs like everythi
 
 | Column | Notes |
 |---|---|
-| `id` | `derivedId('screen-bucket', deviceId, loggedDate, hour, app, projectId ?? '')` |
+| `id` | `derivedId('screen_bucket', deviceId, loggedDate, hour, app in lower case, projectId ?? 'none')` |
 | `device_id` | The recording device's ID |
 | `logged_date`, `hour` | Local date `YYYY-MM-DD` and hour 0–23 |
 | `app`, `app_name` | `Code.exe` and *Visual Studio Code* (Unknown app when Windows won't say) |
 | `project_id`, `tag_paths` | From rules at the time it was recorded |
 | `active_sec`, `switch_count` | Seconds in front (input or watching), and visits of 15 s or more |
+| `max_streak_sec` | The longest unbroken visit inside the hour (decided 2026-12-18: kept **as well as** focus blocks, the user's first outline); a write keeps the larger value |
 | sync columns | `created_at`, `updated_at`, `updated_by_device`, `deleted_at` |
 
-**`focus_blocks`**: `id` = `derivedId('focus-block', deviceId, startedAt)`; `device_id`, `logged_date` (the start's date), `started_at`, `ended_at`, `active_sec`, `project_id`, `app` (the main app when there is no project), `activity_id` (set by **Log as activity**).
+**`focus_blocks`**: `id` = `derivedId('focus_block', deviceId, startedAt)`; `device_id`, `logged_date` (the start's date), `started_at`, `ended_at`, `active_sec`, `project_id`, `app` (the main app when there is no project), `activity_id` (set by **Log as activity**).
 
-**`screen_ignored_apps`**: `id` = `derivedId('screen-ignored-app', app in lower case)`; `app`, `app_name`. Removing an app from the list soft-deletes its row.
+**`screen_ignored_apps`**: `id` = `derivedId('screen_ignored_app', app in lower case)`; `app`, `app_name`. Removing an app from the list soft-deletes its row.
 
 **Writing** (decided in the review of 2026-12-12):
-- **A write adds, it never replaces:** `active_sec = active_sec + n` and `switch_count = switch_count + m`, in the same transaction as the outbox entry. Writing totals instead would let a restart, which starts with an empty buffer, overwrite the earlier part of the hour with a smaller number.
+- **A write adds, it never replaces:** `active_sec = active_sec + n` and `switch_count = switch_count + m` (and `max_streak_sec` keeps the larger), in the same transaction as the outbox entry. Writing totals instead would let a restart, which starts with an empty buffer, overwrite the earlier part of the hour with a smaller number.
 - **Adding to a deleted bucket starts it again** at `n` and clears `deleted_at`, so deleted time never comes back.
 - **Only the recording device writes its own buckets' time.** Other devices change a bucket only to delete it, or to move a **finished** hour's time to a project (*Assign to project*). Moving adds the seconds to the target bucket and soft-deletes the source, so a sync never meets two devices changing the same row's time. The current hour is never moved, because the PC is still adding to it.
 - **Size:** about 50–150 buckets and 0–6 focus blocks a day on a PC in daily use (the first outline guessed 20–40), so a year is about 50,000 small rows. The phone pulls them like other rows.

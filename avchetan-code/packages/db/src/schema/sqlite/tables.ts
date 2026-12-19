@@ -237,6 +237,47 @@ export const routineDays = sqliteTable(
   ],
 );
 
+/** ADR-0038: hourly totals; a write adds to `active_sec` and `switch_count`. */
+export const screenBuckets = sqliteTable(
+  'screen_buckets',
+  {
+    ...syncColumns(),
+    deviceId: text('device_id').notNull(),
+    loggedDate: text('logged_date').notNull(),
+    hour: integer('hour').notNull(),
+    app: text('app').notNull(),
+    appName: text('app_name').notNull(),
+    projectId: text('project_id'),
+    tagPaths: jsonArray<string>('tag_paths'),
+    activeSec: integer('active_sec').notNull(),
+    switchCount: integer('switch_count').notNull(),
+    maxStreakSec: integer('max_streak_sec').notNull(),
+  },
+  (t) => [index('screen_buckets_logged_date_idx').on(t.loggedDate)],
+);
+
+export const focusBlocks = sqliteTable(
+  'focus_blocks',
+  {
+    ...syncColumns(),
+    deviceId: text('device_id').notNull(),
+    loggedDate: text('logged_date').notNull(),
+    startedAt: text('started_at').notNull(),
+    endedAt: text('ended_at').notNull(),
+    activeSec: integer('active_sec').notNull(),
+    projectId: text('project_id'),
+    app: text('app'),
+    activityId: text('activity_id'),
+  },
+  (t) => [index('focus_blocks_logged_date_idx').on(t.loggedDate)],
+);
+
+export const screenIgnoredApps = sqliteTable('screen_ignored_apps', {
+  ...syncColumns(),
+  app: text('app').notNull(),
+  appName: text('app_name').notNull(),
+});
+
 // ----------------------------------------------------------- client-local tables
 
 export const syncOutbox = sqliteTable(
