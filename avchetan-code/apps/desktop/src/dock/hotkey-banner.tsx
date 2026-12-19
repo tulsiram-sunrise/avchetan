@@ -1,8 +1,8 @@
 import { createLogger } from '@avchetan/shared';
 import { useQuery } from '@tanstack/react-query';
 import { HelpLink } from '../help-link';
-import { saveSettingsTab } from '../main-window/settings-tabs';
 import { emitAppEvent } from '../native/events';
+import { saveSettingsTab } from '../services/settings-tabs';
 import { useServices } from '../services-context';
 
 const log = createLogger('dock');

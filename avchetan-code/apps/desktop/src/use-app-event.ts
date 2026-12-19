@@ -2,7 +2,6 @@ import { createLogger } from '@avchetan/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { type AppEventName, type AppEvents, onAppEvent } from './native/events';
-import { DAY_TABLES } from './queries/days';
 
 const log = createLogger('events');
 
@@ -23,14 +22,14 @@ export function useAppEvent<K extends AppEventName>(
   }, [name]);
 }
 
-/** Refetches queries keyed by tables another window (or this one) changed. */
-export function useTableInvalidation() {
+/**
+ * After any write, in this window or the other, every query on screen reads again (queries not
+ * on screen are marked old). The phone does the same; a write's table list isn't needed, so a
+ * missed table can't leave a stale screen (decided for v0.8.0 Day 1, 2026-12-18).
+ */
+export function useRefreshAfterWrites() {
   const queryClient = useQueryClient();
-  useAppEvent('logs:changed', ({ tables }) => {
-    for (const table of tables) void queryClient.invalidateQueries({ queryKey: [table] });
-    // The Days view reads several tables at once (queries/days.ts).
-    if (tables.some((table) => (DAY_TABLES as readonly string[]).includes(table))) {
-      void queryClient.invalidateQueries({ queryKey: ['days'] });
-    }
+  useAppEvent('logs:changed', () => {
+    void queryClient.invalidateQueries();
   });
 }

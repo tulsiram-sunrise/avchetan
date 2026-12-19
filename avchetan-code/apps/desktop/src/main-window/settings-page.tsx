@@ -15,6 +15,12 @@ import {
 } from '../queries/settings';
 import { AUTOSTART_AVAILABLE } from '../services/autostart';
 import { changeHotkey } from '../services/hotkey';
+import {
+  loadSettingsTab,
+  SETTINGS_TABS,
+  type SettingsTab,
+  saveSettingsTab,
+} from '../services/settings-tabs';
 import type { SubmitKey } from '../services/submit-key';
 import { useServices } from '../services-context';
 import { useAppEvent } from '../use-app-event';
@@ -29,7 +35,6 @@ import { LearnedSetting } from './learned-setting';
 import { PrivateTagsSetting } from './private-tags-setting';
 import { RemindersSetting } from './reminders-setting';
 import { SeeThroughSetting } from './see-through-setting';
-import { loadSettingsTab, SETTINGS_TABS, type SettingsTab, saveSettingsTab } from './settings-tabs';
 import { SyncSetting } from './sync-setting';
 import { ActionError, QuietButton } from './ui';
 import { UsageSetting } from './usage-setting';

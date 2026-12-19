@@ -42,7 +42,7 @@ pnpm workspaces + Turborepo. Package scope `@avchetan/*`. All source code and bu
 │  │  ├─ shared/        @avchetan/shared    ids, clock, logger, errors/Result, zod helpers, constants
 │  │  ├─ db/            @avchetan/db        schema (sqlite + pg), migrations, repositories, outbox
 │  │  ├─ core/          @avchetan/core      providers, model slots, extraction, analysis, prompts, normalization
-│  │  └─ sync/          @avchetan/sync      client sync engine; ./protocol = wire schemas (shared w/ server)
+│  │  └─ sync/          @avchetan/sync      sync and hub client: sync engine, pairing, hub Ask/brief/search, recovery key; ./protocol = wire schemas (shared w/ server)
 │  ├─ tooling/          tsconfig base, scripts
 │  └─ package.json · pnpm-workspace.yaml · pnpm-lock.yaml · turbo.json · biome.json
 ├─ docs/                documentation (source of the GitHub Pages site)

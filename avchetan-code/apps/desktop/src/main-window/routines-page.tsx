@@ -223,7 +223,9 @@ function RoutineLine(props: { routine: Routine; onEdit: () => void }) {
             undo.later({
               key: routine.id,
               message: 'Routine deleted.',
-              commit: () => actions.run('routine.delete', { id: routine.id }),
+              commit: async () => {
+                await actions.run('routine.delete', { id: routine.id });
+              },
             })
           }
         >

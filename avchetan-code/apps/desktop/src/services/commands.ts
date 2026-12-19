@@ -14,12 +14,12 @@ import type { ClientStore, Task } from '@avchetan/db/sqlite';
 import { localDate, type UnlockOutcome } from '@avchetan/shared';
 import { loadSyncStatus } from '@avchetan/sync';
 import type { AppServices } from '../app-services';
-import { SETTINGS_TABS, type SettingsTab, saveSettingsTab } from '../main-window/settings-tabs';
 import { emitAppEvent } from '../native/events';
 import type { LockStatus } from '../native/lock';
 import { writeContext } from './actions';
 import { unlockApp } from './app-lock';
 import { announce } from './extraction';
+import { SETTINGS_TABS, type SettingsTab, saveSettingsTab } from './settings-tabs';
 
 /** Core's shared commands, plus the PC's own: `/settings`, `/lock`, `/unlock`. */
 export type CommandDeps = SharedCommandDeps & {

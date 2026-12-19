@@ -121,7 +121,9 @@ export function useTaskMenu(task: Task) {
     undo.later({
       key: task.id,
       message: 'Task deleted.',
-      commit: () => actions.run('task.delete', { id: task.id }),
+      commit: async () => {
+        await actions.run('task.delete', { id: task.id });
+      },
     });
   };
   const moveTo = (dueDate: string) => move.mutate({ id: task.id, dueDate }, { onSuccess: close });

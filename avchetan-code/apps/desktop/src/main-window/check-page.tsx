@@ -12,9 +12,9 @@ import { HelpLink } from '../help-link';
 import { emitAppEvent } from '../native/events';
 import type { HubStatus } from '../native/hub';
 import { hubOllamaModels } from '../services/hub';
+import { type SettingsTab, saveSettingsTab } from '../services/settings-tabs';
 import { useServices } from '../services-context';
 import { HubChecklist, Row, type RowState } from './hub-checklist';
-import { type SettingsTab, saveSettingsTab } from './settings-tabs';
 import { ActionError, QuietButton } from './ui';
 
 const log = createLogger('setup-check');

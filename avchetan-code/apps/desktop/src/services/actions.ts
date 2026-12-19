@@ -30,6 +30,8 @@ export type ActionRequest = z.infer<typeof actionRequestSchema>;
 export const actionResultSchema = z.object({
   requestId: z.string(),
   error: z.object({ code: z.string(), message: z.string() }).nullable(),
+  /** What the write returned, such as a new project; the caller checks its shape. */
+  value: z.unknown().optional(),
 });
 export type ActionResult = z.infer<typeof actionResultSchema>;
 
@@ -41,8 +43,8 @@ export type ActionBus = {
   onResult(handler: (result: ActionResult) => void): Promise<() => void>;
 };
 
-async function perform(store: ClientStore, request: ActionRequest): Promise<void> {
-  await runWrite(writeContext(store), request.name, request.args);
+function perform(store: ClientStore, request: ActionRequest): Promise<unknown> {
+  return runWrite(writeContext(store), request.name, request.args);
 }
 
 /** Runs requests in the dock. `onDone` refreshes the windows and wakes the processor. */
@@ -50,15 +52,16 @@ export function serveActions(store: ClientStore, bus: ActionBus, onDone: () => v
   return bus.onRequest((request) => {
     void (async () => {
       let error: ActionResult['error'] = null;
+      let value: unknown;
       try {
-        await perform(store, request);
+        value = await perform(store, request);
         onDone();
       } catch (thrown) {
         const appError = toAppError(thrown);
         log.warn('action failed', { name: request.name, code: appError.code });
         error = { code: appError.code, message: appError.message };
       }
-      await bus.sendResult({ requestId: request.requestId, error }).catch(() => {
+      await bus.sendResult({ requestId: request.requestId, error, value }).catch(() => {
         log.warn('could not send action result', { name: request.name });
       });
     })();
@@ -66,33 +69,37 @@ export function serveActions(store: ClientStore, bus: ActionBus, onDone: () => v
 }
 
 export type ActionClient = {
-  run<K extends ActionName>(name: K, args: ActionArgs<K>): Promise<void>;
+  /** Runs the write in the dock; resolves with what it returned, unchecked (it crossed IPC). */
+  run<K extends ActionName>(name: K, args: ActionArgs<K>): Promise<unknown>;
 };
 
 /** Asks the dock to do a write and waits for the outcome. */
 export function createActionClient(bus: ActionBus, timeoutMs = ACTION_TIMEOUT_MS): ActionClient {
-  const waiting = new Map<string, { resolve: () => void; reject: (error: AppError) => void }>();
-  const subscribed = bus.onResult(({ requestId, error }) => {
+  const waiting = new Map<
+    string,
+    { resolve: (value: unknown) => void; reject: (error: AppError) => void }
+  >();
+  const subscribed = bus.onResult(({ requestId, error, value }) => {
     const call = waiting.get(requestId);
     if (!call) return;
     waiting.delete(requestId);
     if (error) call.reject(new AppError(error.code, error.message));
-    else call.resolve();
+    else call.resolve(value);
   });
 
   return {
     async run(name, args) {
       await subscribed;
       const requestId = newId();
-      await new Promise<void>((resolve, reject) => {
+      return new Promise<unknown>((resolve, reject) => {
         const timer = setTimeout(() => {
           waiting.delete(requestId);
           reject(new AppError('dock_unavailable', 'The capture box isn’t responding'));
         }, timeoutMs);
         waiting.set(requestId, {
-          resolve: () => {
+          resolve: (value) => {
             clearTimeout(timer);
-            resolve();
+            resolve(value);
           },
           reject: (error) => {
             clearTimeout(timer);

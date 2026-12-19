@@ -1,3 +1,4 @@
+import { searchEntriesQuery, searchPeopleQuery, searchTasksQuery } from '@avchetan/core';
 import type { SearchFilters } from '@avchetan/db/sqlite';
 import { similarEntries } from '@avchetan/sync';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -10,22 +11,12 @@ import { useToday } from './days';
  */
 const local = { includePrivate: true } as const;
 
-/** Rows a group shows at first, and adds with each "Show more". */
-export const SEARCH_PAGE = 50;
+export { SEARCH_PAGE } from '@avchetan/core';
 
 export function useSearchEntries(text: string, filters: SearchFilters, limit: number) {
   const { store } = useServices();
   return useQuery({
-    queryKey: ['raw_logs', 'search', text, filters, limit],
-    queryFn: async () => {
-      const hits = await store.search.searchEntries(store.db, {
-        ...local,
-        text,
-        filters,
-        limit: limit + 1,
-      });
-      return { hits: hits.slice(0, limit), more: hits.length > limit };
-    },
+    ...searchEntriesQuery(store, text, filters, limit),
     enabled: text.trim().length > 0,
     placeholderData: keepPreviousData,
   });
@@ -34,29 +25,18 @@ export function useSearchEntries(text: string, filters: SearchFilters, limit: nu
 export function useSearchTasks(text: string, filters: SearchFilters, limit: number) {
   const { store } = useServices();
   return useQuery({
-    queryKey: ['tasks', 'search', text, filters, limit],
-    queryFn: async () => {
-      const hits = await store.search.searchTasks(store.db, {
-        ...local,
-        text,
-        filters,
-        limit: limit + 1,
-      });
-      return { hits: hits.slice(0, limit), more: hits.length > limit };
-    },
+    ...searchTasksQuery(store, text, filters, limit),
     enabled: text.trim().length > 0,
     placeholderData: keepPreviousData,
   });
 }
 
 /** People aren't narrowed by filters, so the screen shows them only without any. */
-export function useSearchPeople(text: string, enabled: boolean) {
+export function useSearchPeople(text: string, limit: number, enabled: boolean) {
   const { store } = useServices();
   const today = useToday();
   return useQuery({
-    queryKey: ['entities', 'search', text, today],
-    queryFn: () =>
-      store.people.searchPeople(store.db, { ...local, text, today, limit: SEARCH_PAGE }),
+    ...searchPeopleQuery(store, text, limit, today),
     enabled: enabled && text.trim().length > 0,
     placeholderData: keepPreviousData,
   });

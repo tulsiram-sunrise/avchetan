@@ -2,8 +2,8 @@ import { clipboardReadSchema, windowContextSchema } from '@avchetan/core';
 import { createLogger } from '@avchetan/shared';
 import { emit, listen } from '@tauri-apps/api/event';
 import { z } from 'zod';
-import { settingsTabSchema } from '../main-window/settings-tabs';
 import { actionRequestSchema, actionResultSchema } from '../services/actions';
+import { settingsTabSchema } from '../services/settings-tabs';
 import { lockStatusSchema } from './lock';
 
 const log = createLogger('events');

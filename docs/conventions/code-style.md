@@ -20,7 +20,7 @@
 - Function components + hooks. Component files export one component, `PascalCase` name, file `kebab-case.tsx`.
 - Data reads via TanStack Query hooks in `src/queries/*` (`useTodayTimeline`, `useOpenTasks`); writes via mutation hooks that call repositories. Components never touch the DB directly.
 - UI state (dock mode, draft, panel open) in Zustand stores in `src/stores/*`.
-- Query invalidation keys are table names (`['tasks', …]`); the `logs:changed` / `sync:done` events invalidate by table.
+- Query functions and keys shared by both apps live in `packages/core/src/queries/` (`{ queryKey, queryFn }`, no React); the apps wrap them in `useQuery`. After any write or sync (`logs:changed` / `sync:done`) the app marks every query stale (`invalidateQueries()` with no key), so a new query needs no list of tables.
 - Tailwind (desktop) / NativeWind (mobile) with shared design tokens (colors, spacing, radii) from `@avchetan/shared/tokens`.
 - Accessibility: every interactive element keyboard-reachable on desktop; labels on icon buttons (`aria-label` on the PC; `accessibilityRole` plus `accessibilityLabel` or a `Text` inside on the phone, and `accessibilityLabel` on every `Switch` and `TextInput`); an action reached by swiping also offered as an `accessibilityActions` entry. Don't turn off focus outlines or font scaling: the PC draws one focus ring for the keyboard (`styles.css`) and follows Windows' Text size; the phone follows Android's font size. `pnpm a11y:check` (in CI) fails on a control without a name.
 
