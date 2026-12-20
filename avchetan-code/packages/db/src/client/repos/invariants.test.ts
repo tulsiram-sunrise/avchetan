@@ -18,6 +18,18 @@ const TODAY = '2026-10-26';
 const UTC = 'UTC';
 const scope = { includePrivate: true };
 
+const screenPart = (over: { hour?: number; activeSec?: number } = {}) => ({
+  loggedDate: TODAY,
+  hour: over.hour ?? 9,
+  app: 'Code.exe',
+  appName: 'Visual Studio Code',
+  projectId: null,
+  tagPaths: [],
+  activeSec: over.activeSec ?? 600,
+  switchCount: 1,
+  maxStreakSec: 300,
+});
+
 type Store = ClientStore;
 type Tx = Parameters<Parameters<Store['write']>[0]>[0];
 type Snapshot = Map<string, { updatedAt: string; updatedByDevice: string; row: unknown }>;
@@ -89,7 +101,21 @@ async function fixtures(store: Store) {
       kind: 'confirm',
       repeatRule: { freq: 'daily', start: '2026-10-01' },
     });
+    const [bucket] = await store.repos.screenTime.addTime(tx, [screenPart()]);
+    const focusBlock = await store.repos.screenTime.saveFocusBlock(tx, {
+      loggedDate: TODAY,
+      startedAt: '2026-10-26T09:00:00.000Z',
+      endedAt: '2026-10-26T09:40:00.000Z',
+      activeSec: 2300,
+      projectId: project.id,
+      app: null,
+    });
+    const ignoredApp = await store.repos.screenTime.ignoreApp(tx, 'Spotify.exe', 'Spotify');
+    if (!bucket) throw new Error('no screen bucket');
     return {
+      bucket,
+      focusBlock,
+      ignoredApp,
       category,
       userCategory,
       log,
@@ -235,6 +261,27 @@ const WRITES: Record<string, Write> = {
   },
   'routines.setDayStatus': (s, tx, f) =>
     s.repos.routines.setDayStatus(tx, f.routine.id, TODAY, 'done'),
+
+  'screenTime.addTime (new hour)': (s, tx) =>
+    s.repos.screenTime.addTime(tx, [screenPart({ hour: 10 })]),
+  'screenTime.addTime (adds)': (s, tx) =>
+    s.repos.screenTime.addTime(tx, [screenPart({ activeSec: 60 })]),
+  'screenTime.addTime (after delete)': async (s, tx) => {
+    await s.repos.screenTime.deleteDays(tx, TODAY, TODAY);
+    await s.repos.screenTime.addTime(tx, [screenPart({ activeSec: 30 })]);
+  },
+  'screenTime.saveFocusBlock': (s, tx, f) =>
+    s.repos.screenTime.saveFocusBlock(tx, {
+      loggedDate: TODAY,
+      startedAt: f.focusBlock.startedAt,
+      endedAt: '2026-10-26T10:00:00.000Z',
+      activeSec: 3500,
+      projectId: f.project.id,
+      app: null,
+    }),
+  'screenTime.deleteDays': (s, tx) => s.repos.screenTime.deleteDays(tx, TODAY, TODAY),
+  'screenTime.ignoreApp': (s, tx) => s.repos.screenTime.ignoreApp(tx, 'vlc.exe', 'VLC'),
+  'screenTime.unignoreApp': (s, tx) => s.repos.screenTime.unignoreApp(tx, 'SPOTIFY.EXE'),
 };
 
 /** A store with the fixtures written and synced, so the outbox starts empty. */
@@ -400,6 +447,21 @@ const READS: Record<string, DeletedCase> = {
       return (await s.repos.routines.daysOn(s.db, TODAY)).map((day) => day.routine);
     },
     id: (f) => f.routine.id,
+  },
+  'screenTime.listBuckets': {
+    remove: (s, tx) => s.repos.screenTime.deleteDays(tx, TODAY, TODAY),
+    read: (s) => s.repos.screenTime.listBuckets(s.db, TODAY, TODAY),
+    id: (f) => f.bucket.id,
+  },
+  'screenTime.listFocusBlocks': {
+    remove: (s, tx) => s.repos.screenTime.deleteDays(tx, TODAY, TODAY),
+    read: (s) => s.repos.screenTime.listFocusBlocks(s.db, TODAY, TODAY),
+    id: (f) => f.focusBlock.id,
+  },
+  'screenTime.listIgnoredApps': {
+    remove: (s, tx) => s.repos.screenTime.unignoreApp(tx, 'Spotify.exe'),
+    read: (s) => s.repos.screenTime.listIgnoredApps(s.db),
+    id: (f) => f.ignoredApp.id,
   },
 };
 

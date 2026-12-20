@@ -195,6 +195,48 @@ export const TABLES = {
     /** The entry that ticked it or said it didn't happen (Day 7). */
     raw_log_id: opt('uuid'),
   }),
+  /**
+   * One device's time in one app, for one project, in one local hour (ADR-0038).
+   * ID = derivedId('screen_bucket', device_id, logged_date, hour, app in lower case, project_id ?? 'none').
+   * Only the recording device adds time; a write adds to the stored seconds, never replaces them.
+   */
+  screen_buckets: synced({
+    device_id: req('text'),
+    logged_date: req('local_date'),
+    /** Local hour, 0–23. */
+    hour: req('int'),
+    /** The program's file name (`Code.exe`). */
+    app: req('text'),
+    /** What Windows calls it (*Visual Studio Code*). */
+    app_name: req('text'),
+    project_id: opt('uuid'),
+    tag_paths: req('json'),
+    /** Seconds in front, with input or on an app that counts while you watch. */
+    active_sec: req('int'),
+    /** Visits of 15 s or more. */
+    switch_count: req('int'),
+    /** The longest unbroken visit inside this hour; a write keeps the larger value. */
+    max_streak_sec: req('int'),
+  }),
+  /** A stretch of 25+ minutes on one project or app (ADR-0038). ID = derivedId('focus_block', device_id, started_at). */
+  focus_blocks: synced({
+    device_id: req('text'),
+    /** The local date it started on. */
+    logged_date: req('local_date'),
+    started_at: req('instant'),
+    ended_at: req('instant'),
+    active_sec: req('int'),
+    project_id: opt('uuid'),
+    /** The main app, when no rule gave a project. */
+    app: opt('text'),
+    /** Set by **Log as activity**. */
+    activity_id: opt('uuid'),
+  }),
+  /** Apps screen time doesn't record. ID = derivedId('screen_ignored_app', app in lower case). */
+  screen_ignored_apps: synced({
+    app: req('text'),
+    app_name: req('text'),
+  }),
 
   sync_outbox: {
     scope: 'local',

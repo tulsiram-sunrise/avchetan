@@ -45,6 +45,11 @@ const COLUMN_SCHEMAS: Record<string, z.ZodType> = {
   'routines.repeat_rule': z.record(z.string(), z.json()),
   'routines.window_start': z.string().refine(isValidLocalTime, 'Expected HH:MM'),
   'routines.window_end': z.string().refine(isValidLocalTime, 'Expected HH:MM'),
+  'screen_buckets.hour': z.int().min(0).max(23),
+  'screen_buckets.active_sec': z.int().nonnegative(),
+  'screen_buckets.switch_count': z.int().nonnegative(),
+  'screen_buckets.max_streak_sec': z.int().nonnegative(),
+  'focus_blocks.active_sec': z.int().nonnegative(),
 };
 
 function rowSchema(table: TableName) {

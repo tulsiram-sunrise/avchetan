@@ -116,5 +116,15 @@ export const sqliteMigrations: readonly Migration[] = [
       "CREATE TABLE `sync_conflicts` (\n\t`table_name` text NOT NULL,\n\t`record_id` text NOT NULL,\n\t`lost_row` text NOT NULL,\n\t`detected_at` text NOT NULL,\n\tPRIMARY KEY(`table_name`, `record_id`)\n);",
       "ALTER TABLE `sync_outbox` ADD `by_user` integer DEFAULT false NOT NULL;"
     ]
+  },
+  {
+    "tag": "0010_screen_time",
+    "statements": [
+      "CREATE TABLE `focus_blocks` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`updated_by_device` text NOT NULL,\n\t`deleted_at` text,\n\t`device_id` text NOT NULL,\n\t`logged_date` text NOT NULL,\n\t`started_at` text NOT NULL,\n\t`ended_at` text NOT NULL,\n\t`active_sec` integer NOT NULL,\n\t`project_id` text,\n\t`app` text,\n\t`activity_id` text\n);",
+      "CREATE INDEX `focus_blocks_logged_date_idx` ON `focus_blocks` (`logged_date`);",
+      "CREATE TABLE `screen_buckets` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`updated_by_device` text NOT NULL,\n\t`deleted_at` text,\n\t`device_id` text NOT NULL,\n\t`logged_date` text NOT NULL,\n\t`hour` integer NOT NULL,\n\t`app` text NOT NULL,\n\t`app_name` text NOT NULL,\n\t`project_id` text,\n\t`tag_paths` text DEFAULT '[]' NOT NULL,\n\t`active_sec` integer NOT NULL,\n\t`switch_count` integer NOT NULL,\n\t`max_streak_sec` integer NOT NULL\n);",
+      "CREATE INDEX `screen_buckets_logged_date_idx` ON `screen_buckets` (`logged_date`);",
+      "CREATE TABLE `screen_ignored_apps` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`updated_by_device` text NOT NULL,\n\t`deleted_at` text,\n\t`app` text NOT NULL,\n\t`app_name` text NOT NULL\n);"
+    ]
   }
 ];

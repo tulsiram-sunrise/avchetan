@@ -17,6 +17,9 @@ const DATA_TABLES = [
   'entities',
   'routines',
   'routine_days',
+  'screen_buckets',
+  'focus_blocks',
+  'screen_ignored_apps',
 ];
 
 /** Other windows refetch; the tray shows the new pending count. */
