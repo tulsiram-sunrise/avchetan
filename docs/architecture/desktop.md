@@ -43,6 +43,8 @@ clipboard.rs      read_clipboard_text: text only, cut to 4 KB, skips private-mar
 hotkey.rs         global shortcuts: dock + clipboard snap (hotkey_status, hotkey_set, snap_hotkey_status, snap_hotkey_set)
 tray.rs           tray icon + menu (tray_set_pending)
 app_lock.rs       app lock state for both windows, Windows Hello, lock on session lock/sleep (lock_status, lock_configure, lock_available, lock_unlock)
+session.rs        one hidden window's thread for Windows' events: lock, unlock, sleep, wake, a new window in front (SetWinEventHook); app lock and screen time subscribe
+screen_time.rs    screen time's collector, sessions in memory only (screen_configure, screen_take_sessions, screen_ack_sessions, screen_forget, screen_status)  (v0.8.0)
 commands/
   db.rs           db_open / db_run / db_values / db_batch / db_rollback  (rusqlite, one connection per window, ADR-0019)
   secrets.rs      secret_get / secret_set / secret_delete  (keyring crate)
