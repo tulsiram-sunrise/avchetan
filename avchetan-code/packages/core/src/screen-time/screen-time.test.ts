@@ -133,6 +133,31 @@ describe('splitIntoHours', () => {
       [3, 30],
     ]);
   });
+
+  it('cuts at the change in a zone whose clocks change inside an hour', () => {
+    // Chatham, 2024-09-29: 02:45 becomes 03:45 (14:00 UTC). 02:00–04:15 local.
+    const forward = splitIntoHours(
+      Date.parse('2024-09-28T13:15:00.000Z'),
+      Date.parse('2024-09-28T14:30:00.000Z'),
+      'Pacific/Chatham',
+    );
+    expect(forward.map((p) => [p.hour, (p.endMs - p.startMs) / MIN])).toEqual([
+      [2, 45],
+      [3, 15],
+      [4, 15],
+    ]);
+    // 2025-04-06: 03:45 becomes 02:45 again (14:00 UTC). 03:00 to 03:15 the second time.
+    const back = splitIntoHours(
+      Date.parse('2025-04-05T13:15:00.000Z'),
+      Date.parse('2025-04-05T14:30:00.000Z'),
+      'Pacific/Chatham',
+    );
+    expect(back.map((p) => [p.hour, (p.endMs - p.startMs) / MIN])).toEqual([
+      [3, 45],
+      [2, 15],
+      [3, 15],
+    ]);
+  });
 });
 
 describe('bucketsFrom', () => {

@@ -1,5 +1,5 @@
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_FOCUS_OPTIONS, type FoundFocusBlock, findFocusBlocks } from './focus';
 import { bucketsFrom, localHourOf, splitIntoHours } from './hours';
 import type { PreparedSession } from './sessions';
@@ -16,6 +16,9 @@ const ZONES = [
   'Pacific/Chatham',
 ];
 const zone = fc.constantFrom(...ZONES);
+// 300 runs each, every piece checked through Intl: under a full parallel test run this can take
+// longer than the default 5 s (it timed out on 2026-12-21).
+vi.setConfig({ testTimeout: 60_000 });
 /** Any time from 2024 to the end of 2028, daylight-saving changes included. */
 const instant = fc.integer({
   min: Date.parse('2024-01-01T00:00:00.000Z'),

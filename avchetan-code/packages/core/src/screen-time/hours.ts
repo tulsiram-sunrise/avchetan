@@ -43,13 +43,38 @@ export function localHourOf(ms: number, timeZone: TimeZone) {
   };
 }
 
+/** The zone's offset from UTC at an instant, in minutes. */
+function offsetMinutes(
+  ms: number,
+  timeZone: TimeZone,
+  { date, hour, minute } = localHourOf(ms, timeZone),
+): number {
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
+  const wall = Date.UTC(year, month - 1, day, hour, minute);
+  return Math.round((wall - (ms - (((ms % MINUTE_MS) + MINUTE_MS) % MINUTE_MS))) / MINUTE_MS);
+}
+
 /**
  * The next instant the local clock shows a new hour. Zone offsets are whole minutes, so local
  * seconds are UTC seconds; stepping by the local minute keeps half-hour zones (India) right.
+ * A zone whose clocks change inside an hour (Chatham, at 02:45) is cut at the change, so no
+ * piece runs past it into an hour of the new time.
  */
 function nextHourStart(ms: number, timeZone: TimeZone): number {
-  const { minute } = localHourOf(ms, timeZone);
-  return ms - (((ms % MINUTE_MS) + MINUTE_MS) % MINUTE_MS) + (60 - minute) * MINUTE_MS;
+  const local = localHourOf(ms, timeZone);
+  const minuteStart = ms - (((ms % MINUTE_MS) + MINUTE_MS) % MINUTE_MS);
+  const next = minuteStart + (60 - local.minute) * MINUTE_MS;
+  const offset = offsetMinutes(ms, timeZone, local);
+  if (offsetMinutes(next - MINUTE_MS, timeZone) === offset) return next;
+  // The first whole minute with the new offset (changes happen on a minute, at most one an hour).
+  let low = minuteStart; // still the old offset
+  let high = next - MINUTE_MS; // already the new one
+  while (high - low > MINUTE_MS) {
+    const middle = low + Math.floor((high - low) / MINUTE_MS / 2) * MINUTE_MS;
+    if (offsetMinutes(middle, timeZone) === offset) low = middle;
+    else high = middle;
+  }
+  return high;
 }
 
 export type HourPiece = { date: LocalDate; hour: number; startMs: number; endMs: number };
