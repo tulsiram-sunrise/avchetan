@@ -5,7 +5,7 @@ import {
   type ScreenAppTime,
   screenDurationText,
 } from '@avchetan/core';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useRuleSuggestions, useToday, useUnassignedScreenTime } from '../queries/days';
 import { useAction, useProjects } from '../queries/organize';
 import { useServices } from '../services-context';
@@ -21,6 +21,12 @@ export function RuleSuggestions(props: { today: string; limit?: number }) {
   const hide = useAction('screen.hideSuggestion');
   // Kept here, not in the list: the rule takes the app off the list before the 7-day offer.
   const [linking, setLinking] = useState<ScreenAppTime | null>(null);
+  // After **Not this app** the row goes; focus moves to this line instead of being lost.
+  const [hidden, setHidden] = useState<string | null>(null);
+  const hiddenRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (hidden) hiddenRef.current?.focus();
+  }, [hidden]);
   if (linking) {
     return (
       <div className="mb-2 text-sm">
@@ -29,7 +35,13 @@ export function RuleSuggestions(props: { today: string; limit?: number }) {
     );
   }
   const rows = (suggestions.data ?? []).slice(0, props.limit ?? Number.POSITIVE_INFINITY);
-  if (rows.length === 0) return null;
+  const hiddenLine = hidden ? (
+    <p role="status" tabIndex={-1} ref={hiddenRef} className="text-ink-muted">
+      Avchetan won't suggest {hidden} again.
+    </p>
+  ) : null;
+  if (rows.length === 0)
+    return hiddenLine ? <div className="mb-2 text-sm">{hiddenLine}</div> : null;
   return (
     <div className="mb-2 flex flex-col gap-1 text-sm">
       <ul aria-label="Suggestions" className="flex flex-col gap-1">
@@ -44,7 +56,7 @@ export function RuleSuggestions(props: { today: string; limit?: number }) {
               <QuietButton
                 label={`Don't suggest ${name} again`}
                 disabled={hide.isPending}
-                onClick={() => hide.mutate({ app: app.app })}
+                onClick={() => hide.mutate({ app: app.app }, { onSuccess: () => setHidden(name) })}
               >
                 Not this app
               </QuietButton>
@@ -52,6 +64,7 @@ export function RuleSuggestions(props: { today: string; limit?: number }) {
           );
         })}
       </ul>
+      {hiddenLine}
       <ActionError errors={[hide.error]} />
     </div>
   );

@@ -75,9 +75,14 @@ function RuleSuggestion({ today }: { today: string }) {
     <View className="gap-2 px-4 pb-2">
       <Text className="text-sm text-ink">{ruleSuggestionText(app)}</Text>
       <View className="flex-row flex-wrap gap-2">
-        <Button label="Link" onPress={() => setLinking(app)} />
+        <Button
+          label="Link"
+          accessibilityLabel={`Link ${displayAppName(app.app, app.appName)} to a project`}
+          onPress={() => setLinking(app)}
+        />
         <Button
           label="Not this app"
+          accessibilityLabel={`Don't suggest ${displayAppName(app.app, app.appName)} again`}
           disabled={hide.isPending}
           onPress={() => hide.mutate({ app: app.app })}
         />
@@ -198,9 +203,17 @@ function AppRow(props: { app: ScreenAppTime; unassigned: boolean; today: string 
       {step === 'menu' ? (
         <View className="flex-row flex-wrap gap-2">
           {props.unassigned ? (
-            <Button label="Assign to project" onPress={() => setStep('assigning')} />
+            <Button
+              label="Assign to project"
+              accessibilityLabel={`Assign ${name} to a project`}
+              onPress={() => setStep('assigning')}
+            />
           ) : null}
-          <Button label="Ignore app" onPress={() => setStep('ignoring')} />
+          <Button
+            label="Ignore app"
+            accessibilityLabel={`Ignore ${name}`}
+            onPress={() => setStep('ignoring')}
+          />
         </View>
       ) : null}
       {step === 'ignoring' ? (

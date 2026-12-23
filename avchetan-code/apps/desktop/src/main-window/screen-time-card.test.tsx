@@ -122,6 +122,9 @@ describe('ScreenTimeCard', () => {
     await waitFor(() =>
       expect(run).toHaveBeenCalledWith('screen.hideSuggestion', { app: 'Figma.exe' }),
     );
+    // Focus goes to the line that says so, not to nowhere.
+    const said = await screen.findByText("Avchetan won't suggest Figma again.");
+    await waitFor(() => expect(document.activeElement).toBe(said));
     fireEvent.click(screen.getByRole('button', { name: 'Link Figma to a project' }));
     expect(await screen.findByText(/No projects yet/)).toBeTruthy();
     cleanup();

@@ -167,6 +167,7 @@ Three new **synced** tables (decided 2026-12-11: screen time syncs like everythi
 - Synced and backed up like your entries: per-hour totals per app and project, and focus blocks. Encrypted on the way to the hub ([ADR-0035](../decisions/0035-protocol-2-encrypted-envelope.md)) and in backups ([ADR-0036](../decisions/0036-recovery-key-age-identity.md)).
 - App names reach only a model on your PC; totals and projects may reach the model you chose.
 - [Privacy](../user-guide/privacy.md) gets a *Screen time* section, and a new guide page, *Screen time*, explains all of it.
+- Deleted screen time is blanked: the row that syncs the deletion keeps no app and no seconds (added in the Day 12 review, [ADR-0038](../decisions/0038-screen-time-hourly-buckets.md#added-on-day-12-2026-12-19-from-the-privacy-review)).
 
 ## What changed from the first outline
 

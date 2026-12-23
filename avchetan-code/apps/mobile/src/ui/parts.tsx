@@ -19,11 +19,15 @@ export function Button(props: {
   onPress: () => void;
   primary?: boolean;
   disabled?: boolean;
+  /** What TalkBack says when the visible label needs its context (*Link Figma to a project*). */
+  accessibilityLabel?: string;
 }) {
   const { label, onPress, primary, disabled } = props;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={props.accessibilityLabel}
+      accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
       onPress={onPress}
       className={`rounded-lg px-4 py-2.5 ${primary ? 'bg-accent' : 'border border-line'} ${

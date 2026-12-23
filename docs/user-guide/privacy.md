@@ -25,6 +25,15 @@ Avchetan is made to keep your entries yours. This page says what leaves your dev
 
 API keys and each device's own sync key are stored in Windows' Credential Manager or Android's secure storage, never in plain files. Since v0.6.0 everything a device and your hub send each other is encrypted with that device's key, even on a home network without `https://`. Avchetan's own logs record counts and durations, never what you wrote.
 
+## Screen time
+
+[Screen time](screen-time.md) is off until you turn it on. When it is on:
+
+- **Kept:** how long each app was in front each hour, its project and your focus blocks. **Never kept:** window titles, which are looked at only for a moment to match your rules. **Never recorded:** the apps under **Never note these apps**, the apps you ignore, and anything outside the hours you chose.
+- **Where it goes:** it syncs like your entries, so your hub or server can read it. Totals, projects and focus blocks may go to the AI model you chose. **App names** go only to a model on your own computer (Ollama), and never into the daily brief's text, which syncs.
+- **Deleting:** a day, a range or everything (and **Ignore app** for one app) deletes it on all your devices. The rows left behind keep no app and no minutes. **Forget the last hour** in the tray drops this PC's last hour.
+- Avchetan's log says how many hours and focus blocks were saved, never which apps.
+
 ## Your data on your devices
 
 Your entries are stored on each device you use, and on your hub or server if you sync. You can [export everything or back it up](backup-and-restore.md) at any time, and [uninstalling](install-and-update.md#uninstall) explains how to remove it.

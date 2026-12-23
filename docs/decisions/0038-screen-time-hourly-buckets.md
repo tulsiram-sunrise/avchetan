@@ -37,3 +37,7 @@ Decided with the user on 2026-12-11 and 2026-12-12 ([R31](../open-questions.md#r
 - **A focus block saved again only grows** (the later end, the larger seconds), and one the person deleted stays deleted. A deleted bucket starts again at the new write's time.
 - **The repeated hour when clocks go back** falls into one bucket, so it can hold up to 7,200 seconds.
 - **Updating:** an app from v0.7 skips the three tables when it pulls; a v0.8 PC whose hub is still on v0.7 keeps its screen time in the outbox (`unknown_table`) and sends it after the hub updates. Update the hub first, as always.
+
+## Added on Day 12 (2026-12-19), from the privacy review
+- **A deleted bucket or focus block is blanked** in the same transaction as its `deleted_at`: a bucket's `app`, `app_name` and `tag_paths` are emptied and its seconds and counts set to 0; a focus block's `app` is cleared and its seconds set to 0. The tombstone still syncs, so the deletion reaches every device and the hub, but it no longer says which app was used or for how long. This goes past the general rule (other synced tables keep a deleted row's fields) because *Ignore app* and *Delete screen time* promise the time is gone. A bucket that gets time again is written in full, as before.
+- **Deletes go in runs of 900 IDs** (`MAX_BOUND`), so *Delete screen time → Everything* on a long history stays under SQLite's limit on bound values.

@@ -1,7 +1,8 @@
 import { derivedId, isUtcInstant, isValidLocalDate, ValidationError } from '@avchetan/shared';
-import { and, asc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { focusBlocks, screenBuckets, screenIgnoredApps } from '../../schema/sqlite/tables';
+import { chunks, MAX_BOUND } from '../chunks';
 import type { ClientDb, Tx } from '../database';
 import {
   getById,
@@ -115,6 +116,45 @@ async function findUnassigned(db: ClientDb, range: UnassignedRange): Promise<Scr
       row.loggedDate < before.loggedDate ||
       (row.loggedDate === before.loggedDate && row.hour < before.hour),
   );
+}
+
+/**
+ * Deletes buckets and blanks what they said (app, minutes, tags), in the same transaction: a
+ * deleted row stays as a tombstone so the deletion syncs, but it no longer tells which app was
+ * used or for how long. A bucket that gets time again is written in full (`addTime`).
+ */
+async function deleteBuckets(tx: Tx, deps: RepoDeps, ids: readonly string[]): Promise<string[]> {
+  const deleted: string[] = [];
+  // In runs: *Everything* can be a year of hours, past what one statement may bind.
+  for (const run of chunks(ids, MAX_BOUND)) {
+    const done = await softDeleteSynced(tx, deps, screenBuckets, run);
+    if (done.length === 0) continue;
+    await tx
+      .update(screenBuckets)
+      .set({ app: '', appName: '', tagPaths: [], activeSec: 0, switchCount: 0, maxStreakSec: 0 })
+      .where(inArray(screenBuckets.id, done));
+    deleted.push(...done);
+  }
+  return deleted;
+}
+
+/** Deletes focus blocks and blanks their app and length; a deleted block never comes back. */
+async function deleteFocusBlocks(
+  tx: Tx,
+  deps: RepoDeps,
+  ids: readonly string[],
+): Promise<string[]> {
+  const deleted: string[] = [];
+  for (const run of chunks(ids, MAX_BOUND)) {
+    const done = await softDeleteSynced(tx, deps, focusBlocks, run);
+    if (done.length === 0) continue;
+    await tx
+      .update(focusBlocks)
+      .set({ app: null, activeSec: 0 })
+      .where(inArray(focusBlocks.id, done));
+    deleted.push(...done);
+  }
+  return deleted;
 }
 
 export function screenTimeRepo(deps: RepoDeps) {
@@ -305,16 +345,14 @@ export function screenTimeRepo(deps: RepoDeps) {
             lte(focusBlocks.loggedDate, to),
           ),
         );
-      const deletedBuckets = await softDeleteSynced(
+      const deletedBuckets = await deleteBuckets(
         tx,
         deps,
-        screenBuckets,
         buckets.map((row) => row.id),
       );
-      const deletedBlocks = await softDeleteSynced(
+      const deletedBlocks = await deleteFocusBlocks(
         tx,
         deps,
-        focusBlocks,
         blocks.map((row) => row.id),
       );
       return { buckets: deletedBuckets.length, focusBlocks: deletedBlocks.length };
@@ -355,11 +393,10 @@ export function screenTimeRepo(deps: RepoDeps) {
             gte(focusBlocks.endedAt, since),
           ),
         );
-      const buckets = await softDeleteSynced(tx, deps, screenBuckets, bucketIds);
-      const deleted = await softDeleteSynced(
+      const buckets = await deleteBuckets(tx, deps, bucketIds);
+      const deleted = await deleteFocusBlocks(
         tx,
         deps,
-        focusBlocks,
         blocks.map((row) => row.id),
       );
       return { buckets: buckets.length, focusBlocks: deleted.length };
@@ -393,16 +430,14 @@ export function screenTimeRepo(deps: RepoDeps) {
             sql`lower(${focusBlocks.app}) = ${key}`,
           ),
         );
-      const deletedBuckets = await softDeleteSynced(
+      const deletedBuckets = await deleteBuckets(
         tx,
         deps,
-        screenBuckets,
         buckets.map((row) => row.id),
       );
-      const deletedBlocks = await softDeleteSynced(
+      const deletedBlocks = await deleteFocusBlocks(
         tx,
         deps,
-        focusBlocks,
         blocks.map((row) => row.id),
       );
       return { buckets: deletedBuckets.length, focusBlocks: deletedBlocks.length };
@@ -457,10 +492,9 @@ export function screenTimeRepo(deps: RepoDeps) {
         }
         activeSec += source.activeSec;
       }
-      await softDeleteSynced(
+      await deleteBuckets(
         tx,
         deps,
-        screenBuckets,
         sources.map((row) => row.id),
       );
       return { buckets: sources.length, activeSec };

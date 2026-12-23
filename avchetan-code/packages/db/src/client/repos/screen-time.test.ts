@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { openTestStore } from '../../../testing';
-import { syncOutbox } from '../../schema/sqlite/tables';
+import { screenBuckets, syncOutbox } from '../../schema/sqlite/tables';
 import { type ScreenTimeAdd, screenBucketId } from './screen-time';
 
 const PROJECT = '01900000-0000-7000-8000-000000000001';
@@ -192,6 +192,73 @@ describe('screenTime.deleteDays', () => {
     const left = await screenTime.listBuckets(store.db, '2026-12-01', '2026-12-31');
     expect(left.map((b) => b.loggedDate)).toEqual(['2026-12-18']);
   });
+  it('leaves a tombstone that no longer says which app or how long', async () => {
+    const { store } = await openTestStore();
+    const { screenTime } = store.repos;
+    const [bucket] = await store.write((tx) => screenTime.addTime(tx, [part()]));
+    const block = await store.write((tx) =>
+      screenTime.saveFocusBlock(tx, {
+        loggedDate: '2026-12-18',
+        startedAt: '2026-12-18T09:00:00.000Z',
+        endedAt: '2026-12-18T09:30:00.000Z',
+        activeSec: 1700,
+        projectId: null,
+        app: 'Code.exe',
+      }),
+    );
+
+    await store.write((tx) => screenTime.deleteDays(tx, '2026-12-18', '2026-12-18'));
+
+    const gone = await store.db
+      .select()
+      .from(screenBuckets)
+      .where(eq(screenBuckets.id, bucket?.id ?? ''));
+    expect(gone[0]).toMatchObject({
+      app: '',
+      appName: '',
+      tagPaths: [],
+      activeSec: 0,
+      switchCount: 0,
+      maxStreakSec: 0,
+    });
+    expect(gone[0]?.deletedAt).not.toBeNull();
+    expect(await outboxHas(store, 'screen_buckets', bucket?.id ?? '')).toBe(true);
+    expect(await screenTime.focusBlockById(store.db, block.id)).toMatchObject({
+      app: null,
+      activeSec: 0,
+    });
+
+    // Time again in that hour is written in full.
+    const [again] = await store.write((tx) => screenTime.addTime(tx, [part({ activeSec: 60 })]));
+    expect(again).toMatchObject({
+      app: 'Code.exe',
+      appName: 'Visual Studio Code',
+      activeSec: 60,
+      deletedAt: null,
+    });
+  });
+
+  it('deletes more hours than one statement may bind', async () => {
+    const { store } = await openTestStore();
+    const { screenTime } = store.repos;
+    // 2,100 buckets: 30 apps × 70 hours, past MAX_BOUND (900) twice.
+    const parts = Array.from({ length: 2100 }, (_, index) =>
+      part({
+        loggedDate: `2026-11-${String(10 + Math.floor(index / 720)).padStart(2, '0')}`,
+        hour: Math.floor(index / 30) % 24,
+        app: `App${index % 30}.exe`,
+      }),
+    );
+    await store.write((tx) => screenTime.addTime(tx, parts));
+
+    const deleted = await store.write((tx) =>
+      screenTime.deleteDays(tx, '1970-01-01', '9999-12-31'),
+    );
+
+    expect(deleted.buckets).toBe(2100);
+    expect(await screenTime.listBuckets(store.db, '2026-11-01', '2026-11-30')).toEqual([]);
+    // Saving 2,100 buckets one by one takes under a second here but over 10 s on a busy CI runner.
+  }, 30_000);
 });
 
 describe('screenTime ignore list', () => {
