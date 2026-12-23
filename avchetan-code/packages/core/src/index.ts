@@ -182,6 +182,7 @@ export {
   contextSettingsSchema,
   DEFAULT_CONTEXT_SETTINGS,
   DEFAULT_DENY_LIST,
+  displayAppName,
   type EntryWindowContext,
   filterContext,
   isBrowser,
@@ -366,6 +367,7 @@ export * from './queries/brief';
 export * from './queries/collections';
 export * from './queries/days';
 export * from './queries/people';
+export * from './queries/screen-time';
 export * from './queries/search';
 export * from './queries/trends';
 export {

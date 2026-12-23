@@ -30,6 +30,13 @@ const screenPart = (over: { hour?: number; activeSec?: number } = {}) => ({
   maxStreakSec: 300,
 });
 
+const unassignedToday = {
+  app: 'Code.exe',
+  from: TODAY,
+  to: TODAY,
+  before: { loggedDate: TODAY, hour: 23 },
+};
+
 type Store = ClientStore;
 type Tx = Parameters<Parameters<Store['write']>[0]>[0];
 type Snapshot = Map<string, { updatedAt: string; updatedByDevice: string; row: unknown }>;
@@ -282,6 +289,11 @@ const WRITES: Record<string, Write> = {
   'screenTime.deleteDays': (s, tx) => s.repos.screenTime.deleteDays(tx, TODAY, TODAY),
   'screenTime.ignoreApp': (s, tx) => s.repos.screenTime.ignoreApp(tx, 'vlc.exe', 'VLC'),
   'screenTime.unignoreApp': (s, tx) => s.repos.screenTime.unignoreApp(tx, 'SPOTIFY.EXE'),
+  'screenTime.setFocusBlockActivity': (s, tx, f) =>
+    s.repos.screenTime.setFocusBlockActivity(tx, f.focusBlock.id, f.activity.id),
+  'screenTime.deleteApp': (s, tx) => s.repos.screenTime.deleteApp(tx, 'CODE.EXE'),
+  'screenTime.moveToProject': (s, tx, f) =>
+    s.repos.screenTime.moveToProject(tx, unassignedToday, f.project.id),
   'screenTime.forgetOwn': (s, tx) =>
     s.repos.screenTime.forgetOwn(tx, [{ loggedDate: TODAY, hour: 9 }], '2026-10-26T09:30:00.000Z'),
 };
@@ -459,6 +471,11 @@ const READS: Record<string, DeletedCase> = {
     remove: (s, tx) => s.repos.screenTime.deleteDays(tx, TODAY, TODAY),
     read: (s) => s.repos.screenTime.listFocusBlocks(s.db, TODAY, TODAY),
     id: (f) => f.focusBlock.id,
+  },
+  'screenTime.unassigned': {
+    remove: (s, tx) => s.repos.screenTime.deleteApp(tx, 'Code.exe'),
+    read: (s) => s.repos.screenTime.unassigned(s.db, unassignedToday),
+    id: (f) => f.bucket.id,
   },
   'screenTime.listIgnoredApps': {
     remove: (s, tx) => s.repos.screenTime.unignoreApp(tx, 'Spotify.exe'),

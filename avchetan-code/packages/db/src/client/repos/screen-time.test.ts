@@ -213,3 +213,148 @@ describe('screenTime ignore list', () => {
     expect(await outboxHas(store, 'screen_ignored_apps', added.id)).toBe(true);
   });
 });
+
+describe('screenTime.deleteApp', () => {
+  it('deletes the app on every device, without case, and its blocks without a project', async () => {
+    const { store } = await openTestStore();
+    const { screenTime } = store.repos;
+    await store.write(async (tx) => {
+      await screenTime.addTime(tx, [
+        part({ app: 'Figma.exe', projectId: null }),
+        part({ app: 'figma.EXE', hour: 10 }),
+        part(),
+      ]);
+      await screenTime.saveFocusBlock(tx, {
+        loggedDate: '2026-12-18',
+        startedAt: '2026-12-18T09:00:00.000Z',
+        endedAt: '2026-12-18T09:40:00.000Z',
+        activeSec: 2400,
+        projectId: null,
+        app: 'Figma.exe',
+      });
+    });
+
+    const deleted = await store.write((tx) => screenTime.deleteApp(tx, 'FIGMA.exe'));
+
+    expect(deleted).toEqual({ buckets: 2, focusBlocks: 1 });
+    const left = await screenTime.listBuckets(store.db, '2026-12-18', '2026-12-18');
+    expect(left.map((bucket) => bucket.app)).toEqual(['Code.exe']);
+  });
+});
+
+describe('screenTime.moveToProject', () => {
+  const range = {
+    app: 'Figma.exe',
+    from: '2026-12-12',
+    to: '2026-12-18',
+    before: { loggedDate: '2026-12-18', hour: 10 },
+  };
+
+  it('moves only finished, unassigned hours, adding into the project bucket', async () => {
+    const { store } = await openTestStore();
+    const { screenTime } = store.repos;
+    await store.write((tx) =>
+      screenTime.addTime(tx, [
+        part({ app: 'Figma.exe', projectId: null, loggedDate: '2026-12-12', activeSec: 600 }),
+        part({ app: 'Figma.exe', projectId: null, activeSec: 300, maxStreakSec: 250 }),
+        // Already in the project this hour: the moved time is added to it.
+        part({ app: 'Figma.exe', activeSec: 100, maxStreakSec: 90 }),
+        // The current hour, still being recorded, and a day outside the range.
+        part({ app: 'Figma.exe', projectId: null, hour: 10 }),
+        part({ app: 'Figma.exe', projectId: null, loggedDate: '2026-12-11' }),
+      ]),
+    );
+    expect(
+      (await screenTime.unassigned(store.db, range)).reduce((sum, b) => sum + b.activeSec, 0),
+    ).toBe(900);
+
+    const moved = await store.write((tx) => screenTime.moveToProject(tx, range, PROJECT));
+
+    expect(moved).toEqual({ buckets: 2, activeSec: 900 });
+    const buckets = await screenTime.listBuckets(store.db, '2026-12-11', '2026-12-18');
+    const summary = buckets.map((b) => [b.loggedDate, b.hour, b.projectId, b.activeSec]);
+    expect(summary).toEqual([
+      ['2026-12-11', 9, null, 300],
+      ['2026-12-12', 9, PROJECT, 600],
+      ['2026-12-18', 9, PROJECT, 400],
+      ['2026-12-18', 10, null, 300],
+    ]);
+    expect(buckets.find((b) => b.loggedDate === '2026-12-18' && b.hour === 9)).toMatchObject({
+      maxStreakSec: 250,
+      switchCount: 4,
+    });
+    expect(await screenTime.unassigned(store.db, range)).toEqual([]);
+  });
+
+  it('keeps the recording device on the moved bucket, so it can add to it later', async () => {
+    const { store } = await openTestStore();
+    const { screenTime } = store.repos;
+    const [source] = await store.write((tx) =>
+      screenTime.addTime(tx, [part({ app: 'Figma.exe', projectId: null })]),
+    );
+    await store.write((tx) => screenTime.moveToProject(tx, range, PROJECT));
+    const [moved] = await screenTime.listBuckets(store.db, '2026-12-18', '2026-12-18');
+    expect(moved?.id).toBe(
+      screenBucketId(source?.deviceId ?? '', '2026-12-18', 9, 'figma.exe', PROJECT),
+    );
+  });
+});
+
+describe('screenTime.setFocusBlockActivity', () => {
+  it('remembers the activity a block was logged as', async () => {
+    const { store } = await openTestStore();
+    const { screenTime } = store.repos;
+    const block = await store.write((tx) =>
+      screenTime.saveFocusBlock(tx, {
+        loggedDate: '2026-12-18',
+        startedAt: '2026-12-18T09:00:00.000Z',
+        endedAt: '2026-12-18T09:40:00.000Z',
+        activeSec: 2400,
+        projectId: PROJECT,
+        app: null,
+      }),
+    );
+    const activityId = '01900000-0000-7000-8000-0000000000aa';
+    const saved = await store.write((tx) =>
+      screenTime.setFocusBlockActivity(tx, block.id, activityId),
+    );
+    expect(saved.activityId).toBe(activityId);
+    // A later write that grows the block keeps it.
+    const grown = await store.write((tx) =>
+      screenTime.saveFocusBlock(tx, {
+        loggedDate: '2026-12-18',
+        startedAt: '2026-12-18T09:00:00.000Z',
+        endedAt: '2026-12-18T09:50:00.000Z',
+        activeSec: 3000,
+        projectId: PROJECT,
+        app: null,
+      }),
+    );
+    expect(grown.activityId).toBe(activityId);
+  });
+});
+
+describe('activities.usualCategoryOf', () => {
+  it('gives the category most of the project’s live activities are in', async () => {
+    const { store } = await openTestStore();
+    const { activities, projects, categories } = store.repos;
+    const [work, health] = await Promise.all([
+      categories.findBySlug(store.db, 'work'),
+      categories.findBySlug(store.db, 'health'),
+    ]);
+    if (!work || !health) throw new Error('no seed categories');
+    const project = await store.write((tx) => projects.create(tx, { name: 'Garden' }));
+    expect(await activities.usualCategoryOf(store.db, project.id)).toBeNull();
+
+    await store.write(async (tx) => {
+      const base = { loggedDate: '2026-12-18', projectId: project.id };
+      await activities.create(tx, { ...base, title: 'Dug beds', categoryId: health.id });
+      await activities.create(tx, { ...base, title: 'Planned', categoryId: work.id });
+      const gone = await activities.create(tx, { ...base, title: 'X', categoryId: work.id });
+      await activities.softDelete(tx, gone.id);
+      await activities.create(tx, { ...base, title: 'Weeded', categoryId: health.id });
+    });
+
+    expect(await activities.usualCategoryOf(store.db, project.id)).toBe(health.id);
+  });
+});

@@ -1,11 +1,13 @@
 import { isValidLocalDate, ValidationError } from '@avchetan/shared';
+import { and, count, desc, eq } from 'drizzle-orm';
 import { normalizeMetrics } from '../../metrics/metrics';
 import type { RowOrigin } from '../../schema/enums';
 import { activities } from '../../schema/sqlite/tables';
-import type { Tx } from '../database';
+import type { ClientDb, Tx } from '../database';
 import {
   getById,
   insertSynced,
+  live,
   type RepoDeps,
   type Row,
   type RowPatch,
@@ -48,6 +50,18 @@ function validate(title: string | undefined, loggedDate: string | undefined) {
 export function activitiesRepo(deps: RepoDeps) {
   const repo = {
     /** Manually created (or system) activity. Extraction writes go through `@avchetan/core`. */
+    /** The category most of a project's activities are in, if it has any. */
+    async usualCategoryOf(db: ClientDb, projectId: string): Promise<string | null> {
+      const row = await db
+        .select({ categoryId: activities.categoryId, uses: count() })
+        .from(activities)
+        .where(and(live(activities), eq(activities.projectId, projectId)))
+        .groupBy(activities.categoryId)
+        .orderBy(desc(count()), activities.categoryId)
+        .get();
+      return row?.categoryId ?? null;
+    },
+
     create(tx: Tx, input: NewActivity): Promise<Activity> {
       validate(input.title, input.loggedDate);
       return insertSynced(tx, deps, activities, {

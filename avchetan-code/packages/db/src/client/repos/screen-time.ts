@@ -1,5 +1,5 @@
 import { derivedId, isUtcInstant, isValidLocalDate, ValidationError } from '@avchetan/shared';
-import { and, asc, eq, gte, lte } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { focusBlocks, screenBuckets, screenIgnoredApps } from '../../schema/sqlite/tables';
 import type { ClientDb, Tx } from '../database';
@@ -56,6 +56,15 @@ export const focusBlockFieldsSchema = z
   .refine((block) => block.startedAt <= block.endedAt, 'A focus block ends after it starts');
 export type FocusBlockFields = z.infer<typeof focusBlockFieldsSchema>;
 
+/** Unassigned time in one app: local dates `from`–`to`, only hours before `before`. */
+const unassignedRangeSchema = z.object({
+  app: appSchema,
+  from: localDateSchema,
+  to: localDateSchema,
+  before: z.object({ loggedDate: localDateSchema, hour: z.int().min(0).max(24) }),
+});
+export type UnassignedRange = z.infer<typeof unassignedRangeSchema>;
+
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
@@ -81,6 +90,32 @@ export const focusBlockId = (deviceId: string, startedAt: string) =>
   derivedId('focus_block', deviceId, startedAt);
 
 export const screenIgnoredAppId = (app: string) => derivedId('screen_ignored_app', appKey(app));
+
+/**
+ * Every device's time in `app` with no project, from `from` to `to`, in hours before
+ * `before` (the current hour, which the PC is still adding to, never counts).
+ */
+async function findUnassigned(db: ClientDb, range: UnassignedRange): Promise<ScreenBucket[]> {
+  const { app, from, to, before } = parse(unassignedRangeSchema, range);
+  const rows = await db
+    .select()
+    .from(screenBuckets)
+    .where(
+      and(
+        live(screenBuckets),
+        isNull(screenBuckets.projectId),
+        sql`lower(${screenBuckets.app}) = ${appKey(app)}`,
+        gte(screenBuckets.loggedDate, from),
+        lte(screenBuckets.loggedDate, to),
+      ),
+    )
+    .orderBy(asc(screenBuckets.loggedDate), asc(screenBuckets.hour));
+  return rows.filter(
+    (row) =>
+      row.loggedDate < before.loggedDate ||
+      (row.loggedDate === before.loggedDate && row.hour < before.hour),
+  );
+}
 
 export function screenTimeRepo(deps: RepoDeps) {
   return {
@@ -276,6 +311,107 @@ export function screenTimeRepo(deps: RepoDeps) {
         blocks.map((row) => row.id),
       );
       return { buckets: buckets.length, focusBlocks: deleted.length };
+    },
+
+    /** A focus block by ID, deleted or not. */
+    focusBlockById: (db: ClientDb, id: string) => getById(db, focusBlocks, id),
+
+    /** Marks a focus block as logged (**Log as activity**), or clears it. */
+    setFocusBlockActivity(tx: Tx, id: string, activityId: string | null): Promise<FocusBlock> {
+      return updateSynced(tx, deps, focusBlocks, id, { activityId });
+    },
+
+    /**
+     * **Ignore app**: deletes the app's past time on every device (case ignored), with the focus
+     * blocks named after it. Blocks that follow a project stay: they hold other apps' time too.
+     */
+    async deleteApp(tx: Tx, app: string): Promise<{ buckets: number; focusBlocks: number }> {
+      const key = appKey(parse(appSchema, app));
+      const buckets = await tx
+        .select({ id: screenBuckets.id })
+        .from(screenBuckets)
+        .where(and(live(screenBuckets), sql`lower(${screenBuckets.app}) = ${key}`));
+      const blocks = await tx
+        .select({ id: focusBlocks.id })
+        .from(focusBlocks)
+        .where(
+          and(
+            live(focusBlocks),
+            isNull(focusBlocks.projectId),
+            sql`lower(${focusBlocks.app}) = ${key}`,
+          ),
+        );
+      const deletedBuckets = await softDeleteSynced(
+        tx,
+        deps,
+        screenBuckets,
+        buckets.map((row) => row.id),
+      );
+      const deletedBlocks = await softDeleteSynced(
+        tx,
+        deps,
+        focusBlocks,
+        blocks.map((row) => row.id),
+      );
+      return { buckets: deletedBuckets.length, focusBlocks: deletedBlocks.length };
+    },
+
+    /** Unassigned time in an app, for the *last 7 days* offer. */
+    unassigned: findUnassigned,
+
+    /**
+     * **Assign to project** for past time: adds each finished hour's unassigned time in `app` to
+     * the same device's bucket for that project and soft-deletes the source, so no two devices
+     * change one row's time. Returns the seconds moved.
+     */
+    async moveToProject(
+      tx: Tx,
+      range: UnassignedRange,
+      projectId: string,
+    ): Promise<{ buckets: number; activeSec: number }> {
+      const target = parse(z.uuid(), projectId);
+      const sources = await findUnassigned(tx, range);
+      let activeSec = 0;
+      for (const source of sources) {
+        const id = screenBucketId(
+          source.deviceId,
+          source.loggedDate,
+          source.hour,
+          source.app,
+          target,
+        );
+        const existing = await getById(tx, screenBuckets, id);
+        if (existing && !existing.deletedAt) {
+          await updateSynced(tx, deps, screenBuckets, id, {
+            tagPaths: [...new Set([...existing.tagPaths, ...source.tagPaths])],
+            activeSec: existing.activeSec + source.activeSec,
+            switchCount: existing.switchCount + source.switchCount,
+            maxStreakSec: Math.max(existing.maxStreakSec, source.maxStreakSec),
+          });
+        } else {
+          await upsertSynced(tx, deps, screenBuckets, {
+            id,
+            deviceId: source.deviceId,
+            loggedDate: source.loggedDate,
+            hour: source.hour,
+            app: source.app,
+            appName: source.appName,
+            projectId: target,
+            tagPaths: source.tagPaths,
+            activeSec: source.activeSec,
+            switchCount: source.switchCount,
+            maxStreakSec: source.maxStreakSec,
+          });
+        }
+        activeSec += source.activeSec;
+      }
+      await softDeleteSynced(
+        tx,
+        deps,
+        screenBuckets,
+        sources.map((row) => row.id),
+      );
+      return { buckets: sources.length, activeSec };
     },
 
     /** The synced list of apps screen time doesn't record, by name. */

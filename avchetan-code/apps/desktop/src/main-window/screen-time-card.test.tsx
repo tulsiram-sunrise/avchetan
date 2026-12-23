@@ -1,0 +1,108 @@
+// @vitest-environment happy-dom
+import { saveScreenTimeSettings } from '@avchetan/core';
+import type { ClientStore } from '@avchetan/db/sqlite';
+import { openTestStore } from '@avchetan/db/testing';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { AppServices } from '../app-services';
+import { ServicesProvider } from '../services-context';
+import { ScreenTimeCard } from './screen-time-card';
+
+const DAY = '2026-12-18';
+
+const part = (over: { app?: string; hour?: number; loggedDate?: string } = {}) => ({
+  loggedDate: over.loggedDate ?? DAY,
+  hour: over.hour ?? 9,
+  app: over.app ?? 'Figma.exe',
+  appName: 'Figma',
+  projectId: null,
+  tagPaths: [],
+  activeSec: 3000,
+  switchCount: 1,
+  maxStreakSec: 600,
+});
+
+function renderCard(store: ClientStore, day = DAY, today = DAY) {
+  const run = vi.fn(async () => undefined);
+  const services = {
+    store,
+    timeZone: { current: () => 'UTC' },
+    actions: { run },
+  } as unknown as AppServices;
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <ServicesProvider services={services}>
+        <ScreenTimeCard day={day} today={today} />
+      </ServicesProvider>
+    </QueryClientProvider>,
+  );
+  return run;
+}
+
+afterEach(cleanup);
+
+describe('ScreenTimeCard', () => {
+  it('opens to projects, focus blocks and late time, and logs a block', async () => {
+    const { store } = await openTestStore();
+    const block = await store.write(async (tx) => {
+      await store.repos.screenTime.addTime(tx, [
+        part(),
+        part({ hour: 23 }),
+        part({ loggedDate: '2026-12-19', hour: 1 }),
+      ]);
+      return store.repos.screenTime.saveFocusBlock(tx, {
+        loggedDate: DAY,
+        startedAt: '2026-12-18T09:00:00.000Z',
+        endedAt: '2026-12-18T09:50:00.000Z',
+        activeSec: 3000,
+        projectId: null,
+        app: 'Figma.exe',
+      });
+    });
+    const run = renderCard(store);
+
+    const header = await screen.findByRole('button', { name: /Screen time · 1 h 40 min/ });
+    expect(header.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(header);
+
+    expect(screen.getByRole('button', { name: /No project, 1 h 40 min/ })).toBeTruthy();
+    expect(screen.getByText('Late: 1 h 40 min after 23:00')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Log focus 09:00–09:50 as an activity' }));
+    await waitFor(() =>
+      expect(run).toHaveBeenCalledWith('screen.logFocusBlock', { id: block.id, timeZone: 'UTC' }),
+    );
+  });
+
+  it('asks before ignoring an app', async () => {
+    const { store } = await openTestStore();
+    await store.write((tx) => store.repos.screenTime.addTime(tx, [part()]));
+    const run = renderCard(store);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Screen time/ }));
+    fireEvent.click(screen.getByRole('button', { name: /No project/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ignore Figma' }));
+
+    expect(run).not.toHaveBeenCalled();
+    expect(screen.getByText(/past screen time is deleted on all your devices/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ignore and delete' }));
+    await waitFor(() =>
+      expect(run).toHaveBeenCalledWith('screen.ignoreApp', { app: 'Figma.exe', appName: 'Figma' }),
+    );
+  });
+
+  it('shows nothing on a day without screen time, and “off” only on today', async () => {
+    const { store } = await openTestStore();
+    await saveScreenTimeSettings(store, { offered: true });
+
+    renderCard(store, '2026-12-17');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByLabelText('Screen time')).toBeNull();
+    cleanup();
+
+    renderCard(store);
+    expect(await screen.findByText('Screen time is off.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Turn on' })).toBeTruthy();
+  });
+});

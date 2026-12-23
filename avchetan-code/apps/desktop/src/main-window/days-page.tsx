@@ -34,6 +34,7 @@ import { DailyBrief } from './daily-brief';
 import { DayCoverageCard } from './day-coverage-card';
 import { isTyping } from './keys';
 import { RecoveryKeyBanner } from './recovery-key';
+import { ScreenTimeCard } from './screen-time-card';
 import { ScreenTimeOffer } from './screen-time-offer';
 import { SyncWarningBanner } from './sync-warning-banner';
 import { TimelineEntry } from './timeline';
@@ -435,6 +436,8 @@ function DayPanel(props: {
       <DayCoverageCard day={day} today={today} />
 
       <ChoreCard day={day} />
+
+      {day <= today ? <ScreenTimeCard day={day} today={today} /> : null}
 
       {tasks.data ? <DayTasks tasks={tasks.data} /> : null}
 
