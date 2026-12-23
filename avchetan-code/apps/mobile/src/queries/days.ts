@@ -2,9 +2,11 @@ import {
   dayActivitiesQuery,
   dayCoverageQuery,
   dayEntriesQuery,
+  dayScreenTimeQuery,
   dayTasksQuery,
   monthDotsQuery,
   resolvedCategoriesQuery,
+  unassignedScreenTimeQuery,
 } from '@avchetan/core';
 import {
   DAY_COVERAGE_SETTING,
@@ -123,5 +125,20 @@ export function useDayCoverage(day: string, today: string, enabled: boolean) {
     ...dayCoverageQuery(store, day, today, zone),
     enabled,
     refetchInterval: day === today ? 5 * 60_000 : false,
+  });
+}
+
+/** The PC's screen time on `day`, synced (docs/product/screen-time.md#4-the-screen-time-card). */
+export function useDayScreenTime(day: string) {
+  const { store } = useServices();
+  return useQuery(dayScreenTimeQuery(store, day));
+}
+
+/** For *Also give the last 7 days…?*: the app's unassigned time before the current hour. */
+export function useUnassignedScreenTime(app: string | null, today: string, currentHour: number) {
+  const { store } = useServices();
+  return useQuery({
+    ...unassignedScreenTimeQuery(store, app ?? '', today, currentHour),
+    enabled: app !== null,
   });
 }

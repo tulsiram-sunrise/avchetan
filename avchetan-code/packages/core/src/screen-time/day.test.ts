@@ -229,6 +229,33 @@ describe('the Screen time card’s writes', () => {
     ]);
   });
 
+  it('takes an app off the ignore list', async () => {
+    const { store, context } = await setup();
+    await runWrite(context, 'screen.ignoreApp', { app: 'Figma.exe', appName: 'Figma' });
+    await runWrite(context, 'screen.unignoreApp', { app: 'FIGMA.EXE' });
+    expect(await store.repos.screenTime.isIgnored(store.db, 'Figma.exe')).toBe(false);
+  });
+
+  it('deletes a range of days, or everything, and refuses a range back to front', async () => {
+    const { store, context } = await setup();
+    const on = (loggedDate: string) => ({ ...part(), loggedDate });
+    await store.write((tx) =>
+      store.repos.screenTime.addTime(tx, [on('2026-12-10'), on('2026-12-12'), on('2026-12-15')]),
+    );
+    const left = async () =>
+      (await store.repos.screenTime.listBuckets(store.db, '2026-01-01', '2026-12-31')).map(
+        (bucket) => bucket.loggedDate,
+      );
+
+    await expect(
+      runWrite(context, 'screen.deleteRange', { from: '2026-12-15', to: '2026-12-10' }),
+    ).rejects.toThrow();
+    await runWrite(context, 'screen.deleteRange', { from: '2026-12-11', to: '2026-12-15' });
+    expect(await left()).toEqual(['2026-12-10']);
+    await runWrite(context, 'screen.deleteRange', { everything: true });
+    expect(await left()).toEqual([]);
+  });
+
   it('deletes one day’s screen time', async () => {
     const { store, context } = await setup();
     await store.write((tx) =>

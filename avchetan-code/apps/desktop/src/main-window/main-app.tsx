@@ -68,6 +68,8 @@ export function MainApp(props: {
   const [searchChoice, setSearchChoice] = useState<FilterChoice>(NO_FILTERS);
   const [searchFocus, setSearchFocus] = useState(0);
   const [keysOpen, setKeysOpen] = useState(false);
+  // Counts clicks on Days in the sidebar: each opens today, even when Days is already showing.
+  const [daysVisit, setDaysVisit] = useState(0);
   useRefreshAfterWrites();
   useAppEvent('main:navigate', (payload) => {
     setView(payload.view);
@@ -119,7 +121,12 @@ export function MainApp(props: {
     switch (view) {
       case 'timeline':
         return (
-          <DaysPage requestedDay={target.day} requestedEntry={target.entryId} onOpenTag={openTag} />
+          <DaysPage
+            key={daysVisit}
+            requestedDay={target.day}
+            requestedEntry={target.entryId}
+            onOpenTag={openTag}
+          />
         );
       case 'search':
         return (
@@ -195,14 +202,17 @@ export function MainApp(props: {
                   : 'hover:bg-surface-raised'
               }`}
               onClick={() => {
-                // Clicking a section opens its own start, not a person or entry from search.
+                // Clicking a section opens its own start, not a person or entry from search:
+                // Days opens today, not the day a search or notification last opened.
                 setTarget((t) => ({
                   ...t,
+                  day: null,
                   entryId: null,
                   personId: null,
                   tagPath: null,
                   projectId: null,
                 }));
+                if (item.id === 'timeline') setDaysVisit((n) => n + 1);
                 setView(item.id);
               }}
             >
