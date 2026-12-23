@@ -6,8 +6,10 @@ import {
   loadExtractionMode,
   loadExtractionSettings,
   loadRingSetting,
+  loadTimeZone,
   RING_SETTING,
   saveRingSetting,
+  saveTimeZone,
   startDetailedLog,
   stopDetailedLog,
 } from '@avchetan/core';
@@ -17,7 +19,6 @@ import { emitAppEvent } from '../native/events';
 import { PC_RINGS_BY_DEFAULT } from '../services/reminders';
 import { loadSeeThrough, type SeeThrough, saveSeeThrough } from '../services/see-through';
 import { loadSubmitKey, type SubmitKey, saveSubmitKey } from '../services/submit-key';
-import { loadTimeZone, saveTimeZone } from '../services/time-zone';
 import { useServices } from '../services-context';
 
 const log = createLogger('queries');

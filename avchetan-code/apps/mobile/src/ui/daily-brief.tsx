@@ -6,7 +6,7 @@ import {
   parseBriefNotes,
 } from '@avchetan/core';
 import type { Activity, PromiseItem, Task } from '@avchetan/db/sqlite';
-import { addDays, describeError, formatMadeAt, systemTimeZone } from '@avchetan/shared';
+import { addDays, describeError, formatMadeAt } from '@avchetan/shared';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import {
@@ -23,6 +23,7 @@ import {
 import { useDayEntries } from '../queries/days';
 import { useWaitingDue } from '../queries/people';
 import { useEditTask } from '../queries/writes';
+import { appTimeZone } from '../services/time-zone';
 import { Button, Failure, HelpLink } from './parts';
 import { shortDay } from './task-promises';
 
@@ -148,7 +149,7 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
       className="gap-2 rounded-lg border border-line bg-surfaceRaised p-3"
     >
       <Text className="text-xs font-semibold uppercase tracking-wide text-inkMuted">
-        Daily brief · {formatMadeAt(props.brief.updatedAt, props.day, systemTimeZone())}
+        Daily brief · {formatMadeAt(props.brief.updatedAt, props.day, appTimeZone())}
       </Text>
       {'lines' in text ? null : <PartHeading kind="you_wrote" />}
       {bullets.map(({ key, content, mark }) => {

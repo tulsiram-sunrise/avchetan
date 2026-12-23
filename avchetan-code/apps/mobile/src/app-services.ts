@@ -6,7 +6,7 @@ import {
   type UndoStack,
 } from '@avchetan/core';
 import { type ClientStore, openClientStore, startRoutineDays } from '@avchetan/db/sqlite';
-import { createLogger, localDate, systemTimeZone } from '@avchetan/shared';
+import { createLogger, localDate } from '@avchetan/shared';
 import type { SyncEngine } from '@avchetan/sync';
 import { AppState } from 'react-native';
 import { createExpoPlatform, type Platform } from './platform';
@@ -18,6 +18,7 @@ import { createDeviceDeps } from './services/device';
 import { createExtractionService } from './services/extraction';
 import { scheduleNotifications } from './services/notifications';
 import { createSyncService } from './services/sync';
+import { appTimeZone, refreshTimeZone } from './services/time-zone';
 
 const log = createLogger('app');
 
@@ -39,6 +40,10 @@ async function openAppServices(platform: Platform): Promise<AppServices> {
   const started = performance.now();
   const store = await openClientStore({ executor: platform.sqlite });
   log.info('store ready', { durationMs: Math.round(performance.now() - started) });
+  // Before anything counts days: the zone chosen in More → Time zone.
+  await refreshTimeZone(store).catch(() =>
+    log.warn("could not read the time zone setting, using the phone's"),
+  );
   // Each needs the other: organizing queues a sync, and a sync may bring entries to organize.
   const extraction = createExtractionService(store, platform, () => {
     refreshAll();
@@ -49,7 +54,7 @@ async function openAppServices(platform: Platform): Promise<AppServices> {
     else void sync.syncNow();
   });
   const sync = createSyncService(store, platform, extraction);
-  const device = createDeviceDeps(store, platform, systemTimeZone);
+  const device = createDeviceDeps(store, platform, appTimeZone);
   startBackups({ store, platform });
   // Once after the v0.5.0 update: past entries with money or sleep are organized again.
   recheckOlderEntriesOnce(store)
@@ -61,7 +66,7 @@ async function openAppServices(platform: Platform): Promise<AppServices> {
   startRoutineDays({
     store,
     scheduler: platform.scheduler,
-    today: () => localDate(store.clock.now(), systemTimeZone()),
+    today: () => localDate(store.clock.now(), appTimeZone()),
     onMade: () => {
       refreshAll();
       void scheduleNotifications(store);

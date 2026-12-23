@@ -11,12 +11,12 @@ import {
   isValidLocalDate,
   type LocalDate,
   localDate,
-  systemTimeZone,
   toAppError,
 } from '@avchetan/shared';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { loadPhoneRing } from './task-reminders';
+import { appTimeZone } from './time-zone';
 
 const log = createLogger('chore-evening');
 
@@ -66,7 +66,7 @@ export async function chooseChoreEvening(
  */
 export async function scheduleChoreEvening(store: ClientStore): Promise<void> {
   try {
-    const timeZone = systemTimeZone();
+    const timeZone = appTimeZone();
     const now = store.clock.now();
     const today = localDate(now, timeZone);
     const id = `${ID_PREFIX}${today}`;

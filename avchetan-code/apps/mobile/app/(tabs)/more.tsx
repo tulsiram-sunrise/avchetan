@@ -79,6 +79,16 @@ const GROUPS: { title: string; items: Item[] }[] = [
     ],
   },
   {
+    title: 'General',
+    items: [
+      {
+        title: 'Time zone',
+        hint: 'Which day an entry belongs to, on this phone.',
+        href: '/settings/time-zone',
+      },
+    ],
+  },
+  {
     title: 'Help',
     items: [
       {

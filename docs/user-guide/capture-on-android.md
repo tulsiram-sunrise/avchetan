@@ -86,7 +86,13 @@ An entry's tags show under it on **Days**; tap one to open the tag's page. **Mor
 
 ## The More tab
 
-**More** is grouped: **Your stuff** (Routines, Reminders, People, Tags, Projects, Trends), **AI and capture** (AI models, Voice, Daily brief, What Avchetan learned), **Privacy** (App lock, Private tags), **Connection and data** (Sync, Your data, Setup check) and **Help** (User guide, Report a problem, Log, Run setup again). **Log** shows what the app did since you opened it; its **Detailed log for 1 hour** adds each request, sync step and entry organized when you are asked for a detailed log ([Send a log](troubleshooting.md#send-a-log)).
+**More** is grouped: **Your stuff** (Routines, Reminders, People, Tags, Projects, Trends), **AI and capture** (AI models, Voice, Daily brief, What Avchetan learned), **Privacy** (App lock, Private tags), **Connection and data** (Sync, Your data, Setup check), **General** ([Time zone](#time-zone)) and **Help** (User guide, Report a problem, Log, Run setup again). **Log** shows what the app did since you opened it; its **Detailed log for 1 hour** adds each request, sync step and entry organized when you are asked for a detailed log ([Send a log](troubleshooting.md#send-a-log)).
+
+## Time zone
+
+Avchetan counts days in Android's time zone. To use another one, open **More → Time zone**, find a city (*Kolkata*, *London*) or type the zone's full name (*Asia/Kolkata*), and tap it. **Use the phone's** goes back to Android's zone.
+
+The zone decides which day a new entry belongs to, what *today* and *tomorrow* mean, and when the brief and reminders come. It is only for this phone: the PC has its own (Settings → General → Time zone), and nothing about it syncs. Screen time stays on the day the PC counted it, so with different zones on the PC and the phone, the phone shows the PC's day as the PC saw it.
 
 ## Change or fix an entry
 

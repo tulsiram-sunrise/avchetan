@@ -13,7 +13,6 @@ import {
   isValidLocalDate,
   moveDates,
   repeatRuleSchema,
-  systemTimeZone,
 } from '@avchetan/shared';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRef, useState } from 'react';
@@ -33,6 +32,7 @@ import {
   usePartlyDone,
   useSetTaskDone,
 } from '../queries/writes';
+import { appTimeZone } from '../services/time-zone';
 import { useServices } from '../services-context';
 import { usePalette } from '../theme/theme';
 import { Button, Failure, Field } from './parts';
@@ -82,7 +82,7 @@ function statusText(task: Task, repeat: string | null, reminder: string | null):
   const state = taskState(task);
   if (state === 'cancelled') parts.push('Cancelled');
   if (state === 'done') {
-    const late = finishedDaysLate(task, systemTimeZone());
+    const late = finishedDaysLate(task, appTimeZone());
     if (late !== null) parts.push(`Done ${formatTiming(late)}`);
   }
   if (state === 'open' && task.progressPct !== null) parts.push(`${task.progressPct}% done`);

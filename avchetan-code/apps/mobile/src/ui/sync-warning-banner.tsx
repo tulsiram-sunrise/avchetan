@@ -1,7 +1,7 @@
-import { systemTimeZone } from '@avchetan/shared';
 import { syncWarningText } from '@avchetan/sync';
 import { Text, View } from 'react-native';
 import { useSyncWarning } from '../queries/sync';
+import { appTimeZone } from '../services/time-zone';
 import { usePalette } from '../theme/theme';
 import { HelpLink } from './parts';
 
@@ -21,7 +21,7 @@ export function SyncWarningBanner() {
       style={{ backgroundColor: `${palette.warn}26` }}
     >
       <Text className="text-sm font-medium text-ink">
-        {syncWarningText(warning.data, systemTimeZone())}
+        {syncWarningText(warning.data, appTimeZone())}
       </Text>
       <Text className="text-sm text-inkMuted">
         {warning.data.fix} Pull down to try again. <HelpLink code={warning.data.helpCode} />

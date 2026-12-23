@@ -158,6 +158,8 @@ Three new **synced** tables (decided 2026-12-11: screen time syncs like everythi
 
 **Decided (2026-12-12):** the phone gets **Settings → General → Time zone**, default **Use the phone's**, the same setting the PC has (`general.timezone`). It is per device and not synced. The phone's brief, Ask's *today* and its day grouping use it. Screen time keeps the date it was recorded on, so a phone set to another time zone shows the PC's day as the PC counted it.
 
+**Built on Day 10 (2026-12-18):** the setting moved from the desktop into `packages/core/src/device/time-zone.ts`, so both apps read and write the same `general.timezone`. The phone keeps its choice in memory (`apps/mobile/src/services/time-zone.ts`, read when the store opens and after a change), and everything that counted days in Android's zone uses it: capture, Days and *today*, Ask, the brief and its reminder, chores, tasks, search, export names and the zone sent to the hub. The screen is **More → General → Time zone** (the phone's More has no Settings page): a list to search by city, or a full zone name typed in, and **Use the phone's**. The list always includes about 50 common zones, because Android's engine may not list zones, and Node and Chromium list some only by old names (*Asia/Calcutta*). A change refreshes every screen, sets the reminders again and syncs, so the hub has the new zone.
+
 ## Privacy, in short
 
 - Off until you turn it on; one pause for window context and screen time; **Forget the last hour**; delete a day, a range or everything.

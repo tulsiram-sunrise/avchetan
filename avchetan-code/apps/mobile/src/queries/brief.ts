@@ -10,7 +10,7 @@ import {
   weeklyReviewQuery,
   weekSummaryQuery,
 } from '@avchetan/core';
-import { systemTimeZone } from '@avchetan/shared';
+
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { refreshAll } from '../query-client';
 import {
@@ -18,6 +18,7 @@ import {
   loadReminderChoice,
   scheduleBriefReminder,
 } from '../services/brief-reminder';
+import { appTimeZone } from '../services/time-zone';
 import { useServices } from '../services-context';
 
 /** Every write refreshes every query on the phone (query-client.ts), so keys only need to differ. */
@@ -99,7 +100,7 @@ export function useChooseReminder() {
 /** The numbers of the week ending `sunday`, read live (docs/product/weekly-review.md). */
 export function useWeekSummary(sunday: string) {
   const { store } = useServices();
-  return useQuery(weekSummaryQuery(store, sunday, systemTimeZone()));
+  return useQuery(weekSummaryQuery(store, sunday, appTimeZone()));
 }
 
 /** The saved review of that week, or null (none yet, a thin week, or deleted). */

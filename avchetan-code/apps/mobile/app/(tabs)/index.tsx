@@ -5,7 +5,6 @@ import {
   formatLocalDate,
   isValidLocalDate,
   localDate,
-  systemTimeZone,
   toAppError,
 } from '@avchetan/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -28,6 +27,7 @@ import { useRecoveryState } from '../../src/queries/recovery-key';
 import { useConnection } from '../../src/queries/sync';
 import { needsSetup } from '../../src/services/first-run';
 import { byRawLog } from '../../src/services/grouping';
+import { appTimeZone } from '../../src/services/time-zone';
 import { useServices } from '../../src/services-context';
 import { usePalette } from '../../src/theme/theme';
 import { CaptureButton } from '../../src/ui/capture-button';
@@ -231,7 +231,7 @@ function DayContent(props: { day: string; today: string; entryInView: string | n
       ))}
       {count > 0 ? <SectionTitle title="Entries" /> : null}
       {(entries.data ?? []).map((rawLog) => {
-        const typedOn = localDate(rawLog.capturedAt, systemTimeZone());
+        const typedOn = localDate(rawLog.capturedAt, appTimeZone());
         return (
           <EntryRow
             key={rawLog.id}

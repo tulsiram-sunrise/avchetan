@@ -1,11 +1,12 @@
 import { describeReminder, reminderDraft, reminderInstant } from '@avchetan/core';
 import { type Task, taskState } from '@avchetan/db/sqlite';
-import { isValidLocalDate, isValidLocalTime, systemTimeZone } from '@avchetan/shared';
+import { isValidLocalDate, isValidLocalTime } from '@avchetan/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useToday } from '../queries/days';
 import { useRing, useSetReminder } from '../queries/reminders';
+import { appTimeZone } from '../services/time-zone';
 import { useServices } from '../services-context';
 import { Button, Failure, Field } from './parts';
 
@@ -13,7 +14,7 @@ import { Button, Failure, Field } from './parts';
 export function useReminderLabel(task: Task): string | null {
   const today = useToday();
   if (!task.remindAt || taskState(task) !== 'open') return null;
-  return `⏰ ${describeReminder(task.remindAt, today, systemTimeZone())}`;
+  return `⏰ ${describeReminder(task.remindAt, today, appTimeZone())}`;
 }
 
 /** Remind me: a local date and time, turned into the instant here. */
@@ -30,7 +31,7 @@ export function ReminderEditor({ task, onClose }: { task: Task; onClose: () => v
       <View className="flex-row flex-wrap gap-2">
         <Button
           label={task.remindAt ? 'Change reminder' : 'Remind me'}
-          onPress={() => setDraft(reminderDraft(task, today, systemTimeZone()))}
+          onPress={() => setDraft(reminderDraft(task, today, appTimeZone()))}
         />
         {task.remindAt ? (
           <Button
@@ -46,7 +47,7 @@ export function ReminderEditor({ task, onClose }: { task: Task; onClose: () => v
   const date = draft.date.trim();
   const time = draft.time.trim();
   const valid = isValidLocalDate(date) && isValidLocalTime(time);
-  const at = valid ? reminderInstant(date, time, systemTimeZone()) : null;
+  const at = valid ? reminderInstant(date, time, appTimeZone()) : null;
   const past = at !== null && at <= store.clock.now();
   const silent = ring.data !== undefined && !(ring.data.ring && ring.data.allowed);
 

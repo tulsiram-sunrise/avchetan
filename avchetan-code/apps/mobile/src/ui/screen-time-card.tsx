@@ -9,13 +9,14 @@ import {
   type ScreenProjectTime,
   screenDurationText,
 } from '@avchetan/core';
-import { systemTimeZone } from '@avchetan/shared';
+
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useProjectList } from '../queries/collections';
 import { useDayScreenTime, useRuleSuggestions, useUnassignedScreenTime } from '../queries/days';
 import { useAction } from '../queries/entries';
+import { appTimeZone } from '../services/time-zone';
 import { useServices } from '../services-context';
 import { usePalette } from '../theme/theme';
 import { Button, Failure } from './parts';
@@ -243,7 +244,7 @@ function AssignApp(props: { app: ScreenAppTime; today: string; onDone: () => voi
   const [picking, setPicking] = useState(true);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [currentHour] = useState(
-    () => localHourOf(Date.parse(store.clock.now()), systemTimeZone()).hour,
+    () => localHourOf(Date.parse(store.clock.now()), appTimeZone()).hour,
   );
   const assigned = projectId !== null && assign.isSuccess;
   const unassigned = useUnassignedScreenTime(assigned ? app.app : null, today, currentHour);
@@ -330,7 +331,7 @@ function AssignApp(props: { app: ScreenAppTime; today: string; onDone: () => voi
 function FocusRow(props: { block: ScreenFocusBlock; subject: string }) {
   const { block, subject } = props;
   const logAction = useAction('screen.logFocusBlock');
-  const zone = systemTimeZone();
+  const zone = appTimeZone();
   const times = focusTimesText(block, zone);
   return (
     <View className="gap-1">

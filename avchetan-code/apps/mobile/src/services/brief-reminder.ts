@@ -1,16 +1,10 @@
 import { isSunday, loadBriefSettings } from '@avchetan/core';
 import { type ClientStore, defineSetting } from '@avchetan/db/sqlite';
-import {
-  createLogger,
-  type LocalDate,
-  localDate,
-  startOfDay,
-  systemTimeZone,
-  toAppError,
-} from '@avchetan/shared';
+import { createLogger, type LocalDate, localDate, startOfDay, toAppError } from '@avchetan/shared';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { z } from 'zod';
+import { appTimeZone } from './time-zone';
 
 const log = createLogger('brief-reminder');
 
@@ -64,7 +58,7 @@ async function ensureChannel(): Promise<void> {
  */
 export async function scheduleBriefReminder(store: ClientStore): Promise<void> {
   try {
-    const timeZone = systemTimeZone();
+    const timeZone = appTimeZone();
     const today = localDate(store.clock.now(), timeZone);
     const id = `${ID_PREFIX}${today}`;
     const [choice, settings, entries, permission] = await Promise.all([

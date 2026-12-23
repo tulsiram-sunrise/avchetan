@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createTimeZoneCache, loadTimeZone, saveTimeZone } from './time-zone';
 
 describe('time zone setting', () => {
-  it('follows Windows until a zone is chosen', async () => {
+  it('follows the system until a zone is chosen', async () => {
     const { store } = await openTestStore();
     const cache = createTimeZoneCache(store);
 
@@ -13,7 +13,7 @@ describe('time zone setting', () => {
     expect(cache.current()).toBe(systemTimeZone());
   });
 
-  it('uses the chosen zone after a refresh, then goes back to Windows', async () => {
+  it('uses the chosen zone after a refresh, then goes back to the system', async () => {
     const { store } = await openTestStore();
     const cache = createTimeZoneCache(store);
 
