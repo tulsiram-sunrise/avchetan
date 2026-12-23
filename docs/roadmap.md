@@ -446,6 +446,8 @@ Planned 2026-12-12 ([R31](open-questions.md#resolved)), to be planned in detail 
 
 **Before it starts, a small CI PR:** pull requests run `pnpm audit --prod` and `cargo audit` only when a lockfile changes, and a nightly run on master opens or updates one GitHub issue when a new advisory appears, so an advisory published overnight no longer fails unrelated PRs. With it, a test-only helper that inserts many rows in one statement, and `pnpm check` runs tests two packages at a time.
 
+**Then, also before it starts: file size** (decided 2026-12-23, [R36](open-questions.md#resolved)). The [code style](conventions/code-style.md) says files stay at about 300 lines or less, but nothing checked it, and 62 source files had grown past it (the largest about 920 lines of code). First `pnpm size:check` in CI, in the CI PR above: a new file fails over 300 lines (Rust counted without its `#[cfg(test)]` block); today's larger files are listed with their current size and may only shrink; declarative files (the schema tables, registries, `index.ts` barrels, the demo seed) are named exceptions with a reason; the `code-reviewer` agent checks it too, with Biome's function complexity rule. Then 2–3 days of splitting, one PR a day, with no change in behaviour: the largest first (`commands/hub.rs`, `voice.rs`, `people.ts`, `commands/data.rs`, `db_crypt.rs`, `days-page.tsx`, `repos/screen-time.ts`, `screen_time.rs`) until no file is over about 450; the rest shrink when they are next changed.
+
 The phone:
 - **The phone's own screen time:** a local Expo module (`apps/mobile/modules/screen-usage`) over Android's `UsageStatsManager`. Usage access is a special permission turned on by hand in Android's settings, so the screen explains it and opens the right page. Android keeps about a week of events, so the phone reads them at its background task and when opened, from where it stopped; a phone that doesn't run Avchetan for longer leaves a gap, and the card says so. It writes the same tables with its own device ID, and the card gains a *Phone* part. Its settings move to the phone too.
 - **Find the PC over Bluetooth, on a button press**, as described in [Later](#later--unscheduled).
@@ -494,7 +496,7 @@ Scheduled 2026-12-23 ([R34](open-questions.md#resolved)): the *Extraction accura
 3. **One test keeps the app lock timings the same** in Rust (`app_lock.rs`) and TypeScript (`packages/shared/src/app-lock.ts`).
 4. **A README for `packages/shared`** that says what belongs there: today it also holds the repeat rule, app lock timings, formatting and error help, because `db` can't import `core`.
 
-Stays unscheduled: splitting `packages/db/src/client/people.ts` (about 770 lines), `voice.rs` and `commands/hub.rs` (about 1,100 lines each), each when it is next changed for something else.
+Splitting `packages/db/src/client/people.ts`, `voice.rs` and `commands/hub.rs` is now part of the [file size days](#v08x--the-phones-screen-time-and-find-my-pc) before v0.8.x.
 
 Settled: the PC app can't reach arbitrary hosts from its web view (no HTTP plugin; the content security policy allows only the app's own commands, so every request goes through Rust). The app lock covers only the screen; SQLCipher (v0.6.0) is the real protection of the data.
 
