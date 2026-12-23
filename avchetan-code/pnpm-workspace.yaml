@@ -27,6 +27,9 @@ overrides:
   # same majors. Remove when Expo requires them.
   "semver@>=6.0.0 <6.3.2": 6.3.2
   "semver@>=7.0.0 <7.8.6": 7.8.6
+  # A fixed postcss-selector-parser (GHSA-67xj-gfww-g738) inside Tailwind's build step (nativewind);
+  # same major. Remove when nativewind requires it.
+  "postcss-selector-parser@>=6.0.0 <6.1.6": 6.1.6
 
 # `pnpm audit --prod` in CI (docs/conventions/security-and-privacy.md). Each ignored advisory is only in
 # Expo's build tools (the CLI, config plugins, Metro config), which run on the developer's PC and
@@ -40,10 +43,18 @@ auditConfig:
     - GHSA-g3hv-75wg-m249 # minimatch in glob and @expo/fingerprint
     - GHSA-c859-jr93-m5j4 # minimatch 10 escape() in glob; fixed only in minimatch 11
     - GHSA-c6wh-w8c3-cv3g # glob 13 ignore patterns with braces in @expo/config and others; fixed only in glob 14
-    # css-what 6 (css-select 5 in react-native-svg) is in the APK but never runs: it parses CSS
-    # only for SvgCss, SvgXml and LocalSvg, which the phone app doesn't use (it draws with Svg,
-    # Line, Path and Text). Fixed only in css-what 8, which css-select 5 can't take. Review when
-    # react-native-svg moves to css-select 7 or the app starts using SvgCss or SvgXml.
+    - GHSA-rwwr-mcmf-whxp # plist 3 binary parser recursion, via xcode > simple-plist in @expo/config-plugins (iOS prebuild); fixed only in plist 5
+    # css-what 6 and domutils 3 (css-select 5 in react-native-svg) are in the APK but never run:
+    # css-select is loaded only by react-native-svg's src/css (SvgCss, SvgXml, LocalSvg), which the
+    # phone app doesn't use (it draws with Svg, Line, Path and Text). Fixed only in css-what 8 and
+    # domutils 4, which css-select 5 can't take. Review when react-native-svg moves to css-select 7
+    # or the app starts using SvgCss or SvgXml.
     - GHSA-4x64-245j-54h4 # css-what re-emits raw CSS delimiters
     - GHSA-2xp8-p559-r942 # css-what deeply nested selectors overflow the parser
     - GHSA-9j36-46c5-8qff # css-what serializing deeply nested selectors
+    - GHSA-42h4-gpjh-8xhf # domutils
+    - GHSA-67qx-9g9r-35qr # domutils
+    - GHSA-qx47-vpjg-465w # domutils
+    - GHSA-f3vc-4w2g-4762 # domutils
+    - GHSA-5pwf-qwq7-cwxj # domutils
+    - GHSA-pvqx-4ghw-x6gp # domutils
