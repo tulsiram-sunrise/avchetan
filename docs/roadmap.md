@@ -6,7 +6,7 @@ Each phase lists scope, deliverables and **done when** criteria (testable). Phas
 
 **Applies to every phase:** a phase that adds or changes user-visible behavior is done only when the matching [user-guide](user-guide/README.md) pages are updated ([onboarding & user docs conventions](conventions/onboarding-and-user-docs.md)).
 
-**Order:** 1 → 2 → 3 → 4 → 5 → **5b (built-in Home Hub, directly after 5)** → *Public release milestone (when shipping to others)* → **v0.2.0 (Days view, more AI providers)** → 6 → 7 → **8 (v0.4.0)** → v0.5.0 → v0.6.0 → v0.7.0 → v0.8.0 → v0.8.x.
+**Order:** 1 → 2 → 3 → 4 → 5 → **5b (built-in Home Hub, directly after 5)** → *Public release milestone (when shipping to others)* → **v0.2.0 (Days view, more AI providers)** → 6 → 7 → **8 (v0.4.0)** → v0.5.0 → v0.6.0 → v0.7.0 → v0.8.0 → v0.8.x → v0.9.0 (a hub-only PC) → v0.10.0 (organizing accuracy).
 
 ---
 
@@ -436,21 +436,49 @@ Days (each its own branch and pull request):
 10. [The phone's time-zone setting](product/screen-time.md#8-the-phones-time-zone-setting-q30) ([Q30](open-questions.md#resolved)). ✅ 2026-12-18. The setting is in core and shared by both apps. On the phone it is **More → General → Time zone**, and everything that counted days in Android's zone uses it. Details are in the spec's [Day 10 note](product/screen-time.md#8-the-phones-time-zone-setting-q30).
 11. Quality day: test hygiene (no patched `fetch` in the capture test, a deferred promise instead of a sleep, exact counts, a fixed migration clock) and the small code-review items still listed in [Later](#later--unscheduled). ✅ 2026-12-19. **Tests:** the PC's capture service starts organizing and sync through an injected `afterCapture` it never awaits, and the test proves capture returns while that work hangs (no patched `fetch`). The write-queue test holds the first transaction with a promise it releases. The sync test's counts are exact. The two server tests that took migration times from the real clock use fixed ones. **Code review:** a new category missing from the plan throws `llm_invalid_output` (no cast). Embedding job IDs come from `derivedId()`. The phone's folder picker tells a closed picker from a failure (`folder_picker_failed`). The dock logs the code when checking for a brief fails. The tag-link condition is one helper, and `correctedEntries` runs its two queries together. The hub's provider names come from the adapters. Category chips in search are keyed by ID. Voice drops the model with one thread instead of one per dictation. The hub is *running* on its own ready line (`avchetan-hub ready`), not on a log message's wording. `app_lock.rs` reads its state once in `mark_back`. Four stray doc comments are fixed (the list said two). The server notes that grace periods use the database clock. **Also:** the PC's time-zone list now offers *Asia/Kolkata* and the other current names Chromium leaves out, from the list the phone uses (`knownTimeZones` in `@avchetan/shared`).
 12. Accessibility, the user guide read through (a new *Screen time* page, [Privacy](user-guide/privacy.md)), a privacy and security review of the release. ✅ 2026-12-19. **Privacy and security review:** logs carry counts and codes only (TypeScript and Rust); window titles stay in memory and are checked with Zod at the IPC boundary; app names reach only a local model in Ask, the brief and the `screen_time` tool, never the synced brief text or the weekly review's candidate; Ask answers aren't stored; the screen-time commands are open only to Avchetan's own two windows, and the collector checks its settings. **Found and fixed:** deleted screen time kept its app names and minutes in the tombstone that syncs to the hub, so deleted rows are now blanked ([ADR-0038](decisions/0038-screen-time-hourly-buckets.md#added-on-day-12-2026-12-19-from-the-privacy-review)); and *Delete everything* now deletes in runs instead of binding every ID in one statement. **Accessibility:** after **Not this app**, focus moves to a line saying so instead of being lost; the phone's **Link**, **Not this app**, **Assign to project** and **Ignore app** tell TalkBack which app they are for, and the phone's buttons report when they are disabled. **Guide:** [Privacy](user-guide/privacy.md) has a *Screen time* section; the [Screen time](user-guide/screen-time.md) page now covers the tray while screen time is off, the **Suggestions** setting and what deleting leaves behind.
-13. Test build and release, with the PC's CPU and memory measured over a working day with screen time on.
+13. Test build and release, with the PC's CPU and memory measured over a working day with screen time on. The sampler used for it becomes `pnpm bench:usage` in the release PR (decided 2026-12-23, [R34](open-questions.md#resolved)), with a line in the release steps to run it.
 
 ## v0.8.x — The phone's screen time and Find my PC
 
-Planned 2026-12-12 ([R31](open-questions.md#resolved)), to be planned in detail before it starts. All are phone-side native work:
+Planned 2026-12-12 ([R31](open-questions.md#resolved)), to be planned in detail before it starts. More was added 2026-12-23 ([R32](open-questions.md#resolved), [R33](open-questions.md#resolved), [R34](open-questions.md#resolved)).
+
+**How it's built** (decided 2026-12-23, [R34](open-questions.md#resolved)): one PR per day on master, merged before the next day starts, instead of a stack of local branches; each day that changes what you see is tried in the demo copy before its PR.
+
+**Before it starts, a small CI PR:** pull requests run `pnpm audit --prod` and `cargo audit` only when a lockfile changes, and a nightly run on master opens or updates one GitHub issue when a new advisory appears, so an advisory published overnight no longer fails unrelated PRs. With it, a test-only helper that inserts many rows in one statement, and `pnpm check` runs tests two packages at a time.
+
+The phone:
 - **The phone's own screen time:** a local Expo module (`apps/mobile/modules/screen-usage`) over Android's `UsageStatsManager`. Usage access is a special permission turned on by hand in Android's settings, so the screen explains it and opens the right page. Android keeps about a week of events, so the phone reads them at its background task and when opened, from where it stopped; a phone that doesn't run Avchetan for longer leaves a gap, and the card says so. It writes the same tables with its own device ID, and the card gains a *Phone* part. Its settings move to the phone too.
 - **Find the PC over Bluetooth, on a button press**, as described in [Later](#later--unscheduled).
 - **A Screen time widget on the phone** (decided 2026-12-23, [R32](open-questions.md#resolved)): a home-screen widget with today's top 5 apps from the phone and the PCs, built with the phone's own screen time so it shows both from the start. Made the same way as the Quick capture widget ([Android widget](product/android-widget.md)), with no new dependency. A setting decides what it shows while the [app lock](#app-lock) is locked: **Hide it** (the default: *Locked: tap to open*), **Total only** (today's total, no app names) or **Top 5 apps**. Without the app lock it always shows the top 5. Its layout (decided 2026-12-23, [R33](open-questions.md#resolved)): today's total in large type, a bar for each hour of the day, and the top apps beside them, each with its icon and time; a small widget shows only the total and the top apps.
 - **App icons wherever an app is shown** (decided 2026-12-23, [R33](open-questions.md#resolved)): the Screen time card on both apps, Settings (ignored apps, suggestions, apps that count while you watch) and the widget. The phone takes each app's icon from Android; the PC takes each program's icon from its file while the collector records it. Every device saves its own apps' icons as small images (32 px PNG, a few KB each) in a new synced table, so the phone shows the PC's apps with their real icons and the other way round. An app without an icon yet shows a coloured first letter. A new synced table means both schemas, a migration for each and an ADR, written when v0.8.x is planned in detail.
 
+Screen time (decided 2026-12-23, [R34](open-questions.md#resolved)):
+- **Unlogged time in the daily brief:** *4 h on Engineering on screen, 1 h logged*, with the day's focus blocks that aren't logged yet, each with a one-tap **Log**. From the phone's and the PCs' time; no app names, since the brief syncs.
+- **Help with browser time:** when a browser (Brave, Chrome, Edge, Firefox) has more than 2 hours with no project in 7 days, the suggestion offers a title rule (*tab titles with "GitHub" → Engineering*) instead of linking the whole browser. Titles are still never stored.
+- **Goals and soft limits:** *YouTube at most 30 min a day*, *Engineering at least 3 h*. Each goal chooses where it shows: on the card and on the widget (both on by default) and as a notification (off by default; at most once a day per goal, on the device where it was passed). Nothing is ever blocked. Goals are a synced table, in the same ADR as the icons.
+- **Fold old hours into days:** after 90 days, an app's hours on a day become one row (about a tenth of the rows), keeping its late-night time as a number of its own. Older days show daily totals instead of hourly bars.
+- **Less memory in the tray** (decided after v0.8.0's working-day numbers): if the main window's WebView2 stays large while Avchetan sits in the tray, the window's web view is closed and made again when opened.
+
+Updates (decided 2026-12-23, [R34](open-questions.md#resolved)):
+- **"New version available"** on both apps: once a day, a request to GitHub Releases for the latest version number, sending nothing about you; a new version shows a line with the download link and the update steps. On by default, offered in setup, a switch in Settings. Installing stays manual until the app is code-signed.
+
+---
+
+## v0.9.0 — A hub-only PC
+
+Scheduled 2026-12-23 ([R34](open-questions.md#resolved)), to be planned in detail once v0.8.x ships: an always-on machine runs only the hub, so the phone syncs, and sees the PC's screen time, while the main PC is off. The draft plan and the answers so far are in [hub-only](product/hub-only.md) and [Q26](open-questions.md).
+
+---
+
+## v0.10.0 — Organizing accuracy
+
+Scheduled 2026-12-23 ([R34](open-questions.md#resolved)): the *Extraction accuracy* steps in [Later](#later--unscheduled), as a release of its own, since scoring needs runs on separate days and doesn't mix well with feature work. To be planned in detail when it starts.
+
 ---
 
 ## Later / unscheduled
 
-**Extraction accuracy (Phase 3 follow-up).** Goal: Groq at 90% or more, averaged over several runs. Do it in this order:
+**Extraction accuracy (Phase 3 follow-up)**, scheduled as [v0.10.0](#v0100--organizing-accuracy). Goal: Groq at 90% or more, averaged over several runs. Do it in this order:
 1. Read scores written like `6/10` as a number in the metric normalizer, with a test (`health-pain`).
 2. Find out why two entries missed in both runs: `task-two` (due date one day late) and `multi-activity-task` (a new category instead of diet or other). The same kind of miss showed up on a phone on 2026-11-02: an entry edited from "by Friday" to "by Saturday" came back with the Thursday before.
 3. Add new fixtures before changing any prompt, so the prompts aren't fitted to these 37.
@@ -474,5 +502,7 @@ Planned 2026-12-12 ([R31](open-questions.md#resolved)), to be planned in detail 
 **From the outside review (2026-11-17), deliberately not scheduled** ([R26](open-questions.md#resolved)). The existing people, places and projects grow **one need at a time**, when a real question fails (first candidate: a project page with its open promises and the people involved); Ask keeps reasoning over the entries when asked rather than storing guesses. Not planned: a general knowledge graph of stored links; a separate "knowledge layer" of facts; marking each item as stated, extracted, inferred or confirmed; confidence scores from the model (not calibrated); re-extracting old entries with a diff and rollback (`is_user_edited` already protects corrections); benchmarks beyond 50,000 entries; cleaning up old tombstones; a plugin API. Each would add a lot of moving parts for one user's data; revisit only when a real need shows up.
 
 **From the second outside review (2026-11-17), later.** A daily token budget per provider (when the paid providers leave Preview; the free tiers enforce their own limits) · a capture-and-read web page served by the hub for iPhone users (next to the iOS build) · per-field LWW with a hybrid logical clock, only if the v0.5.0 *Changed on two devices* notice turns out to be common · end-to-end encryption for a cloud server is not planned, because the server must read entries to search and organize them; the [privacy guide](user-guide/privacy.md) says so instead.
+
+**From the November 2026 feature audit, still open** (moved here when [Q27](open-questions.md#resolved) was closed on 2026-12-23): putting one device back to an earlier day from its own backup · deleting everything about a person or a tag · live runs of the Preview providers (OpenAI, Anthropic, OpenAI-compatible) to drop the *Preview* label · a monthly review.
 
 Capture: in-memory tag lookup so tagged captures meet p95 < 10 ms (Phase 2 exception) · iOS build · local semantic search (`sqlite-vec`) · SQLCipher encryption (now in [v0.6.0](#v060--security)) · calendar integration · desktop updater + code signing · macOS/Linux polish.
