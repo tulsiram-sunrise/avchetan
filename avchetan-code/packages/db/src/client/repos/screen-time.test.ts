@@ -257,7 +257,8 @@ describe('screenTime.deleteDays', () => {
 
     expect(deleted.buckets).toBe(2100);
     expect(await screenTime.listBuckets(store.db, '2026-11-01', '2026-11-30')).toEqual([]);
-  });
+    // Saving 2,100 buckets one by one takes under a second here but over 10 s on a busy CI runner.
+  }, 30_000);
 });
 
 describe('screenTime ignore list', () => {
