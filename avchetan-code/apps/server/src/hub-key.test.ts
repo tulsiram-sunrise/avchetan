@@ -97,7 +97,7 @@ describe('recordHubPublicKey', () => {
   it('notices when the hub starts with another key', async () => {
     const database = await openTestDatabase();
     try {
-      const clock = createMonotonicClock();
+      const clock = createMonotonicClock({ source: () => Date.parse('2026-12-01T10:00:00.000Z') });
       await database.migrate(() => clock.now());
       const { serverId } = await loadServerIdentity(database.db, 'made-up-secret'.repeat(3));
       const first = newKeyPair().publicKey;

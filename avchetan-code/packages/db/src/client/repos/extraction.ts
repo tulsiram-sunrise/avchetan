@@ -1,4 +1,4 @@
-import { derivedId, slugify } from '@avchetan/shared';
+import { derivedId, LlmError, slugify } from '@avchetan/shared';
 import { and, eq, inArray, notInArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { EntityKind, LinkTargetType, MentionRole } from '../../schema/enums';
@@ -151,8 +151,14 @@ export function extractionRepo(deps: RepoDeps, repos: Repos) {
               needsReview: true,
             })
           : undefined;
-      const categoryIdOf = <T extends string | null>(id: T) =>
-        id === NEW_CATEGORY ? (created?.id as string) : id;
+      const categoryIdOf = <T extends string | null>(id: T): string | T => {
+        if (id !== NEW_CATEGORY) return id;
+        // normalize() only hands out NEW_CATEGORY with the category to make.
+        if (!created) {
+          throw new LlmError('llm_invalid_output', 'An item uses a new category the plan lacks');
+        }
+        return created.id;
+      };
 
       const activityIds: string[] = [];
       for (const [ordinal, item] of plan.activities.entries()) {

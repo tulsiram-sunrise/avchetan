@@ -2,7 +2,6 @@ import { saveTimeZone } from '@avchetan/core';
 import { openTestStore } from '@avchetan/db/testing';
 import { systemTimeZone } from '@avchetan/shared';
 import { describe, expect, it } from 'vitest';
-import { knownTimeZones } from '../time-zones';
 import { createCaptureService } from './capture';
 import { appTimeZone, refreshTimeZone } from './time-zone';
 
@@ -20,9 +19,5 @@ describe('the phone’s time zone', () => {
     await saveTimeZone(store, null);
     await refreshTimeZone(store);
     expect(appTimeZone()).toBe(systemTimeZone());
-  });
-
-  it('lists zones to choose from', () => {
-    expect(knownTimeZones()).toContain('Asia/Kolkata');
   });
 });

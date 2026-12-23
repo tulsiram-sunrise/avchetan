@@ -113,7 +113,11 @@ void bootstrap(
     services.brief.start();
     // A brief the hub made arrives by sync; tell the person once.
     services.platform.scheduler.every(60_000, () => {
-      services.brief.checkReceived().catch(() => log.warn('could not check for a new brief'));
+      services.brief
+        .checkReceived()
+        .catch((error: unknown) =>
+          log.warn('could not check for a new brief', { code: toAppError(error).code }),
+        );
     });
     onAppEvent('brief:make', ({ day }) => {
       // The failure is saved for Days to show.

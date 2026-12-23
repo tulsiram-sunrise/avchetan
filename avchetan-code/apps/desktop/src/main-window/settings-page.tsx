@@ -1,4 +1,4 @@
-import { createLogger, systemTimeZone, toAppError } from '@avchetan/shared';
+import { createLogger, knownTimeZones, systemTimeZone, toAppError } from '@avchetan/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getVersion } from '@tauri-apps/api/app';
 import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart';
@@ -344,7 +344,7 @@ function DailyBriefSetting() {
 function TimeZoneSetting() {
   const choice = useTimeZoneChoice();
   const change = useSetTimeZone();
-  const zones = useMemo(() => Intl.supportedValuesOf('timeZone'), []);
+  const zones = useMemo(() => knownTimeZones(), []);
 
   return (
     <section className="flex flex-col gap-2">

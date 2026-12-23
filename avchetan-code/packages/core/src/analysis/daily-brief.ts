@@ -136,7 +136,6 @@ export function isDailyBrief(activity: Pick<Activity, 'origin' | 'metrics'>): bo
   return activity.origin === 'system' && activity.metrics.kind === DAILY_BRIEF_KIND;
 }
 
-/** The brief's row, deleted or not, or undefined if the day never had one. */
 /**
  * Entries of the brief's day written or organized after it was made, for Days to offer Make it
  * again (audit bug 2). The brief is not remade by itself.

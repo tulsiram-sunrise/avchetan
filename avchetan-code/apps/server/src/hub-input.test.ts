@@ -1,8 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { PassThrough } from 'node:stream';
 import { configureLogging, createLogger } from '@avchetan/shared';
 import { createMemoryLogSink } from '@avchetan/shared/testing';
 import { afterEach, describe, expect, it } from 'vitest';
-import { followHubCommands, parseHubCommand } from './hub-input';
+import { followHubCommands, HUB_READY_LINE, parseHubCommand } from './hub-input';
 
 afterEach(() => configureLogging({ level: 'info' }));
 
@@ -36,5 +37,15 @@ describe('followHubCommands', () => {
       'while detailed',
       'detailed log off',
     ]);
+  });
+});
+
+describe('HUB_READY_LINE', () => {
+  it('is the line the desktop waits for', () => {
+    const rust = readFileSync(
+      new URL('../../desktop/src-tauri/src/commands/hub.rs', import.meta.url),
+      'utf8',
+    );
+    expect(rust).toContain(`const HUB_READY_LINE: &str = "${HUB_READY_LINE}";`);
   });
 });

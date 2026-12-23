@@ -3,6 +3,12 @@ import { configureLogging, createLogger, type LogLevel } from '@avchetan/shared'
 
 const log = createLogger('server');
 
+/**
+ * Written on stdout once the built-in hub listens. The desktop marks the hub *running* on this
+ * exact line (`HUB_READY_LINE` in src-tauri/src/commands/hub.rs), not on a log message's wording.
+ */
+export const HUB_READY_LINE = 'avchetan-hub ready';
+
 /** What the desktop can tell its built-in hub on stdin, one command per line. */
 export type HubCommand = { kind: 'log-level'; detailed: boolean };
 

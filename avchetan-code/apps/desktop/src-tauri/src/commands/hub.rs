@@ -31,6 +31,8 @@ const BACKUP_FOLDER: &str = "backups";
 /// Left by an import until the hub has started with a new data epoch (sync-protocol.md).
 const RESET_EPOCH_MARKER: &str = "reset-data-epoch";
 const LOG_LINES: usize = 200;
+/// The hub writes this line once it listens (`HUB_READY_LINE` in apps/server/src/hub-input.ts).
+const HUB_READY_LINE: &str = "avchetan-hub ready";
 const STOP_WAIT: Duration = Duration::from_secs(10);
 const WATCH_EVERY: Duration = Duration::from_millis(300);
 /// A crash this soon after starting counts towards giving up.
@@ -146,6 +148,20 @@ struct Inner {
     logs: VecDeque<String>,
     /// The hub's announcement on the local network while it runs (§15).
     announcement: Option<crate::mdns::Announcement>,
+}
+
+impl Inner {
+    /// The hub answered that it listens.
+    fn mark_running(&mut self, dir: &Path) {
+        self.phase = Phase::Running;
+        // Phones on this network can find it now, without Tailscale.
+        self.announcement = crate::mdns::Announcement::register(self.config.port);
+        // The hub has its new data epoch by now (it's set before it listens).
+        crate::error::warn_on_err(
+            "clear epoch marker",
+            remove_if_present(&dir.join(RESET_EPOCH_MARKER)),
+        );
+    }
 }
 
 #[derive(Clone)]
@@ -306,17 +322,13 @@ impl HubState {
             if inner.generation != generation {
                 break;
             }
-            let (level, message) = hub_line_level(&line, other_output);
-            if message.starts_with("[server] listening") && inner.phase == Phase::Starting {
-                inner.phase = Phase::Running;
-                // Phones on this network can find it now, without Tailscale.
-                inner.announcement = crate::mdns::Announcement::register(inner.config.port);
-                // The hub has its new data epoch by now (it's set before it listens).
-                crate::error::warn_on_err(
-                    "clear epoch marker",
-                    remove_if_present(&self.dir.join(RESET_EPOCH_MARKER)),
-                );
+            if line.trim() == HUB_READY_LINE {
+                if inner.phase == Phase::Starting {
+                    inner.mark_running(&self.dir);
+                }
+                continue;
             }
+            let (level, message) = hub_line_level(&line, other_output);
             // Everything goes to the log file too: its logger's lines (IDs, counts, codes and
             // where an error was thrown) and other output, such as a crash's stack.
             log::log!(target: "hub", level, "{message}");

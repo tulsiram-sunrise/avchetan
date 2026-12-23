@@ -1,11 +1,12 @@
-import { createLogger, errorFields } from '@avchetan/shared';
+import { errorFields } from './error-fields';
+import { createLogger } from './logger';
 
 const log = createLogger('time-zone');
 
 /**
- * Zones for More → Time zone, always offered: Android's JavaScript engine may not list zones
- * (`Intl.supportedValuesOf` is missing on some versions), or only by old names. Any other zone
- * can still be typed in full.
+ * Zones for the time-zone setting on the PC and the phone, always offered: Android's JavaScript
+ * engine may not list zones (`Intl.supportedValuesOf` is missing on some versions), and Node and
+ * Chromium list some only by old names (Asia/Calcutta, not Asia/Kolkata).
  */
 const COMMON_ZONES = [
   'Africa/Cairo',

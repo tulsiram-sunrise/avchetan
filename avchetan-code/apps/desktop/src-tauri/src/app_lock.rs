@@ -217,13 +217,13 @@ pub fn mark_away<R: Runtime>(app: &AppHandle<R>) {
 
 /// The main window is back in front.
 pub fn mark_back<R: Runtime>(app: &AppHandle<R>) {
-    let state = app.state::<LockState>();
-    let before = state.with(|lock| lock.locked);
-    let after = state.with(|lock| {
+    // One read: a timer firing between two reads could lock and go unannounced.
+    let changed = app.state::<LockState>().with(|lock| {
+        let before = lock.locked;
         lock.mark_back(Instant::now());
-        lock.locked
+        before != lock.locked
     });
-    if before != after {
+    if changed {
         emit_status(app);
     }
 }

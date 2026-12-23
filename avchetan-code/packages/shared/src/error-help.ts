@@ -76,6 +76,7 @@ export const ERROR_HELP = {
   backup_key_wrong: at('backup_key_wrong', 'None of your recovery keys opens this backup'),
   backup_unreadable: at('backup_unreadable', 'The backup file is damaged'),
   export_failed: at('export_failed', 'Couldn’t save the export'),
+  folder_picker_failed: at('folder_picker_failed', 'Android’s folder picker didn’t open'),
   export_invalid: at('export_invalid', 'Invalid export file name'),
   export_needs_recovery_key: at(
     'export_needs_recovery_key',

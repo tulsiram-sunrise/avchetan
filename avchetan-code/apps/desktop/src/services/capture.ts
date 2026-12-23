@@ -1,6 +1,6 @@
 import { buildCaptureInput, type DockClipboard } from '@avchetan/core';
 import type { ClientStore, RawLog } from '@avchetan/db/sqlite';
-import { createLogger, systemTimeZone } from '@avchetan/shared';
+import { createLogger, systemTimeZone, toAppError } from '@avchetan/shared';
 import { createCaptureTimings } from './capture-timings';
 import { captureOptions, type DockWindow } from './window-context';
 
@@ -11,6 +11,11 @@ export type CaptureServiceDeps = {
   /** High-resolution timer for measuring, not for persisted values. */
   perfNow?: () => number;
   timeZone?: () => string;
+  /**
+   * The background work after a capture (organizing, sync): started once the row is committed,
+   * never awaited, so capture can't wait on the network (CLAUDE.md rule 1).
+   */
+  afterCapture?: () => Promise<unknown> | undefined;
 };
 
 /**
@@ -43,6 +48,7 @@ export function createCaptureService(deps: CaptureServiceDeps) {
       const rawLog = await deps.store.write((tx) => deps.store.repos.rawLogs.capture(tx, input));
       const durationMs = perfNow() - started;
       timings.record(durationMs);
+      startAfterCapture(deps.afterCapture);
       log.debug('capture committed', {
         id: rawLog.id,
         clipboardBytes:
@@ -55,6 +61,16 @@ export function createCaptureService(deps: CaptureServiceDeps) {
     },
     timings,
   };
+}
+
+function startAfterCapture(work: CaptureServiceDeps['afterCapture']): void {
+  try {
+    work?.()?.catch((error: unknown) =>
+      log.warn('background work after capture failed', { code: toAppError(error).code }),
+    );
+  } catch (error) {
+    log.warn('background work after capture failed', { code: toAppError(error).code });
+  }
 }
 
 export type CaptureService = ReturnType<typeof createCaptureService>;
