@@ -5,7 +5,7 @@ import { enable } from '@tauri-apps/plugin-autostart';
 import type { AppServices } from '../app-services';
 import { bootstrap } from '../bootstrap';
 import { tauriActionBus } from '../native/action-bus';
-import { onAppEvent } from '../native/events';
+import { emitAppEvent, onAppEvent } from '../native/events';
 import { serveActions } from '../services/actions';
 import { applySavedAppLock } from '../services/app-lock';
 import { AUTOSTART_AVAILABLE, ensureAutostartDefault } from '../services/autostart';
@@ -17,6 +17,7 @@ import { applySnapHotkey, DEFAULT_HOTKEY, savedHotkey } from '../services/hotkey
 import { pairOwnHubIfNeeded } from '../services/hub';
 import { startRecoveryKey } from '../services/recovery-key';
 import { createReminderChecker, startReminders } from '../services/reminders';
+import { startScreenTime } from '../services/screen-time';
 import { useDockStore } from '../stores/dock-store';
 import { DockApp } from './dock-app';
 import { startTimerProbe } from './timer-probe';
@@ -138,9 +139,30 @@ void bootstrap(
       }),
       services.platform.scheduler,
     );
+    // Screen time (screen-time.md): off until turned on; nothing is read or held before that.
+    const screenTime = startScreenTime({
+      store: services.store,
+      scheduler: services.platform.scheduler,
+      collector: services.platform.screenTime,
+      timeZone: services.timeZone.current,
+      announce: () => {
+        emitAppEvent('logs:changed', { tables: ['screen_buckets', 'focus_blocks'] }).catch(() =>
+          log.warn('could not announce screen time'),
+        );
+      },
+    });
+    void screenTime.refresh();
+    onAppEvent('screen:save', () => void screenTime.save()).catch(() =>
+      log.warn('could not subscribe to screen time saves'),
+    );
+    onAppEvent('screen:forget', () => void screenTime.forgetLastHour()).catch(() =>
+      log.warn('could not subscribe to Forget the last hour'),
+    );
     // A changed model or key may clear whatever the queue is waiting for.
     onAppEvent('logs:changed', ({ tables }) => {
       if (!tables.includes('settings')) return;
+      // The pause, the hours and the switch, for screen time too.
+      void screenTime.refresh();
       services.extraction.resume();
       void services.sync.syncNow();
       void services.brief.wake();

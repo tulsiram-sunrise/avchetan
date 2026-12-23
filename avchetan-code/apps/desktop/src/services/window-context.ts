@@ -97,13 +97,17 @@ export function localTime(iso: string): string {
   );
 }
 
-/** What the tray item should say: enabled, and the local time a pause ends (or null). */
+/**
+ * What the tray's pause item should say: enabled while window context or screen time is on (one
+ * pause for both), and the local time a pause ends (or null).
+ */
 export function trayContextState(
   settings: ContextSettings,
   now: string,
+  screenTime = false,
 ): { enabled: boolean; pausedUntil: string | null } {
   return {
-    enabled: settings.enabled,
+    enabled: settings.enabled || screenTime,
     pausedUntil: isPaused(settings, now) ? localTime(settings.pausedUntil) : null,
   };
 }
@@ -113,6 +117,6 @@ export async function togglePause(store: ClientStore, now: string): Promise<Cont
   const settings = await loadContextSettings(store);
   const pausedUntil = isPaused(settings, now) ? '' : pauseEnd(now);
   await saveContextSettings(store, { pausedUntil });
-  log.info(pausedUntil ? 'window context paused' : 'window context resumed');
+  log.info(pausedUntil ? 'window context and screen time paused' : 'pause ended');
   return { ...settings, pausedUntil };
 }

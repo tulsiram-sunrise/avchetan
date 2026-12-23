@@ -30,6 +30,7 @@ Avchetan is a personal logger and planner. Type (or say) anything — a workout,
 - [Daily brief](daily-brief.md): a short look back at each day, the evening reminder, and the [Your week](daily-brief.md#your-week-sundays) card on Sundays
 - [Private entries](ai-models.md#private-entries): `!private` and private tags keep an entry away from cloud AI
 - [Window context and rules](capture-on-windows.md#window-context-and-rules) and [clipboard snap](capture-on-windows.md#attach-the-clipboard) on the PC
+- [Screen time](screen-time.md): how long each app is in front on the PC, by hour and project, and your focus blocks; off until you turn it on
 - [The Android widget](capture-on-android.md#add-the-widget): a capture bar on your home screen
 - [Teach Avchetan with your fixes](corrections.md): how your fixes become examples for the AI, and how to forget them
 - [Commands in the capture box](commands.md): `/done`, `/brief`, `/sync`, `/undo`, `/settings`, `/lock`, `/unlock`, and what the AI learns from your phrasing; `/done` and `/undo` on the phone too

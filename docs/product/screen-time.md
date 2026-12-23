@@ -31,14 +31,15 @@ It must stay what Avchetan is: **local-first, private, and free of model calls f
 ## 1. Turning it on
 
 **Decided (2026-12-11):**
-- **Off by default** on every device. After updating to v0.8.0, the PC offers it once (*Avchetan can count how long you spend in each app. Turn on?*), with **Not now** as the safe choice. Otherwise it is in **Settings → Screen time**.
+- **Off by default** on every device. After updating to v0.8.0, the PC offers it once (*Avchetan can count how long you spend in each app. Turn on?*), with **Not now** as the safe choice: a card at the top of **Days** until either is chosen (`screen.offered`). Otherwise it is in **Settings → Screen time**, a tab of its own.
 - **When it records:** **Always**, or **Only these hours** (days of the week, a start and an end, for example Monday–Friday 9:00–19:00).
 - **Idle:** after **3 minutes** without keyboard or mouse input (1, 3, 5 or 10), you count as away until you are back. **Apps that count while you watch:** a short editable list (it starts with Zoom, Microsoft Teams, VLC and Media Player) keeps counting without input while it is in front, so a call or a video isn't cut off at 3 minutes. A browser can't be told apart by what it shows, so a call in a browser tab counts as idle; the guide says to raise the cutoff for that.
 - **Focus block length:** 25 minutes by default, editable.
 - **Save every:** **15 minutes** by default, any whole number from 1 to 60 (decided 2026-12-18, the user's first outline; the plan of 2026-12-12 had fixed it at 5). It also saves on lock, sleep, pause, quit and at midnight.
 - **Pausing:** the tray's existing pause becomes **Pause window context and screen time for 1 hour**, one pause for both, kept across restarts as today.
 - **The deny-list is shared with window context:** an app on it is never recorded, not even its name.
-- **Forget the last hour** in the tray drops what is still in memory and the last hour's buckets and focus blocks.
+- **Forget the last hour** in the tray drops what is still in memory and the last hour's buckets and focus blocks: this PC's buckets for every local hour the last 60 minutes touch (so up to two hours of buckets), and its focus blocks that ended in that hour.
+- **Quitting** from the tray asks the dock to save and waits 1.5 seconds before closing.
 - **Settings stay on the PC** in v0.8.0. They are device settings (`defineSetting`), not synced, except the [ignored apps](#4-the-screen-time-card), which are synced so the phone can ignore an app too.
 
 There are no screen-time settings on the phone until v0.8.x.

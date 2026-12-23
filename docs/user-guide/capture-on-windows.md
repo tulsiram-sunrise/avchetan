@@ -67,7 +67,7 @@ Typing a letter while a row is highlighted goes into the box as usual.
 When you press the shortcut, Avchetan notes which app you were in and its window title, for example *Visual Studio Code · api.ts — my-project*. It shows under the box, and the entry keeps it: **Days** shows *from Visual Studio Code* under the entry, and the AI uses it as a hint.
 
 - **Don't keep it for one entry:** click **×** at the end of that line before you save.
-- **Pause it for an hour:** right-click the tray icon → **Pause window context for 1 hour**. While paused, the same item says until when and resumes it early. It turns back on by itself.
+- **Pause it for an hour:** right-click the tray icon → **Pause window context for 1 hour** (with [screen time](screen-time.md) on, **Pause window context and screen time for 1 hour**: one pause for both). While paused, the same item says until when and resumes it early. It turns back on by itself.
 - **Turn it off:** **Settings → Capture box → Window context → Note the window I was in**.
 - **Browsers:** only the browser's name is kept, never the page you're on, unless you turn on **Keep page titles in browsers**.
 - **Apps never noted:** password managers (1Password, Bitwarden, KeePass, KeePassXC, Dashlane, LastPass) are on the list under **Never note these apps**. Nothing at all is kept for them. Add any app by its file name, or from **Recent apps**, which lists the apps you used the shortcut over lately.

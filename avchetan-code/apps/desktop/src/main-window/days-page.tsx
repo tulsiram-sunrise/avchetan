@@ -34,6 +34,7 @@ import { DailyBrief } from './daily-brief';
 import { DayCoverageCard } from './day-coverage-card';
 import { isTyping } from './keys';
 import { RecoveryKeyBanner } from './recovery-key';
+import { ScreenTimeOffer } from './screen-time-offer';
 import { SyncWarningBanner } from './sync-warning-banner';
 import { TimelineEntry } from './timeline';
 import { TaskRow } from './timeline-items';
@@ -134,6 +135,7 @@ export function DaysPage(props: {
       </div>
       <SyncWarningBanner />
       <RecoveryKeyBanner />
+      <ScreenTimeOffer />
       <ConflictNotices />
       <DayPanel
         day={day}

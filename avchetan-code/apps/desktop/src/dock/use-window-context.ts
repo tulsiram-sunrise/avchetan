@@ -1,4 +1,4 @@
-import { loadContextSettings, type WindowContext } from '@avchetan/core';
+import { loadContextSettings, loadScreenTimeSettings, type WindowContext } from '@avchetan/core';
 import { createLogger } from '@avchetan/shared';
 import { useCallback, useEffect, useRef } from 'react';
 import { emitAppEvent } from '../native/events';
@@ -31,10 +31,13 @@ export function useWindowContext(onShown: () => void) {
     if (resumeTimer.current) clearTimeout(resumeTimer.current);
     resumeTimer.current = null;
     try {
-      const settings = await loadContextSettings(store);
+      const [settings, screen] = await Promise.all([
+        loadContextSettings(store),
+        loadScreenTimeSettings(store),
+      ]);
       const now = store.clock.now();
-      const { enabled, pausedUntil } = trayContextState(settings, now);
-      await platform.shell.setTrayContext(enabled, pausedUntil);
+      const { enabled, pausedUntil } = trayContextState(settings, now, screen.enabled);
+      await platform.shell.setTrayContext(enabled, pausedUntil, screen.enabled);
       if (pausedUntil) {
         // Say "Pause" again once the hour is over.
         const wait = Date.parse(settings.pausedUntil) - Date.parse(now) + 1000;
@@ -77,7 +80,7 @@ export function useWindowContext(onShown: () => void) {
         setWindow(null);
         await emitAppEvent('logs:changed', { tables: ['settings'] });
       } catch {
-        log.warn('could not pause or resume window context');
+        log.warn('could not pause or resume window context and screen time');
       }
     })();
   });

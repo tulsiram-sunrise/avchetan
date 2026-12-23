@@ -39,9 +39,12 @@ export function createShell(invoke: Invoke) {
     /** Windows' Text size as a factor, 1 to 2.25 (src-tauri/src/text_scale.rs). */
     textScale: () => callNative(invoke, 'text_scale', {}, z.number()),
     setTrayPending: (count: number) => callNative(invoke, 'tray_set_pending', { count }, z.null()),
-    /** The tray's window context item: `pausedUntil` is a local time to show, e.g. "14:30". */
-    setTrayContext: (enabled: boolean, pausedUntil: string | null) =>
-      callNative(invoke, 'tray_set_context', { enabled, pausedUntil }, z.null()),
+    /**
+     * The tray's pause item (window context and screen time) and **Forget the last hour**:
+     * `pausedUntil` is a local time to show, e.g. "14:30".
+     */
+    setTrayContext: (enabled: boolean, pausedUntil: string | null, screenTime: boolean) =>
+      callNative(invoke, 'tray_set_context', { enabled, pausedUntil, screenTime }, z.null()),
     /** The apps the hotkey was used over lately, newest first (memory only, src/context.rs). */
     recentApps: () => callNative(invoke, 'context_recent_apps', {}, recentAppsSchema),
     hotkeyStatus: () => callNative(invoke, 'hotkey_status', {}, hotkeyStatusSchema),

@@ -39,8 +39,12 @@ const eventSchemas = {
     clipboard: clipboardReadSchema.nullable().default(null),
     already_open: z.boolean().default(false),
   }),
-  /** Rust (tray) → dock: pause window context for an hour, or resume it. */
+  /** Rust (tray) → dock: pause window context and screen time for an hour, or resume. */
   'context:toggle-pause': z.null(),
+  /** Rust → dock: save screen time now (lock, sleep, quit; screen-time.md §2). */
+  'screen:save': z.null(),
+  /** Rust (tray) → dock: Forget the last hour of screen time. */
+  'screen:forget': z.null(),
   /** Any window → all: these tables changed; refetch queries keyed by them. */
   'logs:changed': z.object({ tables: z.array(z.string()) }),
   /**

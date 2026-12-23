@@ -15,6 +15,7 @@ import { createHub, type Hub } from '../native/hub';
 import type { Invoke } from '../native/ipc';
 import { createLock, type Lock } from '../native/lock';
 import { createHubNetwork, type HubNetworkControl } from '../native/network';
+import { createScreenTime, type ScreenTime } from '../native/screen-time';
 import { TauriSecretStore } from '../native/secrets';
 import { createShell, type Shell } from '../native/shell';
 import { createTauriSqliteExecutor, openNativeDatabase } from '../native/sqlite';
@@ -47,6 +48,8 @@ export type Platform = {
   voice: Voice;
   /** The app lock and Windows Hello (app-lock.md). */
   lock: Lock;
+  /** Screen time's collector (screen-time.md §2). */
+  screenTime: ScreenTime;
 };
 
 export function createTauriPlatform(call: Invoke = invoke): Platform {
@@ -68,5 +71,6 @@ export function createTauriPlatform(call: Invoke = invoke): Platform {
     hubNetwork: createHubNetwork(call),
     voice: createVoice(call),
     lock: createLock(call),
+    screenTime: createScreenTime(call),
   };
 }
