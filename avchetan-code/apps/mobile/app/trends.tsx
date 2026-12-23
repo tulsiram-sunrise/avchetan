@@ -1,4 +1,5 @@
 import {
+  isScreenTrendKey,
   metricChoice,
   TREND_RANGE_LABELS,
   TREND_RANGES,
@@ -133,12 +134,28 @@ export default function TrendsScreen() {
               {trend.kind === 'sum'
                 ? `Each bar adds up the ${window.bucket}'s ${metricChoice(key).label.toLowerCase()}.`
                 : `Each bar is the ${window.bucket}'s average.`}{' '}
-              Tap a bar to see its activities.
+              {isScreenTrendKey(key)
+                ? 'Counted from screen time on your PCs; a day’s apps are on Days.'
+                : 'Tap a bar to see its activities.'}
             </Text>
           </View>
         ) : null}
 
-        {bar && key && window && trend ? (
+        {bar && key && window && trend && isScreenTrendKey(key) ? (
+          window.bucket === 'day' ? (
+            <Pressable
+              accessibilityRole="button"
+              className="mx-4 mt-2 self-start rounded-lg border border-line px-4 py-2.5"
+              onPress={() =>
+                router.navigate({ pathname: '/', params: { day: bar.start, entry: '' } })
+              }
+            >
+              <Text className="text-sm font-medium text-ink">
+                Open {trendBarTitle(bar, window.bucket)}
+              </Text>
+            </Pressable>
+          ) : null
+        ) : bar && key && window && trend ? (
           <BarActivities
             title={`${trendBarTitle(bar, window.bucket)} · ${trendValueText(
               key,

@@ -1,4 +1,12 @@
 export {
+  isScreenTrendKey,
+  SCREEN_TREND_KEYS,
+  type ScreenDayFact,
+  screenDayFacts,
+  screenTrendKeys,
+  screenTrendPoints,
+} from './daily';
+export {
   clockText,
   type DayScreenTime,
   focusTimesText,
@@ -76,3 +84,12 @@ export {
   saveScreenTimeSettings,
   screenScheduleSchema,
 } from './settings';
+export {
+  HIDDEN_SUGGESTIONS_SETTING,
+  hideRuleSuggestion,
+  ruleSuggestions,
+  ruleSuggestionsQuery,
+  ruleSuggestionText,
+  SUGGEST_AFTER_SEC,
+  SUGGEST_DAYS,
+} from './suggestions';

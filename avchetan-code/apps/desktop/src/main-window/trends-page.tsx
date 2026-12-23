@@ -1,4 +1,5 @@
 import {
+  isScreenTrendKey,
   metricChoice,
   TREND_RANGE_LABELS,
   TREND_RANGES,
@@ -80,13 +81,24 @@ export function TrendsPage(props: { onOpenEntry: (day: string, entryId: string |
             {trend.kind === 'sum'
               ? `Each bar adds up the ${window.bucket}’s ${metricChoice(key).label.toLowerCase()}.`
               : `Each bar is the ${window.bucket}’s average.`}{' '}
-            Click a bar to see its activities.
+            {isScreenTrendKey(key)
+              ? 'Counted from screen time on your PCs; a day’s apps are on Days.'
+              : 'Click a bar to see its activities.'}
           </p>
           <TrendTable trend={trend} bucket={window.bucket} />
         </section>
       ) : null}
 
-      {bar && key && window ? (
+      {bar && key && window && isScreenTrendKey(key) ? (
+        window.bucket === 'day' ? (
+          <div className="flex items-center gap-3 text-sm">
+            <span>{trendBarTitle(bar, window.bucket)}</span>
+            <QuietButton onClick={() => props.onOpenEntry(bar.start, null)}>
+              Open this day
+            </QuietButton>
+          </div>
+        ) : null
+      ) : bar && key && window ? (
         <BarActivities
           title={trendBarTitle(bar, window.bucket)}
           valueKey={key}
@@ -209,7 +221,9 @@ function TrendTable(props: {
             <th className="py-1 text-right font-normal">
               {trend.kind === 'sum' ? 'Total' : 'Average'}
             </th>
-            <th className="py-1 text-right font-normal">Activities</th>
+            <th className="py-1 text-right font-normal">
+              {isScreenTrendKey(trend.key) ? 'Days' : 'Activities'}
+            </th>
           </tr>
         </thead>
         <tbody>

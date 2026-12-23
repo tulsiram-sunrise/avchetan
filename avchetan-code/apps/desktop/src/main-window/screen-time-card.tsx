@@ -2,18 +2,18 @@ import {
   type DayScreenTime,
   displayAppName,
   focusTimesText,
-  localHourOf,
   type ScreenAppTime,
   type ScreenFocusBlock,
   type ScreenProjectTime,
   screenDurationText,
 } from '@avchetan/core';
-import { useId, useState } from 'react';
-import { useDayScreenTime, useUnassignedScreenTime } from '../queries/days';
+import { useState } from 'react';
+import { useDayScreenTime } from '../queries/days';
 import { useAction, useProjects } from '../queries/organize';
 import { useServices } from '../services-context';
+import { AssignApp, RuleSuggestions } from './screen-time-assign';
 import { useScreenTimeSettings } from './screen-time-setting';
-import { ActionError, fieldClass, panelClass, QuietButton } from './ui';
+import { ActionError, panelClass, QuietButton } from './ui';
 
 const dangerClass = 'rounded-lg bg-danger px-3 py-1 text-xs text-white disabled:opacity-50';
 
@@ -55,6 +55,7 @@ export function ScreenTimeCard({ day, today }: { day: string; today: string }) {
         <span>Screen time · {screenDurationText(data.totalSec)}</span>
         <span aria-hidden="true">{open ? '⌃' : '⌄'}</span>
       </button>
+      {day === today ? <RuleSuggestions today={today} limit={1} /> : null}
       {open ? <ScreenTimeDetails day={day} today={today} data={data} /> : null}
     </section>
   );
@@ -215,109 +216,6 @@ function AppRow(props: { app: ScreenAppTime; unassigned: boolean; today: string 
         <AssignApp app={app} today={props.today} onDone={() => setStep('idle')} />
       ) : null}
     </li>
-  );
-}
-
-/** **Assign to project**: a rule from now on, then the offer for the last 7 days. */
-function AssignApp(props: { app: ScreenAppTime; today: string; onDone: () => void }) {
-  const { app, today } = props;
-  const name = displayAppName(app.app, app.appName);
-  const { store, timeZone } = useServices();
-  const projects = useProjects();
-  const assign = useAction('screen.assignApp');
-  const move = useAction('screen.moveRecent');
-  const selectId = useId();
-  const [projectId, setProjectId] = useState('');
-  const [assigned, setAssigned] = useState(false);
-  // Read once when the rule is made: the hour the PC is still adding to is never moved.
-  const [currentHour] = useState(
-    () => localHourOf(Date.parse(store.clock.now()), timeZone.current()).hour,
-  );
-  const unassigned = useUnassignedScreenTime(assigned ? app.app : null, today, currentHour);
-  const project = projects.data?.find((row) => row.id === projectId);
-
-  if (!assigned) {
-    const choices = projects.data ?? [];
-    return (
-      <div className="flex flex-col gap-2">
-        {choices.length === 0 ? (
-          <p className="text-ink-muted">
-            No projects yet. Make one on the Projects page, then come back.
-          </p>
-        ) : (
-          <div className="flex items-center gap-2">
-            <label htmlFor={selectId}>Give {name} to</label>
-            <select
-              id={selectId}
-              className={fieldClass}
-              value={projectId}
-              onChange={(event) => setProjectId(event.target.value)}
-            >
-              <option value="">Choose a project</option>
-              {choices.map((row) => (
-                <option key={row.id} value={row.id}>
-                  {row.name}
-                </option>
-              ))}
-            </select>
-            <QuietButton
-              disabled={!projectId || assign.isPending}
-              onClick={() =>
-                assign.mutate({ app: app.app, projectId }, { onSuccess: () => setAssigned(true) })
-              }
-            >
-              Assign
-            </QuietButton>
-          </div>
-        )}
-        <div>
-          <QuietButton focusOnShow disabled={assign.isPending} onClick={props.onDone}>
-            Cancel
-          </QuietButton>
-        </div>
-        <ActionError errors={[assign.error]} />
-      </div>
-    );
-  }
-
-  const seconds = unassigned.data ?? 0;
-  if (unassigned.isSuccess && seconds < 60) {
-    return (
-      <div className="flex items-center gap-2">
-        <p>
-          From now on, {name} counts for {project?.name ?? 'the project'}.
-        </p>
-        <QuietButton focusOnShow onClick={props.onDone}>
-          OK
-        </QuietButton>
-      </div>
-    );
-  }
-  if (!unassigned.isSuccess) return <ActionError errors={[unassigned.error]} />;
-  return (
-    <div className="flex flex-col gap-2">
-      <p>
-        Also give the last 7 days of {name} ({screenDurationText(seconds)}) to{' '}
-        {project?.name ?? 'the project'}? Only time with no project moves.
-      </p>
-      <div className="flex gap-2">
-        <QuietButton
-          disabled={move.isPending}
-          onClick={() =>
-            move.mutate(
-              { app: app.app, projectId, today, currentHour },
-              { onSuccess: props.onDone },
-            )
-          }
-        >
-          {move.isPending ? 'Moving…' : 'Yes'}
-        </QuietButton>
-        <QuietButton focusOnShow disabled={move.isPending} onClick={props.onDone}>
-          No, from now on
-        </QuietButton>
-      </div>
-      <ActionError errors={[move.error]} />
-    </div>
   );
 }
 

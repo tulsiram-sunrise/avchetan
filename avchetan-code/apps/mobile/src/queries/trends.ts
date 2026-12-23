@@ -14,7 +14,8 @@ import { useToday } from './days';
 
 export function useTrendKeys(filter: TrendFilter) {
   const { store } = useServices();
-  return useQuery({ ...trendKeysQuery(store, filter), placeholderData: keepPreviousData });
+  const today = useToday();
+  return useQuery({ ...trendKeysQuery(store, filter, today), placeholderData: keepPreviousData });
 }
 
 export function useTrend(key: string | null, range: TrendRange, filter: TrendFilter) {

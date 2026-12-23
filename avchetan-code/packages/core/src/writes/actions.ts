@@ -22,6 +22,7 @@ import { EXTRACTION_PROMPT_VERSION } from '../extraction/extract';
 import { normalizeTagPath } from '../normalize/tags';
 import { findStarter, starterFields } from '../routines/starters';
 import { focusTimesText } from '../screen-time/day';
+import { hideRuleSuggestion } from '../screen-time/suggestions';
 
 /** What a write needs from the device it runs on. */
 export type WriteContext = {
@@ -453,6 +454,11 @@ export const WRITE_ACTIONS = {
           ? store.repos.screenTime.deleteDays(tx, ALL_DAYS.from, ALL_DAYS.to)
           : store.repos.screenTime.deleteDays(tx, range.from, range.to),
       ),
+  ),
+  /** A rule suggestion's **Not this app**: never suggested again on this device. */
+  'screen.hideSuggestion': action(
+    z.object({ app: screenAppArgs.shape.app }),
+    ({ store }, { app }) => hideRuleSuggestion(store, app),
   ),
   /** **Delete this day's screen time**, on every device. */
   'screen.deleteDay': action(z.object({ day: localDateSchema }), ({ store }, { day }) =>

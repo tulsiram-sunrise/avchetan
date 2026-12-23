@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { GUIDE_URL, openExternal } from '../help';
 import { emitAppEvent } from '../native/events';
 import { useServices } from '../services-context';
+import { RuleSuggestionsSetting } from './screen-time-assign';
 import { DeleteScreenTime, IgnoredApps } from './screen-time-data';
 import { ActionError, fieldClass, QuietButton } from './ui';
 
@@ -340,6 +341,7 @@ export function ScreenTimeSetting() {
       ) : null}
       <ActionError errors={[change.error]} />
       {/* Synced: they work whether or not this PC records. */}
+      <RuleSuggestionsSetting />
       <IgnoredApps />
       <DeleteScreenTime />
     </section>

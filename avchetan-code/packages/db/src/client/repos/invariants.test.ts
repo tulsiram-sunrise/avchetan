@@ -477,6 +477,19 @@ const READS: Record<string, DeletedCase> = {
     read: (s) => s.repos.screenTime.unassigned(s.db, unassignedToday),
     id: (f) => f.bucket.id,
   },
+  'screenTime.dailyTotals': {
+    remove: (s, tx) => s.repos.screenTime.deleteDays(tx, TODAY, TODAY),
+    read: async (s) =>
+      (
+        await s.repos.screenTime.dailyTotals(s.db, {
+          from: TODAY,
+          to: TODAY,
+          eveningFrom: 23,
+          morningUntil: 4,
+        })
+      ).map((row) => ({ ...row, id: `day-${row.loggedDate}` })),
+    id: () => `day-${TODAY}`,
+  },
   'screenTime.listIgnoredApps': {
     remove: (s, tx) => s.repos.screenTime.unignoreApp(tx, 'Spotify.exe'),
     read: (s) => s.repos.screenTime.listIgnoredApps(s.db),

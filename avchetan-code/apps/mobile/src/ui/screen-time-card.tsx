@@ -3,6 +3,7 @@ import {
   displayAppName,
   focusTimesText,
   localHourOf,
+  ruleSuggestionText,
   type ScreenAppTime,
   type ScreenFocusBlock,
   type ScreenProjectTime,
@@ -13,7 +14,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useProjectList } from '../queries/collections';
-import { useDayScreenTime, useUnassignedScreenTime } from '../queries/days';
+import { useDayScreenTime, useRuleSuggestions, useUnassignedScreenTime } from '../queries/days';
 import { useAction } from '../queries/entries';
 import { useServices } from '../services-context';
 import { usePalette } from '../theme/theme';
@@ -44,7 +45,43 @@ export function ScreenTimeCard({ day, today }: { day: string; today: string }) {
         </Text>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={palette.inkMuted} />
       </Pressable>
+      {day === today ? <RuleSuggestion today={today} /> : null}
       {open ? <Details day={day} today={today} data={data} /> : null}
+    </View>
+  );
+}
+
+/**
+ * The first rule suggestion (docs/product/screen-time.md#7-trends-patterns-and-rule-suggestions):
+ * an app with more than 2 hours and no project in the last 7 days. **Not this app** hides it on
+ * this phone; the PC keeps its own list.
+ */
+function RuleSuggestion({ today }: { today: string }) {
+  const suggestions = useRuleSuggestions(today);
+  const hide = useAction('screen.hideSuggestion');
+  // Kept here: the new rule takes the app off the list before the 7-day offer.
+  const [linking, setLinking] = useState<ScreenAppTime | null>(null);
+  if (linking) {
+    return (
+      <View className="px-4 pb-2">
+        <AssignApp app={linking} today={today} onDone={() => setLinking(null)} />
+      </View>
+    );
+  }
+  const app = suggestions.data?.[0];
+  if (!app) return null;
+  return (
+    <View className="gap-2 px-4 pb-2">
+      <Text className="text-sm text-ink">{ruleSuggestionText(app)}</Text>
+      <View className="flex-row flex-wrap gap-2">
+        <Button label="Link" onPress={() => setLinking(app)} />
+        <Button
+          label="Not this app"
+          disabled={hide.isPending}
+          onPress={() => hide.mutate({ app: app.app })}
+        />
+      </View>
+      <Failure error={hide.error} />
     </View>
   );
 }

@@ -14,6 +14,7 @@ import { generateStructured, type LlmDeps } from '../llm/generate-structured';
 import { durationText } from '../normalize/day-summary';
 import { buildPrompt, SYSTEM } from '../prompts/weekly-review.v2';
 import type { ModelConfig } from '../providers/config';
+import { screenDayFacts } from '../screen-time/daily';
 import { screenDurationText } from '../screen-time/day';
 import { hasScreenTime, type ScreenTotals, screenTotals } from '../screen-time/facts';
 import { NOTES_LOOKS_LIKE, saysNothing } from './answer-parts';
@@ -171,6 +172,9 @@ export async function collectDays(
       );
     }
   }
+  // Screen time, for patterns like late nights and low energy (docs/product/screen-time.md#7).
+  const screen = await screenDayFacts(store, first, options.last);
+  for (const day of days) day.screen = screen.get(day.day);
   return days;
 }
 

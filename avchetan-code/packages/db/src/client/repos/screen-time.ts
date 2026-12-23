@@ -208,6 +208,58 @@ export function screenTimeRepo(deps: RepoDeps) {
         .orderBy(asc(screenBuckets.loggedDate), asc(screenBuckets.hour), asc(screenBuckets.app));
     },
 
+    /**
+     * Every device's seconds per day from `from` to `to`, with the seconds in hours from
+     * `eveningFrom` and before `morningUntil` apart, for late time (trends and patterns).
+     */
+    async dailyTotals(
+      db: ClientDb,
+      range: { from: string; to: string; eveningFrom: number; morningUntil: number },
+    ): Promise<
+      { loggedDate: string; activeSec: number; eveningSec: number; morningSec: number }[]
+    > {
+      const rows = await db
+        .select({
+          loggedDate: screenBuckets.loggedDate,
+          activeSec: sql<number>`sum(${screenBuckets.activeSec})`,
+          eveningSec: sql<number>`sum(case when ${screenBuckets.hour} >= ${range.eveningFrom} then ${screenBuckets.activeSec} else 0 end)`,
+          morningSec: sql<number>`sum(case when ${screenBuckets.hour} < ${range.morningUntil} then ${screenBuckets.activeSec} else 0 end)`,
+        })
+        .from(screenBuckets)
+        .where(
+          and(
+            live(screenBuckets),
+            gte(screenBuckets.loggedDate, range.from),
+            lte(screenBuckets.loggedDate, range.to),
+          ),
+        )
+        .groupBy(screenBuckets.loggedDate)
+        .orderBy(asc(screenBuckets.loggedDate));
+      return rows.map((row) => ({
+        loggedDate: row.loggedDate,
+        activeSec: Number(row.activeSec),
+        eveningSec: Number(row.eveningSec),
+        morningSec: Number(row.morningSec),
+      }));
+    },
+
+    /** Every device's seconds on a project, in all and from `since` (a local date) on. */
+    async projectSeconds(
+      db: ClientDb,
+      projectId: string,
+      since: string,
+    ): Promise<{ allSec: number; sinceSec: number }> {
+      const row = await db
+        .select({
+          allSec: sql<number>`coalesce(sum(${screenBuckets.activeSec}), 0)`,
+          sinceSec: sql<number>`coalesce(sum(case when ${screenBuckets.loggedDate} >= ${since} then ${screenBuckets.activeSec} else 0 end), 0)`,
+        })
+        .from(screenBuckets)
+        .where(and(live(screenBuckets), eq(screenBuckets.projectId, projectId)))
+        .get();
+      return { allSec: Number(row?.allSec ?? 0), sinceSec: Number(row?.sinceSec ?? 0) };
+    },
+
     /** Every device's focus blocks that started from `from` to `to`, oldest first. */
     listFocusBlocks(db: ClientDb, from: string, to: string): Promise<FocusBlock[]> {
       return db

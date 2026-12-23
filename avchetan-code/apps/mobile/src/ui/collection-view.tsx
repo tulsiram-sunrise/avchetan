@@ -54,6 +54,8 @@ export function CollectionView(props: { of: Collection; empty: string }) {
             {metricTotalText(total)}
           </Text>
         ))}
+        {/* Counted from screen time, beside the time logged (v0.8.0 Day 9). */}
+        {data?.screenLine ? <Text className="text-sm text-ink">{data.screenLine}</Text> : null}
       </View>
       {data && data.entries + data.openTasks === 0 ? (
         <Text className="px-4 text-sm text-inkMuted">{props.empty}</Text>

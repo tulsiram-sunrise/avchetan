@@ -68,9 +68,25 @@ A day with no screen time has no card. If screen time is off, today on the PC sh
 
 **What the AI sees:** totals, projects, focus blocks and late time go to whichever model you use. **App names** go only to a model on your own computer (Ollama), as with private entries; a cloud model never sees which apps you used. The brief's **On screen** line never names an app, because it syncs with the brief.
 
+## Trends, patterns and project pages
+
+- **Trends:** pick **screen time** or **screen time after 23:00** as the number ([Trends](capture-on-windows.md#trends)). Each bar adds up the minutes from every PC. Time after midnight counts for the evening before, the same as on the card. Click a day's bar to open that day on **Days**, where its apps are.
+- **Patterns:** the weekly review can find screen time going with how you felt, for example *45 min or more on screen after 23:00 the night before* on days you wrote low energy, *6 h or more on screen*, or *2 focus blocks or more*. As with any pattern, it needs at least 3 days, and it compares only days that have screen time.
+- **Project pages:** a project shows its screen time beside its logged time: *screen time: 6 h this month · 40 h in all*.
+
+## Link an app to a project
+
+When an app has more than 2 hours with no project in the last 7 days, today's Screen time card asks: *You spent 3 h 20 min in Figma in the last 7 days. Link it to a project?*
+
+- **Link** opens **Assign to project** for that app, with the offer to move its last 7 days.
+- **Not this app** stops asking about that app on this device.
+
+The card shows one suggestion at a time; on the PC, **Settings → Screen time → Suggestions** lists them all. The phone's card asks too, about the PC's screen time.
+
 ## Why some numbers look the way they do
 
 - **Short visits:** a glance at an app of under 15 seconds counts in its time, but not as a switch.
 - **When the clocks go back,** the repeated hour is one hour in screen time, so it can show up to 2 hours.
 - **A window run as administrator** shows as **Unknown app**: Windows doesn't say which program it is.
 - **After Avchetan restarts,** a focus block that was going on starts again from that moment.
+- **Trends and patterns put late time on different days.** Trends count it for the evening, like the card. A pattern compares it with the next day, because that's the day it might change.

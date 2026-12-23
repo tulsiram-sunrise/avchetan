@@ -1,4 +1,5 @@
 import { addDays, type LocalDate } from '@avchetan/shared';
+import type { ScreenDayFact } from '../screen-time/daily';
 
 /**
  * Pure counting for the weekly review (docs/product/weekly-review.md): candidate patterns and
@@ -17,6 +18,11 @@ export type DayFact = {
   /** Numeric metrics: `sleep_h` and 1–5 scales keep the day's worst value, others are summed. */
   metrics: Map<string, number>;
   rawLogIds: string[];
+  /**
+   * Screen time, when the day had any (v0.8.0): kept apart from `metrics` so the week's changes
+   * don't read it as a logged number. Its late time is the night before.
+   */
+  screen?: ScreenDayFact | undefined;
 };
 
 export type Candidate = {
@@ -63,7 +69,36 @@ const MIN_CHANGE = 0.25;
 const MIN_STREAK = 4;
 export const PATTERN_DAYS = 28;
 
-type DaySet = { label: string; test: (day: DayFact) => boolean; key: string };
+type DaySet = {
+  label: string;
+  test: (day: DayFact) => boolean;
+  key: string;
+  /** Only these days are compared (screen time: days it recorded), when given. */
+  applies?: (day: DayFact) => boolean;
+};
+
+/** Screen-time conditions (docs/product/screen-time.md#7), compared only among days with it. */
+const SCREEN_CONDITIONS: {
+  key: string;
+  label: string;
+  test: (screen: ScreenDayFact) => boolean;
+}[] = [
+  {
+    key: 'screen:late>=45',
+    label: '45 min or more on screen after 23:00 the night before',
+    test: (screen) => screen.lateMin >= 45,
+  },
+  {
+    key: 'screen:total>=360',
+    label: '6 h or more on screen',
+    test: (screen) => screen.screenMin >= 360,
+  },
+  {
+    key: 'screen:focus>=2',
+    label: '2 focus blocks or more',
+    test: (screen) => screen.focusBlocks >= 2,
+  },
+];
 
 function conditionsAndOutcomes(
   days: readonly DayFact[],
@@ -95,6 +130,12 @@ function conditionsAndOutcomes(
         const value = day.metrics.get(t.key);
         return value !== undefined && (t.op === '<' ? value < t.value : value >= t.value);
       },
+    })),
+    ...SCREEN_CONDITIONS.map((condition) => ({
+      key: condition.key,
+      label: condition.label,
+      test: (day: DayFact) => day.screen !== undefined && condition.test(day.screen),
+      applies: (day: DayFact) => day.screen !== undefined,
     })),
   ];
   const outcomes: DaySet[] = [
@@ -135,8 +176,9 @@ function together(
   const logged = days.filter((day) => day.logged);
   const found: Candidate[] = [];
   for (const condition of sets.conditions) {
-    const withIt = logged.filter(condition.test);
-    const without = logged.filter((day) => !condition.test(day));
+    const pool = condition.applies ? logged.filter(condition.applies) : logged;
+    const withIt = pool.filter(condition.test);
+    const without = pool.filter((day) => !condition.test(day));
     if (withIt.length < MIN_DAYS || without.length < 2) continue;
     for (const outcome of sets.outcomes) {
       if (related(condition.key, outcome.key)) continue;
