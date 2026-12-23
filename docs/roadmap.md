@@ -440,9 +440,10 @@ Days (each its own branch and pull request):
 
 ## v0.8.x — The phone's screen time and Find my PC
 
-Planned 2026-12-12 ([R31](open-questions.md#resolved)), to be planned in detail before it starts. Both are phone-side native work:
+Planned 2026-12-12 ([R31](open-questions.md#resolved)), to be planned in detail before it starts. All are phone-side native work:
 - **The phone's own screen time:** a local Expo module (`apps/mobile/modules/screen-usage`) over Android's `UsageStatsManager`. Usage access is a special permission turned on by hand in Android's settings, so the screen explains it and opens the right page. Android keeps about a week of events, so the phone reads them at its background task and when opened, from where it stopped; a phone that doesn't run Avchetan for longer leaves a gap, and the card says so. It writes the same tables with its own device ID, and the card gains a *Phone* part. Its settings move to the phone too.
 - **Find the PC over Bluetooth, on a button press**, as described in [Later](#later--unscheduled).
+- **A Screen time widget on the phone** (decided 2026-12-23, [R32](open-questions.md#resolved)): a home-screen widget with today's top 5 apps from the phone and the PCs, built with the phone's own screen time so it shows both from the start. Made the same way as the Quick capture widget ([Android widget](product/android-widget.md)), with no new dependency. A setting decides what it shows while the [app lock](#app-lock) is locked: **Hide it** (the default: *Locked: tap to open*), **Total only** (today's total, no app names) or **Top 5 apps**. Without the app lock it always shows the top 5.
 
 ---
 
