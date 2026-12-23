@@ -26,7 +26,7 @@ It must stay what Avchetan is: **local-first, private, and free of model calls f
 | 12 | Accessibility, the user guide read through, a privacy and security review of the release | All |
 | 13 | Test build and release | All |
 
-**Later, in v0.8.x:** the phone records its own screen time (Android's usage access), and the phone finds the PC over Bluetooth on a button press. Both are phone-side native work, so they ship together ([roadmap](../roadmap.md#v08x--the-phones-screen-time-and-find-my-pc)).
+**Later, in v0.10.0:** the phone records its own screen time (Android's usage access), and the phone finds the PC over Bluetooth on a button press. Both are phone-side native work, so they ship together ([roadmap](../roadmap.md#v0100--the-phones-screen-time-and-find-my-pc)).
 
 ## 1. Turning it on
 
@@ -42,7 +42,7 @@ It must stay what Avchetan is: **local-first, private, and free of model calls f
 - **Quitting** from the tray asks the dock to save and waits 1.5 seconds before closing.
 - **Settings stay on the PC** in v0.8.0. They are device settings (`defineSetting`), not synced, except the [ignored apps](#4-the-screen-time-card), which are synced so the phone can ignore an app too.
 
-There are no screen-time settings on the phone until v0.8.x.
+There are no screen-time settings on the phone until v0.10.0.
 
 ## 2. On the PC: what is recorded, and when
 
@@ -178,8 +178,8 @@ The author's first outline (kept outside the repository) was checked against the
 - Focus blocks are their own rows: the longest streak inside one hour can't show a block that crosses an hour.
 - Writes add instead of replacing; lock and sleep end counting; time after midnight belongs to the night before; very short visits count in the total; the recording device's ID, not *desktop* or *mobile*; no setting for the write interval; a realistic row count.
 - Added: apps that count while you watch, the synced ignore list, focus blocks that follow a project with 2-minute breaks, applying a new rule to the last 7 days, deleting screen time, and what a model may see.
-- Left for later: the alert for rapid switching between apps; the phone's own screen time (v0.8.x).
+- Left for later: the alert for rapid switching between apps; the phone's own screen time (v0.10.0).
 
 ## Not in v0.8.0
 
-The phone's own screen time and finding the PC over Bluetooth ([v0.8.x](../roadmap.md#v08x--the-phones-screen-time-and-find-my-pc)); an alert for rapid app switching; screen-time goals or limits; browser page addresses; screen time on Linux or macOS (the PC app is Windows only).
+The phone's own screen time and finding the PC over Bluetooth ([v0.10.0](../roadmap.md#v0100--the-phones-screen-time-and-find-my-pc)); an alert for rapid app switching; screen-time goals or limits; browser page addresses; screen time on Linux or macOS (the PC app is Windows only).
