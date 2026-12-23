@@ -1,16 +1,26 @@
 import type { ClientStore, RawLog } from '@avchetan/db/sqlite';
-import { createLogger, LlmError, localDate, weekdayOf } from '@avchetan/shared';
+import { addDays, createLogger, LlmError, localDate, weekdayOf } from '@avchetan/shared';
 import { type LanguageModelUsage, type ModelMessage, stepCountIs, streamText } from 'ai';
 import type { LlmDeps } from '../llm/generate-structured';
 import { buildSystem, FINAL_STEP_NOTE } from '../prompts/analysis.v2';
 import type { ModelConfig } from '../providers/config';
 import { modelTimeoutError, toLlmError } from '../providers/errors';
 import { PROVIDER_ADAPTERS } from '../providers/registry';
+import {
+  hasScreenTime,
+  isPlainScreenQuestion,
+  knownScreenApps,
+  screenAnswer,
+  screenQuestionOf,
+  screenToolOutput,
+  screenTotals,
+} from '../screen-time/facts';
 import { type Gathered, gatherEntries, gatherLookups, type Lookup } from './gather';
 import {
   type CategoryName,
   factLine,
   isPlainTotalsQuestion,
+  PERIOD_WORDS,
   periodOf,
   plainAnswer,
   type QuestionPeriod,
@@ -139,6 +149,32 @@ async function computedFacts(
 }
 
 /**
+ * The period's screen time, and code's whole answer when the question only asks a screen-time
+ * number (docs/product/screen-time.md#6): *How much screen time today?*, *How long was I in VS
+ * Code this week?*. Answered without a model, so app names never reach one.
+ */
+async function screenFacts(
+  store: ClientStore,
+  question: string,
+  period: QuestionPeriod,
+  categories: readonly CategoryName[],
+) {
+  const [totals, apps, projects] = await Promise.all([
+    screenTotals(store, period.from, period.to),
+    // Apps of the month before too, so an app with no time in the period is still named.
+    knownScreenApps(store, addDays(period.from, -30), period.to),
+    store.repos.projects.listActive(store.db),
+  ]);
+  const asked = screenQuestionOf(question, {
+    apps,
+    projects,
+    otherTopic: topicOf(question, categories) !== null,
+  });
+  const plain = asked !== null && isPlainScreenQuestion(question, asked, PERIOD_WORDS);
+  return { totals, ...(plain ? { answer: screenAnswer(asked, period, totals) } : {}) };
+}
+
+/**
  * The question, then code's lookups as tool calls the model already made, with their results: a
  * small model trusts a tool result over a line in the system prompt (analysis prompt version 7).
  */
@@ -226,16 +262,27 @@ export async function ask(
   );
   const categories = categoryNames.map((category) => category.slug);
   const computed = await computedFacts(question, period, categoryNames, tools);
+  const screen = period ? await screenFacts(store, question, period, categoryNames) : null;
   computedMs = Date.now() - startedAt;
-  const byCode = computed !== null && isPlainTotalsQuestion(question, categoryNames);
+  const byCode =
+    (computed !== null && isPlainTotalsQuestion(question, categoryNames)) ||
+    screen?.answer !== undefined;
   let gathered: Gathered = { entries: [], searchedFor: [] };
   let lookups: Lookup[] = [];
   let gatheredMs = 0;
-  if (computed && byCode) {
+  if (byCode) {
     // The app's own total answers it: no model, so nothing to wait for and nothing to get wrong.
-    answer = computed.answer;
+    answer = screen?.answer ?? computed?.answer ?? '';
   } else {
     lookups = await gatherLookups(store, { question, today, scope, tools });
+    // The period's screen time among the facts, as the screen_time tool gives it.
+    if (period && screen && hasScreenTime(screen.totals)) {
+      lookups.push({
+        toolName: 'screen_time',
+        input: { from: period.from, to: period.to },
+        output: screenToolOutput(screen.totals, { apps: adapter.local }),
+      });
+    }
     gathered = await gatherEntries(store, {
       question,
       period,

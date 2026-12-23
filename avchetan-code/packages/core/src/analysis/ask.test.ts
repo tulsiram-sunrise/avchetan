@@ -463,3 +463,100 @@ describe('ask: totals worked out by the app (v0.5.0 test build)', () => {
     expect(system()).not.toContain('Computed by the app');
   });
 });
+
+describe('ask: screen time (v0.8.0 Day 8)', () => {
+  const sentPrompt = () => JSON.stringify(doStream.mock.calls[0]?.[0].prompt);
+
+  async function screen(app: string, appName: string, seconds: number, hour = 10) {
+    const project = await store.write((tx) =>
+      store.repos.projects.create(tx, { name: 'Engineering' }),
+    );
+    await store.write((tx) =>
+      store.repos.screenTime.addTime(tx, [
+        {
+          loggedDate: '2026-10-30',
+          hour,
+          app,
+          appName,
+          projectId: project.id,
+          tagPaths: [],
+          activeSec: seconds,
+          switchCount: 1,
+          maxStreakSec: seconds,
+        },
+      ]),
+    );
+    return project;
+  }
+
+  it('answers how much screen time by code, with no model', async () => {
+    await screen('Figma.exe', 'Figma', 7200);
+
+    const result = await ask(
+      store,
+      { ...question(groq), question: 'How much screen time did I have today?' },
+      llm,
+    );
+
+    expect(doStream).not.toHaveBeenCalled();
+    expect(result.answer).toBe(
+      'Screen time, today (2026-10-30): 2 h on screen. By project: Engineering 2 h. Most used: Figma 2 h.',
+    );
+    expect(runs).toEqual([]);
+  });
+
+  it('answers how long in one app, or on one project, by code', async () => {
+    await screen('Code.exe', 'Visual Studio Code', 5400);
+
+    const app = await ask(
+      store,
+      { ...question(groq), question: 'How long was I in Visual Studio Code this week?' },
+      llm,
+    );
+    const project = await ask(
+      store,
+      { ...question(groq), question: 'how long on Engineering today' },
+      llm,
+    );
+
+    expect(doStream).not.toHaveBeenCalled();
+    expect(app.answer).toBe(
+      'Visual Studio Code, this week (2026-10-26 to 2026-10-30): 1 h 30 min on screen.',
+    );
+    expect(project.answer).toBe('Engineering, today (2026-10-30): 1 h 30 min on screen.');
+  });
+
+  it('gives a cloud model the period’s screen totals without app names', async () => {
+    await screen('Figma.exe', 'Figma', 7200);
+    doStream.mockResolvedValueOnce(textStream('A long design day.'));
+
+    await ask(store, { ...question(groq), question: 'why was I so tired today?' }, llm);
+
+    const prompt = sentPrompt();
+    expect(prompt).toContain('"toolName":"screen_time"');
+    expect(prompt).toContain('"totalMin":120');
+    expect(prompt).not.toContain('Figma');
+  });
+
+  it('gives app names to a model on this PC', async () => {
+    await screen('Figma.exe', 'Figma', 7200);
+    doStream.mockResolvedValueOnce(textStream('A long design day.'));
+
+    await ask(store, { ...question(ollama), question: 'why was I so tired today?' }, llm);
+
+    expect(sentPrompt()).toContain('Figma');
+  });
+
+  it('leaves a screen question with more to it to the model', async () => {
+    await screen('Figma.exe', 'Figma', 7200);
+    doStream.mockResolvedValueOnce(textStream('More than usual.'));
+
+    await ask(
+      store,
+      { ...question(groq), question: 'was my screen time today more than usual?' },
+      llm,
+    );
+
+    expect(doStream).toHaveBeenCalled();
+  });
+});

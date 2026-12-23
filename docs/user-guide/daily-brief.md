@@ -9,6 +9,8 @@ A brief has two parts, like an answer in Ask. Under **You wrote** is what your d
 
 Under **It looks like** is the AI's own reading: one observation or suggestion for tomorrow. It's left out when nothing in the day suggests one. A brief made before v0.7.0 shows its last line there too.
 
+If you use [screen time](screen-time.md), **On screen** shows the day's screen time: the total, each project, focus blocks and time after 23:00. Avchetan writes this line itself, not the AI, and it never names an app. The AI may use it for its reading, for example linking late screen time with feeling tired.
+
 A task you cancelled or a chore you skipped was your choice, so it never shows as missed. Avchetan counts what was missed itself; the AI only writes the sentence.
 
 A day without entries gets no brief.
@@ -62,8 +64,8 @@ It looks like
 Short nights may be what drains your energy; an earlier bedtime could help.
 ```
 
-- **The first lines** count the week: days with an entry, your main categories with their time, tasks done and promises kept. They also compare it with your last few weeks. They update as you add entries or tick tasks.
-- **The bullets**, under **You wrote**, are patterns from your last 4 weeks: things that came together ("short sleep and low energy"), a change from recent weeks, or your longest streak of something. Avchetan counts them itself and only shows a pattern seen on at least 3 days. The AI just puts the strongest ones into words. If its sentence has a number Avchetan didn't count, or the AI isn't available, you see Avchetan's own plain sentence instead.
+- **The first lines** count the week: days with an entry, your main categories with their time, tasks done, time on screen and promises kept. They also compare it with your last few weeks. They update as you add entries or tick tasks.
+- **The bullets**, under **You wrote**, are patterns from your last 4 weeks: things that came together ("short sleep and low energy"), a change from recent weeks, or your longest streak of something. With screen time, one bullet gives the week on screen by project, focus blocks and each night after 23:00. Avchetan counts them itself and only shows a pattern seen on at least 3 days. The AI just puts the strongest ones into words. If its sentence has a number Avchetan didn't count, or the AI isn't available, you see Avchetan's own plain sentence instead.
 - **It looks like** is one sentence from the AI reading across the bullets, such as a likely link or a suggestion for next week. It never has numbers of its own (one that does is left out), and it's left out when the AI has none or isn't available.
 - **A pattern is not a cause.** "Came together" means exactly that.
 - **Early on**, while your log has only a few days, you see *Not enough days yet to see patterns*. The bullets start once a few weeks have entries.

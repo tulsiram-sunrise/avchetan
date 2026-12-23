@@ -1,4 +1,9 @@
-import { ANSWER_PART_HEADINGS, entriesSinceBrief, parseBriefNotes } from '@avchetan/core';
+import {
+  ANSWER_PART_HEADINGS,
+  entriesSinceBrief,
+  ON_SCREEN_HEADING,
+  parseBriefNotes,
+} from '@avchetan/core';
 import type { Activity, PromiseItem, Task } from '@avchetan/db/sqlite';
 import { addDays, describeError, formatDueDate, formatMadeAt } from '@avchetan/shared';
 import type { ReactNode } from 'react';
@@ -137,6 +142,13 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
           <p className="text-sm">{reading}</p>
         </>
       ) : null}
+      {/* Counted by the app, not written and not the model's reading (v0.8.0 Day 8). */}
+      {'lines' in text || !text.onScreen ? null : (
+        <>
+          <h3 className={PART_HEADING}>{ON_SCREEN_HEADING}</h3>
+          <p className="text-sm">{text.onScreen}</p>
+        </>
+      )}
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {failed ? (
           <span role="alert" className="text-danger">

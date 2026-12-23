@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type BriefFacts, buildPrompt, SYSTEM } from './daily-brief.v4';
+import { type BriefFacts, buildPrompt, SYSTEM } from './daily-brief.v5';
 
 const facts: BriefFacts = {
   day: '2026-11-07',
@@ -16,6 +16,7 @@ const facts: BriefFacts = {
   choresDone: [],
   missed: { notDone: [], partlyDone: [], choresNotTicked: [], routinesNotKept: [] },
   frictionTags: [],
+  screen: null,
 };
 
 describe('daily brief prompt', () => {
@@ -27,5 +28,12 @@ describe('daily brief prompt', () => {
       '- (written on 2026-11-08 at 23:49, about this day) Yesterday I swam 20 laps at the pool',
     );
     expect(SYSTEM).toContain('not when it happened');
+  });
+
+  it('gives screen time as the app’s count, for the observation only (v5)', () => {
+    expect(buildPrompt(facts)).toContain('On screen (counted by the app): not recorded');
+    const prompt = buildPrompt({ ...facts, screen: '5 h on screen; 40 min after 23:00' });
+    expect(prompt).toContain('On screen (counted by the app): 5 h on screen; 40 min after 23:00');
+    expect(SYSTEM).toContain("Don't repeat it in wentWell or needsAttention");
   });
 });

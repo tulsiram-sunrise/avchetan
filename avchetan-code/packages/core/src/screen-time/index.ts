@@ -9,6 +9,18 @@ export {
   summarizeScreenDay,
 } from './day';
 export {
+  hasScreenTime,
+  isPlainScreenQuestion,
+  knownScreenApps,
+  type ScreenQuestion,
+  type ScreenTotals,
+  screenAnswer,
+  screenFactsText,
+  screenQuestionOf,
+  screenToolOutput,
+  screenTotals,
+} from './facts';
+export {
   DEFAULT_FOCUS_OPTIONS,
   EMPTY_FOCUS_STATE,
   type FocusOptions,

@@ -14,6 +14,7 @@ import {
   readingToKeep,
   reviewFindings,
   reviewReading,
+  screenCandidate,
   sundayOf,
   weekCandidates,
   weekChangesText,
@@ -277,6 +278,7 @@ describe('the card’s lines', () => {
     tasksDone: 9,
     promisesKept: 1,
     changes: [{ label: 'Workout', now: 4, average: 2, unit: 'days' as const }],
+    screenSec: 0,
   };
 
   it('reads the totals and the changes in words', () => {
@@ -285,6 +287,39 @@ describe('the card’s lines', () => {
     );
     expect(weekChangesText(summary)).toBe('vs your recent weeks: Workout ↑ 4 days (2 days a week)');
     expect(weekChangesText({ ...summary, changes: [] })).toBeNull();
+    expect(weekTotalsText({ ...summary, screenSec: 45_000 })).toBe(
+      '6 of 7 days logged · Workout 4 days (3 h 10 min) · 9 tasks done · 12 h 30 min on screen · 1 promise kept',
+    );
+  });
+});
+
+describe('screenCandidate', () => {
+  const totals = {
+    from: '2026-11-02',
+    to: SUNDAY,
+    totalSec: 45_000,
+    projects: [
+      { projectId: 'p', name: 'Engineering', activeSec: 21_600 },
+      { projectId: null, name: 'No project', activeSec: 23_400 },
+    ],
+    apps: [{ app: 'Figma.exe', appName: 'Figma', activeSec: 9000 }],
+    focus: { count: 4, longestSec: 5700, longestProject: 'Engineering', longestApp: null },
+    lateNights: [
+      { night: '2026-11-02', activeSec: 2400 },
+      { night: '2026-11-04', activeSec: 1200 },
+    ],
+    lateSec: 3600,
+  };
+
+  it('gives the week by project, focus blocks and each late night, never an app', () => {
+    const candidate = screenCandidate(totals);
+    expect(candidate?.template).toBe(
+      'You were on screen 12 h 30 min this week: Engineering 6 h, No project 6 h 30 min; 4 focus blocks, the longest 1 h 35 min; after 23:00 on 2 nights (Mon 40 min, Wed 20 min).',
+    );
+    expect(candidate?.template).not.toContain('Figma');
+    expect(
+      screenCandidate({ ...totals, totalSec: 0, focus: { ...totals.focus, count: 0 } }),
+    ).toBeNull();
   });
 });
 
