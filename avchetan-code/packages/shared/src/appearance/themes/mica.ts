@@ -1,0 +1,51 @@
+import type { Theme } from '../schema';
+
+/**
+ * E · Mica: native to Windows 11; see-through panels over Windows' Mica (or a drawn glow),
+ * Fluent shapes, Windows blue. Windows' own font on the PC, Inter on the phone.
+ */
+export const mica: Theme = {
+  id: 'mica',
+  name: 'Mica',
+  fonts: { text: 'segoe-variable', heading: 'segoe-variable', numbers: 'segoe-variable' },
+  shape: { radius: 8, radiusControl: 4, padding: 16, border: true, shadow: true, iconStroke: 1.5 },
+  pages: { today: 'cards', column: 'wide', summaryRow: false },
+  layout: { pc: 'grouped-sidebar', phone: 'grouped-sidebar' },
+  material: 'mica',
+  light: {
+    surface: '#EEF2F8',
+    surfaceRaised: 'rgba(255,255,255,0.78)',
+    surfaceSubtle: 'rgba(255,255,255,0.55)',
+    ink: '#1B1B1B',
+    inkMuted: '#5F6368',
+    line: 'rgba(0,0,0,0.09)',
+    accent: '#005FB8',
+    ok: '#0F7B0F',
+    warn: '#9D5D00',
+    danger: '#C42B1C',
+    accentSoft: 'rgba(0,95,184,0.10)',
+    onAccent: '#FFFFFF',
+    onDanger: '#FFFFFF',
+    chart: ['#005FB8', '#5AA0E0', '#C4DCF3'],
+    glow: ['#C9DDF7', '#E6D6F5'],
+    shadow: 'rgba(0,0,0,0.06)',
+  },
+  dark: {
+    surface: '#1A1F2A',
+    surfaceRaised: 'rgba(44,48,58,0.80)',
+    surfaceSubtle: 'rgba(255,255,255,0.05)',
+    ink: '#F3F3F3',
+    inkMuted: '#A7ADB7',
+    line: 'rgba(255,255,255,0.09)',
+    accent: '#60CDFF',
+    ok: '#6CCB5F',
+    warn: '#FCE100',
+    danger: '#FF99A4',
+    accentSoft: 'rgba(96,205,255,0.14)',
+    onAccent: '#00263F',
+    onDanger: '#1A1F2A',
+    chart: ['#60CDFF', '#3A96DD', '#1F3A52'],
+    glow: ['#23406B', '#3A2A5C'],
+    shadow: 'rgba(0,0,0,0.35)',
+  },
+};
