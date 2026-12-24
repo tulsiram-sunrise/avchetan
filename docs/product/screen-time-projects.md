@@ -44,7 +44,7 @@ For **editors, IDEs and design tools only**, Avchetan keeps the project part of 
 
 - `packages/core/src/screen-time/title-names.ts`: one small parser per known app (the table above, default title formats), each with tests. A title it can't read gives no name. A name is at most 60 characters.
 - **Never keep names for these apps** (Settings → Screen time) turns it off per app; the deny-list and ignored apps keep nothing at all, as before.
-- `screen_buckets` gains `context_name` (both dialects, a migration each, the parity test; [ADR-0039](../decisions/README.md), written on Day 3). The bucket's ID adds the name only when there is one, so the rows of v0.8.0 keep their IDs.
+- `screen_buckets` gains `context_name` (both dialects, a migration each, the parity test; [ADR-0039](../decisions/0039-screen-time-context-names.md), written on Day 3). The bucket's ID adds the name only when there is one, so the rows of v0.8.0 keep their IDs.
 - It syncs and is exported like the rest of the bucket. Deleting blanks it with the app and minutes.
 - **Update order:** the hub before the PC again. A hub on v0.8.0 drops the new column, so names wouldn't reach the phone.
 

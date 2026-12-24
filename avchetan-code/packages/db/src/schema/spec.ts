@@ -197,7 +197,8 @@ export const TABLES = {
   }),
   /**
    * One device's time in one app, for one project, in one local hour (ADR-0038).
-   * ID = derivedId('screen_bucket', device_id, logged_date, hour, app in lower case, project_id ?? 'none').
+   * ID = derivedId('screen_bucket', device_id, logged_date, hour, app in lower case, project_id ?? 'none'),
+   * then the context name in lower case when there is one (ADR-0039), so v0.8.0's rows keep their IDs.
    * Only the recording device adds time; a write adds to the stored seconds, never replaces them.
    */
   screen_buckets: synced({
@@ -210,6 +211,8 @@ export const TABLES = {
     /** What Windows calls it (*Visual Studio Code*). */
     app_name: req('text'),
     project_id: opt('uuid'),
+    /** The folder, solution or design file an editor's title named (ADR-0039); null for other apps. */
+    context_name: opt('text'),
     tag_paths: req('json'),
     /** Seconds in front, with input or on an app that counts while you watch. */
     active_sec: req('int'),

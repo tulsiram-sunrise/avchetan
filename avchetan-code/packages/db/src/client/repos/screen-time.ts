@@ -36,6 +36,8 @@ export const screenTimeAddSchema = z.object({
   app: appSchema,
   appName: z.string().trim().min(1).max(260),
   projectId: z.uuid().nullable(),
+  /** The folder, solution or design file an editor's title named (ADR-0039). */
+  contextName: z.string().trim().min(1).max(60).nullish(),
   tagPaths: z.array(z.string()),
   activeSec: seconds,
   switchCount: seconds,
@@ -79,13 +81,20 @@ function parse<T>(schema: z.ZodType<T>, value: unknown): T {
 /** Windows file names ignore case, so `code.exe` and `Code.exe` are one app. */
 const appKey = (app: string) => app.trim().toLowerCase();
 
+/** The context name joins the ID only when there is one, so v0.8.0's rows keep theirs (ADR-0039). */
 export const screenBucketId = (
   deviceId: string,
   loggedDate: string,
   hour: number,
   app: string,
   projectId: string | null,
-) => derivedId('screen_bucket', deviceId, loggedDate, hour, appKey(app), projectId ?? 'none');
+  contextName: string | null = null,
+) => {
+  const name = contextName?.trim().toLowerCase();
+  return name
+    ? derivedId('screen_bucket', deviceId, loggedDate, hour, appKey(app), projectId ?? 'none', name)
+    : derivedId('screen_bucket', deviceId, loggedDate, hour, appKey(app), projectId ?? 'none');
+};
 
 export const focusBlockId = (deviceId: string, startedAt: string) =>
   derivedId('focus_block', deviceId, startedAt);
@@ -119,7 +128,7 @@ async function findUnassigned(db: ClientDb, range: UnassignedRange): Promise<Scr
 }
 
 /**
- * Deletes buckets and blanks what they said (app, minutes, tags), in the same transaction: a
+ * Deletes buckets and blanks what they said (app, name, minutes, tags), in the same transaction: a
  * deleted row stays as a tombstone so the deletion syncs, but it no longer tells which app was
  * used or for how long. A bucket that gets time again is written in full (`addTime`).
  */
@@ -131,7 +140,15 @@ async function deleteBuckets(tx: Tx, deps: RepoDeps, ids: readonly string[]): Pr
     if (done.length === 0) continue;
     await tx
       .update(screenBuckets)
-      .set({ app: '', appName: '', tagPaths: [], activeSec: 0, switchCount: 0, maxStreakSec: 0 })
+      .set({
+        app: '',
+        appName: '',
+        contextName: null,
+        tagPaths: [],
+        activeSec: 0,
+        switchCount: 0,
+        maxStreakSec: 0,
+      })
       .where(inArray(screenBuckets.id, done));
     deleted.push(...done);
   }
@@ -174,8 +191,14 @@ export function screenTimeRepo(deps: RepoDeps) {
           part.hour,
           part.app,
           part.projectId,
+          part.contextName,
         );
-        const fields = { ...part, app: part.app.trim(), appName: part.appName.trim() };
+        const fields = {
+          ...part,
+          app: part.app.trim(),
+          appName: part.appName.trim(),
+          contextName: part.contextName?.trim() || null,
+        };
         const existing = await getById(tx, screenBuckets, id);
         if (!existing) {
           saved.push(
@@ -466,6 +489,7 @@ export function screenTimeRepo(deps: RepoDeps) {
           source.hour,
           source.app,
           target,
+          source.contextName,
         );
         const existing = await getById(tx, screenBuckets, id);
         if (existing && !existing.deletedAt) {
@@ -484,6 +508,7 @@ export function screenTimeRepo(deps: RepoDeps) {
             app: source.app,
             appName: source.appName,
             projectId: target,
+            contextName: source.contextName,
             tagPaths: source.tagPaths,
             activeSec: source.activeSec,
             switchCount: source.switchCount,

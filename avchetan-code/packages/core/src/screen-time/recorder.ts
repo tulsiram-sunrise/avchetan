@@ -71,6 +71,7 @@ export function createScreenRecorder(deps: ScreenRecorderDeps) {
       denyList: context.denyList,
       ignoredApps: ignored.map((row) => row.app),
       rules,
+      neverNameApps: settings.neverNameApps,
     });
     const buckets = bucketsFrom(prepared, timeZone);
     const found = findFocusBlocks(prepared, focus, {

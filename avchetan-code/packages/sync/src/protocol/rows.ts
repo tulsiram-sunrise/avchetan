@@ -49,6 +49,8 @@ const COLUMN_SCHEMAS: Record<string, z.ZodType> = {
   'screen_buckets.active_sec': z.int().nonnegative(),
   'screen_buckets.switch_count': z.int().nonnegative(),
   'screen_buckets.max_streak_sec': z.int().nonnegative(),
+  // A folder, solution or design file name (ADR-0039); the writer keeps it to 60 characters.
+  'screen_buckets.context_name': z.string().max(60),
   'focus_blocks.active_sec': z.int().nonnegative(),
 };
 

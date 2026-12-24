@@ -126,5 +126,11 @@ export const sqliteMigrations: readonly Migration[] = [
       "CREATE INDEX `screen_buckets_logged_date_idx` ON `screen_buckets` (`logged_date`);",
       "CREATE TABLE `screen_ignored_apps` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`updated_by_device` text NOT NULL,\n\t`deleted_at` text,\n\t`app` text NOT NULL,\n\t`app_name` text NOT NULL\n);"
     ]
+  },
+  {
+    "tag": "0011_screen_context_name",
+    "statements": [
+      "ALTER TABLE `screen_buckets` ADD `context_name` text;"
+    ]
   }
 ];

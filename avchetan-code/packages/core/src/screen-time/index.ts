@@ -93,3 +93,4 @@ export {
   SUGGEST_AFTER_SEC,
   SUGGEST_DAYS,
 } from './suggestions';
+export { contextNameOf, MAX_CONTEXT_NAME, NAMED_APP_GROUPS } from './title-names';
