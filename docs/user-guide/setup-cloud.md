@@ -67,7 +67,7 @@ Without your PC, the server can't use Ollama. To organize entries and answer que
 
 ## Good to know
 
-- **The server sleeps** after 15 minutes with no device syncing, and takes about a minute to wake up. The first sync after a quiet spell can show "Can't reach your server" once, then catch up by itself. Your entries are always saved on the device first.
+- **The server sleeps** after 15 minutes with no device syncing, and takes about a minute to wake up. The first sync after a quiet spell can show *Can't reach your hub or server* once, then catch up by itself. Your entries are always saved on the device first.
 - **A week with no syncing** pauses the Supabase project. Open the Supabase dashboard and click **Restore project**, then sync again.
 - **Space:** the free database holds 500 MB, which is years of entries. Supabase shows usage under **Project Settings → Usage**.
 - **Backups:** the free Supabase plan doesn't make any. Every device keeps a full copy, and [exports and daily device backups](backup-and-restore.md) work as usual. If you ever need to start a new database, connect your devices to the new server: they upload everything they hold.
