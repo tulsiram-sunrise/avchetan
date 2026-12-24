@@ -2,9 +2,7 @@ import {
   type DayScreenTime,
   displayAppName,
   focusTimesText,
-  localHourOf,
-  ruleSuggestionText,
-  type ScreenAppTime,
+  type ScreenCardApp,
   type ScreenFocusBlock,
   type ScreenProjectTime,
   screenDurationText,
@@ -14,13 +12,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useProjectList } from '../queries/collections';
-import { useDayScreenTime, useRuleSuggestions, useUnassignedScreenTime } from '../queries/days';
+import { useDayScreenTime } from '../queries/days';
 import { useAction } from '../queries/entries';
 import { appTimeZone } from '../services/time-zone';
-import { useServices } from '../services-context';
 import { usePalette } from '../theme/theme';
 import { Button, Failure } from './parts';
-import { PickSheet } from './pick-sheet';
+import { AssignApp, RuleSuggestion } from './screen-time-assign';
 
 /**
  * The PC's screen time on this day, synced (docs/product/screen-time.md#4-the-screen-time-card):
@@ -48,46 +45,6 @@ export function ScreenTimeCard({ day, today }: { day: string; today: string }) {
       </Pressable>
       {day === today ? <RuleSuggestion today={today} /> : null}
       {open ? <Details day={day} today={today} data={data} /> : null}
-    </View>
-  );
-}
-
-/**
- * The first rule suggestion (docs/product/screen-time.md#7-trends-patterns-and-rule-suggestions):
- * an app with more than 2 hours and no project in the last 7 days. **Not this app** hides it on
- * this phone; the PC keeps its own list.
- */
-function RuleSuggestion({ today }: { today: string }) {
-  const suggestions = useRuleSuggestions(today);
-  const hide = useAction('screen.hideSuggestion');
-  // Kept here: the new rule takes the app off the list before the 7-day offer.
-  const [linking, setLinking] = useState<ScreenAppTime | null>(null);
-  if (linking) {
-    return (
-      <View className="px-4 pb-2">
-        <AssignApp app={linking} today={today} onDone={() => setLinking(null)} />
-      </View>
-    );
-  }
-  const app = suggestions.data?.[0];
-  if (!app) return null;
-  return (
-    <View className="gap-2 px-4 pb-2">
-      <Text className="text-sm text-ink">{ruleSuggestionText(app)}</Text>
-      <View className="flex-row flex-wrap gap-2">
-        <Button
-          label="Link"
-          accessibilityLabel={`Link ${displayAppName(app.app, app.appName)} to a project`}
-          onPress={() => setLinking(app)}
-        />
-        <Button
-          label="Not this app"
-          accessibilityLabel={`Don't suggest ${displayAppName(app.app, app.appName)} again`}
-          disabled={hide.isPending}
-          onPress={() => hide.mutate({ app: app.app })}
-        />
-      </View>
-      <Failure error={hide.error} />
     </View>
   );
 }
@@ -181,7 +138,7 @@ function ProjectRow(props: {
 
 type AppStep = 'idle' | 'menu' | 'ignoring' | 'assigning';
 
-function AppRow(props: { app: ScreenAppTime; unassigned: boolean; today: string }) {
+function AppRow(props: { app: ScreenCardApp; unassigned: boolean; today: string }) {
   const { app } = props;
   const name = displayAppName(app.app, app.appName);
   const [step, setStep] = useState<AppStep>('idle');
@@ -200,6 +157,16 @@ function AppRow(props: { app: ScreenAppTime; unassigned: boolean; today: string 
         </Text>
         <Text className="text-sm text-inkMuted">{screenDurationText(app.activeSec)}</Text>
       </Pressable>
+      {app.names.length > 0 ? (
+        // Folders, solutions and design files from the title (ADR-0039).
+        <Text className="ml-2 text-xs text-inkMuted" numberOfLines={2}>
+          {app.names
+            .slice(0, 5)
+            .map(({ name: each, activeSec }) => `${each} ${screenDurationText(activeSec)}`)
+            .join(' · ')}
+          {app.names.length > 5 ? ' · …' : ''}
+        </Text>
+      ) : null}
       {step === 'menu' ? (
         <View className="flex-row flex-wrap gap-2">
           {props.unassigned ? (
@@ -240,103 +207,13 @@ function AppRow(props: { app: ScreenAppTime; unassigned: boolean; today: string 
         </View>
       ) : null}
       {step === 'assigning' ? (
-        <AssignApp app={app} today={props.today} onDone={() => setStep('idle')} />
+        <AssignApp
+          app={app}
+          names={app.names.map(({ name: each }) => each)}
+          today={props.today}
+          onDone={() => setStep('idle')}
+        />
       ) : null}
-    </View>
-  );
-}
-
-/** **Assign to project**: a rule from now on, then the offer for the last 7 days. */
-function AssignApp(props: { app: ScreenAppTime; today: string; onDone: () => void }) {
-  const { app, today } = props;
-  const name = displayAppName(app.app, app.appName);
-  const { store } = useServices();
-  const projects = useProjectList();
-  const assign = useAction('screen.assignApp');
-  const move = useAction('screen.moveRecent');
-  const [picking, setPicking] = useState(true);
-  const [projectId, setProjectId] = useState<string | null>(null);
-  const [currentHour] = useState(
-    () => localHourOf(Date.parse(store.clock.now()), appTimeZone()).hour,
-  );
-  const assigned = projectId !== null && assign.isSuccess;
-  const unassigned = useUnassignedScreenTime(assigned ? app.app : null, today, currentHour);
-  const project = projects.data?.find((row) => row.id === projectId);
-  const choices = projects.data ?? [];
-
-  if (!assigned) {
-    if (choices.length === 0) {
-      return (
-        <View className="gap-2">
-          <Text className="text-sm text-inkMuted">
-            No projects yet. Make one under Projects, then come back.
-          </Text>
-          <Button label="OK" onPress={props.onDone} />
-        </View>
-      );
-    }
-    return (
-      <View className="gap-2">
-        <PickSheet
-          open={
-            picking
-              ? {
-                  title: `Give ${name} to`,
-                  options: choices.map((row) => ({ value: row.id, label: row.name })),
-                  selected: projectId ?? '',
-                }
-              : undefined
-          }
-          onPick={(id) => {
-            setPicking(false);
-            setProjectId(id);
-            assign.mutate({ app: app.app, projectId: id });
-          }}
-          onClose={() => {
-            setPicking(false);
-            if (!assign.isPending) props.onDone();
-          }}
-        />
-        {assign.isPending ? <Text className="text-sm text-inkMuted">Assigning…</Text> : null}
-        <Failure error={assign.error} />
-        {assign.error ? <Button label="Close" onPress={props.onDone} /> : null}
-      </View>
-    );
-  }
-
-  const seconds = unassigned.data ?? 0;
-  if (!unassigned.isSuccess) return <Failure error={unassigned.error} />;
-  if (seconds < 60) {
-    return (
-      <View className="gap-2">
-        <Text className="text-sm text-ink">
-          From now on, {name} counts for {project?.name ?? 'the project'}.
-        </Text>
-        <Button label="OK" onPress={props.onDone} />
-      </View>
-    );
-  }
-  return (
-    <View className="gap-2">
-      <Text className="text-sm text-ink">
-        Also give the last 7 days of {name} ({screenDurationText(seconds)}) to{' '}
-        {project?.name ?? 'the project'}? Only time with no project moves.
-      </Text>
-      <View className="flex-row gap-2">
-        <Button
-          primary
-          label={move.isPending ? 'Moving…' : 'Yes'}
-          disabled={move.isPending}
-          onPress={() =>
-            move.mutate(
-              { app: app.app, projectId: projectId ?? '', today, currentHour },
-              { onSuccess: props.onDone },
-            )
-          }
-        />
-        <Button label="No, from now on" disabled={move.isPending} onPress={props.onDone} />
-      </View>
-      <Failure error={move.error} />
     </View>
   );
 }

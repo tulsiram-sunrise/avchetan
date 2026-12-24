@@ -3,6 +3,7 @@ import {
   localHourOf,
   ruleSuggestionText,
   type ScreenAppTime,
+  type ScreenSuggestion,
   screenDurationText,
 } from '@avchetan/core';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -12,16 +13,17 @@ import { useServices } from '../services-context';
 import { ActionError, fieldClass, QuietButton } from './ui';
 
 /**
- * Rule suggestions (docs/product/screen-time.md#7-trends-patterns-and-rule-suggestions): apps with
- * more than 2 hours and no project in the last 7 days. The card shows the first, Settings → Screen
- * time all of them. **Link** opens Assign to project; **Not this app** hides it on this device.
+ * Rule suggestions (docs/product/screen-time.md#7-trends-patterns-and-rule-suggestions, and names
+ * from screen-time-projects.md §5): time with no project in the last 7 days. The card shows the
+ * first, Settings → Screen time all of them. **Link** opens Assign to project (with a project whose
+ * name looks the same already chosen); **Not this app** or **Not this name** hides it here.
  */
 export function RuleSuggestions(props: { today: string; limit?: number }) {
   const suggestions = useRuleSuggestions(props.today);
   const hide = useAction('screen.hideSuggestion');
   // Kept here, not in the list: the rule takes the app off the list before the 7-day offer.
-  const [linking, setLinking] = useState<ScreenAppTime | null>(null);
-  // After **Not this app** the row goes; focus moves to this line instead of being lost.
+  const [linking, setLinking] = useState<ScreenSuggestion | null>(null);
+  // After **Not this…** the row goes; focus moves to this line instead of being lost.
   const [hidden, setHidden] = useState<string | null>(null);
   const hiddenRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -30,7 +32,13 @@ export function RuleSuggestions(props: { today: string; limit?: number }) {
   if (linking) {
     return (
       <div className="mb-2 text-sm">
-        <AssignApp app={linking} today={props.today} onDone={() => setLinking(null)} />
+        <AssignApp
+          app={linking}
+          names={linking.contextName ? [linking.contextName] : []}
+          projectId={linking.project?.id}
+          today={props.today}
+          onDone={() => setLinking(null)}
+        />
       </div>
     );
   }
@@ -45,20 +53,36 @@ export function RuleSuggestions(props: { today: string; limit?: number }) {
   return (
     <div className="mb-2 flex flex-col gap-1 text-sm">
       <ul aria-label="Suggestions" className="flex flex-col gap-1">
-        {rows.map((app) => {
-          const name = displayAppName(app.app, app.appName);
+        {rows.map((row) => {
+          const app = displayAppName(row.app, row.appName);
+          const subject = row.contextName ? `"${row.contextName}"` : app;
           return (
-            <li key={app.app} className="flex flex-wrap items-center gap-2">
-              <span className="flex-1">{ruleSuggestionText(app)}</span>
-              <QuietButton label={`Link ${name} to a project`} onClick={() => setLinking(app)}>
-                Link
+            <li
+              key={`${row.app}|${row.contextName ?? ''}`}
+              className="flex flex-wrap items-center gap-2"
+            >
+              <span className="flex-1">{ruleSuggestionText(row)}</span>
+              <QuietButton
+                label={
+                  row.project
+                    ? `Link ${subject} to ${row.project.name}`
+                    : `Link ${subject} to a project`
+                }
+                onClick={() => setLinking(row)}
+              >
+                {row.project ? `Link to ${row.project.name}` : 'Link'}
               </QuietButton>
               <QuietButton
-                label={`Don't suggest ${name} again`}
+                label={`Don't suggest ${subject} again`}
                 disabled={hide.isPending}
-                onClick={() => hide.mutate({ app: app.app }, { onSuccess: () => setHidden(name) })}
+                onClick={() =>
+                  hide.mutate(
+                    { app: row.app, contextName: row.contextName },
+                    { onSuccess: () => setHidden(subject) },
+                  )
+                }
               >
-                Not this app
+                {row.contextName ? 'Not this name' : 'Not this app'}
               </QuietButton>
             </li>
           );
@@ -70,7 +94,7 @@ export function RuleSuggestions(props: { today: string; limit?: number }) {
   );
 }
 
-/** Settings → Screen time → **Suggestions**: every app the card would suggest. */
+/** Settings → Screen time → **Suggestions**: everything the card would suggest. */
 export function RuleSuggestionsSetting() {
   const today = useToday();
   const suggestions = useRuleSuggestions(today);
@@ -79,7 +103,8 @@ export function RuleSuggestionsSetting() {
       <h3 className="font-medium">Suggestions</h3>
       {suggestions.data && suggestions.data.length === 0 ? (
         <p className="text-ink-muted">
-          None. An app with more than 2 hours and no project in the last 7 days shows here.
+          None. An app, or a folder in an editor, with more than 2 hours and no project in the last
+          7 days shows here.
         </p>
       ) : (
         <RuleSuggestions today={today} />
@@ -88,35 +113,72 @@ export function RuleSuggestionsSetting() {
   );
 }
 
-/** **Assign to project**: a rule from now on, then the offer for the last 7 days. */
-export function AssignApp(props: { app: ScreenAppTime; today: string; onDone: () => void }) {
+/**
+ * **Assign to project** (screen-time-projects.md §5): for an app with names, *Only "client-site"*
+ * (a recognition word of the project, so it works in every app; chosen first) or *Any Visual
+ * Studio Code window* (the app's default). Then the offer for the last 7 days of that choice.
+ */
+export function AssignApp(props: {
+  app: ScreenAppTime;
+  /** The app's names, most first; empty for an app without any. */
+  names: readonly string[];
+  /** A project to choose first, from a suggestion. */
+  projectId?: string | undefined;
+  today: string;
+  onDone: () => void;
+}) {
   const { app, today } = props;
-  const name = displayAppName(app.app, app.appName);
+  const appName = displayAppName(app.app, app.appName);
   const { store, timeZone } = useServices();
   const projects = useProjects();
-  const assign = useAction('screen.assignApp');
+  const assignApp = useAction('screen.assignApp');
+  const assignName = useAction('screen.assignName');
   const move = useAction('screen.moveRecent');
   const selectId = useId();
-  const [projectId, setProjectId] = useState('');
+  const choiceName = useId();
+  const [projectId, setProjectId] = useState(props.projectId ?? '');
+  // A name, or null for every window of the app.
+  const [target, setTarget] = useState<string | null>(props.names[0] ?? null);
   const [assigned, setAssigned] = useState(false);
   // Read once when the rule is made: the hour the PC is still adding to is never moved.
   const [currentHour] = useState(
     () => localHourOf(Date.parse(store.clock.now()), timeZone.current()).hour,
   );
-  const unassigned = useUnassignedScreenTime(assigned ? app.app : null, today, currentHour);
+  const unassigned = useUnassignedScreenTime(assigned ? app.app : null, today, currentHour, target);
   const project = projects.data?.find((row) => row.id === projectId);
+  const subject = target ? `"${target}"` : appName;
+  const pending = assignApp.isPending || assignName.isPending;
 
   if (!assigned) {
     const choices = projects.data ?? [];
+    const done = { onSuccess: () => setAssigned(true) };
     return (
       <div className="flex flex-col gap-2">
+        {props.names.length > 0 ? (
+          <fieldset className="flex flex-col gap-1">
+            <legend className="sr-only">What counts for the project</legend>
+            {[...props.names, null].map((name) => (
+              <label key={name ?? ''} className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name={choiceName}
+                  checked={target === name}
+                  onChange={() => setTarget(name)}
+                />
+                {name
+                  ? `Only "${name}", in any app (a word the project recognises)`
+                  : `Any ${appName} window`}
+              </label>
+            ))}
+          </fieldset>
+        ) : null}
         {choices.length === 0 ? (
           <p className="text-ink-muted">
             No projects yet. Make one on the Projects page, then come back.
           </p>
         ) : (
           <div className="flex items-center gap-2">
-            <label htmlFor={selectId}>Give {name} to</label>
+            <label htmlFor={selectId}>Give {subject} to</label>
             <select
               id={selectId}
               className={fieldClass}
@@ -131,9 +193,11 @@ export function AssignApp(props: { app: ScreenAppTime; today: string; onDone: ()
               ))}
             </select>
             <QuietButton
-              disabled={!projectId || assign.isPending}
+              disabled={!projectId || pending}
               onClick={() =>
-                assign.mutate({ app: app.app, projectId }, { onSuccess: () => setAssigned(true) })
+                target
+                  ? assignName.mutate({ contextName: target, projectId }, done)
+                  : assignApp.mutate({ app: app.app, projectId }, done)
               }
             >
               Assign
@@ -141,21 +205,22 @@ export function AssignApp(props: { app: ScreenAppTime; today: string; onDone: ()
           </div>
         )}
         <div>
-          <QuietButton focusOnShow disabled={assign.isPending} onClick={props.onDone}>
+          <QuietButton focusOnShow disabled={pending} onClick={props.onDone}>
             Cancel
           </QuietButton>
         </div>
-        <ActionError errors={[assign.error]} />
+        <ActionError errors={[assignApp.error, assignName.error]} />
       </div>
     );
   }
 
   const seconds = unassigned.data ?? 0;
+  const projectName = project?.name ?? 'the project';
   if (unassigned.isSuccess && seconds < 60) {
     return (
       <div className="flex items-center gap-2">
         <p>
-          From now on, {name} counts for {project?.name ?? 'the project'}.
+          From now on, {target ? `windows with "${target}"` : appName} count for {projectName}.
         </p>
         <QuietButton focusOnShow onClick={props.onDone}>
           OK
@@ -167,15 +232,15 @@ export function AssignApp(props: { app: ScreenAppTime; today: string; onDone: ()
   return (
     <div className="flex flex-col gap-2">
       <p>
-        Also give the last 7 days of {name} ({screenDurationText(seconds)}) to{' '}
-        {project?.name ?? 'the project'}? Only time with no project moves.
+        Also give the last 7 days of {target ? `${appName} on "${target}"` : appName} (
+        {screenDurationText(seconds)}) to {projectName}? Only time with no project moves.
       </p>
       <div className="flex gap-2">
         <QuietButton
           disabled={move.isPending}
           onClick={() =>
             move.mutate(
-              { app: app.app, projectId, today, currentHour },
+              { app: app.app, contextName: target, projectId, today, currentHour },
               { onSuccess: props.onDone },
             )
           }

@@ -120,7 +120,10 @@ describe('ScreenTimeCard', () => {
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: "Don't suggest Figma again" }));
     await waitFor(() =>
-      expect(run).toHaveBeenCalledWith('screen.hideSuggestion', { app: 'Figma.exe' }),
+      expect(run).toHaveBeenCalledWith('screen.hideSuggestion', {
+        app: 'Figma.exe',
+        contextName: null,
+      }),
     );
     // Focus goes to the line that says so, not to nowhere.
     const said = await screen.findByText("Avchetan won't suggest Figma again.");

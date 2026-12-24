@@ -52,7 +52,7 @@ Right-click the tray icon:
 
 Each day on **Days** has a **Screen time** card with the day's total from all your PCs, on the PC and on your phone (the phone shows the PC's time once it has synced; it doesn't count its own). Click or tap it to open it:
 
-- **Projects first**, each with a bar, then **No project** with its first apps in brackets. Click a line to see its apps and their minutes.
+- **Projects first**, each with a bar, then **No project** with its first apps in brackets. Click a line to see its apps and their minutes. Under an editor, an IDE or a design tool, the line also lists its [names](#the-settings) with their minutes, for example *avchetan 2 h 10 min · client-site 40 min*.
 - **Focus:** each focus block with its times, its project (or its app) and how long it was. **Log as activity** makes a normal activity from it, such as *Focused on Engineering, 10:05–11:40*, with its minutes, in the project's usual category (or **Work**). No AI is used. The block then says **Logged ✓**. If you delete that activity, the block shows **Log as activity** again.
 - **Late:** the time on screen from 23:00 to 04:00 the next morning.
 - **Delete this day's screen time** asks first, then deletes the day's screen time on all your devices. Activities you logged from focus blocks stay.
@@ -61,6 +61,7 @@ From an app's line (on the phone, tap the app first):
 
 - **Ignore app** asks first. Avchetan then stops counting that app, and its past screen time is deleted on all your devices.
 - **Assign to project** (for an app under **No project**): choose a project. From then on, that app's time counts for it (this adds a [rule](capture-on-windows.md#window-context-and-rules), listed under **Settings → Capture box → Window context → Rules**). If the app has time with no project in the last 7 days, Avchetan asks: *Also give the last 7 days of Figma (3 h 20 min) to Design?* **Yes** moves only time that had no project, and never the hour that's going on now.
+- **For an app with names** (an editor with several folders open over the day), Assign to project first asks what should count: **Only "client-site", in any app** (chosen to start with) or **Any Visual Studio Code window**. *Only "client-site"* adds *client-site* to the project's [Recognised by](capture-on-windows.md#tag-and-project-pages) words, so the editor's folder, the GitHub tab and the terminal all count. *Any … window* makes the project that app's default, as before. The 7-day offer then moves only the time of that name, or of the whole app.
 
 A day with no screen time has no card. If screen time is off, today on the PC shows **Screen time is off** with **Turn on**.
 
@@ -80,10 +81,11 @@ A day with no screen time has no card. If screen time is off, today on the PC sh
 
 ## Link an app to a project
 
-When an app has more than 2 hours with no project in the last 7 days, today's Screen time card asks: *You spent 3 h 20 min in Figma in the last 7 days. Link it to a project?*
+When an app has more than 2 hours with no project in the last 7 days, today's Screen time card asks: *You spent 3 h 20 min in Figma in the last 7 days. Link it to a project?* A name counts on its own too: *You spent 2 h 30 min in Visual Studio Code on "client-site" in the last 7 days, with no project. Link it to a project?* When a project's name looks the same (*Client Site*, ignoring case, spaces and dashes), the card asks *Is it Client Site?* instead.
 
-- **Link** opens **Assign to project** for that app, with the offer to move its last 7 days.
-- **Not this app** stops asking about that app on this device.
+- **Link** (or **Link to Client Site**) opens **Assign to project** for that app or name, with the project already chosen when one looks the same, and the offer to move its last 7 days.
+- **Not this app** or **Not this name** stops asking about it on this device.
+- A name one of your projects already recognises isn't suggested.
 
 The card shows one suggestion at a time; on the PC, **Settings → Screen time → Suggestions** lists them all. The phone's card asks too, about the PC's screen time.
 

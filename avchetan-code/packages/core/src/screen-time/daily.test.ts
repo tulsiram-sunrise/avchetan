@@ -92,7 +92,9 @@ describe('rule suggestions', () => {
     const suggested = await ruleSuggestions(store, TODAY);
 
     expect(suggested.map((app) => app.app)).toEqual(['Figma.exe']);
-    expect(ruleSuggestionText(suggested[0] ?? part({}))).toBe(
+    const [first] = suggested;
+    if (!first) throw new Error('expected a suggestion');
+    expect(ruleSuggestionText(first)).toBe(
       'You spent 2 h in Figma in the last 7 days. Link it to a project?',
     );
   });

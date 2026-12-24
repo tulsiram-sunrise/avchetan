@@ -140,10 +140,16 @@ export function useDayScreenTime(day: string) {
 }
 
 /** For *Also give the last 7 days…?*: the app's unassigned time before the current hour. */
-export function useUnassignedScreenTime(app: string | null, today: string, currentHour: number) {
+/** `contextName`: only that name's time (ADR-0039); null, the whole app. */
+export function useUnassignedScreenTime(
+  app: string | null,
+  today: string,
+  currentHour: number,
+  contextName: string | null = null,
+) {
   const { store } = useServices();
   return useQuery({
-    ...unassignedScreenTimeQuery(store, app ?? '', today, currentHour),
+    ...unassignedScreenTimeQuery(store, app ?? '', today, currentHour, contextName),
     enabled: app !== null,
   });
 }
