@@ -128,7 +128,7 @@ export function EntryActions({ rawLog, kept }: { rawLog: RawLog; kept?: string |
           <div className="flex gap-2">
             <button
               type="submit"
-              className="rounded-lg bg-accent px-2 py-1 text-xs text-white disabled:opacity-50"
+              className="rounded-lg bg-accent px-2 py-1 text-xs text-on-accent disabled:opacity-50"
               disabled={busy || !text.trim() || text === rawLog.content}
             >
               Save and organize again

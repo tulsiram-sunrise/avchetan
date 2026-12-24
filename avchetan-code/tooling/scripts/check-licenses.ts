@@ -28,6 +28,9 @@ const ALLOWED = new Set([
   'GPL-3.0-or-later',
   'AGPL-3.0-only',
   'AGPL-3.0-or-later',
+  // Fonts only (docs/product/new-look.md §1): shipped as separate font files, never combined
+  // with code, which the OFL allows with software under any licence.
+  'OFL-1.1',
 ]);
 
 /** Evaluates simple SPDX expressions: `A OR B`, `A AND B`, parentheses. */

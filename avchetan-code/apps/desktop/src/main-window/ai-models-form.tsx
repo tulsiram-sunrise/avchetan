@@ -214,7 +214,7 @@ export function AiModelsForm(props: {
         </button>
         <button
           type="button"
-          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-white disabled:opacity-50"
+          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-on-accent disabled:opacity-50"
           disabled={!ready || busy || unchanged}
           onClick={() => {
             reset();

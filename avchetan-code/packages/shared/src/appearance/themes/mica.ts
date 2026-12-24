@@ -7,6 +7,7 @@ import type { Theme } from '../schema';
 export const mica: Theme = {
   id: 'mica',
   name: 'Mica',
+  tagline: "Windows 11's own look, see-through panels.",
   fonts: { text: 'segoe-variable', heading: 'segoe-variable', numbers: 'segoe-variable' },
   shape: { radius: 8, radiusControl: 4, padding: 16, border: true, shadow: true, iconStroke: 1.5 },
   pages: { today: 'cards', column: 'wide', summaryRow: false },

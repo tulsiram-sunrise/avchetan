@@ -37,6 +37,7 @@ import { categoriesRepo } from './repos/categories';
 import { contextRulesRepo } from './repos/context-rules';
 import { entitiesRepo } from './repos/entities';
 import { extractionRepo } from './repos/extraction';
+import { preferencesRepo } from './repos/preferences';
 import { projectsRepo } from './repos/projects';
 import { rawLogsRepo } from './repos/raw-logs';
 import { routinesRepo } from './repos/routines';
@@ -118,6 +119,7 @@ export async function openClientStore(options: OpenClientStoreOptions) {
     contextRules: contextRulesRepo(deps),
     routines: routinesRepo(deps),
     screenTime: screenTimeRepo(deps),
+    preferences: preferencesRepo(deps),
     conflicts: conflictsRepo(deps, rawLogs),
   };
   const repos = { ...baseRepos, extraction: extractionRepo(deps, baseRepos) };

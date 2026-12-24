@@ -3,8 +3,11 @@ import { useEffect, useState } from 'react';
 
 const query = '(prefers-color-scheme: dark)';
 
-/** Follows Windows' light or dark mode, as the stylesheet does. */
-export function useColorScheme(): ColorScheme {
+/**
+ * Windows' light or dark mode. What a window shows can differ (Appearance → Light or Dark):
+ * use `useColorScheme` from queries/appearance for that.
+ */
+export function useSystemScheme(): ColorScheme {
   const [dark, setDark] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
     const media = window.matchMedia(query);

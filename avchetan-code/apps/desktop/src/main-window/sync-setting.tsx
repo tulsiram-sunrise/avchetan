@@ -59,7 +59,7 @@ function PairWithCode() {
       <div>
         <button
           type="button"
-          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-white disabled:opacity-50"
+          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-on-accent disabled:opacity-50"
           disabled={!code.trim() || pair.isPending}
           onClick={() => pair.mutate({ code }, { onSuccess: () => setCode('') })}
         >
@@ -157,7 +157,7 @@ function PairWithServer() {
       <div>
         <button
           type="button"
-          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-white disabled:opacity-50"
+          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-on-accent disabled:opacity-50"
           disabled={!ready || pair.isPending}
           onClick={() =>
             pair.mutate(
@@ -207,7 +207,7 @@ function Addresses({ saved, removed }: { saved: readonly string[]; removed: bool
       <div className="flex gap-2">
         <button
           type="button"
-          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-white disabled:opacity-50"
+          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-on-accent disabled:opacity-50"
           disabled={!urls.trim() || save.isPending}
           onClick={() => save.mutate({ urls: urls.split('\n'), trustLocalNetwork })}
         >

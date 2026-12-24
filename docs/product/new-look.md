@@ -60,7 +60,7 @@ Setup gets a short **Choose a look** step (decided 2026-12-25) on both apps: the
 - **Colours moved to pass** (decided 2026-12-25): five of the proposals' colours by a small step (Calm's accent and warning, Focus's muted text and warning, Journal's accent), and six of **Classic's**, which failed as the app is today: in light the warning text (#d48e00 → #996600), success and accent text; in dark the error text (#cc3336 → #db6e70), success text, and the labels on blue buttons (white → dark navy). Classic looks the same at a glance.
 - **A contrast test** fails on any theme whose text, muted text or accent text is hard to read on its background or panels (WCAG AA: 4.5:1 for text, 3:1 for large text and controls), light and dark.
 - **Screenshots** (decided 2026-12-25, a change to R39 for the phone): on the PC, Playwright opens the Vite build with made-up data and compares 14 images in CI (each theme in its own layout, light and dark, plus one mixed pair). On the phone, a test fails on any fixed colour in screen code (only theme tokens), and the 14 matching screenshots are taken on the emulator for each test build to be looked at.
-- **No new runtime dependency** except the font files (and `expo-font`, already part of Expo); Playwright is a dev dependency (Apache-2.0).
+- **No new runtime dependency** except the font files (`@fontsource-variable/*` on the PC; `expo-font`, already part of Expo, on the phone); Playwright is a dev dependency (Apache-2.0). The fonts are OFL-1.1, added to `pnpm licenses:check` for fonts only: they ship as separate font files, never combined with code.
 
 ## 6. v0.9.1: your own colours and the extras
 
@@ -75,7 +75,7 @@ From [R39](../open-questions.md#resolved), moved to [v0.9.1](../roadmap.md#v091-
 v0.9.0, one PR per day, each merged before the next starts and tried in the demo copy when it changes what you see (decided 2026-12-25, as [R34](../open-questions.md#resolved)):
 
 1. ✅ 2026-12-25. **Tokens:** [ADR-0040](../decisions/0040-themes-as-tokens-and-synced-preferences.md) finished; `packages/shared/src/appearance/` with the token schema and the six themes' light and dark values taken from the proposals; the contrast test.
-2. **Synced preferences and the PC's Appearance:** the `preferences` table in both dialects with migrations, repository, sync and server; Settings → Appearance (Theme, Mode, *Use a different theme here*) on the PC; the PC applies tokens at runtime; fonts bundled.
+2. ✅ 2026-12-25. **Synced preferences and the PC's Appearance:** the `preferences` table in both dialects with migrations, repository, sync and server; Settings → Appearance (Theme, Mode, *Use a different theme here*) on the PC; the PC applies tokens at runtime; fonts bundled.
 3. **The PC's layouts and menus:** the four layouts and the Layout setting, the regrouped menus, Today's name, the search box and Ctrl+K palette, the Screen time page.
 4. **The PC's themes on the pages:** Today's presentations, column width, summary row, shapes and shadows; the dock follows the theme; real Mica; the Playwright screenshot tests in CI.
 5. **The phone's Appearance and tab bars:** tokens, fonts (`expo-font`), Settings → Appearance, theme sync, the four tab bars and the regrouped More, the Screen time page.

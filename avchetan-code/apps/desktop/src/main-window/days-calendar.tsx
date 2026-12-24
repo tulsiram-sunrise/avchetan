@@ -11,8 +11,8 @@ import {
   weekOf,
 } from '@avchetan/shared';
 import { useMemo } from 'react';
+import { useColorScheme } from '../queries/appearance';
 import { useMonthDots, useResolvedCategories } from '../queries/days';
-import { useColorScheme } from '../use-color-scheme';
 
 /** The Days page's week strip and month calendar. */
 
@@ -187,7 +187,7 @@ function CalendarDay(props: {
       <span
         className={`flex h-8 w-8 items-center justify-center rounded-full tabular-nums leading-none ${
           props.selected
-            ? 'bg-accent font-semibold text-white'
+            ? 'bg-accent font-semibold text-on-accent'
             : props.isToday
               ? 'font-semibold text-accent ring-1 ring-accent'
               : 'group-hover:bg-surface-raised'

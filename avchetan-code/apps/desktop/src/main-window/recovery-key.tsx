@@ -130,7 +130,7 @@ export function RecoveryKeyScreen() {
       <div>
         <button
           type="button"
-          className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50"
           disabled={!key.data || saved.isPending}
           onClick={() => saved.mutate()}
         >
@@ -177,7 +177,7 @@ function MakeNewRecoveryKey({ way }: { way: 'hub' | 'alone' }) {
       <div className="flex gap-2">
         <button
           type="button"
-          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-white disabled:opacity-50"
+          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-on-accent disabled:opacity-50"
           disabled={make.isPending}
           onClick={() => make.mutate()}
         >
@@ -237,7 +237,7 @@ function EnterRecoveryKey() {
       <div>
         <button
           type="submit"
-          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-white disabled:opacity-50"
+          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-on-accent disabled:opacity-50"
           disabled={enter.isPending || text.trim() === ''}
         >
           Use this key

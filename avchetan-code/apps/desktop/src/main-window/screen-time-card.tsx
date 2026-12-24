@@ -15,7 +15,7 @@ import { AssignApp, RuleSuggestions } from './screen-time-assign';
 import { useScreenTimeSettings } from './screen-time-setting';
 import { ActionError, panelClass, QuietButton } from './ui';
 
-const dangerClass = 'rounded-lg bg-danger px-3 py-1 text-xs text-white disabled:opacity-50';
+const dangerClass = 'rounded-lg bg-danger px-3 py-1 text-xs text-on-danger disabled:opacity-50';
 
 /**
  * The day's screen time from every device, collapsed under the day's cards

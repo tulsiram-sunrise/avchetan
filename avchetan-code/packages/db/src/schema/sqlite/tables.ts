@@ -280,6 +280,13 @@ export const screenIgnoredApps = sqliteTable('screen_ignored_apps', {
   appName: text('app_name').notNull(),
 });
 
+/** Choices that follow you to every device (ADR-0040). */
+export const preferences = sqliteTable('preferences', {
+  ...syncColumns(),
+  key: text('key').notNull(),
+  value: text('value', { mode: 'json' }).$type<unknown>().notNull(),
+});
+
 // ----------------------------------------------------------- client-local tables
 
 export const syncOutbox = sqliteTable(

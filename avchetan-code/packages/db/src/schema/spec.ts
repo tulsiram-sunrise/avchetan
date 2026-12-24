@@ -240,6 +240,14 @@ export const TABLES = {
     app: req('text'),
     app_name: req('text'),
   }),
+  /**
+   * Your choices that follow you to every device, such as the theme (ADR-0040). One row per key,
+   * ID = derivedId('preference', key); the value is read through the key's own schema.
+   */
+  preferences: synced({
+    key: req('text'),
+    value: req('json'),
+  }),
 
   sync_outbox: {
     scope: 'local',

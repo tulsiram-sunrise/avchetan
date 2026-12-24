@@ -126,6 +126,11 @@ export {
   type PlannedEntity,
   type PlannedTask,
 } from './client/repos/extraction';
+export {
+  definePreference,
+  type Preference,
+  preferenceId,
+} from './client/repos/preferences';
 export type { Project } from './client/repos/projects';
 export type { CaptureInput, RawLog } from './client/repos/raw-logs';
 export {

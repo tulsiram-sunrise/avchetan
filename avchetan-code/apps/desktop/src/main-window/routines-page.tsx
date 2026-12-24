@@ -158,7 +158,7 @@ function RoutineForm(props: { routine: Routine | null; onDone: () => void }) {
       <div className="flex gap-2">
         <button
           type="submit"
-          className="rounded-lg bg-accent px-3 py-1 text-sm text-white disabled:opacity-50"
+          className="rounded-lg bg-accent px-3 py-1 text-sm text-on-accent disabled:opacity-50"
           disabled={problem !== null || saving}
         >
           {saving ? 'Saving…' : 'Save'}
@@ -289,7 +289,7 @@ function StarterPicker(props: { added: ReadonlySet<string>; onDone: () => void }
       <div className="flex gap-2">
         <button
           type="button"
-          className="rounded-lg bg-accent px-3 py-1 text-sm text-white disabled:opacity-50"
+          className="rounded-lg bg-accent px-3 py-1 text-sm text-on-accent disabled:opacity-50"
           disabled={picked.length === 0 || add.isPending}
           onClick={() =>
             add.mutate(
@@ -339,7 +339,7 @@ export function RoutinesPage() {
         <div className="flex gap-2">
           <button
             type="button"
-            className="rounded-lg bg-accent px-3 py-1 text-sm text-white"
+            className="rounded-lg bg-accent px-3 py-1 text-sm text-on-accent"
             onClick={() => setEditing('new')}
           >
             New routine

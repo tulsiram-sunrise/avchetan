@@ -87,7 +87,7 @@ function DeviceRow(props: {
           <div className="flex gap-2">
             <button
               type="button"
-              className="rounded-lg bg-danger px-3 py-1 text-xs text-white disabled:opacity-50"
+              className="rounded-lg bg-danger px-3 py-1 text-xs text-on-danger disabled:opacity-50"
               disabled={remove.isPending}
               onClick={() =>
                 remove.mutate(device.id, {

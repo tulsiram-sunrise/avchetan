@@ -94,7 +94,7 @@ export function RuleEditor(props: { draft: RuleDraft; onChange: (draft: RuleDraf
                 aria-pressed={on}
                 aria-label={capitalized(day)}
                 className={`rounded-lg border px-2 py-1 text-xs ${
-                  on ? 'border-accent bg-accent text-white' : 'border-line hover:bg-surface'
+                  on ? 'border-accent bg-accent text-on-accent' : 'border-line hover:bg-surface'
                 }`}
                 onClick={() =>
                   set({

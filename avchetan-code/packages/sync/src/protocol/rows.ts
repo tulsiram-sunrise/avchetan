@@ -1,4 +1,11 @@
-import { type ColumnSpec, SYNCED_TABLE_NAMES, TABLES, type TableName } from '@avchetan/db';
+import {
+  type ColumnSpec,
+  preferenceKeySchema,
+  preferenceValueSchema,
+  SYNCED_TABLE_NAMES,
+  TABLES,
+  type TableName,
+} from '@avchetan/db';
 import { isUtcInstant, isValidLocalDate, isValidLocalTime } from '@avchetan/shared';
 import { z } from 'zod';
 
@@ -52,6 +59,9 @@ const COLUMN_SCHEMAS: Record<string, z.ZodType> = {
   // A folder, solution or design file name (ADR-0039); the writer keeps it to 60 characters.
   'screen_buckets.context_name': z.string().max(60),
   'focus_blocks.active_sec': z.int().nonnegative(),
+  // Any small JSON: each key's own schema reads it, so a newer device's value passes on (ADR-0040).
+  'preferences.key': preferenceKeySchema,
+  'preferences.value': preferenceValueSchema,
 };
 
 function rowSchema(table: TableName) {

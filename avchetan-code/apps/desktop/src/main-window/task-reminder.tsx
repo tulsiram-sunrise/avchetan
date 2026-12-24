@@ -69,7 +69,7 @@ export function ReminderPanel(props: { task: Task; onDone: () => void; onBack: (
         <button
           type="submit"
           disabled={at === null || past || set.isPending}
-          className="rounded-lg bg-accent px-2 py-1 text-xs text-white disabled:opacity-50"
+          className="rounded-lg bg-accent px-2 py-1 text-xs text-on-accent disabled:opacity-50"
         >
           Save reminder
         </button>

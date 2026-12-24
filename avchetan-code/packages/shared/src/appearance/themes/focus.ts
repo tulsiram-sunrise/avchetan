@@ -4,6 +4,7 @@ import type { Theme } from '../schema';
 export const focus: Theme = {
   id: 'focus',
   name: 'Focus',
+  tagline: 'Dense and fast, numbers first.',
   fonts: { text: 'inter', heading: 'inter', numbers: 'jetbrains-mono' },
   shape: { radius: 6, radiusControl: 4, padding: 14, border: true, shadow: false, iconStroke: 2 },
   pages: { today: 'list', column: 'wide', summaryRow: true },

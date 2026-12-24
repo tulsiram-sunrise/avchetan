@@ -357,7 +357,7 @@ export function RuleForm(props: {
       <div className="flex gap-2">
         <button
           type="submit"
-          className="rounded-lg bg-accent px-3 py-1 text-white disabled:opacity-50"
+          className="rounded-lg bg-accent px-3 py-1 text-on-accent disabled:opacity-50"
           disabled={saving || !app.trim() || parsed.kind === 'invalid'}
         >
           {rule ? 'Save rule' : 'Add rule'}

@@ -7,6 +7,7 @@ import type { Theme } from '../schema';
 export const classic: Theme = {
   id: 'classic',
   name: 'Classic',
+  tagline: "Avchetan's original design.",
   fonts: { text: 'system', heading: 'system', numbers: 'system' },
   shape: { radius: 8, radiusControl: 4, padding: 16, border: true, shadow: false, iconStroke: 2 },
   pages: { today: 'list', column: 'wide', summaryRow: false },

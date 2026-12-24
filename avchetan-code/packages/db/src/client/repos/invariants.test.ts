@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { openTestStore } from '../../../testing';
 import { syncOutbox } from '../../schema/sqlite/tables';
 import * as people from '../people';
@@ -6,6 +7,7 @@ import * as queries from '../queries';
 import * as search from '../search';
 import type { ClientStore } from '../store';
 import { SYNCED_TABLES, type SyncedTableName } from '../synced';
+import { definePreference } from './preferences';
 
 /**
  * The repository rules (CLAUDE.md rules 2 and 3), checked for every write method at once:
@@ -15,6 +17,7 @@ import { SYNCED_TABLES, type SyncedTableName } from '../synced';
  */
 
 const TODAY = '2026-10-26';
+const TEST_PREFERENCE = definePreference('test.theme', z.string(), 'classic');
 const UTC = 'UTC';
 const scope = { includePrivate: true };
 
@@ -288,6 +291,7 @@ const WRITES: Record<string, Write> = {
     }),
   'screenTime.deleteDays': (s, tx) => s.repos.screenTime.deleteDays(tx, TODAY, TODAY),
   'screenTime.ignoreApp': (s, tx) => s.repos.screenTime.ignoreApp(tx, 'vlc.exe', 'VLC'),
+  'preferences.save': (s, tx) => s.repos.preferences.save(tx, TEST_PREFERENCE, 'journal'),
   'screenTime.unignoreApp': (s, tx) => s.repos.screenTime.unignoreApp(tx, 'SPOTIFY.EXE'),
   'screenTime.setFocusBlockActivity': (s, tx, f) =>
     s.repos.screenTime.setFocusBlockActivity(tx, f.focusBlock.id, f.activity.id),

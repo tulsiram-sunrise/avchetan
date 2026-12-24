@@ -12,7 +12,7 @@
     "apps/desktop/src/main-window/recovery-key.tsx": 331,
     "apps/desktop/src/main-window/routines-page.tsx": 400,
     "apps/desktop/src/main-window/search-page.tsx": 408,
-    "apps/desktop/src/main-window/settings-page.tsx": 409,
+    "apps/desktop/src/main-window/settings-page.tsx": 382,
     "apps/desktop/src/main-window/task-actions.tsx": 329,
     "apps/desktop/src/main-window/window-context-setting.tsx": 447,
     "apps/mobile/app/(tabs)/index.tsx": 301,

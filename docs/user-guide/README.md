@@ -39,5 +39,6 @@ Avchetan is a personal logger and planner. Type (or say) anything — a workout,
 - [Back up and restore](backup-and-restore.md)
 - [Install, update and uninstall](install-and-update.md)
 - [App lock](app-lock.md): lock Avchetan with your fingerprint, face or PIN; capture still works
+- [Appearance](appearance.md): six themes, light or dark, and a different theme on one device
 - [Privacy](privacy.md): what leaves your devices
 - [Troubleshooting](troubleshooting.md)

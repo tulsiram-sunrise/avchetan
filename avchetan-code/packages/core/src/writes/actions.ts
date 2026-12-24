@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { buildCaptureInput } from '../capture';
 import { EXTRACTION_PROMPT_VERSION } from '../extraction/extract';
 import { normalizeTagPath } from '../normalize/tags';
+import { APPEARANCE_ACTIONS } from './appearance-actions';
 import { conflictArgs, idArgs, mergeArgs, nameArgs } from './args';
 import { action, type WriteAction, type WriteContext } from './define';
 import { PROJECT_WORD_ACTIONS } from './project-words';
@@ -180,6 +181,7 @@ export const WRITE_ACTIONS = {
   ),
 
   ...SCREEN_ACTIONS,
+  ...APPEARANCE_ACTIONS,
 
   'contextRule.delete': action(idArgs, ({ store }, { id }) =>
     store.write((tx) => store.repos.contextRules.remove(tx, id)),

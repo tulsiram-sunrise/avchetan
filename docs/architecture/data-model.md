@@ -233,6 +233,9 @@ ID = `derivedId('screen_bucket', device_id, logged_date, hour, app in lower case
 ### `screen_ignored_apps` (v0.8.0)
 `app`, `app_name`. ID = `derivedId('screen_ignored_app', app in lower case)`. Taking an app off the list soft-deletes the row; adding it back brings the same row back.
 
+### `preferences` (v0.9.0)
+`key`, `value` (JSON, at most 4,096 characters). Choices that follow you to every device ([ADR-0040](../decisions/0040-themes-as-tokens-and-synced-preferences.md)); v0.9.0 has `appearance.theme`. ID = `derivedId('preference', key)`, so every device writes the same row and the last change wins. Sync checks only the key's form and the size; each key's own schema reads the value, so a value from a newer device passes on and reads as the default here.
+
 ## Client-local tables
 
 | Table | Columns | Purpose |

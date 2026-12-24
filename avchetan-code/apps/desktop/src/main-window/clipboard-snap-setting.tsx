@@ -107,7 +107,7 @@ export function ClipboardSnapSetting() {
         />
         <button
           type="submit"
-          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-white disabled:opacity-50"
+          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-on-accent disabled:opacity-50"
           disabled={!enabled || change.isPending || value === null || value.trim() === current}
         >
           Save

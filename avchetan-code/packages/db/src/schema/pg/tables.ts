@@ -341,6 +341,17 @@ export const screenIgnoredApps = pgTable(
   (t) => [seqIndex('screen_ignored_apps', t)],
 ).enableRLS();
 
+/** Choices that follow you to every device (ADR-0040). */
+export const preferences = pgTable(
+  'preferences',
+  {
+    ...syncColumns(),
+    key: text('key').notNull(),
+    value: jsonb('value').$type<unknown>().notNull(),
+  },
+  (t) => [seqIndex('preferences', t)],
+).enableRLS();
+
 // ------------------------------------------------------------ server-only tables
 
 export const devices = pgTable(
