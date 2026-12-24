@@ -2,7 +2,6 @@ import {
   DEFAULT_WATCH_APPS,
   FOCUS_MIN,
   IDLE_CUTOFF_CHOICES,
-  isDenied,
   loadScreenTimeSettings,
   SAVE_EVERY_MIN,
   SCREEN_WEEKDAYS,
@@ -21,7 +20,7 @@ import { FollowApps } from './follow-apps';
 import { NeverNameApps } from './never-name-apps';
 import { RuleSuggestionsSetting } from './screen-time-assign';
 import { DeleteScreenTime, IgnoredApps } from './screen-time-data';
-import { ActionError, fieldClass, QuietButton } from './ui';
+import { ActionError, fieldClass } from './ui';
 
 const log = createLogger('settings');
 
