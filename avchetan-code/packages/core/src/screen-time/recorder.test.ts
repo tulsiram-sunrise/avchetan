@@ -72,7 +72,7 @@ describe('screen recorder', () => {
       timeZone: () => 'UTC',
     });
 
-    expect(await recorder.save()).toEqual({ sessions: 2, buckets: 2, focusBlocks: 1 });
+    expect(await recorder.save(true)).toEqual({ sessions: 2, held: 0, buckets: 2, focusBlocks: 1 });
     expect(collector.calls.acks).toEqual([2]);
 
     const buckets = await store.repos.screenTime.listBuckets(store.db, '2026-12-18', '2026-12-18');
@@ -236,5 +236,59 @@ describe('screen time settings', () => {
       'UTC',
     );
     expect(config).toMatchObject({ enabled: false, pausedUntilMs: null, watchApps: ['Zoom.exe'] });
+  });
+});
+
+describe('screen recorder: apps that follow your project', () => {
+  const PROJECT = '01900000-0000-7000-8000-00000000000a';
+
+  it('holds a short visit still going, then gives it the project before it', async () => {
+    const { store } = await openTestStore();
+    await store.write((tx) =>
+      store.repos.contextRules.create(tx, {
+        appPattern: 'Code.exe',
+        titlePattern: null,
+        projectId: PROJECT,
+        tagPaths: [],
+        enabled: true,
+      }),
+    );
+    const collector = fakeCollector([
+      session(1, 'Code.exe', 0, 30),
+      session(2, 'chrome.exe', 30, 34),
+    ]);
+    const recorder = createScreenRecorder({
+      store,
+      collector: collector.port,
+      timeZone: () => 'UTC',
+    });
+
+    // The timer's save: the browser visit may still be going, so it waits in the collector.
+    expect(await recorder.save()).toMatchObject({ sessions: 1, held: 1 });
+    expect(collector.calls.acks).toEqual([1]);
+
+    // Back in the editor: the visit ended after 4 minutes and follows the project.
+    collector.add(session(3, 'Code.exe', 34, 40));
+    expect(await recorder.save()).toMatchObject({ sessions: 2, held: 0 });
+    expect(collector.calls.acks).toEqual([1, 3]);
+
+    const buckets = await store.repos.screenTime.listBuckets(store.db, '2026-12-18', '2026-12-18');
+    expect(buckets.map((b) => [b.app, b.projectId, b.activeSec])).toEqual([
+      ['Code.exe', PROJECT, 2160],
+      ['chrome.exe', PROJECT, 240],
+    ]);
+  });
+
+  it('judges the visit at a final save (lock, sleep, quit)', async () => {
+    const { store } = await openTestStore();
+    const collector = fakeCollector([session(1, 'chrome.exe', 0, 4)]);
+    const recorder = createScreenRecorder({
+      store,
+      collector: collector.port,
+      timeZone: () => 'UTC',
+    });
+
+    expect(await recorder.save(true)).toMatchObject({ sessions: 1, held: 0 });
+    expect(collector.calls.acks).toEqual([1]);
   });
 });

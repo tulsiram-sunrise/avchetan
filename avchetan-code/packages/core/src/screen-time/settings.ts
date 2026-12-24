@@ -11,6 +11,7 @@ import {
 } from '@avchetan/shared';
 import { z } from 'zod';
 import { instantAt } from '../routines/checklist';
+import { DEFAULT_FOLLOW_APPS, FOLLOW_MINUTE_CHOICES, type FollowMinutes } from './follow';
 
 /**
  * Screen time's settings on this PC (docs/product/screen-time.md §1): device settings, never
@@ -60,6 +61,9 @@ export type ScreenTimeSettings = {
   saveEveryMin: number;
   /** *Never keep names for these apps* (file names): their hours keep no context name (ADR-0039). */
   neverNameApps: string[];
+  /** Apps that follow your project (screen-time-projects.md §4), and how long a visit may last. */
+  followApps: string[];
+  followMin: FollowMinutes;
   /** The offer after updating was answered (Turn on or Not now). */
   offered: boolean;
 };
@@ -77,6 +81,8 @@ export const DEFAULT_SCREEN_TIME_SETTINGS: ScreenTimeSettings = {
   focusMin: FOCUS_MIN.fallback,
   saveEveryMin: SAVE_EVERY_MIN.fallback,
   neverNameApps: [],
+  followApps: [...DEFAULT_FOLLOW_APPS],
+  followMin: 10,
   offered: false,
 };
 
@@ -99,6 +105,12 @@ export const SCREEN_TIME_SETTINGS = defineSettingGroup<ScreenTimeSettings>({
     'screen.never_name_apps',
     z.array(z.string().min(1)),
     D.neverNameApps,
+  ),
+  followApps: defineSetting('screen.follow_apps', z.array(z.string().min(1)), D.followApps),
+  followMin: defineSetting(
+    'screen.follow_min',
+    z.union(FOLLOW_MINUTE_CHOICES.map((choice) => z.literal(choice))),
+    D.followMin,
   ),
   offered: defineSetting('screen.offered', z.boolean(), D.offered),
 });

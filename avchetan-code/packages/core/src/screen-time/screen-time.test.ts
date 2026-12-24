@@ -33,6 +33,7 @@ function prepared(
   over: Partial<PreparedSession> = {},
 ): PreparedSession {
   return {
+    seq: from,
     startMs: T0 + from * MIN,
     endMs: T0 + to * MIN,
     app,

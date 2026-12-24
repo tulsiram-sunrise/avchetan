@@ -40,9 +40,14 @@ export function startScreenTime(deps: ScreenTimeDeps) {
   let saving: { every: number; cancel: Cancel } | null = null;
   let midnight: Cancel | null = null;
 
-  async function save(): Promise<void> {
+  /**
+   * `final` (the default: lock, sleep, quit, a pause or a settings change) ends the stretch, so
+   * a short visit to an app that follows your project is judged now; the timer and midnight pass
+   * false, and a visit still going waits for a later save.
+   */
+  async function save(final = true): Promise<void> {
     try {
-      const saved = await recorder.save();
+      const saved = await recorder.save(final);
       if (saved.buckets > 0 || saved.focusBlocks > 0) deps.announce();
     } catch (error) {
       // Held in the collector until the next save.
@@ -62,17 +67,17 @@ export function startScreenTime(deps: ScreenTimeDeps) {
     // A second past it, so the new day has begun; the hours ahead are sent again too.
     const wait = msUntilNextDay(store.clock.now(), deps.timeZone()) + 1_000;
     midnight = scheduler.after(wait, () => {
-      void save().then(() => refresh());
+      void save(false).then(() => refresh(false));
     });
   }
 
   /** At start and after any settings change (the pause included). */
-  async function refresh(): Promise<ScreenTimeSettings | null> {
+  async function refresh(final = true): Promise<ScreenTimeSettings | null> {
     try {
       const settings = await loadScreenTimeSettings(store);
       await recorder.configure(store.clock.now());
       // Paused, outside the hours or turned off: what was held is written now.
-      await save();
+      await save(final);
       if (!settings.enabled) {
         stopTimers();
         return settings;
@@ -80,7 +85,7 @@ export function startScreenTime(deps: ScreenTimeDeps) {
       const every = settings.saveEveryMin * 60_000;
       if (saving?.every !== every) {
         saving?.cancel();
-        saving = { every, cancel: scheduler.every(every, () => void save()) };
+        saving = { every, cancel: scheduler.every(every, () => void save(false)) };
       }
       atMidnight();
       return settings;

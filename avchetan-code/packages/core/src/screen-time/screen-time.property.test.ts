@@ -56,6 +56,7 @@ const day: fc.Arbitrary<PreparedSession[]> = fc
       const continues =
         spec.continues && spec.gapMs === 0 && previous !== undefined && previous.app === spec.app;
       sessions.push({
+        seq: sessions.length,
         startMs: at,
         endMs: at + spec.lengthMs,
         app: spec.app,

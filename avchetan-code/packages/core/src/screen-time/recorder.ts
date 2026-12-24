@@ -8,6 +8,7 @@ import {
   findFocusBlocks,
   focusBlockFields,
 } from './focus';
+import { EMPTY_FOLLOW_STATE, type FollowState, followProjects } from './follow';
 import { bucketsFrom, splitIntoHours } from './hours';
 import { prepareSessions, type TakenSessions } from './sessions';
 import { type CollectorConfig, collectorConfig, loadScreenTimeSettings } from './settings';
@@ -30,7 +31,13 @@ export type ScreenRecorderDeps = {
   timeZone: () => TimeZone;
 };
 
-export type SaveResult = { sessions: number; buckets: number; focusBlocks: number };
+export type SaveResult = {
+  sessions: number;
+  /** Sessions of a short visit still going, kept in the collector for the next save. */
+  held: number;
+  buckets: number;
+  focusBlocks: number;
+};
 
 /**
  * Records the PC's screen time (docs/product/screen-time.md §2): takes the collector's sessions,
@@ -41,6 +48,7 @@ export type SaveResult = { sessions: number; buckets: number; focusBlocks: numbe
 export function createScreenRecorder(deps: ScreenRecorderDeps) {
   const { store, collector } = deps;
   let focus: FocusState = EMPTY_FOCUS_STATE;
+  let follow: FollowState = EMPTY_FOLLOW_STATE;
   /** Written but perhaps not acknowledged: a lost ack must not count them twice. */
   let writtenUpTo = 0;
   let queue: Promise<unknown> = Promise.resolve();
@@ -51,14 +59,18 @@ export function createScreenRecorder(deps: ScreenRecorderDeps) {
     return run;
   }
 
-  async function save(): Promise<SaveResult> {
+  /**
+   * `final`: the stretch has ended (lock, sleep, quit, a pause or a settings change), so a visit
+   * that was going on is judged now instead of held for the next save.
+   */
+  async function save(final: boolean): Promise<SaveResult> {
     const startedMs = Date.now();
     const taken = await collector.take();
     if (taken.dropped > 0) log.warn('screen time sessions dropped', { count: taken.dropped });
     const fresh = taken.sessions.filter((session) => session.seq > writtenUpTo);
     if (fresh.length === 0) {
       if (taken.upTo > 0) await collector.ack(taken.upTo);
-      return { sessions: 0, buckets: 0, focusBlocks: 0 };
+      return { sessions: 0, held: 0, buckets: 0, focusBlocks: 0 };
     }
     const [settings, context, rules, ignored] = await Promise.all([
       loadScreenTimeSettings(store),
@@ -73,8 +85,15 @@ export function createScreenRecorder(deps: ScreenRecorderDeps) {
       rules,
       neverNameApps: settings.neverNameApps,
     });
-    const buckets = bucketsFrom(prepared, timeZone);
-    const found = findFocusBlocks(prepared, focus, {
+    const followOptions = { apps: settings.followApps, maxMs: settings.followMin * 60_000 };
+    let followed = followProjects(prepared, follow, followOptions, final);
+    const heldFrom = Math.min(...followed.held.map((session) => session.seq));
+    if (followed.sessions.some((session) => session.seq > heldFrom)) {
+      // Holding is safe only for the collector's last sessions; otherwise judge it now.
+      followed = followProjects(prepared, follow, followOptions, true);
+    }
+    const buckets = bucketsFrom(followed.sessions, timeZone);
+    const found = findFocusBlocks(followed.sessions, focus, {
       ...DEFAULT_FOCUS_OPTIONS,
       minMs: settings.focusMin * 60_000,
       gapMs: settings.idleCutoffMin * 60_000,
@@ -85,11 +104,18 @@ export function createScreenRecorder(deps: ScreenRecorderDeps) {
         await store.repos.screenTime.saveFocusBlock(tx, focusBlockFields(block, timeZone));
       }
     });
-    writtenUpTo = Math.max(writtenUpTo, taken.upTo);
+    // A held visit stays in the collector: only what came before it is acknowledged.
+    const upTo =
+      followed.held.length > 0
+        ? Math.min(...followed.held.map((session) => session.seq)) - 1
+        : taken.upTo;
+    writtenUpTo = Math.max(writtenUpTo, upTo);
     focus = found.state;
-    await collector.ack(taken.upTo);
+    follow = followed.state;
+    if (upTo > 0) await collector.ack(upTo);
     const result = {
-      sessions: fresh.length,
+      sessions: followed.sessions.length,
+      held: followed.held.length,
       buckets: buckets.length,
       focusBlocks: found.blocks.length,
     };
@@ -123,11 +149,13 @@ export function createScreenRecorder(deps: ScreenRecorderDeps) {
     );
     // A block still going may hold forgotten time; it starts again.
     focus = EMPTY_FOCUS_STATE;
+    follow = EMPTY_FOLLOW_STATE;
     log.info('screen time forgot the last hour', deleted);
   }
 
   return {
-    save: () => serial(save),
+    /** At the *Save every* interval and at midnight (`final` false), or when a stretch ends. */
+    save: (final = false) => serial(() => save(final)),
     configure: (now: UtcInstant) => serial(() => configure(now)),
     forgetLastHour: (now: UtcInstant) => serial(() => forgetLastHour(now)),
   };

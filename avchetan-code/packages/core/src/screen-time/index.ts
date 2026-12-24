@@ -38,6 +38,14 @@ export {
   focusBlockFields,
 } from './focus';
 export {
+  DEFAULT_FOLLOW_APPS,
+  EMPTY_FOLLOW_STATE,
+  FOLLOW_MINUTE_CHOICES,
+  type FollowMinutes,
+  type FollowState,
+  followProjects,
+} from './follow';
+export {
   bucketsFrom,
   type HourPiece,
   isLateHour,
