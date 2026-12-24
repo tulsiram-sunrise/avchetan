@@ -1,13 +1,5 @@
-import { type DevicePlatform, type ExtractionMode, SYNCED_COLUMNS_FINGERPRINT } from '@avchetan/db';
-import {
-  type ClientStore,
-  type OutboxPosition,
-  outboxKey,
-  type RemoteChange,
-  type SetAsideRow,
-  type SyncedTableName,
-  type SyncStateKey,
-} from '@avchetan/db/sqlite';
+import type { DevicePlatform, ExtractionMode } from '@avchetan/db';
+import type { ClientStore, SyncStateKey } from '@avchetan/db/sqlite';
 import {
   type Cancel,
   createLogger,
@@ -15,7 +7,6 @@ import {
   type HttpFetch,
   type LoopRunResult,
   type NetworkMonitor,
-  newId,
   type Scheduler,
   type SecretStore,
   SyncError,
@@ -31,13 +22,8 @@ import {
   saveLearned,
   usableLearned,
 } from './find-server';
-import {
-  type DeviceCredentials,
-  type HealthResponse,
-  isSyncedTable,
-  MAX_PUSH_CHANGES,
-  SYNCED_ROW_SCHEMAS,
-} from './protocol';
+import type { DeviceCredentials, HealthResponse } from './protocol';
+import { pullChanges, pushOutbox, readRow } from './push-pull';
 import { INITIAL_STATUS, type SyncState, type SyncStatus } from './status';
 import { followHubVersion, heldBack } from './waiting-for-hub';
 
@@ -87,9 +73,6 @@ export type SyncEngineDeps = {
 
 export type PullProgress = { done: number; total: number };
 
-/** Lets the screen draw and its own reads run between two pulled pages. */
-const yieldToUi = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
-
 export type SyncEngine = {
   /** Sync soon, after local writes settle. Never awaited by a write. */
   schedule: () => void;
@@ -98,38 +81,6 @@ export type SyncEngine = {
   start: () => void;
   stop: () => void;
 };
-
-/** A pulled row as this app reads it, or null when it can't (ADR-0032). */
-function readRow({ table, row }: { table: string; row: unknown }): RemoteChange | null {
-  const parsed = SYNCED_ROW_SCHEMAS[table]?.safeParse(row);
-  return parsed?.success ? ({ table, row: parsed.data } as RemoteChange) : null;
-}
-
-/**
- * Splits a pulled page into rows to apply and rows to set aside. A row this app can't read (a
- * bad ID or timestamp, or a field a newer app sends in a shape this one doesn't know) no longer
- * fails the whole page: it is kept aside and tried again on every sync.
- */
-function readPage(changes: readonly { table: string; row: unknown; seq: number }[]) {
-  const known: RemoteChange[] = [];
-  const unreadable: SetAsideRow[] = [];
-  for (const change of changes) {
-    // A newer server may have tables this app doesn't know yet.
-    if (!isSyncedTable(change.table)) continue;
-    const read = readRow(change);
-    if (read) {
-      known.push(read);
-      continue;
-    }
-    const id = (change.row as { id?: unknown } | null)?.id;
-    unreadable.push({
-      table: change.table,
-      id: typeof id === 'string' && id.length <= 64 ? id : `seq:${change.seq}`,
-      row: change.row,
-    });
-  }
-  return { known, unreadable };
-}
 
 /**
  * Outbox push and cursor pull (docs/architecture/sync-protocol.md). Runs in the background,
@@ -190,100 +141,6 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     );
   }
 
-  async function push(api: ReturnType<typeof createApiClient>): Promise<void> {
-    let clockSkew = false;
-    const startedMs = Date.now();
-    let sent = 0;
-    let refused = 0;
-    // One walk through the outbox: a refused row is sent once per sync, not once per batch, so
-    // a long backlog can't use up its tries in one go.
-    let after: OutboxPosition | undefined;
-    while (true) {
-      const entries = await store.sync.listOutbox(deps.pushBatchSize ?? MAX_PUSH_CHANGES, after);
-      if (entries.length === 0) break;
-      after = entries.at(-1);
-      const rows = await store.sync.readOutboxRows(entries);
-      const changes = entries.map(({ tableName, recordId }) => ({
-        table: tableName,
-        row: rows.get(outboxKey(tableName, recordId)),
-      }));
-      const { acked, rejected } = await api.push({ batchId: newId(), changes });
-
-      const ackedKeys = new Map(acked.map((ack) => [`${ack.table}:${ack.id}`, ack]));
-      const at = store.clock.now();
-      await store.sync.ackOutbox(
-        entries.flatMap((entry, index) => {
-          const ack = ackedKeys.get(`${entry.tableName}:${entry.recordId}`);
-          if (!ack) return [];
-          const row = changes[index]?.row;
-          // Lost to another device's edit: a hand edit is kept, to be shown (ADR-0034).
-          return ack.lost && row
-            ? [{ ...entry, lost: { row, byUser: entry.byUser, at } }]
-            : [entry];
-        }),
-      );
-      await store.sync.rejectOutbox(
-        rejected.map(({ table, id, code }) => ({
-          tableName: table as SyncedTableName,
-          recordId: id,
-          code,
-        })),
-      );
-      sent += entries.length;
-      refused += rejected.length;
-      clockSkew ||= rejected.some(({ code }) => code === 'clock_skew');
-    }
-    log.debug('pushed', { rows: sent, refused, durationMs: Date.now() - startedMs });
-    current = { ...current, clockSkew };
-    await store.sync.setState('last_push_at', store.clock.now());
-  }
-
-  async function pull(api: ReturnType<typeof createApiClient>): Promise<void> {
-    // After an update that added synced columns, pull everything once and take rows of the same
-    // version too: an older app dropped the new columns when it pulled them.
-    // A new device pulls everything this way too. Either kind resumes where it was interrupted
-    // (a lost connection, the app closed, the hub's rate limit): starting over each time, a long
-    // history never finished downloading.
-    const refill = (await store.sync.getState('pulled_columns')) !== SYNCED_COLUMNS_FINGERPRINT;
-    const resumeAt = Number((await store.sync.getState('refill_cursor')) || 0);
-    if (refill) log.info('pulling everything', { from: resumeAt });
-    let cursor = refill ? resumeAt : Number((await store.sync.getState('pull_cursor')) ?? 0);
-    let done = 0;
-    let setAside = 0;
-    let reporting = false;
-    const startedMs = Date.now();
-    try {
-      while (true) {
-        const { changes, nextCursor, hasMore, remaining } = await api.pull(
-          cursor,
-          deps.pullPageSize,
-        );
-        const { known, unreadable } = readPage(changes);
-        await store.sync.applyPage(known, nextCursor, { refill, setAside: unreadable });
-        setAside += unreadable.length;
-        cursor = nextCursor;
-        done += changes.length;
-        if (!hasMore) break;
-        if (remaining !== undefined) {
-          reporting = true;
-          deps.onPullProgress?.({ done, total: done + remaining });
-        }
-        await yieldToUi();
-      }
-    } finally {
-      if (reporting) deps.onPullProgress?.(null);
-    }
-    if (setAside > 0) log.warn('set aside rows it could not read', { rows: setAside });
-    if (refill) {
-      await store.sync.setState('pulled_columns', SYNCED_COLUMNS_FINGERPRINT);
-      await store.sync.setState('refill_cursor', '');
-      log.info('pulled everything', { rows: done, durationMs: Date.now() - startedMs });
-    } else {
-      log.debug('pulled', { rows: done, durationMs: Date.now() - startedMs });
-    }
-    await store.sync.setState('last_pull_at', store.clock.now());
-  }
-
   const clientAt = (baseUrl: string, credentials: DeviceCredentials) =>
     createApiClient({ fetch, baseUrl, credentials, now: () => store.clock.now() });
 
@@ -300,11 +157,15 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
       await api.register(device);
       await store.sync.setState(REGISTRATION, registration);
     }
-    await push(api);
+    const { clockSkew } = await pushOutbox(store, api, deps.pushBatchSize);
+    current = { ...current, clockSkew };
     // Rows set aside earlier that this app can read now, say after an update.
     const readable = await store.sync.retrySetAside(readRow);
     if (readable > 0) log.info('applied rows set aside earlier', { rows: readable });
-    await pull(api);
+    await pullChanges(store, api, {
+      pageSize: deps.pullPageSize,
+      onPullProgress: deps.onPullProgress,
+    });
   }
 
   /**
