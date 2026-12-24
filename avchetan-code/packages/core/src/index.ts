@@ -171,6 +171,16 @@ export {
   PROMPT_CLIPBOARD_BYTES,
 } from './context/clipboard';
 export {
+  checkRecognitionWords,
+  isRecognitionRule,
+  MAX_RECOGNITION_WORD,
+  MIN_RECOGNITION_WORD,
+  parseRecognitionWords,
+  planRecognitionWords,
+  type RecognitionRuleInput,
+  recognitionWordsOf,
+} from './context/recognition-words';
+export {
   appMatches,
   type ContextRuleInput,
   matchRules,

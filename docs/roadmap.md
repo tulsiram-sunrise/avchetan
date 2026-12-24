@@ -449,7 +449,7 @@ Decided 2026-12-24 ([R41](open-questions.md#resolved)), from using v0.8.0: **Ass
 - **Apps that follow your project:** browsers, terminals, Explorer, Notepad, Teams and Slack (editable): a visit of up to 10 minutes that names no project counts for the project before it; a longer one stays *No project*.
 - **The card and Assign to project:** projects, then apps, then names; Assign asks *Only "client-site"* (a recognition word) or *Any VS Code window* (the app's default); moving the last 7 days follows the choice; suggestions count names and offer a project whose name looks the same.
 
-Days (one PR each): 1 most specific wins ✅ 2026-12-24 (`context/rules.ts`; old entries keep the first rule with a project) · 2 recognition words · 3 ADR-0039, `context_name`, title parsers · 4 apps that follow your project · 5 the card, Assign, moving, suggestions · 6 guide, privacy, accessibility, review · 7 test build and release.
+Days (one PR each): 1 most specific wins ✅ 2026-12-24 (`context/rules.ts`; old entries keep the first rule with a project) · 2 recognition words ✅ 2026-12-24 (`context/recognition-words.ts`, `project.setRecognitionWords`; a word belongs to one project) · 3 ADR-0039, `context_name`, title parsers · 4 apps that follow your project · 5 the card, Assign, moving, suggestions · 6 guide, privacy, accessibility, review · 7 test build and release.
 
 ## Foundations — after v0.8.1, before v0.9.0
 
