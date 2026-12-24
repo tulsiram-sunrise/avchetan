@@ -61,8 +61,7 @@ These are marked **(Preview)** in the provider list. Avchetan has only been test
 
 - **OpenAI** and **Anthropic (Claude)** charge for every entry they organize and every question they answer. Their prices are on their websites. If your balance runs out, Avchetan says *The provider account has no credit left*, and your entries wait ([what to do](troubleshooting.md#llm_no_credit)). Anthropic can't be used for search by meaning.
 - **OpenAI-compatible service** works with any service that speaks OpenAI's API, such as OpenRouter, or LM Studio on your own PC. Type its **Address** (usually ending in `/v1`), the model name the service uses, and its API key if it needs one. Avchetan sends your entries to that address.
-  - On the phone, a plain `http://` address works only for this phone, your home network or Tailscale. Anything else needs `https://`.
-  - On the PC, a plain `http://` address works only for the PC itself (`http://localhost:…`). For another machine, use `https://`.
+  - A plain `http://` address works only on the same device (`http://localhost:…`), your home network or Tailscale. Anything else needs `https://` ([why](troubleshooting.md#insecure_model_url)).
 
 The suggested model names may change as the providers release new models. If **Test** says *The provider doesn't offer this model*, copy a current name from the provider's model list.
 
