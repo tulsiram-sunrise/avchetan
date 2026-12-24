@@ -36,7 +36,7 @@ export function createSyncService(
 ): SyncEngine {
   const { fetch, secrets, network, scheduler } = platform;
   // A PC may make a new recovery key while this one runs (ADR-0037): take this PC's copy, then
-  // keep the database key's copy encrypted to it (db_crypt.rs). A key this PC made but never
+  // keep the database key's copy encrypted to it (db_crypt/). A key this PC made but never
   // showed (the hub's answer was lost) opens the main window, which shows it once.
   const followKey = followRecoveryKey(
     () => checkRecoveryKeyWithHub({ store, secrets, fetch }),

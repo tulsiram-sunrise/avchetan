@@ -17,7 +17,7 @@ const log = createLogger('screen-time');
 
 const HOUR_MS = 60 * 60_000;
 
-/** The PC's collector (src-tauri/src/screen_time.rs), as the recorder needs it. */
+/** The PC's collector (src-tauri/src/screen_time/), as the recorder needs it. */
 export type CollectorPort = {
   configure(config: CollectorConfig): Promise<void>;
   take(): Promise<TakenSessions>;

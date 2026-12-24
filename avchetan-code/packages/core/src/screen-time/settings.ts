@@ -155,7 +155,7 @@ export function recordingWindows(
   return windows;
 }
 
-/** What `screen_configure` takes (src-tauri/src/screen_time.rs `ScreenConfig`). */
+/** What `screen_configure` takes (src-tauri/src/screen_time/ `ScreenConfig`). */
 export type CollectorConfig = {
   enabled: boolean;
   recordingWindows: RecordingWindow[] | null;

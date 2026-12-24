@@ -1,14 +1,9 @@
 {
   "shrinkOnly": {
     "apps/desktop/src-tauri/src/app_lock.rs": 441,
-    "apps/desktop/src-tauri/src/commands/data.rs": 534,
     "apps/desktop/src-tauri/src/commands/db.rs": 412,
     "apps/desktop/src-tauri/src/commands/http.rs": 311,
-    "apps/desktop/src-tauri/src/commands/hub.rs": 924,
-    "apps/desktop/src-tauri/src/db_crypt.rs": 527,
     "apps/desktop/src-tauri/src/hotkey.rs": 334,
-    "apps/desktop/src-tauri/src/screen_time.rs": 492,
-    "apps/desktop/src-tauri/src/voice.rs": 912,
     "apps/desktop/src-tauri/src/windows.rs": 314,
     "apps/desktop/src/dock/capture-input.tsx": 365,
     "apps/desktop/src/dock/use-command.tsx": 318,

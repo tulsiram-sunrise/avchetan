@@ -66,7 +66,7 @@ Typing is the slowest part of capture when your hands are busy or the thought is
 
 ### Desktop (Rust, `apps/desktop/src-tauri`)
 
-- **`voice.rs`:** records with `cpal` (WASAPI) as 16 kHz mono f32 samples, held in memory and never written to disk. It transcribes with `whisper-rs` (whisper.cpp, CPU build) on a background thread.
+- **`voice/`:** records with `cpal` (WASAPI) as 16 kHz mono f32 samples, held in memory and never written to disk. It transcribes with `whisper-rs` (whisper.cpp, CPU build) on a background thread.
 - **Commands:**
   - `voice_start`, `voice_stop`, `voice_cancel`.
   - `voice_model_status`, `voice_model_download` (with progress events), `voice_model_delete`, `voice_devices`.

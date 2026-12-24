@@ -7,7 +7,7 @@ import { callNative, type Invoke } from './ipc';
 
 const log = createLogger('voice');
 
-/** Events from src-tauri/src/voice.rs and hotkey.rs, sent to the window that started recording. */
+/** Events from src-tauri/src/voice/ and hotkey.rs, sent to the window that started recording. */
 export const voiceEventSchemas = {
   'voice:state': z.object({ phase: z.enum(['listening', 'transcribing', 'idle']) }),
   /** 0–1, about 16 times a second while listening. */

@@ -7,7 +7,7 @@
  * or `pnpm size:check --update` to lower the listed sizes after a split (it never raises one).
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 export const MAX_LINES = 300;
@@ -87,7 +87,9 @@ function main(): void {
     encoding: 'utf8',
   });
   const sizes = new Map<string, number>();
-  for (const path of listed.split('\n').filter(isCounted)) {
+  // A file deleted but not yet staged is still listed: it has no size.
+  const present = (path: string) => existsSync(resolve(workspace, path));
+  for (const path of listed.split('\n').filter(isCounted).filter(present)) {
     const text = readFileSync(resolve(workspace, path), 'utf8');
     sizes.set(path, countLines(path, text));
   }

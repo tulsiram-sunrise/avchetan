@@ -28,7 +28,7 @@ const log = createLogger('hub');
 
 /**
  * The setup secret of the hub this app runs (protocol 1's sync token), read by Rust and handed
- * to the hub process (src-tauri/src/commands/hub.rs). Only this PC pairs with it (security spec
+ * to the hub process (src-tauri/src/commands/hub/). Only this PC pairs with it (security spec
  * §2); phones pair with a code.
  */
 export const HUB_TOKEN_SECRET: SecretName = 'hub:server:token';

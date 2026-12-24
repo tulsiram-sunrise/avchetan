@@ -4,7 +4,7 @@ import { HelpLink } from './help-link';
 import type { DataFiles } from './native/data-files';
 import { onAppEvent } from './native/events';
 
-/** The codes `db_open` gives while this PC's database can't be opened (src-tauri/src/db_crypt.rs). */
+/** The codes `db_open` gives while this PC's database can't be opened (src-tauri/src/db_crypt/). */
 export const LOCKED_CODES = ['database_needs_recovery_key', 'database_key_lost'] as const;
 export type LockedCode = (typeof LOCKED_CODES)[number];
 

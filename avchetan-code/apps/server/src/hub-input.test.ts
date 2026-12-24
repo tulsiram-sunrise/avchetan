@@ -43,7 +43,7 @@ describe('followHubCommands', () => {
 describe('HUB_READY_LINE', () => {
   it('is the line the desktop waits for', () => {
     const rust = readFileSync(
-      new URL('../../desktop/src-tauri/src/commands/hub.rs', import.meta.url),
+      new URL('../../desktop/src-tauri/src/commands/hub/process.rs', import.meta.url),
       'utf8',
     );
     expect(rust).toContain(`const HUB_READY_LINE: &str = "${HUB_READY_LINE}";`);

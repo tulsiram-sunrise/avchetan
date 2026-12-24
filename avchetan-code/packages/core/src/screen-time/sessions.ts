@@ -9,7 +9,7 @@ import { contextNameOf } from './title-names';
  * after this step sees them.
  */
 
-/** One session as `screen_take_sessions` returns it (src-tauri/src/screen_time.rs). */
+/** One session as `screen_take_sessions` returns it (src-tauri/src/screen_time/). */
 export const screenSessionSchema = z
   .object({
     seq: z.int().nonnegative(),
