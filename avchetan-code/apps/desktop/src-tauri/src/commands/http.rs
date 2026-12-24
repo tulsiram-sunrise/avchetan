@@ -87,6 +87,18 @@ fn invalid(message: &str) -> CommandError {
     CommandError::new("invalid_input", message)
 }
 
+/// The request body. Tauri sends it as bytes, but once its IPC channel fails in a window it uses
+/// postMessage until the app restarts, and the bytes come as a JSON array of numbers. Anything else
+/// is refused: sent empty, a sealed request reaches the hub unreadable ("pair again").
+fn body_of(body: &InvokeBody) -> CommandResult<Vec<u8>> {
+    match body {
+        InvokeBody::Raw(bytes) => Ok(bytes.clone()),
+        InvokeBody::Json(value) => {
+            serde_json::from_value(value.clone()).map_err(|_| invalid("bad request body"))
+        }
+    }
+}
+
 fn reply_key<R: Runtime>(webview: &Webview<R>, id: u32) -> String {
     format!("{}:{id}", webview.label())
 }
@@ -217,10 +229,7 @@ pub async fn http_fetch<R: Runtime>(
         .and_then(|value| value.to_str().ok())
         .ok_or_else(|| invalid("no request details"))?;
     let meta: FetchMeta = serde_json::from_str(meta).map_err(|_| invalid("bad request details"))?;
-    let body = match request.body() {
-        InvokeBody::Raw(bytes) => bytes.clone(),
-        InvokeBody::Json(_) => Vec::new(),
-    };
+    let body = body_of(request.body())?;
     let url = Url::parse(&meta.url).map_err(|_| invalid("not an address"))?;
     let origin = Origin::of(&url).ok_or_else(|| not_allowed(None))?;
     // Only the main window's pairing screens, and only for pairing's own paths, so a script in the
@@ -345,5 +354,29 @@ mod tests {
 
         assert_eq!(headers.len(), 1);
         assert_eq!(headers["content-type"], "application/json");
+    }
+
+    #[test]
+    fn reads_the_body_from_either_ipc_channel() {
+        let raw = InvokeBody::Raw(vec![2, 0, 255]);
+        let posted = InvokeBody::Json(serde_json::json!([2, 0, 255]));
+
+        assert_eq!(body_of(&raw).unwrap(), vec![2, 0, 255]);
+        assert_eq!(body_of(&posted).unwrap(), vec![2, 0, 255]);
+        assert_eq!(
+            body_of(&InvokeBody::Json(serde_json::json!([]))).unwrap(),
+            Vec::<u8>::new()
+        );
+    }
+
+    #[test]
+    fn refuses_a_body_that_is_not_bytes() {
+        for value in [
+            serde_json::json!({ "a": 1 }),
+            serde_json::json!([256]),
+            serde_json::json!(null),
+        ] {
+            assert!(body_of(&InvokeBody::Json(value)).is_err());
+        }
     }
 }
