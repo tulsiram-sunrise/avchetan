@@ -4,10 +4,11 @@
 
 Avchetan is an offline-first personal logger and planner. Type (or say) anything — a workout, a meal, a thought, a to-do — into a desktop dock or the Android app. It is saved instantly on your device, and an AI model of your choice quietly turns it into activities, tasks, categories and tags you can search and ask questions about.
 
-- **Instant capture** — a global hotkey on Windows, a quick sheet on Android; saving never waits for the network.
-- **Your choice of AI** — local models through [Ollama](https://ollama.com) (free, private) or Google Gemini and Groq with your own key (free tiers work). More providers come later, one adapter each.
+- **Instant capture** — a global hotkey on Windows (or hold it and talk), a home screen widget on Android; saving never waits for the network.
+- **Your choice of AI** — local models through [Ollama](https://ollama.com) (free, private) or Groq and Google Gemini with your own key (free tiers work); OpenAI, Anthropic and any OpenAI-compatible service are in Preview.
 - **Free to run** — use one device on its own, turn your PC into a *Home Hub* that your phone syncs with, or host a server in the cloud.
 - **Ask your history** — "when did my knee last hurt?", "how many workouts this month?"
+- **Plan and look back** — tasks with reminders, routines and chores, a daily brief, people and promises, and optional screen time per project on Windows.
 
 > **Status:** early development, first public releases. Things may still change between versions; [back up](docs/user-guide/backup-and-restore.md) your data before updating.
 
@@ -29,7 +30,7 @@ All source code lives in [`avchetan-code/`](avchetan-code/). Requirements: Node.
 ```sh
 cd avchetan-code
 pnpm install
-pnpm check        # lint + typecheck + test
+pnpm check        # lint, size, standards and complexity checks, typecheck, tests
 ```
 
 ## Contributing

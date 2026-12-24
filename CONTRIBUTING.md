@@ -17,7 +17,7 @@ You need Node.js 24 or newer, pnpm (`corepack enable` picks the version pinned i
 git clone https://github.com/tulsiram-sunrise/avchetan.git
 cd avchetan/avchetan-code
 pnpm install
-pnpm check        # lint + typecheck + test
+pnpm check        # lint, size, standards and complexity checks, typecheck, tests
 ```
 
 All code is in `avchetan-code/`. Run every `pnpm` command there. The [developer documentation](docs/README.md) explains the architecture, and [CLAUDE.md](CLAUDE.md) lists the rules every change must keep. Read both before a larger change.
@@ -32,7 +32,7 @@ All code is in `avchetan-code/`. Run every `pnpm` command there. The [developer 
    - Sync and extraction changes need tests. LLM tests use the mock model, never a live API.
 3. A change users can see also updates the [user guide](docs/user-guide/README.md), and a new error code needs its [troubleshooting](docs/user-guide/troubleshooting.md) section (`pnpm errors:check` tells you). A new button, switch or text box needs a name a screen reader can say (`pnpm a11y:check` tells you).
 4. A change to the architecture adds a decision record in [docs/decisions/](docs/decisions/).
-5. Run `pnpm check` before you push. CI also checks licenses, links, error codes and secrets.
+5. Run `pnpm check` before you push. CI also checks licenses, links, error codes, screen reader names, dependency advisories, the mobile bundle, the server image, the Rust shell (format, clippy, tests) and secrets.
 
 If `pnpm install` adds a `minimumReleaseAgeExclude` list to `pnpm-workspace.yaml`, don't commit it: it switches off the check that keeps brand-new package versions out. Restore `pnpm-workspace.yaml` and `pnpm-lock.yaml` from git and pin a version that is a few days old instead.
 

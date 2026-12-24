@@ -13,7 +13,7 @@ Feature catalogue grouped by roadmap phase. "Done when" criteria live in [roadma
 6. Clicking outside hides the dock.
 
 ### 2. Capture (Android)
-Floating capture button → bottom sheet with text field (and mic button, Phase 7) → Save. Same pipeline. Home-screen widget opens the sheet directly.
+The **+** button, the home screen widget, or text shared from another app opens the capture box → Save. Same pipeline ([capture on Android](../user-guide/capture-on-android.md)).
 
 ### 3. Review
 - **Days** (from v0.2.0; was *Today / timeline*): one day at a time with a week strip and a month calendar, category-coloured dots, the day's summary, tasks and entries ([days view](days-view.md)).
@@ -31,7 +31,7 @@ Type `? what did I bench last week` in the dock (or the Ask tab on mobile). The 
 - Tag manager: rename, merge, re-parent, recolor.
 
 ### 6. Settings
-Deployment mode (Standalone / Home Hub / Cloud), providers & API keys, model slots (extraction / analysis / embedding / transcription, incl. `delegate`/`hub` modes), hotkey, dock position, timezone, server URLs + token (or QR pairing), hub controls (desktop), category creation policy, daily brief time, privacy rules.
+Deployment mode (Standalone / Home Hub / Cloud), providers & API keys, model slots (extraction / analysis / embedding / transcription, incl. `delegate`/`hub` modes), hotkey, dock position, timezone, hub or server addresses and pairing (a code from a paired device, or a PC's server key and setup secret), hub controls (desktop), category creation policy, daily brief time, privacy rules.
 
 ### 7. Set up without any paid server (Home Hub)
 A user with a capable PC and an Android phone: install Avchetan desktop + Ollama → wizard: *Home Hub* → hub starts inside the desktop app, Ollama models detected → *Pair a phone* QR → phone scans it → phone syncs over Wi-Fi (or Tailscale when away), and its extraction and Ask run on the PC. See [deployment-modes.md](../architecture/deployment-modes.md).
@@ -48,6 +48,7 @@ A user with a capable PC and an Android phone: install Avchetan desktop + Ollama
 | 5b — Built-in Home Hub | Hub mode inside the desktop app (sidecar), setup wizard, Ollama detection, firewall/Tailscale helpers |
 | 6 — Advancements A | Active window context, clipboard snap, command mode, daily brief, notifications |
 | 7 — Advancements B | Voice capture (desktop push-to-talk, Android widget), knowledge graph queries, weekly pattern detection, privacy-local routing |
+| v0.2.0 – v0.8.1 | Days view and more AI providers (v0.2.0), app lock (v0.3.0), finding and using data and the capture box redesign (v0.4.0), tasks, routines and reminders (v0.5.0), security: per-device keys, encrypted hub traffic, the recovery key and encrypted backups (v0.6.0), faster and clearer answers (v0.7.0), screen time (v0.8.0) and telling projects apart in it (v0.8.1). Each has its section in the [roadmap](../roadmap.md) and its product page |
 
 ## Input syntax (dock & mobile)
 
@@ -55,6 +56,6 @@ A user with a capable PC and an Android phone: install Avchetan desktop + Ollama
 |---|---|---|
 | *(none)* | Capture | Save as raw log → extraction |
 | `?` | Ask | Analysis model answers; nothing is saved (query history is local-only) |
-| `/` | Command | Desktop capture box only. Deterministic actions `/done <words>`, `/brief`, `/sync`, `/undo`, `/settings <tab>`, `/lock`, `/unlock`; anything else is read by the AI and confirmed ([command mode](command-mode.md)) |
+| `/` | Command | On the PC, deterministic actions `/done <words>`, `/find <words>`, `/brief`, `/sync`, `/undo`, `/settings <tab>`, `/lock`, `/unlock`, and anything else is read by the AI and confirmed; the phone has `/done` and `/undo` ([command mode](command-mode.md)) |
 | `#tag` anywhere | Explicit tag | Parsed deterministically (not by the LLM) |
 | `!private` anywhere | Privacy | Entry is never sent to a cloud model (Phase 7; see advancements) |

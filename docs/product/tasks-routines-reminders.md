@@ -1,6 +1,6 @@
 # Tasks, routines and reminders (v0.5.0)
 
-> **Status: planned 2026-11-16** ([roadmap v0.5.0](../roadmap.md#v050--tasks-routines-and-reminders)). The ideas were collected on 2026-11-10, 2026-11-11 and 2026-11-15. The open decisions ([Q28](../open-questions.md#resolved), now R25) were made one at a time on 2026-11-16. Each day below is its own branch and pull request.
+> **Status: released in v0.5.0; planned 2026-11-16** ([roadmap v0.5.0](../roadmap.md#v050--tasks-routines-and-reminders)). The ideas were collected on 2026-11-10, 2026-11-11 and 2026-11-15. The open decisions ([Q28](../open-questions.md#resolved), now R25) were made one at a time on 2026-11-16. Each day below is its own branch and pull request.
 
 ## Why
 

@@ -1,6 +1,6 @@
 # Finding and using your data (v0.4.0)
 
-> **Status: planned 2026-11-10** ([roadmap Phase 8](../roadmap.md#phase-8--finding-and-using-data-v040)). Decided one question at a time from the [feature audit](feature-audit-2026-11.md#gaps-and-ideas-for-discussion) ideas ([Q27](../open-questions.md)) and the user's own findings. The capture box work in the same release has its own spec: [capture box redesign](capture-box-redesign.md).
+> **Status: released in v0.4.0; planned 2026-11-10** ([roadmap Phase 8](../roadmap.md#phase-8--finding-and-using-data-v040)). Decided one question at a time from the [feature audit](feature-audit-2026-11.md#gaps-and-ideas-for-discussion) ideas ([Q27](../open-questions.md)) and the user's own findings. The capture box work in the same release has its own spec: [capture box redesign](capture-box-redesign.md).
 
 ## Why
 

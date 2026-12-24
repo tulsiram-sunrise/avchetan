@@ -1,6 +1,6 @@
 # Hub-only PC (draft plan)
 
-> **Status: draft, not decided.** This is the plan for open question [Q26](../open-questions.md). Nothing here is scheduled or built. The answers below came from the 2026-11-08 discussion; the remaining points are still to be looked into before a decision (and its ADR) is made.
+> **Status: draft, not decided.** This is the plan for open question [Q26](../open-questions.md). Scheduled for [v0.12.0](../roadmap.md#v0120--a-hub-only-pc) on 2026-12-23 ([R34](../open-questions.md#resolved)), to be planned in detail when it starts; nothing is built yet. The answers below came from the 2026-11-08 discussion; the remaining points are still to be looked into before a decision (and its ADR) is made.
 
 A **hub-only PC** is an always-on Windows machine that runs only the [Home Hub](../architecture/deployment-modes.md#2-home-hub), so phones and other PCs keep syncing while the main PC is off. Nobody captures on it.
 
@@ -13,7 +13,7 @@ Today the hub runs inside the desktop app on the user's main PC. When that PC is
 | Question | Answer |
 |---|---|
 | Separate builds? | **No. One Windows installer.** Separate builds would double CI, testing and signing work, add a second update path and let users pick the wrong one, to save about 10–20 MB. |
-| Desktop that connects to a hub | **Already exists:** the setup choice *Connect to my hub or server*, or Settings → Sync. |
+| Desktop that connects to a hub | **Already exists:** the setup choice *Connect to my hub or server*, or Settings → Hub & sync → Sync. |
 | Hub only | A new setup choice, **This PC is only a hub**, in the same installer. |
 | Starts at sign-in, not at boot | **Accepted for now.** Setup explains it and suggests Windows automatic sign-in on that PC. A real Windows service is a later project. |
 | Keep the PC awake | **A setting, on by default** for a hub-only PC. |

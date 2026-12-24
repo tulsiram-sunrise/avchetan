@@ -1,6 +1,6 @@
 # Faster and clearer answers (v0.7.0)
 
-> **Status: planned 2026-12-11** ([roadmap v0.7.0](../roadmap.md#v070--faster-and-clearer-answers)). The decisions ([R30](../open-questions.md#resolved)) were made one at a time on 2026-12-11. Each day below is its own branch and pull request.
+> **Status: released in v0.7.0; planned 2026-12-11** ([roadmap v0.7.0](../roadmap.md#v070--faster-and-clearer-answers)). The decisions ([R30](../open-questions.md#resolved)) were made one at a time on 2026-12-11. Each day below is its own branch and pull request.
 
 ## Why
 

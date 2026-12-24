@@ -13,7 +13,7 @@ Report them privately through GitHub: open the repository's **[Security tab](htt
 Please include:
 
 - what an attacker can do, and what they need first (for example: on the same Wi-Fi, holding a pairing code, with access to the PC);
-- the steps to reproduce it, and the Avchetan version (**Settings → About** on Windows, the bottom of **More** on Android);
+- the steps to reproduce it, and the Avchetan version (**Settings → General → About** on Windows, the bottom of **More** on Android);
 - made-up data only. Never send real entries, sync tokens, pairing codes or API keys, not even your own.
 
 ## What happens next

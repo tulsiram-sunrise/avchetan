@@ -1,6 +1,6 @@
 # Capture box redesign (v0.4.0)
 
-> **Status: planned 2026-11-10** ([roadmap Phase 8](../roadmap.md#phase-8--finding-and-using-data-v040)), from the user's findings. Covers the PC's capture box (the dock) only.
+> **Status: released in v0.4.0; planned 2026-11-10** ([roadmap Phase 8](../roadmap.md#phase-8--finding-and-using-data-v040)), from the user's findings. Covers the PC's capture box (the dock) only.
 
 ## Why
 
