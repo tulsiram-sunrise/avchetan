@@ -14,7 +14,7 @@ export function isLockedCode(code: string): code is LockedCode {
 
 const panelClass =
   'm-3 flex flex-col gap-2 rounded-[var(--radius-panel)] border border-line bg-surface-raised p-4 text-sm';
-const buttonClass = 'rounded-lg bg-accent px-3 py-1.5 text-sm text-white disabled:opacity-50';
+const buttonClass = 'rounded-lg bg-accent px-3 py-1.5 text-sm text-on-accent disabled:opacity-50';
 const quietClass =
   'rounded-lg border border-line px-2 py-1 text-xs hover:bg-surface disabled:opacity-50';
 

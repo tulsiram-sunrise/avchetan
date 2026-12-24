@@ -1,31 +1,55 @@
 @import "tailwindcss";
 
-/* Design tokens. Light by default, dark follows the OS. */
+/*
+ * Design tokens (docs/product/new-look.md §5). The values here are Classic's, for the first paint
+ * only: the app then sets every variable from your theme (services/appearance.ts), so these must
+ * match packages/shared/src/appearance/themes/classic.ts (styles.test.ts checks).
+ */
 @theme {
-  --color-surface: oklch(98% 0.005 260);
-  --color-surface-raised: oklch(100% 0 0);
-  --color-ink: oklch(22% 0.02 260);
-  --color-ink-muted: oklch(50% 0.02 260);
-  --color-line: oklch(88% 0.01 260);
-  --color-accent: oklch(55% 0.16 255);
-  --color-ok: oklch(58% 0.14 150);
-  --color-warn: oklch(70% 0.15 75);
-  --color-danger: oklch(56% 0.19 25);
+  --color-surface: #f6f9fc;
+  --color-surface-raised: #ffffff;
+  --color-surface-subtle: #eef2f7;
+  --color-ink: #151b24;
+  --color-ink-muted: #5d646f;
+  --color-line: #d4d8de;
+  --color-accent: #1f6ac0;
+  --color-ok: #268244;
+  --color-warn: #996600;
+  --color-danger: #cc3336;
+  --color-accent-soft: #e3eefa;
+  --color-on-accent: #ffffff;
+  --color-on-danger: #ffffff;
+  --color-chart-1: #1f6ac0;
+  --color-chart-2: #6ea3e0;
+  --color-chart-3: #bcd4f0;
+  --font-text: system-ui, "Segoe UI", sans-serif;
+  --font-heading: system-ui, "Segoe UI", sans-serif;
+  --font-numbers: system-ui, "Segoe UI", sans-serif;
   --radius-panel: 14px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-surface: oklch(22% 0.015 260);
-    --color-surface-raised: oklch(27% 0.015 260);
-    --color-ink: oklch(94% 0.01 260);
-    --color-ink-muted: oklch(70% 0.015 260);
-    --color-line: oklch(35% 0.015 260);
-    --color-accent: oklch(70% 0.14 255);
+    --color-surface: #171b22;
+    --color-surface-raised: #22272e;
+    --color-surface-subtle: #1c2128;
+    --color-ink: #e7ebf2;
+    --color-ink-muted: #999fa8;
+    --color-line: #363b43;
+    --color-accent: #5fa1f3;
+    --color-ok: #48a064;
+    --color-warn: #d48e00;
+    --color-danger: #db6e70;
+    --color-accent-soft: #1f2b3b;
+    --color-on-accent: #0b1f38;
+    --color-on-danger: #171b22;
+    --color-chart-1: #5fa1f3;
+    --color-chart-2: #3b73b8;
+    --color-chart-3: #24405f;
   }
 }
 
-/* Scrollbars, form controls and checkboxes follow the OS theme too. */
+/* Until the app sets light or dark, scrollbars and form controls follow Windows. */
 :root {
   color-scheme: light dark;
 }
@@ -33,9 +57,15 @@
 html,
 body {
   margin: 0;
-  font-family: system-ui, "Segoe UI", sans-serif;
+  font-family: var(--font-text);
   color: var(--color-ink);
   background: var(--color-surface);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
 }
 
 /*

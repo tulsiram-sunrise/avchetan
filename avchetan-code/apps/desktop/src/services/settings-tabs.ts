@@ -13,6 +13,7 @@ export const SETTINGS_TABS = [
   { id: 'privacy', label: 'Privacy' },
   { id: 'hub', label: 'Hub & sync' },
   { id: 'data', label: 'Your data' },
+  { id: 'appearance', label: 'Appearance' },
   { id: 'general', label: 'General' },
 ] as const;
 

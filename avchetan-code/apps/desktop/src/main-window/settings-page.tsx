@@ -1,9 +1,7 @@
 import { createLogger, knownTimeZones, systemTimeZone, toAppError } from '@avchetan/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getVersion } from '@tauri-apps/api/app';
 import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart';
 import { useEffect, useMemo, useState } from 'react';
-import { GUIDE_URL, openExternal, REPORT_PROBLEM_URL } from '../help';
 import { HelpLink } from '../help-link';
 import { emitAppEvent } from '../native/events';
 import { useBriefSettings, useSaveBriefSettings } from '../queries/brief';
@@ -24,12 +22,13 @@ import {
 import type { SubmitKey } from '../services/submit-key';
 import { useServices } from '../services-context';
 import { useAppEvent } from '../use-app-event';
+import { AboutSetting } from './about-setting';
 import { AiModelsSetting } from './ai-models-setting';
 import { AppLockSetting } from './app-lock-setting';
+import { AppearanceSetting } from './appearance-setting';
 import { ClipboardSnapSetting } from './clipboard-snap-setting';
 import { CommandsSetting } from './commands-setting';
 import { DataSetting } from './data-setting';
-import { DetailedLogSetting } from './detailed-log-setting';
 import { HubSetting } from './hub-setting';
 import { LearnedSetting } from './learned-setting';
 import { PrivateTagsSetting } from './private-tags-setting';
@@ -37,7 +36,7 @@ import { RemindersSetting } from './reminders-setting';
 import { ScreenTimeSetting } from './screen-time-setting';
 import { SeeThroughSetting } from './see-through-setting';
 import { SyncSetting } from './sync-setting';
-import { ActionError, QuietButton } from './ui';
+import { QuietButton } from './ui';
 import { UsageSetting } from './usage-setting';
 import { VoiceSetting } from './voice-setting';
 import { WindowContextSetting } from './window-context-setting';
@@ -89,6 +88,8 @@ function TabContent({ tab }: { tab: SettingsTab }) {
       );
     case 'data':
       return <DataSetting />;
+    case 'appearance':
+      return <AppearanceSetting />;
     case 'general':
       return (
         <>
@@ -166,34 +167,6 @@ export function SettingsPage() {
         <TabContent tab={tab} />
       </div>
     </div>
-  );
-}
-
-function AboutSetting() {
-  const { files } = useServices().platform;
-  const version = useQuery({ queryKey: ['native', 'version'], queryFn: getVersion });
-  const openLogs = useMutation({ mutationFn: () => files.openFolder('logs') });
-  const open = (url: string) => () =>
-    void openExternal(url).catch(() => log.warn('could not open a link'));
-
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="font-medium">About</h2>
-      <p className="text-sm text-ink-muted">Avchetan {version.data ?? ''}</p>
-      <div className="flex gap-2">
-        <QuietButton onClick={open(`${GUIDE_URL}/`)}>User guide</QuietButton>
-        <QuietButton onClick={open(REPORT_PROBLEM_URL)}>Report a problem</QuietButton>
-      </div>
-      <p className="pt-2 text-sm text-ink-muted">
-        The log records what Avchetan did and any error codes, never what you wrote. Attach it to a
-        problem report when asked.
-      </p>
-      <div className="flex gap-2">
-        <QuietButton onClick={() => openLogs.mutate()}>Open log folder</QuietButton>
-      </div>
-      <ActionError errors={[openLogs.error]} />
-      <DetailedLogSetting />
-    </section>
   );
 }
 
@@ -278,7 +251,7 @@ function ShortcutSetting() {
         />
         <button
           type="submit"
-          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-white disabled:opacity-50"
+          className="rounded-lg bg-accent px-3 py-1.5 text-sm text-on-accent disabled:opacity-50"
           disabled={change.isPending || value === null || value.trim() === current}
         >
           Save

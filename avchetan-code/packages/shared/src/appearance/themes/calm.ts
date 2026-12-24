@@ -4,6 +4,7 @@ import type { Theme } from '../schema';
 export const calm: Theme = {
   id: 'calm',
   name: 'Calm',
+  tagline: 'Airy and quiet, with roomy cards.',
   fonts: { text: 'inter', heading: 'inter', numbers: 'inter' },
   shape: { radius: 14, radiusControl: 8, padding: 20, border: true, shadow: true, iconStroke: 1.5 },
   pages: { today: 'cards', column: 'wide', summaryRow: false },

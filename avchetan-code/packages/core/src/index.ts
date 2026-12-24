@@ -102,6 +102,17 @@ export {
   weekSummary,
   weekTotalsText,
 } from './analysis/weekly-review';
+export {
+  type Appearance,
+  DEFAULT_DEVICE_APPEARANCE,
+  type DeviceAppearance,
+  loadAppearance,
+  saveDeviceAppearance,
+  shownLayout,
+  shownScheme,
+  shownTheme,
+  THEME_PREFERENCE,
+} from './appearance/appearance';
 export { buildCaptureInput } from './capture';
 export {
   ASK_PREFIX,

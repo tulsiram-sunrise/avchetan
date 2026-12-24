@@ -209,5 +209,13 @@ export const pgMigrations: readonly Migration[] = [
     "statements": [
       "ALTER TABLE \"screen_buckets\" ADD COLUMN \"context_name\" text;"
     ]
+  },
+  {
+    "tag": "0019_preferences",
+    "statements": [
+      "CREATE TABLE \"preferences\" (\n\t\"id\" uuid PRIMARY KEY NOT NULL,\n\t\"created_at\" timestamp(3) with time zone NOT NULL,\n\t\"updated_at\" timestamp(3) with time zone NOT NULL,\n\t\"updated_by_device\" text NOT NULL,\n\t\"deleted_at\" timestamp(3) with time zone,\n\t\"server_seq\" bigint DEFAULT nextval('sync_seq') NOT NULL,\n\t\"created_on_server_at\" timestamp(3) with time zone DEFAULT now() NOT NULL,\n\t\"key\" text NOT NULL,\n\t\"value\" jsonb NOT NULL\n);",
+      "ALTER TABLE \"preferences\" ENABLE ROW LEVEL SECURITY;",
+      "CREATE INDEX \"preferences_server_seq_idx\" ON \"preferences\" USING btree (\"server_seq\");"
+    ]
   }
 ];

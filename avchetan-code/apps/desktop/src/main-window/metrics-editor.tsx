@@ -122,7 +122,7 @@ export function MetricsEditor(props: { activity: Activity; onClose: () => void }
         </QuietButton>
         <button
           type="submit"
-          className="rounded-lg bg-accent px-3 py-1 text-xs text-white disabled:opacity-50"
+          className="rounded-lg bg-accent px-3 py-1 text-xs text-on-accent disabled:opacity-50"
           disabled={edit.isPending}
         >
           Save

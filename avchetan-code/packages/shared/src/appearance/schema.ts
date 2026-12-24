@@ -66,6 +66,8 @@ export type Palette = z.infer<typeof paletteSchema>;
 export const themeSchema = z.object({
   id: themeIdSchema,
   name: z.string().min(1),
+  /** One line for Settings → Appearance and the setup step. */
+  tagline: z.string().min(1),
   fonts: z.object({ text: fontIdSchema, heading: fontIdSchema, numbers: fontIdSchema }),
   shape: z.object({
     radius: z.number().int().min(0).max(32), // cards

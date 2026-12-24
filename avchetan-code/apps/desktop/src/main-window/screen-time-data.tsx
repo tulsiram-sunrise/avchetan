@@ -6,7 +6,7 @@ import { useAction } from '../queries/organize';
 import { useServices } from '../services-context';
 import { ActionError, fieldClass, QuietButton } from './ui';
 
-const dangerClass = 'rounded-lg bg-danger px-3 py-1 text-xs text-white disabled:opacity-50';
+const dangerClass = 'rounded-lg bg-danger px-3 py-1 text-xs text-on-danger disabled:opacity-50';
 
 /**
  * Settings → Screen time → **Ignored apps**: the synced list **Ignore app** on the card adds to

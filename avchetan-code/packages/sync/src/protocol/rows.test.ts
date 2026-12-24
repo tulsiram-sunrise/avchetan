@@ -198,3 +198,29 @@ describe('screen time rows', () => {
     }
   });
 });
+
+describe('preference rows (ADR-0040)', () => {
+  const row = {
+    id: '01900000-0000-5000-8000-000000000001',
+    createdAt: '2026-12-25T10:00:00.000Z',
+    updatedAt: '2026-12-25T10:00:00.000Z',
+    updatedByDevice: 'pc-1',
+    deletedAt: null,
+    key: 'appearance.theme',
+    value: 'journal',
+  };
+
+  it('passes on any small value, even one this version does not know', () => {
+    expect(SYNCED_ROW_SCHEMAS.preferences?.parse(row)).toEqual(row);
+    const newer = { ...row, value: { theme: 'ultraviolet', extra: [1, 2] } };
+    expect(SYNCED_ROW_SCHEMAS.preferences?.parse(newer)).toEqual(newer);
+  });
+
+  it('refuses a bad key or a value over the size limit', () => {
+    expect(SYNCED_ROW_SCHEMAS.preferences?.safeParse({ ...row, key: 'Theme!' }).success).toBe(
+      false,
+    );
+    const big = { ...row, value: 'x'.repeat(5000) };
+    expect(SYNCED_ROW_SCHEMAS.preferences?.safeParse(big).success).toBe(false);
+  });
+});

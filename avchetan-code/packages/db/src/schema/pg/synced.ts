@@ -17,6 +17,7 @@ export const PG_SYNCED_TABLES = {
   screen_buckets: S.screenBuckets,
   focus_blocks: S.focusBlocks,
   screen_ignored_apps: S.screenIgnoredApps,
+  preferences: S.preferences,
 } as const;
 
 export type PgSyncedTableName = keyof typeof PG_SYNCED_TABLES;

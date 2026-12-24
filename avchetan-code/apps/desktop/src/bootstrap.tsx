@@ -4,6 +4,7 @@ import { type ReactNode, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { type AppServices, openAppServices } from './app-services';
 import { DatabaseLocked, isLockedCode, OpeningDatabase } from './database-locked';
+import { applyStoredAppearance, FollowAppearance } from './follow-appearance';
 import { HelpLink } from './help-link';
 import { createTauriPlatform } from './platform';
 import { createDesktopLogSink, pluginLogWriter } from './platform/log-sink';
@@ -11,6 +12,10 @@ import { createQueryClient } from './query-client';
 import { followDetailedLog } from './services/detailed-log';
 import { followTextSize } from './services/text-size';
 import { ServicesProvider } from './services-context';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/literata';
+import '@fontsource-variable/space-grotesk';
 import './styles.css';
 
 const log = createLogger('bootstrap');
@@ -46,12 +51,16 @@ export async function bootstrap(
     clearTimeout(slow);
     await followDetailedLog(services, baseLevel);
     await followTextSize(() => services.platform.shell.textScale());
+    await applyStoredAppearance(services);
     await beforeRender?.(services);
     const queryClient = createQueryClient();
     root.render(
       <StrictMode>
         <QueryClientProvider client={queryClient}>
-          <ServicesProvider services={services}>{render(services)}</ServicesProvider>
+          <ServicesProvider services={services}>
+            <FollowAppearance />
+            {render(services)}
+          </ServicesProvider>
         </QueryClientProvider>
       </StrictMode>,
     );

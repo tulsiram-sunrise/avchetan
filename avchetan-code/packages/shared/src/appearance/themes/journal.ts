@@ -4,6 +4,7 @@ import type { Theme } from '../schema';
 export const journal: Theme = {
   id: 'journal',
   name: 'Journal',
+  tagline: 'Warm, one reading column and a timeline.',
   fonts: { text: 'inter', heading: 'literata', numbers: 'literata' },
   shape: { radius: 10, radiusControl: 8, padding: 18, border: true, shadow: true, iconStroke: 1.5 },
   pages: { today: 'timeline', column: 'reading', summaryRow: false },

@@ -4,6 +4,7 @@ import type { Theme } from '../schema';
 export const bento: Theme = {
   id: 'bento',
   name: 'Bento',
+  tagline: 'Bold coloured tiles and big numbers.',
   fonts: { text: 'space-grotesk', heading: 'space-grotesk', numbers: 'space-grotesk' },
   shape: {
     radius: 22,
