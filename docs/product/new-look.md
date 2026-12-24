@@ -1,0 +1,93 @@
+# New look (v0.9.0 and v0.9.1)
+
+**Status:** planned 2026-12-25 ([R42](../open-questions.md#resolved)), building on [R37](../open-questions.md#resolved), [R38](../open-questions.md#resolved) and [R39](../open-questions.md#resolved). Built in two releases: [v0.9.0](../roadmap.md#v090--new-look) (the look itself) and [v0.9.1](../roadmap.md#v091--your-own-colours-and-appearance-extras) (your own colours and the extras). Architecture: [ADR-0040](../decisions/0040-themes-as-tokens-and-synced-preferences.md).
+
+## Why
+
+Every page was built in one style, with colours named by role (`surface`, `ink`, `accent`, …) in both apps: 9 CSS variables on the PC (`apps/desktop/src/styles.css`) and the same 9 in the phone's `src/theme/tokens.json`. The design proposals of 2026-12-23 (five new directions plus today's design) were liked enough that all six ship, chosen in Settings. Because the pages already use role names, a theme mostly swaps values. The pages stay shared, so every later feature works in every theme.
+
+## 1. Themes and layouts
+
+Settings → **Appearance** (a new tab on both apps) has three choices:
+
+| Choice | Values | Scope |
+|---|---|---|
+| **Theme** | Classic, Calm, Focus, Journal, Bento, Mica | **synced** to your other devices; *Use a different theme here* keeps a device's own |
+| **Layout** | Flat sidebar, Grouped sidebar, Icon rail, Top tabs (phone: the matching tab bars) | this device only |
+| **Mode** | System, Light, Dark | this device only |
+
+Each theme comes with its own layout. Picking a theme moves the layout to that theme's own layout, unless you picked a layout yourself since, then yours stays.
+
+| Theme | Feel | Fonts (both apps) | PC layout | Phone tab bar | Today shows |
+|---|---|---|---|---|---|
+| **Classic** | today's design | the system font, as now | flat sidebar | Today · Tasks · Ask · More | list |
+| **A · Calm** | airy, rounded | Inter | grouped sidebar | Today · Plan · ✎ · Insights · More | list with cards |
+| **B · Focus** | dense, numbers first | Inter, JetBrains Mono for numbers | icon rail + command palette | Today · Tasks · Find · Ask · All | summary row of numbers + compact list |
+| **C · Journal** | warm, one reading column | Literata headings, Inter text | top tabs | floating: Today · Plan · ✎ · People · Library | timeline |
+| **D · Bento** | bold coloured tiles | Space Grotesk | icon rail (as Focus) | floating (as Journal) | tiles |
+| **E · Mica** | Windows 11 | Segoe UI Variable on the PC, Inter on the phone | grouped sidebar (as Calm) | as Calm | list with cards |
+
+- **Fonts** are bundled under the SIL Open Font Licence (Inter, Space Grotesk, Literata, JetBrains Mono, about 1 MB per app), since Android has none of the Windows fonts the proposals were drawn with. Mica keeps Windows' own font on the PC because looking like Windows 11 is its point (decided 2026-12-25).
+- **Real Mica on the PC** (decided 2026-12-25): with Mica as the theme, the main window gets Windows 11's Mica material through `window-vibrancy` (already used by the capture box), and loses it again for any other theme. Windows 10, Windows high contrast and battery saver fall back to the drawn soft glow.
+- **What a theme may change on a page:** colours, fonts, corner radius, padding, borders, shadows, the icon set's weight, Today's presentation (list, list with cards, timeline, tiles), the reading column's width and whether a summary row of numbers shows. Nothing else: a page's content, order and actions are the same in every theme.
+- **The capture box** (dock) and the phone's capture screen follow the theme's colours and fonts; the dock keeps its See-through setting.
+- **No more than these four layouts**, no theme files to share, no dark mode on a schedule (R39).
+
+## 2. Menus, regrouped in every layout
+
+One menu structure for all four layouts, **Classic included** (decided 2026-12-25: updating to v0.9.0 changes the menus at once, so What's new and the guide say so):
+
+**Today** · **Plan** (Tasks, Routines) · **People** · **Insights** (Review, Trends, Screen time) · **Library** (Projects, Tags, Categories) · **Settings**
+
+- **Days becomes Today**: the same page (Today opens on today; the calendar still goes back through every day).
+- **Search** moves out of the menu into the search box at the top of the window (**Ctrl+K**, Ctrl+F still works) in every layout; on the phone it stays the search icon (Focus has a Find tab).
+- **Classic's flat sidebar** lists the same items in that order without group headings; the grouped sidebar shows the headings; the icon rail shows the groups as icons with the palette for the rest; top tabs show the groups, with the group's pages as a second row.
+- **Screen time gets a page** (decided 2026-12-25) on both apps: the day's Screen time card at full width with a day picker back through earlier days, built from the card's own code. The card stays on Today. v0.10.0's goals, app icons and the phone's own screen time land on this page.
+
+## 3. Open any page from the capture box
+
+- **`/open <page>`**: typo-tolerant, with suggestions as you type, over every page and every Settings tab: `/open trends`, `/open settings screen time`, `/open apperance`. On the PC it opens the main window there; on the phone it navigates.
+- **Short commands** for the most used pages: `/today` (and `/days`, the old page name), `/tasks`, `/people`, `/search`, `/trends`. `/settings <tab>` and `/find <words>` stay as they are.
+- **In plain words through the AI**: an unknown command such as `/show me my tasks` already goes to the model, limited to the registry's names (`device/read-command.ts`); `open` joins those names with the same page list. Opening a page writes nothing, so it opens **without the confirmation** other commands read by the AI need (my change to the registry's *always confirmed* rule, to be agreed on Day 7). Text without a `/` is still always a capture.
+
+## 4. New installs choose a look
+
+Setup gets a short **Choose a look** step (decided 2026-12-25) on both apps: the six themes as small previews and System / Light / Dark, with **Classic already selected**, so Next keeps it. Updating keeps Classic and shows nothing new in setup.
+
+## 5. Built so it stays right
+
+- **One token set** in `packages/shared/src/appearance/`: each theme's light and dark values (colours, fonts, radius, spacing, shadow, presentation choices) as data, checked with Zod when loaded; the PC turns it into CSS variables, the phone into NativeWind variables, and the phone's widget gets the current theme's colours written for it by the app.
+- **A contrast test** fails on any theme whose text, muted text or accent text is hard to read on its background or panels (WCAG AA: 4.5:1 for text, 3:1 for large text and controls), light and dark.
+- **Screenshots** (decided 2026-12-25, a change to R39 for the phone): on the PC, Playwright opens the Vite build with made-up data and compares 14 images in CI (each theme in its own layout, light and dark, plus one mixed pair). On the phone, a test fails on any fixed colour in screen code (only theme tokens), and the 14 matching screenshots are taken on the emulator for each test build to be looked at.
+- **No new runtime dependency** except the font files (and `expo-font`, already part of Expo); Playwright is a dev dependency (Apache-2.0).
+
+## 6. v0.9.1: your own colours and the extras
+
+From [R39](../open-questions.md#resolved), moved to [v0.9.1](../roadmap.md#v091--your-own-colours-and-appearance-extras) (decided 2026-12-25):
+- **Your own colours for every theme:** accent, background, panels, text, muted text, chart and category colours, separately for light and dark, *Make dark from light* as a starting point, **Reset to default** per theme, a warning when text would be hard to read. Synced through the same preferences as the theme, with *Use different colours here* per device. Optionally the accent follows **Windows' accent colour**.
+- **Live preview** of Today as you pick a theme, layout or colour.
+- **Compact / Comfortable** density, separate from the theme.
+- **Reduce motion** followed on both apps; Windows **high contrast** respected (the theme steps aside).
+
+## Plan
+
+v0.9.0, one PR per day, each merged before the next starts and tried in the demo copy when it changes what you see (decided 2026-12-25, as [R34](../open-questions.md#resolved)):
+
+1. **Tokens:** [ADR-0040](../decisions/0040-themes-as-tokens-and-synced-preferences.md) finished; `packages/shared/src/appearance/` with the token schema and the six themes' light and dark values taken from the proposals; the contrast test.
+2. **Synced preferences and the PC's Appearance:** the `preferences` table in both dialects with migrations, repository, sync and server; Settings → Appearance (Theme, Mode, *Use a different theme here*) on the PC; the PC applies tokens at runtime; fonts bundled.
+3. **The PC's layouts and menus:** the four layouts and the Layout setting, the regrouped menus, Today's name, the search box and Ctrl+K palette, the Screen time page.
+4. **The PC's themes on the pages:** Today's presentations, column width, summary row, shapes and shadows; the dock follows the theme; real Mica; the Playwright screenshot tests in CI.
+5. **The phone's Appearance and tab bars:** tokens, fonts (`expo-font`), Settings → Appearance, theme sync, the four tab bars and the regrouped More, the Screen time page.
+6. **The phone's themes on the pages:** Today's presentations and the rest, the widget follows the theme, the no-fixed-colours test, the emulator screenshots.
+7. **`/open`, short commands and Choose a look:** the page list shared by both apps, typo-tolerant matching and suggestions, plain words through the AI; the setup step on both apps.
+8. **Accessibility, the user guide and a review:** a new *Appearance* page, screenshots retaken where the menus changed, *Updating to v0.9.0* (the hub first: an older hub holds the theme until updated, as in [R40](../open-questions.md#resolved)), screen-reader names for every new control.
+9. **Test build and release.**
+
+v0.9.1 (planned in detail after v0.9.0): own colours on the PC · own colours on the phone and *Make dark from light* · live preview and density · reduce motion, high contrast and Windows' accent · guide and review · test build and release.
+
+## Not planned
+
+- More than four layouts, theme files to share, dark mode on a schedule (R39).
+- Different page content per theme: themes change how a page looks, never what it holds.
+- Every theme × layout combination in screenshot tests: each theme in its own layout plus one mixed pair.
+- Phone screenshots compared in CI (an emulator job in every run): checked by hand per test build instead.

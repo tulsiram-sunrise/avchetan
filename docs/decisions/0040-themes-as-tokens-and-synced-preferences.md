@@ -1,0 +1,26 @@
+# 0040 — Themes are design tokens in one shared set; the theme syncs through a small preferences table
+
+- **Status:** Proposed (decided 2026-12-25, [R42](../open-questions.md#resolved); finished on Day 1 of [v0.9.0](../roadmap.md#v090--new-look))
+- **Date:** 2026-12-25
+- **Builds on:** [new look](../product/new-look.md), [R38](../open-questions.md#resolved), [R39](../open-questions.md#resolved), non-negotiable rules 2, 3, 4, 8, 9, 10 and 13
+
+## Context
+v0.9.0 ships six themes and four layouts on the PC and the phone ([new look](../product/new-look.md)). Both apps already colour every page by role (`surface`, `ink`, `accent`, …), in two separate copies: CSS variables in the PC's `styles.css` and the phone's `tokens.json`. The chosen theme follows you to your other devices (decided 2026-12-25), and v0.9.1's own colours will too, but nothing in `settings` syncs: that table is local to each device.
+
+## Decision
+- **One token set in `packages/shared/src/appearance/`**, as data: for each theme, light and dark colours (the 9 roles of today plus a few the proposals need, such as a soft accent and chart colours), fonts (text, headings, numbers), radius, spacing, border and shadow, and the page presentation choices (Today as list, cards, timeline or tiles; column width; summary row). A Zod schema checks it when loaded, and the TypeScript types come from the schema. `shared` holds no platform code: the PC turns tokens into CSS variables on `:root`, the phone into NativeWind `vars()`, and the phone writes the current colours for its native widget.
+- **Layouts are not tokens.** The four layouts are components in each app; a theme only names its default layout.
+- **A new synced table `preferences`** (both dialects, migrations, the parity test): `id`, `key`, `value` (JSON), plus the usual `updated_at`, `updated_by_device` and `deleted_at`. The ID is `derivedId('preference', key)`, so two devices setting the theme write the same row and the last write wins, like any synced row. Writes go through a repository with the outbox; sync checks each key's value with its own Zod schema and refuses unknown keys' values over a size limit. v0.9.0 has one key, `appearance.theme`; v0.9.1 adds `appearance.colours`.
+- **Per-device choices stay in `settings`**: the layout, the mode (System, Light, Dark) and *Use a different theme here* with that device's theme.
+- **The server stores `preferences` like any synced table** (Postgres and PGlite); it never reads them.
+
+## Alternatives considered
+- **Syncing chosen keys of `settings`.** `settings` has no `updated_by_device`, `deleted_at` or outbox, and most keys must not sync (time zone, reminders, paths). Making some keys sync would mix two rules in one table. Rejected.
+- **A column on an existing synced table** (e.g. the device row). The theme belongs to the person, not to a device. Rejected.
+- **Separate theme files per app** (CSS for the PC, JSON for the phone). Two copies drift, and the contrast test would have to read both. Rejected for one shared set.
+- **A theming library.** The apps already use Tailwind (PC) and NativeWind (phone) variables; a library would add a dependency for what a few variables do. Rejected.
+
+## Consequences
+- **Update order:** the hub before the devices. A hub on v0.8.x refuses the unknown table; since [R40](../open-questions.md#resolved) the rows wait and are sent again once the hub is updated, so the theme reaches the other devices late, never lost.
+- Every new page has to use tokens, never fixed colours or fonts; the phone's no-fixed-colours test and the PC's screenshot tests catch slips.
+- The token set grows with each theme option; the schema keeps it checked.
