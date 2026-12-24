@@ -9,7 +9,8 @@
 - Prefer `type` over `interface` except for adapter contracts meant to be implemented (`interface SecretStore`).
 - Named exports only. Default exports only where required (Expo Router routes, `*.config.ts`).
 - One concept per file; files ≤ ~300 lines — split when they grow. `pnpm size:check` enforces it (R36): a new `.ts`, `.tsx` or `.rs` file fails over 300 lines (Rust without its `#[cfg(test)]` block; tests, generated code and migrations aren't counted). Files that were larger when the check came in are listed in `tooling/size-baseline.json` and may only shrink: after splitting one, run `pnpm size:check --update`. Declarative files (schemas, registries, the core barrel, the demo seed) are named exceptions there, each with its reason; add one only for data, never for logic.
-- `index.ts` barrels only at package roots (public API). Inside a package import by path.
+- Functions stay simple: Biome's cognitive complexity of 15 at most. `pnpm complexity:check` enforces it; functions that were over it when the check came in are listed by file in `tooling/complexity-baseline.json` and may only get simpler (`pnpm complexity:check --update` after simplifying one).
+- `index.ts` barrels only at package roots (public API): a package's `exports` entries. Inside a package import by path.
 - Pure functions for logic (normalization, LWW compare, date resolution) — easy to test. Side effects at the edges (repositories, adapters, workers).
 - `async`/`await`, never raw `.then` chains. Never leave a floating promise — `void fn()` with a comment if fire-and-forget is intended (e.g. `void sync.schedule()` after capture).
 - Dates: never `new Date()` for persisted values; use `clock` from `@avchetan/shared` ([time-and-ids](time-and-ids.md)).
@@ -28,7 +29,7 @@
 
 - `rustfmt` default config, `clippy -D warnings` in CI.
 - Thin: no business logic. Each command in `commands/<area>.rs`, returns `Result<T, CommandError>`.
-- No `unwrap()`/`expect()` outside `setup` initialization; errors map to `CommandError { code, message }`.
+- No `unwrap()`/`expect()` outside `setup` initialization; errors map to `CommandError { code, message }`. No `println!`/`eprintln!`/`dbg!`: log with the `log` crate. Clippy enforces these (`[lints.clippy]` in `Cargo.toml`; tests may unwrap, `clippy.toml`); the start-up exception is an `#[allow(…, reason = "…")]`.
 - Platform-specific code behind `#[cfg(target_os = "...")]` with a stub for other OSes.
 
 ## Formatting & lint
@@ -37,6 +38,8 @@
 - Package boundaries are enforced by Biome's `noRestrictedImports` on `packages/**/src` (no `node:*`, `@tauri-apps/*`, `expo*`, `react-native*`, or app imports; tests are exempt). The direction between packages (`shared ← db ← {core, sync}`, tests included) is checked by `pnpm lint` (`tooling/scripts/check-package-imports.ts`), and import cycles by Biome's `noImportCycles`.
 - Import order: node/builtins, external, `@avchetan/*`, relative — Biome organizes imports.
 - Settings: declare each one with `defineSetting(key, schema, default)` from `@avchetan/db/sqlite` and use its `load` and `save`; there is no other way to read the `settings` table from app code. Tests that need a value the schema refuses use `writeRawSetting` from `@avchetan/db/testing`.
+- File names are `kebab-case`, checked by Biome's `useFilenamingConvention`.
+- `pnpm standards:check` checks the rules a search can find: no `new Date()` for stored values, AI SDK only in `packages/core`, no model names in source, barrels only for `exports`, no content in log fields. [What checks each rule](checks.md) lists every rule and its check.
 - `pnpm lint` and `pnpm typecheck` must pass before commit (enforced by a pre-commit hook via `lefthook`, and CI).
 
 ## Dependencies

@@ -53,7 +53,14 @@
       },
       "style": {
         "noDefaultExport": "error",
-        "useImportType": "error"
+        "useImportType": "error",
+        "useFilenamingConvention": {
+          "level": "error",
+          "options": {
+            "filenameCases": ["kebab-case"],
+            "requireAscii": true
+          }
+        }
       }
     }
   },
