@@ -22,6 +22,8 @@ Problems come first, each with its fix and a **Help** link to its section below.
 ## unauthorized
 **"Your hub doesn't know this device. Pair it again."** Since v0.6.0 each device signs in with its own key, made when it pairs. The hub no longer knows this device's key: the device was paired before v0.6.0 (every device pairs again once after updating), or the hub was set up again or restored from before the device paired. (A device another PC removed says so instead: [device_removed](#device_removed).) Your entries wait on the device and sync once it is paired again ([Pair your phone](pair-your-phone.md)).
 
+On a PC running v0.6.0 or v0.7.0, this can also start suddenly in the middle of a day although nothing was paired or restored: right-click the tray icon, choose **Quit** and open Avchetan again; it signs in as before, so don’t pair again. v0.8.0 and later fix it.
+
 ## server_unreachable
 **"Can't reach your hub or server."**
 - Home Hub: is the PC on and is Avchetan's tray icon green? Is the phone on the same Wi-Fi (or Tailscale connected)? Is the Windows Wi-Fi network set as *Private*?

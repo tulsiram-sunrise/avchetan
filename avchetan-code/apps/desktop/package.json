@@ -1,6 +1,6 @@
 {
   "name": "@avchetan/desktop",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
@@ -16,7 +16,8 @@
     "test": "vitest run --passWithNoTests",
     "coverage": "vitest run --passWithNoTests --coverage --coverage.reporter=text-summary --coverage.include=src/**",
     "demo:seed": "tsx scripts/seed-demo.ts",
-    "demo:bench": "tsx scripts/bench-demo.ts"
+    "demo:bench": "tsx scripts/bench-demo.ts",
+    "bench:usage": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/bench-usage.ps1"
   },
   "dependencies": {
     "@avchetan/core": "workspace:*",

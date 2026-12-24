@@ -38,6 +38,7 @@ The project started from an original discussion and first specification that are
 | [product/security-v0.6.0.md](product/security-v0.6.0.md) | Security (v0.6.0): encrypted hub traffic, a key for each device and the Devices list, the recovery key, encrypted backups and exports, backups to a folder you choose, the PC's database encrypted |
 | [product/answers-v0.7.0.md](product/answers-v0.7.0.md) | Faster and clearer answers (v0.7.0): making a new recovery key, faster Ask, "You wrote" apart from "It looks like", the server device's copy on disk |
 | [product/screen-time.md](product/screen-time.md) | Screen time (v0.8.0): what the PC records and when, hourly buckets and focus blocks, the Screen time card, what models see, trends and patterns, the phone's time-zone setting |
+| [product/screen-time-projects.md](product/screen-time-projects.md) | Screen time (v0.8.1): telling projects apart: the most specific match wins, recognition words, a project name per hour from editors and design tools, apps that follow your project, Assign to project |
 | [product/feature-audit-2026-11.md](product/feature-audit-2026-11.md) | Feature audit (November 2026, for discussion): what was tested, bugs found, gaps and ideas |
 | [product/glossary.md](product/glossary.md) | Shared vocabulary |
 
