@@ -6,7 +6,7 @@ Each phase lists scope, deliverables and **done when** criteria (testable). Phas
 
 **Applies to every phase:** a phase that adds or changes user-visible behavior is done only when the matching [user-guide](user-guide/README.md) pages are updated ([onboarding & user docs conventions](conventions/onboarding-and-user-docs.md)).
 
-**Order:** 1 → 2 → 3 → 4 → 5 → **5b (built-in Home Hub, directly after 5)** → *Public release milestone (when shipping to others)* → **v0.2.0 (Days view, more AI providers)** → 6 → 7 → **8 (v0.4.0)** → v0.5.0 → v0.6.0 → v0.7.0 → v0.8.0 → *Foundations* → v0.9.0 (New look) → v0.10.0 (the phone's screen time) → v0.11.0 (Teach Avchetan) → v0.12.0 (a hub-only PC) → v0.13.0 (organizing accuracy).
+**Order:** 1 → 2 → 3 → 4 → 5 → **5b (built-in Home Hub, directly after 5)** → *Public release milestone (when shipping to others)* → **v0.2.0 (Days view, more AI providers)** → 6 → 7 → **8 (v0.4.0)** → v0.5.0 → v0.6.0 → v0.7.0 → v0.8.0 → v0.8.1 (telling projects apart) → *Foundations* → v0.9.0 (New look) → v0.10.0 (the phone's screen time) → v0.11.0 (Teach Avchetan) → v0.12.0 (a hub-only PC) → v0.13.0 (organizing accuracy).
 
 ---
 
@@ -438,7 +438,18 @@ Days (each its own branch and pull request):
 12. Accessibility, the user guide read through (a new *Screen time* page, [Privacy](user-guide/privacy.md)), a privacy and security review of the release. ✅ 2026-12-19. **Privacy and security review:** logs carry counts and codes only (TypeScript and Rust); window titles stay in memory and are checked with Zod at the IPC boundary; app names reach only a local model in Ask, the brief and the `screen_time` tool, never the synced brief text or the weekly review's candidate; Ask answers aren't stored; the screen-time commands are open only to Avchetan's own two windows, and the collector checks its settings. **Found and fixed:** deleted screen time kept its app names and minutes in the tombstone that syncs to the hub, so deleted rows are now blanked ([ADR-0038](decisions/0038-screen-time-hourly-buckets.md#added-on-day-12-2026-12-19-from-the-privacy-review)); and *Delete everything* now deletes in runs instead of binding every ID in one statement. **Accessibility:** after **Not this app**, focus moves to a line saying so instead of being lost; the phone's **Link**, **Not this app**, **Assign to project** and **Ignore app** tell TalkBack which app they are for, and the phone's buttons report when they are disabled. **Guide:** [Privacy](user-guide/privacy.md) has a *Screen time* section; the [Screen time](user-guide/screen-time.md) page now covers the tray while screen time is off, the **Suggestions** setting and what deleting leaves behind.
 13. Test build and release, with the PC's CPU and memory measured over a working day with screen time on. The sampler used for it becomes `pnpm bench:usage` in the release PR (decided 2026-12-23, [R34](open-questions.md#resolved)), with a line in the release steps to run it.
 
-## Foundations — after v0.8.0, before v0.9.0
+## v0.8.1 — Telling projects apart in screen time
+
+Decided 2026-12-24 ([R41](open-questions.md#resolved)), from using v0.8.0: **Assign to project** gave a whole app to one project, whichever folder was open, and one project's work spans several apps. Spec: [telling projects apart](product/screen-time-projects.md). No model sorts windows; it is rules and your own words.
+- **The most specific match wins** instead of the oldest rule, for screen time and capture-box entries: an app with a title part, then a title part in any app (the longest text wins), then an app-only rule as the app's default; a tie falls to the next level, else no project.
+- **Projects recognise themselves:** *Recognised by* words on a project's page (both apps), found in any window's title, stored as rules for any app.
+- **A project name for each hour** from editors, IDEs and design tools only (the folder, solution or design file; never the file, a page or a document), in a new `context_name` column ([ADR-0039](decisions/README.md), on Day 3), with *Never keep names for these apps*. The hub updates before the PC again.
+- **Apps that follow your project:** browsers, terminals, Explorer, Notepad, Teams and Slack (editable): a visit of up to 10 minutes that names no project counts for the project before it; a longer one stays *No project*.
+- **The card and Assign to project:** projects, then apps, then names; Assign asks *Only "client-site"* (a recognition word) or *Any VS Code window* (the app's default); moving the last 7 days follows the choice; suggestions count names and offer a project whose name looks the same.
+
+Days (one PR each): 1 most specific wins · 2 recognition words · 3 ADR-0039, `context_name`, title parsers · 4 apps that follow your project · 5 the card, Assign, moving, suggestions · 6 guide, privacy, accessibility, review · 7 test build and release.
+
+## Foundations — after v0.8.1, before v0.9.0
 
 Decided 2026-12-23 ([R34](open-questions.md#resolved), [R36](open-questions.md#resolved), [R37](open-questions.md#resolved)). No new features; the app behaves the same afterwards.
 
@@ -521,13 +532,13 @@ Scheduled 2026-12-23 ([R34](open-questions.md#resolved)): the *Extraction accura
 5. Added 2026-11-17 (outside review): the new fixtures cover mixed Hindi and English, "no task here" entries (something already done, a passing thought) and corrections ("actually it was 45 minutes"), and the eval prints task false positives separately, since a valid answer can still be wrong.
 6. Added 2026-11-17 ([R26](open-questions.md#resolved)): **plausibility checks in code instead of model confidence scores.** Extraction marks an item `needs_review` when code finds it unlikely: a metric outside a sane range (sleep over 16 h, a duration over 24 h, a weight 10 kg away from the last one), a number that isn't in the entry's text, a task with a past due date written in the past tense. Same on every provider, no tokens, tested with Vitest. The new fixtures in step 5 measure the same mistakes.
 
-**Architecture clean-up from the review of 2026-11-18** ([R27](open-questions.md#resolved)). Most of it was done in v0.8.0 (Days 1, 7, 10 and 11: `queries.ts` split by subject, shared query functions and keys, *refresh everything* after a write, `SETTINGS_TABS` in services, the catch blocks in `raw-logs.ts` and `window-context.ts`, the code-review items, test hygiene, the sync README, the phone's time zone). Checked against the code on 2026-12-23, still open and **scheduled in [Foundations](#foundations--after-v080-before-v090)** ([R34](open-questions.md#resolved)):
+**Architecture clean-up from the review of 2026-11-18** ([R27](open-questions.md#resolved)). Most of it was done in v0.8.0 (Days 1, 7, 10 and 11: `queries.ts` split by subject, shared query functions and keys, *refresh everything* after a write, `SETTINGS_TABS` in services, the catch blocks in `raw-logs.ts` and `window-context.ts`, the code-review items, test hygiene, the sync README, the phone's time zone). Checked against the code on 2026-12-23, still open and **scheduled in [Foundations](#foundations--after-v081-before-v090)** ([R34](open-questions.md#resolved)):
 1. **The server's start-up:** `main()` in `apps/server/src/index.ts` is about 260 lines; split it into a few setup functions, build `llmFromEnv` once (it is called three times), take `DATABASE_URL` from the env schema instead of `as string` (twice), and give the brief and commands their own error codes instead of `ask_unavailable`. The server's embedder takes its `EmbeddingModel` type from core instead of `ai`.
 2. **Catch blocks in `dock/main.tsx`** that log a warning without the error's code (six of them, including the new screen time one).
 3. **One test keeps the app lock timings the same** in Rust (`app_lock.rs`) and TypeScript (`packages/shared/src/app-lock.ts`).
 4. **A README for `packages/shared`** that says what belongs there: today it also holds the repeat rule, app lock timings, formatting and error help, because `db` can't import `core`.
 
-Splitting `packages/db/src/client/people.ts`, `voice.rs` and `commands/hub.rs` is now part of the file size days in [Foundations](#foundations--after-v080-before-v090).
+Splitting `packages/db/src/client/people.ts`, `voice.rs` and `commands/hub.rs` is now part of the file size days in [Foundations](#foundations--after-v081-before-v090).
 
 Settled: the PC app can't reach arbitrary hosts from its web view (no HTTP plugin; the content security policy allows only the app's own commands, so every request goes through Rust). The app lock covers only the screen; SQLCipher (v0.6.0) is the real protection of the data.
 

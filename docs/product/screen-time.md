@@ -182,4 +182,4 @@ The author's first outline (kept outside the repository) was checked against the
 
 ## Not in v0.8.0
 
-The phone's own screen time and finding the PC over Bluetooth ([v0.10.0](../roadmap.md#v0100--the-phones-screen-time-and-find-my-pc)); an alert for rapid app switching; screen-time goals or limits; browser page addresses; screen time on Linux or macOS (the PC app is Windows only).
+Telling projects apart (the most specific rule wins, recognition words, a project name per hour, apps that follow your project): [v0.8.1](screen-time-projects.md). The phone's own screen time and finding the PC over Bluetooth ([v0.10.0](../roadmap.md#v0100--the-phones-screen-time-and-find-my-pc)); an alert for rapid app switching; screen-time goals or limits; browser page addresses; screen time on Linux or macOS (the PC app is Windows only).
