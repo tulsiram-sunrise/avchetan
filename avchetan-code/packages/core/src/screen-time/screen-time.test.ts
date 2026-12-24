@@ -38,6 +38,7 @@ function prepared(
     app,
     appName: app.replace('.exe', ''),
     projectId: null,
+    contextName: null,
     tagPaths: [],
     watching: false,
     continues: false,

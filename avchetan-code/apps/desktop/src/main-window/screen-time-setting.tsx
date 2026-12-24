@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { GUIDE_URL, openExternal } from '../help';
 import { emitAppEvent } from '../native/events';
 import { useServices } from '../services-context';
+import { NeverNameApps } from './never-name-apps';
 import { RuleSuggestionsSetting } from './screen-time-assign';
 import { DeleteScreenTime, IgnoredApps } from './screen-time-data';
 import { ActionError, fieldClass, QuietButton } from './ui';
@@ -316,6 +317,11 @@ export function ScreenTimeSetting() {
             apps={current.watchApps}
             disabled={off}
             onChange={(watchApps) => change.mutate({ watchApps })}
+          />
+          <NeverNameApps
+            never={current.neverNameApps}
+            disabled={off}
+            onChange={(neverNameApps) => change.mutate({ neverNameApps })}
           />
           <MinutesField
             label="A focus block is at least"

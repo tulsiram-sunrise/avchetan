@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { type ContextRuleInput, matchRules, ruleOutcome } from '../context/rules';
 import { displayAppName, isDenied } from '../context/window-context';
+import { contextNameOf } from './title-names';
 
 /**
  * Screen time, step 1 and 2 (docs/product/screen-time.md §3): what the PC's collector hands over,
@@ -39,6 +40,8 @@ export type PreparedSession = {
   app: string;
   appName: string;
   projectId: string | null;
+  /** The folder, solution or design file an editor's title named (ADR-0039); never the title. */
+  contextName: string | null;
   tagPaths: string[];
   watching: boolean;
   continues: boolean;
@@ -51,12 +54,16 @@ export type PrepareOptions = {
   ignoredApps: readonly string[];
   /** Enabled rules, oldest first. */
   rules: readonly ContextRuleInput[];
+  /** *Never keep names for these apps* (file names): their hours keep no context name. */
+  neverNameApps?: readonly string[];
 };
 
 /**
  * Drops denied and ignored apps and matches rules (the most specific rule with a project gives it;
  * all matching rules give their tags). A browser's title is matched too: it is never
- * kept, so the browser-titles setting, which is about keeping, doesn't apply.
+ * kept, so the browser-titles setting, which is about keeping, doesn't apply. Editors, IDEs and
+ * design tools also give the project part of their title (title-names.ts), unless the app is on
+ * *Never keep names*; the title itself is dropped here.
  */
 export function prepareSessions(
   sessions: readonly ScreenSession[],
@@ -73,6 +80,7 @@ export function prepareSessions(
         options.rules,
       );
       const { projectId, tagPaths } = ruleOutcome(matches);
+      const named = !isDenied(session.app, options.neverNameApps ?? []);
       return [
         {
           startMs: session.startedAtMs,
@@ -80,6 +88,7 @@ export function prepareSessions(
           app: session.app,
           appName: displayAppName(session.app, session.appName),
           projectId,
+          contextName: named ? contextNameOf(session.app, session.title) : null,
           tagPaths,
           watching: session.watching,
           continues: session.continues,

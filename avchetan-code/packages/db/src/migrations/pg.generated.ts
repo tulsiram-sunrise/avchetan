@@ -203,5 +203,11 @@ export const pgMigrations: readonly Migration[] = [
       "CREATE INDEX \"screen_buckets_logged_date_idx\" ON \"screen_buckets\" USING btree (\"logged_date\");",
       "CREATE INDEX \"screen_ignored_apps_server_seq_idx\" ON \"screen_ignored_apps\" USING btree (\"server_seq\");"
     ]
+  },
+  {
+    "tag": "0018_screen_context_name",
+    "statements": [
+      "ALTER TABLE \"screen_buckets\" ADD COLUMN \"context_name\" text;"
+    ]
   }
 ];

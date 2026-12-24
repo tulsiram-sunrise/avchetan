@@ -248,6 +248,8 @@ export const screenBuckets = sqliteTable(
     app: text('app').notNull(),
     appName: text('app_name').notNull(),
     projectId: text('project_id'),
+    /** ADR-0039: the folder, solution or design file an editor's title named. */
+    contextName: text('context_name'),
     tagPaths: jsonArray<string>('tag_paths'),
     activeSec: integer('active_sec').notNull(),
     switchCount: integer('switch_count').notNull(),

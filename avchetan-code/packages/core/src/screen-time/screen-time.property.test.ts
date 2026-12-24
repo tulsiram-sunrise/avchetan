@@ -61,6 +61,7 @@ const day: fc.Arbitrary<PreparedSession[]> = fc
         app: spec.app,
         appName: spec.app,
         projectId: spec.project,
+        contextName: null,
         tagPaths: [],
         watching: spec.watching,
         continues,

@@ -42,6 +42,7 @@ Short records of significant decisions: context, decision, consequences. Accepte
 | [0036](0036-recovery-key-age-identity.md) | The recovery key is an age post-quantum identity, carried to new devices sealed through pairing | Accepted |
 | [0037](0037-making-a-new-recovery-key.md) | A new recovery key reaches every device sealed to its own key | Accepted |
 | [0038](0038-screen-time-hourly-buckets.md) | Screen time is kept as synced hourly buckets and focus blocks, collected in Rust and recorded in TypeScript | Proposed |
+| [0039](0039-screen-time-context-names.md) | Screen time keeps a project name per hour from editors, IDEs and design tools | Accepted |
 
 ## Template
 

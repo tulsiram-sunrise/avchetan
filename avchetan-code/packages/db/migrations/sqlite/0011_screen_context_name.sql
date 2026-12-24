@@ -1,0 +1,1 @@
+ALTER TABLE `screen_buckets` ADD `context_name` text;

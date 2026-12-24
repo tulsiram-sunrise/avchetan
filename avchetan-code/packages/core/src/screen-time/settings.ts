@@ -58,6 +58,8 @@ export type ScreenTimeSettings = {
   watchApps: string[];
   focusMin: number;
   saveEveryMin: number;
+  /** *Never keep names for these apps* (file names): their hours keep no context name (ADR-0039). */
+  neverNameApps: string[];
   /** The offer after updating was answered (Turn on or Not now). */
   offered: boolean;
 };
@@ -74,6 +76,7 @@ export const DEFAULT_SCREEN_TIME_SETTINGS: ScreenTimeSettings = {
   watchApps: DEFAULT_WATCH_APPS,
   focusMin: FOCUS_MIN.fallback,
   saveEveryMin: SAVE_EVERY_MIN.fallback,
+  neverNameApps: [],
   offered: false,
 };
 
@@ -92,6 +95,11 @@ export const SCREEN_TIME_SETTINGS = defineSettingGroup<ScreenTimeSettings>({
   watchApps: defineSetting('screen.watch_apps', z.array(z.string().min(1)), D.watchApps),
   focusMin: defineSetting('screen.focus_min', minutes(FOCUS_MIN), D.focusMin),
   saveEveryMin: defineSetting('screen.save_every_min', minutes(SAVE_EVERY_MIN), D.saveEveryMin),
+  neverNameApps: defineSetting(
+    'screen.never_name_apps',
+    z.array(z.string().min(1)),
+    D.neverNameApps,
+  ),
   offered: defineSetting('screen.offered', z.boolean(), D.offered),
 });
 

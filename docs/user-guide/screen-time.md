@@ -4,8 +4,8 @@ Avchetan can count how long each app is in front on your PC, hour by hour and by
 
 ## What is kept, and what isn't
 
-- **Kept:** for each hour, how long each app was in front (for example *Visual Studio Code, 10:00–11:00, 42 minutes*), how many times you switched to it, the project your [window rules](capture-on-windows.md#window-context-and-rules) give it, and **focus blocks**: stretches of 25 minutes or more on one project or app.
-- **Never kept:** window titles (which page, which document, which chat). Avchetan looks at a title only for a moment, to match your rules, and then forgets it.
+- **Kept:** for each hour, how long each app was in front (for example *Visual Studio Code, 10:00–11:00, 42 minutes*), how many times you switched to it, the project your [window rules](capture-on-windows.md#window-context-and-rules) give it, for editors, IDEs and design tools the **project name** from the title (the folder, solution or design file, such as *avchetan*; from v0.8.1), and **focus blocks**: stretches of 25 minutes or more on one project or app.
+- **Never kept:** window titles (which file, page, document or chat). Avchetan looks at a title only for a moment, to match your rules and to read an editor's project name, and then forgets it.
 - **Never recorded at all:** the apps under **Never note these apps** in **Settings → Capture box → Window context** (password managers to start with), Avchetan itself, the desktop and the taskbar.
 - Screen time is stored like your entries: on your PC, and on your hub and your phone when they sync. It counts as your data in exports and backups.
 - **Deleted** screen time keeps no app and no minutes. An empty row stays behind only so that the deletion reaches your other devices.
@@ -28,6 +28,7 @@ All in **Settings → Screen time**:
 - **When it records:** **Always**, or **Only these hours**: tick the days and set a start and an end, for example Monday to Friday from 09:00 to 19:00. An end earlier than the start runs past midnight (22:00 to 02:00). Outside these hours nothing is recorded, not even kept in memory.
 - **Count me as away after:** 1, 3 (the default), 5 or 10 minutes without keyboard or mouse. While you're away nothing counts, and the time counts only up to your last keypress or mouse move, not up to when Avchetan noticed.
 - **Apps that count while you watch:** calls and videos keep counting without keyboard or mouse while they are in front. The list starts with Zoom, Microsoft Teams, VLC and Media Player; add an app by its program file (for example `Zoom.exe`), or from the apps you used the shortcut over lately. A call or video in a **browser** tab can't be told apart from reading, so it counts as away after the cutoff; set a longer cutoff if that matters to you.
+- **Keep the project name from these apps' titles:** VS Code, Cursor, VSCodium, Visual Studio, JetBrains IDEs, Android Studio, Figma, Photoshop and Blender, all ticked to start with. For each hour Avchetan keeps the folder, solution or design file their title names, never the file you're editing. Untick an app to keep only its time. No other app ever gets a name: not browsers, Office, terminals or chats.
 - **A focus block is at least:** 25 minutes by default (10 to 120). Short visits to other apps, up to 2 minutes in all, don't end a block and don't count toward it.
 - **Save every:** 15 minutes by default, any whole number from 1 to 60. Avchetan also saves when you lock the PC, when it goes to sleep, when you pause it or quit Avchetan, and at midnight. If Avchetan stops suddenly, at most the time since the last save is lost. A shorter time means your phone sees screen time sooner; a longer one means fewer writes and syncs.
 

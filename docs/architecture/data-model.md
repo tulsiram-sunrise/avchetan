@@ -221,10 +221,11 @@ One device's time in one app, for one project, in one local hour ([ADR-0038](../
 | `logged_date`, `hour` | local date, int | Hour 0–23 |
 | `app`, `app_name` | text | `Code.exe`, *Visual Studio Code* |
 | `project_id` | UUID, nullable | From rules when recorded |
+| `context_name` | text, nullable | The folder, solution or design file an editor's, IDE's or design tool's title named, at most 60 characters ([ADR-0039](../decisions/0039-screen-time-context-names.md)); null for other apps |
 | `tag_paths` | JSON array | From rules when recorded |
 | `active_sec`, `switch_count`, `max_streak_sec` | int | Seconds in front, visits of 15 s or more, the longest visit |
 
-ID = `derivedId('screen_bucket', device_id, logged_date, hour, app in lower case, project_id ?? 'none')`. A write **adds** to `active_sec` and `switch_count` and keeps the larger `max_streak_sec`; it never writes a total. Only the recording device adds time; a write to a deleted bucket starts it again.
+ID = `derivedId('screen_bucket', device_id, logged_date, hour, app in lower case, project_id ?? 'none')`, with `context_name` in lower case added last only when there is one (so rows without a name keep their v0.8.0 IDs). A write **adds** to `active_sec` and `switch_count` and keeps the larger `max_streak_sec`; it never writes a total. Only the recording device adds time; a write to a deleted bucket starts it again.
 
 ### `focus_blocks` (v0.8.0)
 `device_id`, `logged_date` (the start's), `started_at`, `ended_at`, `active_sec`, `project_id` (nullable), `app` (nullable: the main app when there is no project), `activity_id` (nullable, set by **Log as activity**). ID = `derivedId('focus_block', device_id, started_at)`. Saving it again only makes it longer; a deleted one stays deleted.

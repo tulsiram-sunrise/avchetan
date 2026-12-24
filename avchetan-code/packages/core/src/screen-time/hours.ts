@@ -4,7 +4,8 @@ import { appKey, type PreparedSession } from './sessions';
 
 /**
  * Screen time, steps 3 and 4 (docs/product/screen-time.md §3): sessions split into the local
- * hours they cover and added up per hour, app and project. What a write adds to `screen_buckets`.
+ * hours they cover and added up per hour, app, project and context name. What a write adds to
+ * `screen_buckets`.
  */
 
 /** A visit shorter than this counts in the total, but not as a switch. */
@@ -104,8 +105,14 @@ type Accumulator = {
   streakMs: number;
 };
 
-const bucketKey = (date: string, hour: number, app: string, projectId: string | null) =>
-  `${date}|${hour}|${appKey(app)}|${projectId ?? ''}`;
+const bucketKey = (date: string, hour: number, session: PreparedSession) =>
+  [
+    date,
+    hour,
+    appKey(session.app),
+    session.projectId ?? '',
+    session.contextName?.toLowerCase() ?? '',
+  ].join('|');
 
 /**
  * Adds prepared sessions (oldest first) up into hourly buckets: seconds in front, visits of 15 s
@@ -120,7 +127,7 @@ export function bucketsFrom(
 ): ScreenTimeAdd[] {
   const buckets = new Map<string, Accumulator>();
   const bucketFor = (piece: HourPiece, session: PreparedSession) => {
-    const key = bucketKey(piece.date, piece.hour, session.app, session.projectId);
+    const key = bucketKey(piece.date, piece.hour, session);
     let bucket = buckets.get(key);
     if (!bucket) {
       bucket = {
@@ -130,6 +137,7 @@ export function bucketsFrom(
           app: session.app,
           appName: session.appName,
           projectId: session.projectId,
+          contextName: session.contextName,
           tagPaths: [],
           activeSec: 0,
           switchCount: 0,
