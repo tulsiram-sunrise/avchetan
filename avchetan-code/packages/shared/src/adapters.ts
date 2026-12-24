@@ -29,7 +29,3 @@ export interface Scheduler {
   /** Run `task` once after `ms` milliseconds unless cancelled. */
   after(ms: number, task: () => void): Cancel;
 }
-
-export interface Notifier {
-  notify(title: string, body: string): Promise<void>;
-}

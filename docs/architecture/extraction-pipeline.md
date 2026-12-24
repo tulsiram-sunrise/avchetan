@@ -6,8 +6,8 @@ Turns a raw log into structured rows. Device-first, server fallback ([ADR-0010](
 
 `rawLogRepo.capture({ content, source, context? })`, one local transaction:
 1. Trim; reject empty. No other validation can fail capture.
-2. Parse explicit `#tags` with the deterministic tag parser (`packages/core/normalize/tags.ts`) — no LLM. Detect `!private`.
-3. Insert `raw_logs`: `id = newId()`, `captured_at = clock.now()`, `captured_tz = settings.timezone ?? system tz`, `status = 'pending_llm'` (or `skipped` if private and no local model), `origin_device_id = self`.
+2. Parse explicit `#tags` with the deterministic tag parser (`parseCaptureText` in `packages/core/src/normalize/capture-text.ts`, over `normalize/tags.ts`) — no LLM. Detect `!private`; a private tag makes the entry private too.
+3. Insert `raw_logs`: `id = newId()`, `captured_at = clock.now()`, `captured_tz = settings.timezone ?? system tz`, `status = 'pending_llm'`, `origin_device_id = self`.
 4. Upsert tags + insert `entity_tags` (`is_inferred = false`) for explicit tags.
 5. Enqueue outbox for every written row.
 6. Return the row; emit `logs:changed`. UI clears input.
@@ -16,7 +16,7 @@ Then, **outside** the transaction: `pendingProcessor.wake()` and `sync.schedule(
 
 ## 2. Pending processor (each client)
 
-A single-flight background loop (`packages/core/extraction/pending-processor.ts`) with injected adapters.
+A single-flight background loop (`packages/core/src/extraction/pending-processor.ts`) with injected adapters.
 
 ```
 loop:
@@ -50,7 +50,8 @@ What a failure does is decided in `failure-policy.ts`:
 - A device whose extraction slot is `delegate` (e.g. a phone in Home Hub mode — [deployment-modes](deployment-modes.md#llm-work-for-the-phone-delegate-to-hub)) does not run this loop at all; the server processes its logs with no grace period.
 - Logs captured on **another** device are *not* processed here, even if pulled while pending. That device or the server owns them. (Exception: user presses "Retry here" on an error/pending item → it sets `origin_device_id = self` via a normal write.)
 - Backoff between attempts: 30 s, 2 min, 10 min. Network errors don't count as attempts.
-- Concurrency 1 by default (keeps cost and rate limits sane); configurable up to 3.
+- One entry at a time (keeps cost and rate limits sane).
+- A private entry waits, still pending, until a model on the user's own hardware is set; it is never sent elsewhere and never skipped for that reason.
 - On app start and on reconnect: run a sync cycle first, then the processor.
 
 ## 3. Extraction call
@@ -85,13 +86,13 @@ ExtractionResult {
 
 Every field is required (nullable where it can be absent) so strict JSON-schema providers accept it. The model never writes UTC: `occurredAt` is a local `HH:MM` or `"now"`, and code makes the instant (below).
 
-The normalized result is an `ExtractionPlan`, applied in one transaction by `store.repos.extraction.apply`. A `!private` entry is only ever sent to a `local` provider; with none configured it is marked `skipped`.
+The normalized result is an `ExtractionPlan`, applied in one transaction by `store.repos.extraction.apply`. A `!private` entry is only ever sent to a `local` provider; with none configured it stays pending.
 
 This replaces the original spec's two separate tools (`log_activity`, `create_task`) with one structured output — see [ADR-0009](../decisions/0009-single-structured-extraction-output.md). The two tool contracts survive as the `activities` and `tasks` item schemas.
 
 ## 4. Validate, normalize, apply
 
-1. Zod-parse. On failure: one repair retry (send the validation errors back to the model); then fail the attempt.
+1. Zod-parse. On failure: one repair retry (send the invalid answer back and ask for corrected JSON, `generateStructured`); then fail the attempt.
 2. Normalize: tags → kebab/singular/synonym map/match existing paths; metrics → registry keys & metric units; dates → valid `YYYY-MM-DD`, sanity window (−1 year … +2 years from capture), then checked against the day words in the entry (`extraction/date-check.ts`: *today*, *tomorrow*, *yesterday*, weekdays in English and Hindi; a date that doesn't fit the one day the item or entry names is replaced, a missing date is never added; feature audit bug 5); project names → existing project IDs (unknown → null, never auto-create projects); entities → normalized names; categories → existing category by slug/synonym/merged alias, else handle `newCategory` per setting `categories.llmMayCreate` (`auto`: create with `origin='llm'`, `needs_review=true`; `suggest`: assign `other` and store the suggestion for review; `off`: assign `other`) — see [ADR-0015](../decisions/0015-dynamic-categories.md).
 3. Compute deterministic IDs: `activity = derivedId('activity', rawLogId, ordinal)`, `task = derivedId('task', rawLogId, ordinal)`, tags/links/entities/mentions per [data-model](data-model.md).
 4. One local transaction:
@@ -123,7 +124,7 @@ ORDER BY captured_at LIMIT 50
 
 (`created_on_server_at` is a server-only column set on first insert.) The device's copy then checks each candidate is still claimable there, and the processor takes the lease, extracts and applies the result exactly as on a client. A push from another device wakes it, so a `delegate` device's entries are organized within seconds; otherwise it looks every 60 s.
 
-Configuration (env): `FALLBACK_EXTRACTION_ENABLED` (default `true`), `FALLBACK_GRACE_MINUTES` (default 15), `EXTRACTION_PROVIDER` and `EXTRACTION_MODEL` (no provider: the server organizes nothing), `OLLAMA_BASE_URL`, `GROQ_API_KEY`, `GOOGLE_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_COMPATIBLE_BASE_URL`, `OPENAI_COMPATIBLE_API_KEY`. Settings don't sync, so the server uses the default `llmMayCreate` (`auto`).
+Configuration (env): `FALLBACK_EXTRACTION_ENABLED` (default `true`), `FALLBACK_GRACE_MINUTES` (default 15), `EXTRACTION_PROVIDER` and `EXTRACTION_MODEL` (no provider: the server organizes nothing), `OLLAMA_BASE_URL`, `GROQ_API_KEY`, `GOOGLE_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_COMPATIBLE_BASE_URL`, `OPENAI_COMPATIBLE_API_KEY`, `EXTRACTION_LEARN_FROM_CORRECTIONS` (default on). Settings don't sync, so the server uses the default `llmMayCreate` (`auto`).
 
 ## 6. Status lifecycle
 
@@ -137,7 +138,7 @@ Configuration (env): `FALLBACK_EXTRACTION_ENABLED` (default `true`), `FALLBACK_G
    ┌──▼──────────┴─┐                                └──► pending_llm
    │     error     │
    └───────────────┘
-   skipped: private w/o local model, or LLM returned skip; user can "process anyway"
+   skipped: the model returned skip; user can "process anyway"
 ```
 
 ## 7. User-facing behavior

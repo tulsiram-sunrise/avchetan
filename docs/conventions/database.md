@@ -34,7 +34,7 @@ Applies to `packages/db` and anything that reads/writes data. Full table definit
 - `runMigrations(driver, migrations, { now })` from `@avchetan/db` applies pending migrations, each in a transaction, tracked in `avchetan_migrations`. It refuses to run if the database was migrated by a newer app version (`db_newer_than_app`). Each app provides a tiny `MigrationDriver` (`run`, `all`) for its SQL driver.
 - Clients run migrations at startup before any query. Server runs at boot.
 - **Additive changes only** for synced tables (new tables, new nullable/defaulted columns). Destructive changes need an ADR with a multi-step plan (old clients may still push old shapes).
-- Data backfills are code in `packages/db/src/backfills/`, idempotent, versioned in `sync_state`.
+- Data backfills, when one is needed, are idempotent code, versioned in `sync_state`. None exists yet: so far a pull of everything after an update (`sync_state.pulled_columns`, [sync protocol](../architecture/sync-protocol.md#schema-evolution)) has covered new columns.
 
 ## Writing data
 

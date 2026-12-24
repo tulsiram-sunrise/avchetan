@@ -1,6 +1,6 @@
 # Pattern: Processing lease
 
-**Use when:** a background worker processes a synced row that another worker (another loop on the same device, the server fallback) could also pick up.
+**Use when:** a background worker processes a synced row that another worker (another device, or the hub organizing entries a device left waiting) could also pick up.
 
 **Why:** avoids wasted LLM calls and racing writes. Deterministic IDs make duplicates harmless; leases make them rare.
 
@@ -8,29 +8,29 @@
 
 Fields on the row: `processing_lease_owner`, `processing_lease_until`, `processing_attempts`, `next_attempt_at`.
 
-**Client (SQLite, single process):**
+Every organizer is a client store running the same pending processor (`packages/core/src/extraction/pending-processor.ts`): the PC, the phone, and the hub's own server device ([ADR-0021](../decisions/0021-server-organizes-as-a-device.md)). It finds the next claimable entry, takes the lease in one short write, calls the model with no transaction open, and writes the result (or the failure) in a new one:
+
 ```ts
-// claim inside one transaction; the single-flight loop guarantees no local race
-const claimed = await store.write(async (tx) => {
-  const row = await nextClaimable(tx, { deviceId, now });       // WHERE status='pending_llm' AND origin=self AND lease expired …
-  if (!row) return null;
-  await rawLogBase.update(tx, row.id, {
-    processingLeaseOwner: deviceId,
-    processingLeaseUntil: addMs(now, 120_000),
-    processingAttempts: row.processingAttempts + 1,
-  });
-  return row;
-});
+const [next] = await findClaimable({ now, maxAttempts: MAX_ATTEMPTS, limit: 1, includePrivate });
+if (!next) return 'idle';
+// rawLogs.claim sets processingLeaseOwner = this device, processingLeaseUntil, attempts + 1
+await store.write((tx) => store.repos.rawLogs.claim(tx, next, later(LEASE_MS)));
+try {
+  await extract(next, models, settings);           // applies the result in its own write
+} catch (error) {
+  await recordFailure(next, error);                // clears the lease; may give the attempt back
+}
 ```
-**Server (Postgres, possibly concurrent):** `UPDATE … WHERE id IN (SELECT … FOR UPDATE SKIP LOCKED) RETURNING *` inside `withSyncWrite` ([extraction-pipeline §5](../architecture/extraction-pipeline.md#5-server-fallback)).
+
+The hub picks its candidates in Postgres (pending, under the attempt cap, out of any lease, from a `delegate` device or older than `FALLBACK_GRACE_MINUTES`), then its device claims through sync like any other: there is no `FOR UPDATE SKIP LOCKED`.
 
 ## Rules
 
-- Lease duration > worst-case processing time (client 2 min, server 5 min). On completion or failure, clear the lease in the same transaction as the result.
+- Lease duration > worst-case processing time: 5 minutes (`LEASE_MS`), since a local model on a CPU may take up to three. On completion or failure, clear the lease in the same transaction as the result.
 - Leases are synced fields: a device seeing a server lease that hasn't expired leaves the row alone, and vice versa.
 - Expired leases are free to claim — crash recovery needs nothing else.
 - The *origin device* rule (only process your own captures) is the primary partition; leases handle the edges (server fallback, "retry here").
-- Attempts cap + backoff via `next_attempt_at`; network failures don't consume attempts.
+- At most 3 attempts (`MAX_ATTEMPTS`, `failure-policy.ts`) with backoff via `next_attempt_at`; failures that say nothing about the entry (offline, rate limited) give the attempt back.
 
 ## Pitfalls
 

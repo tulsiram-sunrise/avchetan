@@ -41,9 +41,9 @@ A single device (desktop or phone) with no server configured. Everything in the 
 ### What runs on the hub PC
 
 - **Ollama** (native install, uses the GPU). It never needs to be exposed to the network: only the Avchetan server talks to it, over `localhost`.
-- **Avchetan server** — the same `apps/server`, started in *hub profile*:
+- **Avchetan server** — the same `apps/server`, with `SERVER_PROFILE=hub`:
   - `DB_DRIVER=pglite` → embedded Postgres (PGlite, WASM) stored in a data directory, with the `vector` extension. No Docker, no separate database install. Same Drizzle `pg` schema and migrations as cloud mode — no third dialect.
-  - Providers default to `ollama` at `http://localhost:11434`; embedding slot = an Ollama embedding model (`EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`; the suggested one is in `presets.json`).
+  - Models come from env: `EXTRACTION_PROVIDER`/`_MODEL`, `ANALYSIS_PROVIDER`/`_MODEL`, `EMBEDDING_PROVIDER`/`_MODEL` (usually `ollama`, with `OLLAMA_BASE_URL` defaulting to `http://localhost:11434`). The desktop app sets them from Settings → Hub & sync; with no provider the hub organizes nothing and devices do it themselves. Suggested models are in `presets.json`.
 - **Desktop app** — syncs to `http://localhost:8787`; its own extraction slot can use Ollama directly (local, instant).
 
 How the server process is started (two delivery options):
@@ -56,7 +56,7 @@ How the server process is started (two delivery options):
 |---|---|---|
 | Home Wi-Fi | `http://<pc-lan-ip>:8787` | Windows firewall rule for port 8787 on *Private* networks only (setup wizard explains/creates it) |
 | Anywhere | Tailscale: `http://<pc-name>.<tailnet>.ts.net:8787` (or HTTPS via `tailscale serve`) | Free personal plan; WireGuard-encrypted; no port forwarding. Recommended |
-| Anywhere (alternative) | Cloudflare Tunnel / ZeroTier | Tunnel exposes the server publicly → HTTPS + token required |
+| Anywhere (alternative) | Cloudflare Tunnel / ZeroTier | A tunnel exposes the server publicly → HTTPS required (every request is already sealed with the device's key) |
 | Hub unreachable | — | Phone keeps working offline; syncs when it next reaches the hub |
 
 The phone stores an **ordered list of server URLs** (`sync.serverUrls`, e.g. LAN first, Tailscale second) and uses the first that answers `/v2/health`. The sync cursor and outbox are per server identity (`/v2/health` returns a stable `serverId`), not per URL.
@@ -72,7 +72,7 @@ The PC asks the hub for `serverId` and the addresses (`/v2/pairing`: the hub's o
 The phone can't run Ollama models itself. In Home Hub mode its model slots default to **delegate**:
 
 - **Extraction (delegate):** the phone captures and syncs; it does not call any LLM. The device is registered with `extraction_mode = 'delegate'`, so the hub's server device ([ADR-0021](../decisions/0021-server-organizes-as-a-device.md)) processes its logs **immediately** (grace period 0 for that device) instead of after 15 minutes. Results sync back within seconds when connected. Offline on the phone → logs stay *pending* and are processed as soon as it reaches the hub.
-- **Ask (hub):** the phone sends the question to `POST /v2/ask`; the hub runs the analysis model (Ollama) with **server-side tool implementations** (SQL on its Postgres/PGlite copy + vector search) and streams the answer back. Offline → Ask falls back to local SQL summaries.
+- **Ask (hub):** the phone sends the question to `POST /v2/ask`; the hub runs the analysis model (Ollama) with the same tools over its own server device's copy of the data, plus its vector search ([ADR-0022](../decisions/0022-hub-answers-on-its-device.md)), and streams the answer back. Offline → Ask falls back to local SQL summaries.
 - **Embeddings / semantic search:** always on the hub.
 - Optional alternative per slot: call Ollama on the hub directly (`ollama` provider with the hub URL) — discouraged, because Ollama has no authentication; only acceptable over Tailscale.
 - Cloud keys remain possible on the phone for any slot (mix-and-match).
@@ -93,7 +93,7 @@ Model IDs are never hard-coded; the setup wizard lists models installed in Ollam
 
 - **PC sleep:** while the hub sleeps, phones queue locally. The wizard offers to keep the server running in the tray and to prevent sleep while plugged in; Wake-on-LAN is out of scope.
 - **Backups:** the hub is the sync point, but every device also holds a full copy. Once per local day the server writes an encrypted backup to `BACKUP_DIR` (outside the data directory so snapshots never nest), keeping 7 (`apps/server/src/backups/`): a PGlite hub a snapshot of its data directory (`dumpDataDir('gzip')` → `hub-YYYY-MM-DD.tar.gz.age`), a Postgres server a `pg_dump` (gzip → `avchetan-YYYY-MM-DD.sql.gz.age`; the image carries `postgresql-client-18`). Each is an age file to `server_meta.recovery_recipient`, checked by opening it with its own file key, and none is made until a device has set that recipient ([ADR-0036](../decisions/0036-recovery-key-age-identity.md#backups-day-11-2026-12-04)). `BACKUPS_ENABLED` defaults to on for PGlite and off for Postgres (Render's disk doesn't last; `deploy/cloud` turns it on). `restore:hub <file> [key file]` unpacks a snapshot into an empty `PGLITE_DATA_DIR`; the desktop app passes its keys to the restoring process in `RESTORE_RECOVERY_KEYS`.
-- **Scale:** PGlite is single-connection; fine for one user. Switching a hub to real Postgres later = set `DB_DRIVER=postgres` and run the built-in `export → import` (or just bootstrap a fresh server: devices re-push everything they hold).
+- **Scale:** PGlite is single-connection; fine for one user. Switching a hub to real Postgres later = start a server with `DB_DRIVER=postgres` and pair the devices with it: they push everything they hold.
 - **Moving from Home Hub to Cloud:** point devices at the new server via re-pairing; devices bootstrap from cursor 0 and push their outbox; or migrate the DB dump.
 
 ## 3. Cloud
@@ -104,7 +104,7 @@ As described in [server.md](server.md): container + Postgres with pgvector, HTTP
 
 | Setting | Where | Values |
 |---|---|---|
-| Deployment mode | all devices (wizard) | `standalone`, `hub`, `cloud` |
+| `setup.mode` (the first-run choice) | all devices (wizard) | PC: `standalone`, `hub`, `connect`; phone: `standalone`, `connect` |
 | `sync.serverUrls` | clients | ordered list |
 | Hub mode on/off, port, data dir | desktop | sidecar control |
 | Slot provider per device | clients | `ollama`, cloud providers |

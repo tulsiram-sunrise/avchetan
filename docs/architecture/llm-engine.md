@@ -19,9 +19,9 @@ Each provider is a `ProviderAdapter` (`packages/core/src/providers/adapters/`) r
 
 Besides real providers, a slot can be set to a **routing mode** for devices that can't or shouldn't call a model themselves ([deployment-modes](deployment-modes.md#llm-work-for-the-phone-delegate-to-hub)):
 - extraction `delegate` — this device never extracts; the server does it immediately after sync;
-- analysis `hub` — Ask questions go to the server's `POST /v2/ask`, which runs the analysis model with server-side tools and streams the answer.
+- analysis `hub` — Ask questions go to the hub's `POST /v2/ask`, which answers with its own model and the same tools over its own device's copy of the data ([ADR-0022](../decisions/0022-hub-answers-on-its-device.md)), and streams the answer.
 
-`createModel(slotConfig, deps)` in `packages/core/src/providers/registry.ts` is the **only** factory. It receives an injected `fetch` (desktop passes its fetch through Rust, `src/native/http.ts`, so calls don't hit webview CORS and reach only saved addresses; mobile passes `expo/fetch`; server passes Node fetch) and an injected `SecretStore`.
+`createModel(config, { fetch, secrets })` in `packages/core/src/providers/registry.ts` is the **only** factory; apps reach it through `llmDepsFor(store, platform)` (`llm/llm-deps.ts`), which also records each call. It receives an injected `fetch` (desktop passes its fetch through Rust, `src/native/http.ts`, so calls don't hit webview CORS and reach only saved addresses; mobile passes `expo/fetch`; server passes Node fetch) and an injected `SecretStore`.
 
 ## Model slots
 
@@ -54,7 +54,7 @@ Slot config (non-secret, stored in `settings`):
 - Uses the SDK's **structured object output** (JSON-schema-constrained where the provider supports it; tool-call or JSON-mode fallback handled by the SDK) with the `ExtractionResult` Zod schema ([extraction-pipeline §3](extraction-pipeline.md#3-extraction-call)).
 - Every structured call goes through `generateStructured` (`packages/core/src/llm/generate-structured.ts`), which owns the fallback chain, the single repair retry and run recording. The SDK's own retries are off (`maxRetries: 0`): the pending processor counts attempts and backs off.
 - Errors are mapped by `toLlmError` without keeping the SDK error as `cause`, because SDK errors carry the request body (the user's log content).
-- `temperature: 0`. Timeout 20 s default.
+- `temperature: 0`. Timeout 20 s by default (analysis 90 s; any local model 3 minutes, as a CPU is slow), unless the slot sets `timeoutMs`.
 - Schema design rules (for cross-provider reliability):
   - Avoid `z.record(z.any())` at the top level — `metrics` is an array of `{key, value}` pairs that the normalizer folds back, plus a typed `exercises` array. Some providers reject open-ended objects in strict mode, and an object of every known key would make the model write dozens of nulls per activity.
   - All fields required-but-nullable rather than optional where strict modes need it (`dueDate: string | null`).
@@ -65,23 +65,24 @@ Slot config (non-secret, stored in `settings`):
 
 ## Analysis (Ask mode, briefs)
 
-Uses `generateText` with tools and multi-step tool calling (max ~6 steps), streaming the final text to the UI.
+Uses `streamText` with tools, streaming the answer to the UI. Code gathers the likely entries first (`analysis/gather.ts`), so the model answers in the first pass or looks once more and answers in the second (`MAX_STEPS = 2`), at most 400 tokens a pass.
 
-Read-only tools (Zod-defined in `packages/core/src/analysis/tools/`, implementations injected per app — SQLite implementations on clients, Postgres implementations on the server for `/v2/ask`). `category` arguments are category slugs; `list_categories` lets the model discover them.
+Read-only AI SDK tools over the device's own SQLite store, the same code on every device and on the hub's device (`createAnalysisTools` in `packages/core/src/analysis/tools.ts`; [analysis tools pattern](../patterns/analysis-tools.md)). `category` arguments are category slugs; `list_categories` lets the model discover them. Arguments marked `?` are optional; `from`/`to` are local dates.
 
 | Tool | Args | Backing |
 |---|---|---|
-| `query_activities` | `category?`, `tags?`, `projectId?`, `from?`, `to?`, `text?`, `limit` | local SQL |
-| `aggregate_metrics` | `metric`, `agg` (`sum/avg/min/max/count`), `groupBy` (`day/week/month`), filters | local SQL |
-| `query_tasks` | `status` (`open/done/overdue`), `due` range, `tags?`, `entity?` | local SQL |
+| `query_activities` | `category?`, `tag?`, `from?`, `to?`, `text?`, `limit?` | local SQL |
+| `aggregate_metrics` | `metric?`, `agg` (`sum/avg/min/max/count`), `groupBy?` (`day/week/month`), `category?`, `tag?`, `from?`, `to?` | local SQL |
+| `query_tasks` | `status` (`open/done/cancelled/overdue`), `from?`, `to?`, `tag?`, `limit?` | local SQL |
 | `list_tags` | `prefix?` | local SQL |
 | `list_categories` | — | local SQL |
-| `streaks` | `category?` / `tag?` | local SQL |
-| `search_history` | `query`, `from?`, `to?`, `category?`, `limit ≤ 15` | server `/v2/search` (semantic); returns `unavailable` offline |
-| `query_entities` | `name?`, `kind?`, `topic?` | local SQL (Phase 7, [people and promises](../product/people-and-promises.md#ask)) |
-| `query_commitments` | `person?`, `direction` (`i_owe/owed_to_me/both`), `status` (`open/done/overdue`) | local SQL (Phase 7) |
-| `search_entries` | `text`, `from?`, `to?`, `limit` | the local search index ([ADR-0029](../decisions/0029-local-search-index.md)): every word, each from its start, over the original text, including entries that were never organized |
-| `get_logs` | `refs[]` | local SQL — fetch full text for citation |
+| `streaks` | `category?`, `tag?` | local SQL |
+| `search_history` | `query`, `from?`, `to?` | the hub's `/v2/search` (meaning search), offered only when the device has a hub; returns `unavailable` when it can't be reached |
+| `query_entities` | `name?`, `kind?`, `topic?`, `limit?` | local SQL (Phase 7, [people and promises](../product/people-and-promises.md#ask)) |
+| `query_commitments` | `person?`, `direction?` (`i_owe/owed_to_me/both`), `status?` (`open/done/overdue`), `limit?` | local SQL (Phase 7) |
+| `search_entries` | `text`, `from?`, `to?`, `limit?` | the local search index ([ADR-0029](../decisions/0029-local-search-index.md)): every word, each from its start, over the original text, including entries that were never organized |
+| `get_logs` | `refs[]` (up to 10 source numbers) | local SQL — fetch full text for citation |
+| `screen_time` | `from`, `to` | local SQL: minutes on screen by project, focus blocks, minutes after 23:00 ([screen time](../product/screen-time.md)) |
 
 Rules:
 - Tool results are compact JSON (IDs, dates, titles, metrics, truncated text ≤ 500 chars) to keep context small.
@@ -106,6 +107,7 @@ Every call records an `llm_runs` row (client) or structured log line (server): p
 | Code | Meaning | Retry? |
 |---|---|---|
 | `llm_auth` | Invalid/missing key | No — prompt user |
+| `llm_no_credit` | The account's balance is empty (OpenAI-style 429 `insufficient_quota`, Anthropic's "credit balance") | No — waits for the user like `llm_auth` |
 | `llm_rate_limit` | 429 | Yes, honor `retry-after` |
 | `llm_unavailable` | 5xx, timeout, network | Yes; try fallback model |
 | `llm_invalid_output` | Schema validation failed after repair retry | Counts as attempt |

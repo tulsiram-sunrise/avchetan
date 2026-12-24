@@ -24,7 +24,7 @@ Vitest everywhere TS runs. Tests live beside source (`foo.ts` → `foo.test.ts`)
 - Tests must be deterministic: fixed clock, seeded IDs, no `sleep` (use fake timers).
 - Don't hard-code locale-formatted text. `formatLocalDate` and friends follow the system locale, which differs between CI (`en-US`: "Nov 3, 2026") and a developer's PC ("3 Nov 2026"). Build the expected value with the same formatter, as `packages/shared/src/format.test.ts` does.
 - Timing assertions (`… quickly`) run on shared CI runners: leave a generous margin, or a busy runner fails them now and then.
-- Coverage is not a target, but `packages/sync` and `packages/db/repos` should stay near-complete. `pnpm coverage` prints a summary per package.
+- Coverage is not a target, but `packages/sync` and `packages/db/src/client/repos` should stay near-complete. `pnpm coverage` prints a summary per package.
 - **A new repository method goes in the table** of `packages/db/src/client/repos/invariants.test.ts` (`WRITES`, and a new read in `READS`). The table checks, for every method at once, that each row it changes gets a newer `updated_at`, this device's ID and one outbox pointer, that a rollback leaves nothing, and that reads hide deleted rows.
 - **Characterization tests** pin down behaviour that a later change will turn round. Name them `today: …` and say in a comment which change turns them, so that change updates them on purpose.
 - **Property tests** (`fast-check`) for rules that must hold for any input: orderings, convergence, parsers. Keep the generated values narrow enough to hit ties and edges.

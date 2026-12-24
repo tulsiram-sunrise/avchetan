@@ -15,7 +15,7 @@
 - State: Zustand + TanStack Query (same pattern as desktop). There's one process, so writes call core's shared write actions directly (`runWrite` from `packages/core/src/writes/actions.ts`, through `useAction`/`useWrite` in `src/queries/`), the same actions the desktop's dock runs for its windows.
 - LLM: `@avchetan/core` with `expo/fetch` injected (streaming support). The AI SDK needs no extra polyfills on Hermes: streaming, tool calls, `AbortSignal.any` and `AbortSignal.timeout` were checked on an emulator.
 - Required polyfill: `crypto.getRandomValues` (used by `uuid` in `@avchetan/shared` for `newId()`), from `expo-crypto`, in `src/polyfills.ts`, which `index.ts` imports first. `@avchetan/shared` date helpers use `Intl.DateTimeFormat` with `timeZone`, which works on Hermes. Android may report an older zone name, such as `Asia/Calcutta`.
-- Android backup is off (`allowBackup: false`), so entries and keystore items never go to a Google account. Instead, the app keeps 7 daily `VACUUM INTO` copies in its private storage (`<files>/SQLite/backups`), and **More → Your data** exports JSON + CSV to a folder the person picks through the Storage Access Framework (`expo-file-system`), with no extra permission.
+- Android backup is off (`allowBackup: false`), so entries and keystore items never go to a Google account. Instead, the app keeps 7 daily backups in its private storage (`<files>/SQLite/backups`), each encrypted to the recovery key (no recovery key, no backup: `backup_needs_recovery_key`), and **More → Your data** exports to a folder the person picks through the Storage Access Framework (`expo-file-system`), with no extra permission: by default one ZIP locked with the recovery key, plain JSON + CSV only after a warning.
 - NetInfo's reachability check is off, because it pings a Google address. The app relies on Android's connected state, so a phone on a home network without internet still counts as online and can reach a Home Hub.
 - Version pins: React must match the version Expo ships, so mobile can lag behind desktop's React. `pnpm-workspace.yaml` overrides two Expo packages to stay within pnpm's release-age check; remove those overrides when upgrading Expo.
 
@@ -23,15 +23,20 @@
 
 ```
 app/
-  _layout.tsx            providers, DB init, migrations, sync bootstrap
+  _layout.tsx            providers, DB init, migrations, sync bootstrap, app lock
   (tabs)/
-    index.tsx            Today — timeline grouped by logged_date, pending badges
+    index.tsx            Today — timeline grouped by logged_date, pending badges, setup card
     tasks.tsx            Overdue / Today / Upcoming / Someday
     ask.tsx              Ask mode (chat-style, citations)
-    more.tsx             Settings for now; Tags, Projects and People come later
-  capture.tsx            Native sheet (also opened by `avchetan://capture`)
+    more.tsx             the other pages and Settings
+  capture.tsx            Native sheet (also opened by `avchetan://capture`, the widget and shares)
   log/[id].tsx           Raw log detail + extracted items, edit, re-extract
-  settings/…             providers and slots for now; sync, notifications, privacy later
+  search.tsx, trends.tsx, tags.tsx, tag.tsx, projects.tsx, project/[id].tsx,
+  people/index.tsx, people/[id].tsx, routines.tsx, routine/[id].tsx
+  setup.tsx              first-run choice: pair with a hub, or a model on this phone
+  recovery-key.tsx
+  settings/              ai-models, sync, pair, brief, reminders, voice, time-zone, private-tags,
+                         learned, app-lock, data, check, log
 ```
 
 A floating capture button sits on every tab except Ask, which has its own input. Capture sheet: multiline input, Save, mic button (Phase 7).
@@ -41,14 +46,14 @@ An edit replaces the raw log with a new one, so the entry screen moves to the ne
 ## Background & lifecycle
 
 - App foreground → sync cycle → pending processor. The processor is woken each time the app becomes active.
-- Background task (every ~15 min, OS-dependent) → sync cycle → process up to 3 pending logs (bounded to fit the background time budget). `src/services/background.ts` defines it when the bundle loads, because Android can start it with no screen, and the screens and the task share `getAppServices()`.
+- Background task (every ~15 min, OS-dependent): `backgroundPlan` (`src/services/background-plan.ts`) decides what a run does, so a run with nothing to do keeps the phone asleep: sync when changes wait to be sent or the last pull is an hour old (and the hub isn't in a wait after failing), then organize a few of this phone's entries (`MAX_LOGS_PER_RUN`) if a model answers, and sync again. `src/services/background.ts` defines it when the bundle loads, because Android can start it with no screen, and the screens and the task share `getAppServices()`.
 - Register the task only once. `registerTaskAsync` cancels and re-enqueues the work, so calling it on each launch would restart the 15 minute clock and cancel a run in progress. WorkManager also ignores a forced job until the interval has passed, so test it at least 15 minutes after registering.
 - Extraction on device only for logs captured on this device; server fallback covers logs left pending while the phone sleeps.
 - In Home Hub mode the default is extraction `delegate` + analysis `hub`: the phone makes no LLM calls; it captures, syncs, and asks the hub ([deployment-modes](deployment-modes.md#llm-work-for-the-phone-delegate-to-hub)).
 
 ## Connecting to a server
 
-- First run: until the phone can organize entries, Today shows a setup card: *Pair with the hub on my PC* (scan the QR code) or *Use an AI provider on this phone*. The Sync screen also offers *Scan pairing code* above the manual address and token. (The full first-run wizard is Phase 5b.)
+- First run: until the phone can organize entries, Today shows a setup card leading to `setup.tsx`: *Pair with the hub on my PC* (scan the QR code) or *Use an AI provider on this phone*. **More → Sync** also offers pairing.
 - QR scan via `expo-camera`, or the same code pasted as text; the device makes its key pair (private key → secure store); URLs → `sync.serverUrls` (tried in order, LAN first, then Tailscale).
 - Settings show which URL is in use, last sync, and hub status (`/v2/status`).
 
@@ -60,8 +65,8 @@ An edit replaces the raw log with a new one, so the entry screen moves to the ne
 
 ## Ollama on mobile
 
-Preferred: don't call Ollama from the phone — use the hub (`delegate` / `hub` slots), which talks to Ollama on localhost with token-protected access.
-Optional (advanced, Tailscale only): point the `ollama` provider at the PC's Tailscale address. Requires Ollama `OLLAMA_HOST=0.0.0.0` on the PC; Ollama has no auth, so never do this on an untrusted network. Android cleartext HTTP is allowed for that host only (network security config via config plugin).
+Preferred: don't call Ollama from the phone — use the hub (`delegate` / `hub` slots), which talks to Ollama on localhost; the phone's requests to the hub are sealed with its own key.
+Optional (advanced, Tailscale only): point the `ollama` provider at the PC's Tailscale address. Requires Ollama `OLLAMA_HOST=0.0.0.0` on the PC; Ollama has no auth, so never do this on an untrusted network. Android allows cleartext app-wide (`usesCleartextTraffic`, since a home network's address can't be named in advance), and the app itself refuses plain `http://` to anything but this device, a private LAN or Tailscale (`assertSafeModelUrl`, `assertSafeServerUrl`).
 
 ## Build & run
 

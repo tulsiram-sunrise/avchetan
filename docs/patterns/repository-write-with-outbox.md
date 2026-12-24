@@ -38,7 +38,7 @@ await store.write(async (tx) => {
 | `ensureSynced` | Insert only if the ID doesn't exist yet — never overwrites (seeds) |
 | `softDeleteSynced` | Deletes (tombstones) |
 
-`enqueueOutbox` = `INSERT INTO sync_outbox … ON CONFLICT(table_name, record_id) DO UPDATE SET enqueued_at = excluded.enqueued_at, attempts = 0` — ten edits to one row leave one pointer.
+`enqueueOutbox` = `INSERT INTO sync_outbox … ON CONFLICT(table_name, record_id) DO UPDATE SET enqueued_at = excluded.enqueued_at, attempts = 0, last_error = NULL` — ten edits to one row leave one pointer. A write the user made by hand (`markUserTransaction`) marks the pointer `by_user`, which the hub uses to keep a losing hand edit ([ADR-0034](../decisions/0034-two-device-edits-keep-the-loser.md)).
 
 After the transaction commits, the caller (app service layer) emits `logs:changed` / `<table>:changed` on the event bus and calls `sync.schedule()` (debounced). Never inside the transaction.
 

@@ -11,8 +11,8 @@
 │ apps/desktop (Tauri v2)  │ │ apps/mobile (Expo)       │ │ apps/server (Hono, Node)   │
 │ • Rust: window, hotkeys, │ │ • Android first          │ │ • Sync push/pull           │
 │   tray, keychain, active │ │ • expo-sqlite (Drizzle)  │ │ • Postgres or PGlite       │
-│   window, hub sidecar    │ │ • QR pairing             │ │   (+ vector), /v2/ask      │
-│   window, audio (later)  │ │ • expo-secure-store      │ │ • Embedding worker         │
+│   window, hub sidecar,   │ │ • QR pairing             │ │   (+ vector), /v2/ask      │
+│   voice (whisper.cpp)    │ │ • expo-secure-store      │ │ • Embedding worker         │
 │ • Webview: React, Drizzle│ │ • NetInfo, bg tasks      │ │ • Fallback extraction      │
 │   over own SQLite cmds   │ │ • Extraction on device   │ │ • Semantic search API      │
 │ • Extraction on device   │ │                          │ │ • Fallback daily brief     │
@@ -76,8 +76,8 @@ server → shared, db, core, sync (the wire schemas, and the sync engine for its
 | `HttpFetch` (for LLM + sync) | fetch through Rust (avoids CORS; saved addresses only) | global `fetch` (`expo/fetch` for streaming) | Node fetch |
 | `NetworkMonitor` | `navigator.onLine` + periodic probe of sync server | `@react-native-community/netinfo` | always online |
 | `Scheduler` | JS timers in the dock webview (kept alive) | `expo-background-task` + foreground timers | in-process interval jobs |
-| `Notifier` | `tauri-plugin-notification` | `expo-notifications` | none |
-| `ContextProvider` | Rust active-window + clipboard commands (Phase 6) | none | none |
+| Notifications (each app's own code, no shared interface) | Rust commands in `src-tauri/src/notify.rs` (`reminder_notify`, `brief_notify`) | `expo-notifications` | none |
+| Window context and clipboard | Rust reads them when the shortcut fires and sends them with `dock:shown`; core's `context/` filters them | none (text shared to the app arrives through the share intent) | none |
 
 ## Runtime responsibilities
 
@@ -85,12 +85,12 @@ server → shared, db, core, sync (the wire schemas, and the sync engine for its
 |---|---|
 | Capture | Client, local transaction only |
 | Explicit tag parsing | Client, at capture (deterministic) |
-| Extraction | Origin device first; server fallback after grace period ([extraction-pipeline.md](extraction-pipeline.md)) |
+| Extraction | Origin device first; the hub for `delegate` devices at once and for any other after a grace period, as one more device ([extraction-pipeline.md](extraction-pipeline.md), [ADR-0021](../decisions/0021-server-organizes-as-a-device.md)) |
 | Sync | Client-initiated push then pull ([sync-protocol.md](sync-protocol.md)) |
 | Embeddings | Server only |
 | Deterministic queries (SQL) | Client, local DB |
 | Semantic search | Server `/v2/search`, called by client analysis tools |
-| Analysis / Ask | Client (analysis slot), with local SQL tools + remote search tool |
+| Analysis / Ask | The device (analysis slot) with its local SQL tools + the hub's meaning search; or the hub, on its own copy, when the slot is `hub` ([ADR-0022](../decisions/0022-hub-answers-on-its-device.md)) |
 | Daily brief | Any awake client at configured time; server fallback |
 
 ## Key flows (summary)

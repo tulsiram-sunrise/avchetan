@@ -2,7 +2,6 @@ export type {
   Cancel,
   HttpFetch,
   NetworkMonitor,
-  Notifier,
   Scheduler,
   SecretName,
   SecretStore,

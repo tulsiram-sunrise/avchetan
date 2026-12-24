@@ -4,7 +4,7 @@ Primary target: **Windows 11**. macOS/Linux should work where Tauri does, but ar
 
 ## Principles
 
-- Rust is a **thin native shell**: windows, hotkeys, tray, keychain, active-window/clipboard, audio (later). All business logic is TypeScript in the webview using `@avchetan/*` packages.
+- Rust is a **thin native shell**: windows, hotkeys, tray, keychain, active window and clipboard, voice (whisper.cpp), screen time's collector, the hub process, every HTTP request. All business logic is TypeScript in the webview using `@avchetan/*` packages.
 - The dock must appear in < 100 ms after the hotkey; the webview stays alive while hidden (never destroyed).
 
 ## Windows
@@ -14,15 +14,15 @@ Primary target: **Windows 11**. macOS/Linux should work where Tauri does, but ar
 | `dock` | Capture / Ask / Command HUD | 520 wide; its height follows what it shows (`dock_fit`, 56–640), `decorations: false`, `transparent: true`, `alwaysOnTop: true`, `skipTaskbar: true`, `resizable: false`, `visible: false`. On Windows 11 `dock_look.rs` puts Acrylic (22H2+) or Mica behind it with Windows' rounded corners and shadow; on Windows 10 the page draws a translucent panel with its own shadow |
 | `main` | Full window: timeline, tasks, tags, people, settings | Normal decorated, resizable, taskbar visible, created on demand, hidden (not closed) on close |
 
-- Visual: frosted glass (`backdrop-filter: blur`) with a solid fallback (Windows transparency + blur can be inconsistent; Mica/acrylic via `window-vibrancy` crate is an option), rounded corners, subtle border, respects light/dark.
-- Position: centered horizontally in the upper third of the work area of the monitor containing the cursor (Rust, `windows.rs`); optional anchors (top-right, near tray) via `tauri-plugin-positioner`; last position persisted.
+- Visual: Acrylic or Mica behind the dock on Windows 11 (`dock_look.rs`, above), a translucent panel elsewhere, how much shows through set in Settings → Capture box (*See-through*); rounded corners, subtle border, respects light/dark.
+- Position: centered horizontally in the upper third of the work area of the monitor containing the cursor, each time it opens (Rust, `windows.rs`).
 
 ## Summoning & dismissal
 
 - **Global hotkey** (`tauri-plugin-global-shortcut`): default **`Ctrl+Shift+Space`** — configurable. (`Alt+Space` from the original spec conflicts with the Windows window menu and PowerToys Run; allowed as an opt-in.) Registration failure → notification + settings prompt.
 - Hotkey handler (Rust): (1) capture previous foreground window context (Phase 6), (2) show + focus dock, (3) emit `dock:shown` with context to the webview. If already visible and focused → hide.
-- **Tray** (`tauri` tray API): left-click toggles dock; right-click menu: *Open Avchetan* (main window), *Sync now*, *Pending: N* (disabled label), *Preferences*, *Pause window context for 1 hour* / *Resume now* ([window context](../product/window-context.md)), *Quit*. Tooltip shows pending count and last sync time.
-- **Auto-hide on blur**: on `blur` event → hide after 100 ms unless a native dialog is open or "pin dock" is toggled. The draft (input text, mode) is kept in the webview state and persisted to `settings` every 500 ms so it survives restarts.
+- **Tray** (`tray.rs`): left-click toggles the dock; right-click menu: *Open Avchetan* (main window), *Preferences*, *Pending: N* (disabled label), *Pause window context for 1 hour* (with screen time when it is on) / *Resume now* ([window context](../product/window-context.md)), *Forget the last hour* (screen time), *Quit Avchetan*. The tooltip shows the pending count.
+- **Auto-hide on blur**: when the dock loses focus it hides 100 ms later unless it got focus back (a tray click) or Windows Hello is asking (app lock). The unsent text is kept in local settings 500 ms after typing stops (`services/draft.ts`), so it survives hiding and restarts.
 - `Esc` → hide. `Enter` → submit. `Shift+Enter` → newline. `Ctrl+Enter` in Ask answer → open in main window.
 
 ## Dock UI
@@ -39,24 +39,35 @@ Primary target: **Windows 11**. macOS/Linux should work where Tauri does, but ar
 lib.rs            builder: plugins, setup, command list
 error.rs          CommandError { code, message }
 windows.rs        dock show/hide/toggle + positioning, blur → hide, main window (dock_hide, main_open)
-clipboard.rs      read_clipboard_text: text only, cut to 4 KB, skips private-marked content (clipboard snap)
+dock_look.rs      Acrylic or Mica behind the dock on Windows 11
 hotkey.rs         global shortcuts: dock + clipboard snap (hotkey_status, hotkey_set, snap_hotkey_status, snap_hotkey_set)
-tray.rs           tray icon + menu (tray_set_pending)
+tray.rs           tray icon + menu (tray_set_pending, tray_set_context)
+context.rs        the window in front when the shortcut fires, recent apps (previous_window_context, context_recent_apps)
+clipboard.rs      read_clipboard_text: text only, cut to 4 KB, skips private-marked content (clipboard snap); private copies
+notify.rs         reminders and the brief's notification (reminder_notify, brief_notify)
 app_lock.rs       app lock state for both windows, Windows Hello, lock on session lock/sleep (lock_status, lock_configure, lock_available, lock_unlock)
 session.rs        one hidden window's thread for Windows' events: lock, unlock, sleep, wake, a new window in front (SetWinEventHook); app lock and screen time subscribe
 screen_time/      screen time's collector, sessions in memory only (screen_configure, screen_take_sessions, screen_ack_sessions, screen_forget, screen_status)  (v0.8.0)
+voice/            microphone, whisper.cpp transcription, model downloads and unloading (voice_*)  (Phase 7)
+db_crypt/         SQLCipher keys and the one-time conversion of a plain database (v0.6.0)
+allow_list.rs     the addresses the PC may reach (below)
+backup_crypto.rs, export_zip.rs   encrypted backups and export ZIPs
+mdns.rs           the hub announced on the home network
+detailed_log.rs, text_scale.rs    the detailed log switch, Windows' text size
 commands/
-  db.rs           db_open / db_run / db_values / db_batch / db_rollback  (rusqlite, one connection per window, ADR-0019)
+  db.rs           db_open / db_run / db_values / db_batch / db_rollback, db_unlock, db_start_fresh  (rusqlite, one connection per window, ADR-0019)
   secrets.rs      secret_get / secret_set / secret_delete  (keyring crate)
-  context.rs      previous_window_context, context_recent_apps   (Phase 6)
-  audio.rs        start_recording / stop_recording → wav path    (Phase 7)
+  http.rs         every request the webview makes (below)
+  hub/            the Home Hub process (below)
+  data/           backups, exports, data folders
+  log.rs, network.rs, private.rs
 ```
 - Commands return `Result<T, CommandError>` where `CommandError` serializes to `{ code, message }`; the TS side wraps them in typed functions in `apps/desktop/src/native/*.ts` and validates results with Zod.
 - Capabilities file (`src-tauri/capabilities/*.json`) grants the minimum permissions per window (the dock can't open arbitrary URLs; HTTP plugin scope limited to configured provider hosts + sync server, plus `localhost` for Ollama).
 
 ## Plugins
 
-Phase 2: `global-shortcut`, `autostart` (start at login, on by default the first time only), `single-instance` (second launch shows the dock), `window-state` (main window), `opener` (help links open in the browser, scoped to the guide site). Later: `positioner` (anchor options), `process`, `updater`. SQLite goes through our own commands, not the `sql` plugin ([ADR-0019](../decisions/0019-desktop-sqlite-own-commands.md)). Secrets use the `keyring` crate (3.x), not `stronghold`. Notifications use the `tauri-winrt-notification` crate directly (`src-tauri/src/notify.rs`), not the `notification` plugin, because a click must open Days on the brief's day; the installed app shows them under its bundle identifier, a dev build under PowerShell's.
+`global-shortcut`, `autostart` (start at login, on by default the first time only), `single-instance` (second launch shows the dock), `window-state` (main window), `opener` (help links open in the browser, scoped to the guide site), `dialog` (choosing files). Later: `positioner` (anchor options), `process`, `updater`. SQLite goes through our own commands, not the `sql` plugin ([ADR-0019](../decisions/0019-desktop-sqlite-own-commands.md)). Secrets use the `keyring` crate (3.x), not `stronghold`. Notifications use the `tauri-winrt-notification` crate directly (`src-tauri/src/notify.rs`), not the `notification` plugin, because a click must open Days on the brief's day; the installed app shows them under its bundle identifier, a dev build under PowerShell's.
 
 ## HTTP
 
@@ -77,13 +88,13 @@ Failures: `withStandardFailures` (`@avchetan/shared`, also used by the phone for
 
 ## Background work
 
-Runs in the dock webview (always alive): pending processor, sync engine timers, daily brief runner (`services/brief.ts`, around core's `createDeviceBriefMaker`; the main window asks it with the `brief:make` event and follows `brief:state`, because a brief can take minutes, longer than an action may). WebView2 may throttle timers in hidden windows — Phase 2 must verify timers fire while hidden; if not, drive a 30 s heartbeat event from Rust (`tokio` interval → `emit('tick')`).
+Runs in the dock webview (always alive): pending processor, sync engine timers, daily brief runner (`services/brief.ts`, around core's `createDeviceBriefMaker`; the main window asks it with the `brief:make` event and follows `brief:state`, because a brief can take minutes, longer than an action may). WebView2 could throttle timers in a hidden window; so far they keep firing, and the fallback (a 30 s heartbeat event from Rust) hasn't been needed. In a development build `dock/timer-probe.ts` logs how late each timer fires, to check again.
 
 ## Frontend stack
 
-Vite + React + TypeScript + Tailwind. State: Zustand (UI state), TanStack Query (data reads; any `logs:changed`/`sync:done` event marks every query stale, and the query functions and keys are shared with the phone from `@avchetan/core`). Router only in `main` window (TanStack Router or React Router), added when it outgrows the two-view switch in Phase 3. Two Vite entry points: `dock.html`, `main.html`.
+Vite + React + TypeScript + Tailwind. State: Zustand (UI state), TanStack Query (data reads; any `logs:changed`/`sync:done` event marks every query stale, and the query functions and keys are shared with the phone from `@avchetan/core`). No router: `main-window/main-app.tsx` switches between pages. Two Vite entry points: `dock.html`, `main.html`.
 
-The Settings page is in tabs (`main-window/settings-tabs.ts`): AI, Capture box, Daily brief, Hub & sync, Your data, General. The last tab is kept in `localStorage` (shared by the windows, a convenience only). To open Settings on a tab, a window saves the tab there, then sends `main:navigate` with `view: 'settings'` and `tab`, since Settings may not be open yet.
+The Settings page is in tabs (`services/settings-tabs.ts`): AI, Capture box, Voice, Screen time, Daily brief, Privacy, Hub & sync, Your data, General. The last tab is kept in `localStorage` (shared by the windows, a convenience only). To open Settings on a tab, a window saves the tab there, then sends `main:navigate` with `view: 'settings'` and `tab`, since Settings may not be open yet.
 
 ## Backups and export
 

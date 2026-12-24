@@ -11,7 +11,7 @@ Anyone should be able to install and self-host Avchetan ([ADR-0017](../decisions
 5. **Plain language** in UI and user docs: "hub", "pair", "AI model". Avoid "sync cursor", "LWW", "extraction slot" (developer docs only).
 6. **Every failure is actionable:** message + fix + guide link. Error codes map to `user-guide/troubleshooting.md#<code>` anchors.
 7. **Setup check (doctor)** is reachable from Settings and from every connection error.
-8. **Safe defaults:** private (local models when available), sync token generated automatically, backups on.
+8. **Safe defaults:** private (local models when available), the hub's setup secret and every key made automatically, backups on.
 
 ## User-guide rules
 
