@@ -46,7 +46,7 @@ There are no screen-time settings on the phone until v0.10.0.
 
 ## 2. On the PC: what is recorded, and when
 
-**Rust only collects; TypeScript decides.** The Rust side (`src-tauri/src/screen_time.rs`, new) knows which window is in front; everything that turns that into data (the deny-list, the ignore list, rules, projects, hours, focus blocks) is TypeScript in `packages/core`, tested with Vitest, as window context already does.
+**Rust only collects; TypeScript decides.** The Rust side (`src-tauri/src/screen_time/`, new) knows which window is in front; everything that turns that into data (the deny-list, the ignore list, rules, projects, hours, focus blocks) is TypeScript in `packages/core`, tested with Vitest, as window context already does.
 
 - **Foreground changes** come from a Windows event hook (`SetWinEventHook` for `EVENT_SYSTEM_FOREGROUND`, out of context, on its own thread with a message loop), so there is no polling. It reuses `context.rs`'s reading of the window: the program's file name, its description and its title.
 - **Idle:** a check every 5 seconds of `GetLastInputInfo`. When idle passes the cutoff, the session ends at the last input, not at the moment it was noticed. Apps on the *count while you watch* list are exempt while they are in front.

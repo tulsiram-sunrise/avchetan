@@ -30,7 +30,7 @@ const hubBackupsSchema = z.array(
   z.object({ name: z.string(), sizeBytes: z.number().int().nonnegative() }),
 );
 
-/** The built-in Home Hub process (src-tauri/src/commands/hub.rs, ADR-0024). */
+/** The built-in Home Hub process (src-tauri/src/commands/hub/, ADR-0024). */
 export function createHub(invoke: Invoke) {
   return {
     status: () => callNative(invoke, 'hub_status', {}, hubStatusSchema),

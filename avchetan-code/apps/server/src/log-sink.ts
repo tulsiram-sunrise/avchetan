@@ -10,7 +10,7 @@ const processWriter: LineWriter = {
 /**
  * One line per record, `LEVEL [scope] message {fields}`: warnings and errors on stderr, the rest
  * on stdout. The desktop reads the built-in hub's output line by line into the PC's log file
- * (src-tauri/src/commands/hub.rs) and takes the level from the first word; `docker logs` and
+ * (src-tauri/src/commands/hub/) and takes the level from the first word; `docker logs` and
  * `journalctl` add their own time. The console sink would print fields over several lines.
  */
 export function createLineSink(writer: LineWriter = processWriter): LogSink {

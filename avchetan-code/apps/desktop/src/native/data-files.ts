@@ -25,7 +25,7 @@ export const DB_ENCRYPTION = [
 ] as const;
 export type DbEncryption = (typeof DB_ENCRYPTION)[number];
 
-/** Backup and export files, and the folders they and the log file are in (src-tauri/src/commands/data.rs). */
+/** Backup and export files, and the folders they and the log file are in (src-tauri/src/commands/data/). */
 export function createDataFiles(invoke: Invoke) {
   return {
     listBackups: () => callNative(invoke, 'backup_list', {}, backupListSchema),

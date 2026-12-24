@@ -4,7 +4,7 @@ import { callNative, type Invoke } from './ipc';
 
 const statusSchema = z.object({ counting: z.boolean(), held: z.int().nonnegative() });
 
-/** Screen time's collector (src-tauri/src/screen_time.rs): sessions in memory only. */
+/** Screen time's collector (src-tauri/src/screen_time/): sessions in memory only. */
 export function createScreenTime(invoke: Invoke) {
   return {
     configure: (config: CollectorConfig) =>

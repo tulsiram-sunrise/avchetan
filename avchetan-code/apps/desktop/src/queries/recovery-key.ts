@@ -110,7 +110,7 @@ export function useMakeNewRecoveryKey() {
         fetch: platform.fetch,
         hub: platform.hub,
       });
-      // Keeps the database key's copy encrypted to the new key (db_crypt.rs); the next start
+      // Keeps the database key's copy encrypted to the new key (db_crypt/); the next start
       // does it too if this fails.
       await platform.files
         .encryptionStatus()

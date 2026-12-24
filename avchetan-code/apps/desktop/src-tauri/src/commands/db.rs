@@ -18,7 +18,7 @@ use tauri::{AppHandle, Emitter, Runtime, State, WebviewWindow};
 use crate::db_crypt::{self, DbKey, KeyStore, Locked, Prepared, SystemKeys};
 use crate::error::{CommandError, CommandResult};
 
-/// Where the database is on the way to opening (db_crypt.rs).
+/// Where the database is on the way to opening (db_crypt/).
 #[derive(Clone)]
 enum Phase {
     /// Finding its key, or encrypting it once; `db_open` waits.

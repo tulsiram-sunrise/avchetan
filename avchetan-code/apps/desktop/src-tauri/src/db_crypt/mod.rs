@@ -9,16 +9,22 @@
 //! (integrity and every table's row count), and only then the files swapped. Any failure keeps
 //! the plain file in use.
 
+mod files;
+mod keys;
+
 use std::fs;
-use std::io::{self, Read};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::str::FromStr;
 
 use age::pq::Identity;
-use rusqlite::Connection;
 
 use crate::backup_crypto;
 use crate::error::{CommandError, CommandResult};
+pub use files::{ensure_wrapped, export, is_encrypted_file, local_date, move_aside, open_with};
+use files::{
+    opens, read_wrapped, recover_interrupted, sibling, table_counts, wrapped_path, write_wrapped,
+};
+pub use keys::{DbKey, KeyStore, SystemKeys};
 
 /// Credential Manager name of the database key; Rust-only (commands/secrets.rs RUST_ONLY).
 pub const KEY_SECRET: &str = "db:key";
@@ -29,78 +35,6 @@ const LOCKED_SUFFIX: &str = ".locked";
 /// The first 16 bytes of every plain SQLite file; an encrypted one starts with random bytes.
 const SQLITE_HEADER: &[u8; 16] = b"SQLite format 3\0";
 const KEY_BYTES: usize = 32;
-
-/// A database key: 64 hex digits, used as SQLCipher's raw key (`x'…'`), so opening skips the
-/// passphrase derivation. Never logged or shown.
-#[derive(Clone, PartialEq, Eq)]
-pub struct DbKey(String);
-
-impl std::fmt::Debug for DbKey {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("DbKey(…)")
-    }
-}
-
-impl DbKey {
-    pub(crate) fn generate() -> io::Result<Self> {
-        let mut bytes = [0u8; KEY_BYTES];
-        getrandom::fill(&mut bytes).map_err(|error| io::Error::other(error.to_string()))?;
-        Ok(Self(
-            bytes.iter().map(|byte| format!("{byte:02x}")).collect(),
-        ))
-    }
-
-    fn parse(text: &str) -> Option<Self> {
-        let text = text.trim();
-        (text.len() == KEY_BYTES * 2 && text.bytes().all(|byte| byte.is_ascii_hexdigit()))
-            .then(|| Self(text.to_ascii_lowercase()))
-    }
-
-    /// The SQL literal SQLCipher reads as a raw key. Only hex digits, so safe to format in.
-    fn literal(&self) -> String {
-        format!("\"x'{}'\"", self.0)
-    }
-
-    /// Must be the first statement on a new connection.
-    pub fn apply(&self, connection: &Connection) -> rusqlite::Result<()> {
-        connection.execute_batch(&format!("PRAGMA key = {};", self.literal()))
-    }
-}
-
-/// Where the secrets live: Credential Manager in the app, memory in tests.
-pub trait KeyStore {
-    fn db_key(&self) -> CommandResult<Option<String>>;
-    fn set_db_key(&self, key: &str) -> CommandResult<()>;
-    /// Every recovery key this PC holds, its current one first.
-    fn recovery_keys(&self) -> CommandResult<Vec<Identity>>;
-    /// A recovery key typed in to unlock the database becomes the current one; a different
-    /// current one moves to the older keys (as packages/sync recovery-store.ts keepRecoveryKey).
-    fn adopt_recovery_key(&self, text: &str) -> CommandResult<()>;
-}
-
-/// The keys in Credential Manager.
-pub struct SystemKeys;
-
-impl KeyStore for SystemKeys {
-    fn db_key(&self) -> CommandResult<Option<String>> {
-        crate::commands::secrets::read(KEY_SECRET)
-    }
-
-    fn set_db_key(&self, key: &str) -> CommandResult<()> {
-        crate::commands::secrets::write(KEY_SECRET, key)
-    }
-
-    fn recovery_keys(&self) -> CommandResult<Vec<Identity>> {
-        Ok(backup_crypto::recovery_key_texts()?
-            .iter()
-            .filter_map(|text| Identity::from_str(text).ok())
-            .collect())
-    }
-
-    fn adopt_recovery_key(&self, text: &str) -> CommandResult<()> {
-        backup_crypto::adopt_recovery_key(text)
-    }
-}
 
 /// How the database opens after [`prepare`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -133,151 +67,6 @@ impl Locked {
             }
         }
     }
-}
-
-fn sibling(path: &Path, suffix: &str) -> PathBuf {
-    let mut name = path.as_os_str().to_owned();
-    name.push(suffix);
-    PathBuf::from(name)
-}
-
-pub fn wrapped_path(database: &Path) -> PathBuf {
-    sibling(database, WRAPPED_SUFFIX)
-}
-
-/// A database file that exists, isn't empty and isn't plain SQLite.
-pub fn is_encrypted_file(path: &Path) -> io::Result<bool> {
-    let mut file = match fs::File::open(path) {
-        Ok(file) => file,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(false),
-        Err(error) => return Err(error),
-    };
-    let mut header = [0u8; 16];
-    let mut read = 0;
-    while read < header.len() {
-        match file.read(&mut header[read..])? {
-            0 => break,
-            count => read += count,
-        }
-    }
-    Ok(read > 0 && (read < header.len() || &header != SQLITE_HEADER))
-}
-
-/// Opens `path` with `key` (or plain), without the webview's settings.
-pub fn open_with(path: &Path, key: Option<&DbKey>) -> rusqlite::Result<Connection> {
-    let connection = Connection::open(path)?;
-    if let Some(key) = key {
-        key.apply(&connection)?;
-    }
-    Ok(connection)
-}
-
-/// Whether `key` opens the database at `path` (a wrong key fails at the first read).
-fn opens(path: &Path, key: &DbKey) -> bool {
-    open_with(path, Some(key))
-        .and_then(|connection| {
-            connection.query_row("SELECT count(*) FROM sqlite_master", [], |row| {
-                row.get::<_, i64>(0)
-            })
-        })
-        .is_ok()
-}
-
-/// Copies everything in `source` into a new database at `target`, plain (`key` `None`) or
-/// encrypted, in one read transaction, so the copy is consistent while others write.
-pub fn export(source: &Connection, target: &Path, key: Option<&DbKey>) -> rusqlite::Result<()> {
-    let key = key.map_or_else(|| "''".to_string(), DbKey::literal);
-    source.execute(
-        &format!("ATTACH DATABASE ?1 AS export KEY {key}"),
-        [target.display().to_string()],
-    )?;
-    let copied = (|| {
-        source.execute_batch("BEGIN")?;
-        source.query_row("SELECT sqlcipher_export('export')", [], |_| Ok(()))?;
-        let version: i64 = source.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        source.pragma_update(Some("export"), "user_version", version)?;
-        source.execute_batch("COMMIT")
-    })();
-    if copied.is_err() && !source.is_autocommit() {
-        crate::error::warn_on_err("roll back an export", source.execute_batch("ROLLBACK"));
-    }
-    let detached = source.execute_batch("DETACH DATABASE export");
-    copied.and(detached)
-}
-
-/// Each table's row count, by name.
-fn table_counts(connection: &Connection) -> rusqlite::Result<Vec<(String, i64)>> {
-    let mut statement = connection.prepare(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
-    )?;
-    let names: Vec<String> = statement
-        .query_map([], |row| row.get(0))?
-        .collect::<rusqlite::Result<_>>()?;
-    names
-        .into_iter()
-        .map(|name| {
-            let quoted = name.replace('"', "\"\"");
-            let count =
-                connection.query_row(&format!("SELECT count(*) FROM \"{quoted}\""), [], |row| {
-                    row.get(0)
-                })?;
-            Ok((name, count))
-        })
-        .collect()
-}
-
-/// The database key, encrypted to `recovery`, next to the database (written whole or not at all).
-/// The new file must open with `recovery` and give back `key` before it replaces the old one
-/// (answers spec §1, step 5): a copy that doesn't open would leave a lost key unrecoverable.
-fn write_wrapped(database: &Path, key: &DbKey, recovery: &Identity) -> io::Result<()> {
-    let bytes = backup_crypto::encrypt_bytes(key.0.as_bytes(), &recovery.to_public())?;
-    let target = wrapped_path(database);
-    let partial = sibling(&target, ".partial");
-    let mut file = fs::File::create(&partial)?;
-    io::Write::write_all(&mut file, &bytes)?;
-    file.sync_all()?;
-    drop(file);
-    if read_key_file(&partial, std::slice::from_ref(recovery)).as_ref() != Some(key) {
-        crate::error::warn_on_err("remove a bad key copy", fs::remove_file(&partial));
-        return Err(io::Error::other("the new database key copy didn't open"));
-    }
-    fs::rename(&partial, target)
-}
-
-/// The database key in a key copy file, if any of `identities` opens it.
-fn read_key_file(path: &Path, identities: &[Identity]) -> Option<DbKey> {
-    let bytes = fs::read(path).ok()?;
-    let plain = backup_crypto::decrypt_bytes(&bytes, identities).ok()?;
-    DbKey::parse(std::str::from_utf8(&plain).ok()?)
-}
-
-/// The database key in the copy next to the database, if any of `identities` opens it.
-fn read_wrapped(database: &Path, identities: &[Identity]) -> Option<DbKey> {
-    read_key_file(&wrapped_path(database), identities)
-}
-
-/// Keeps the copy next to the database encrypted to the current recovery key (it changes when
-/// this PC takes its hub's key). Returns whether it wrote one.
-pub fn ensure_wrapped(database: &Path, key: &DbKey, current: &Identity) -> io::Result<bool> {
-    if read_wrapped(database, std::slice::from_ref(current)).as_ref() == Some(key) {
-        return Ok(false);
-    }
-    write_wrapped(database, key, current)?;
-    Ok(true)
-}
-
-/// Finishes or undoes a swap a crash interrupted, and removes a half-made encrypted copy.
-fn recover_interrupted(database: &Path) -> io::Result<()> {
-    let old = sibling(database, OLD_PLAIN_SUFFIX);
-    if old.exists() {
-        if database.exists() {
-            // The checked encrypted file was already in place.
-            fs::remove_file(&old)?;
-        } else {
-            fs::rename(&old, database)?;
-        }
-    }
-    backup_crypto::remove_if_present(&sibling(database, ENCRYPTING_SUFFIX))
 }
 
 /// Gets the database ready to open: finds its key, makes one for a new database, or converts a
@@ -474,60 +263,13 @@ pub fn unlock_with(database: &Path, keys: &dyn KeyStore, typed: &str) -> Command
     Ok(key)
 }
 
-/// Moves a locked database (and its key copy) aside as `avchetan.db.locked`, `.locked-2`, …,
-/// so the app starts with a new one. Nothing is deleted.
-pub fn move_aside(database: &Path) -> io::Result<PathBuf> {
-    let mut target = sibling(database, LOCKED_SUFFIX);
-    let mut number = 2;
-    while target.exists() {
-        target = sibling(database, &format!("{LOCKED_SUFFIX}-{number}"));
-        number += 1;
-    }
-    for suffix in ["-wal", "-shm"] {
-        let from = sibling(database, suffix);
-        if from.exists() {
-            fs::rename(&from, sibling(&target, suffix))?;
-        }
-    }
-    let wrapped = wrapped_path(database);
-    if wrapped.exists() {
-        fs::rename(&wrapped, sibling(&target, WRAPPED_SUFFIX))?;
-    }
-    fs::rename(database, &target)?;
-    Ok(target)
-}
-
-/// Today's local date as `YYYY-MM-DD`, for the name of the backup made before converting.
-pub fn local_date() -> String {
-    #[cfg(windows)]
-    {
-        let mut now = windows_sys::Win32::Foundation::SYSTEMTIME::default();
-        // SAFETY: GetLocalTime only writes the struct it is given.
-        unsafe { windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut now) };
-        format!("{:04}-{:02}-{:02}", now.wYear, now.wMonth, now.wDay)
-    }
-    #[cfg(not(windows))]
-    {
-        let days = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |since| since.as_secs() / 86_400) as i64;
-        // Howard Hinnant's days-to-civil, in UTC: only for builds other than Windows.
-        let z = days + 719_468;
-        let era = z.div_euclid(146_097);
-        let doe = z - era * 146_097;
-        let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-        let mp = (5 * doy + 2) / 153;
-        let day = doy - (153 * mp + 2) / 5 + 1;
-        let month = if mp < 10 { mp + 3 } else { mp - 9 };
-        let year = yoe + era * 400 + i64::from(month <= 2);
-        format!("{year:04}-{month:02}-{day:02}")
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::cell::{Cell, RefCell};
+
+    use std::path::PathBuf;
+
+    use rusqlite::Connection;
 
     use super::*;
 
