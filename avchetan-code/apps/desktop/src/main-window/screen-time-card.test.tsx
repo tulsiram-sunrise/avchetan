@@ -92,6 +92,47 @@ describe('ScreenTimeCard', () => {
     );
   });
 
+  it('assigns a name to a project and says so to a screen reader', async () => {
+    const { store } = await openTestStore();
+    const project = await store.write((tx) =>
+      store.repos.projects.create(tx, { name: 'Client Site' }),
+    );
+    const named = { app: 'Code.exe', appName: 'Visual Studio Code', contextName: 'client-site' };
+    await store.write((tx) =>
+      store.repos.screenTime.addTime(tx, [
+        { ...part(), ...named },
+        // A finished day, so the 7-day offer has time to move whatever the clock's hour is.
+        { ...part({ loggedDate: '2026-12-17' }), ...named },
+      ]),
+    );
+    const run = renderCard(store);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Screen time/ }));
+    fireEvent.click(screen.getByRole('button', { name: /No project/ }));
+    expect(screen.getByText(/client-site 50 min/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Assign Visual Studio Code/ }));
+
+    expect(
+      (screen.getByRole('radio', { name: /Only "client-site", in any app/ }) as HTMLInputElement)
+        .checked,
+    ).toBe(true);
+    fireEvent.change(await screen.findByRole('combobox', { name: /Give "client-site" to/ }), {
+      target: { value: project.id },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
+
+    await waitFor(() =>
+      expect(run).toHaveBeenCalledWith('screen.assignName', {
+        contextName: 'client-site',
+        projectId: project.id,
+      }),
+    );
+    const offer = await screen.findByRole('status');
+    expect(offer.textContent).toMatch(
+      /Also give the last 7 days of Visual Studio Code on "client-site"/,
+    );
+  });
+
   it('shows nothing on a day without screen time, and “off” only on today', async () => {
     const { store } = await openTestStore();
     await saveScreenTimeSettings(store, { offered: true });

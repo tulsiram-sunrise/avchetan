@@ -28,7 +28,7 @@ All in **Settings → Screen time**:
 - **When it records:** **Always**, or **Only these hours**: tick the days and set a start and an end, for example Monday to Friday from 09:00 to 19:00. An end earlier than the start runs past midnight (22:00 to 02:00). Outside these hours nothing is recorded, not even kept in memory.
 - **Count me as away after:** 1, 3 (the default), 5 or 10 minutes without keyboard or mouse. While you're away nothing counts, and the time counts only up to your last keypress or mouse move, not up to when Avchetan noticed.
 - **Apps that count while you watch:** calls and videos keep counting without keyboard or mouse while they are in front. The list starts with Zoom, Microsoft Teams, VLC and Media Player; add an app by its program file (for example `Zoom.exe`), or from the apps you used the shortcut over lately. A call or video in a **browser** tab can't be told apart from reading, so it counts as away after the cutoff; set a longer cutoff if that matters to you.
-- **Keep the project name from these apps' titles:** VS Code, Cursor, VSCodium, Visual Studio, JetBrains IDEs, Android Studio, Figma, Photoshop and Blender, all ticked to start with. For each hour Avchetan keeps the folder, solution or design file their title names, never the file you're editing. Untick an app to keep only its time. No other app ever gets a name: not browsers, Office, terminals or chats.
+- **Keep the project name from these apps' titles:** VS Code, Cursor, VSCodium, Visual Studio, JetBrains IDEs, Android Studio, Figma, Photoshop and Blender, all ticked to start with. For each hour Avchetan keeps the folder, solution or design file their title names, never the file you're editing. Untick an app to keep only its time. No other app ever gets a name: not browsers, Office, terminals or chats. With a VS Code profile other than the default, VS Code puts the profile's name in its title where the folder would be, so that name is kept instead; untick VS Code if that isn't useful.
 - **Apps that follow your project:** browsers, terminals, Explorer, Notepad, Teams and Slack to start with (add or remove any). A visit to one of these whose window has no [rule](capture-on-windows.md#window-context-and-rules) or [recognition word](capture-on-windows.md#tag-and-project-pages) of its own counts for the project you were on just before, if it lasts **up to 10 minutes** (or 5, 15, 30, or never). A longer visit stays *No project*, so an evening of videos after work isn't counted as work. A window with its own rule or word keeps its project. The time of a short visit still going is saved a little later, when the visit ends.
 - **A focus block is at least:** 25 minutes by default (10 to 120). Short visits to other apps, up to 2 minutes in all, don't end a block and don't count toward it.
 - **Save every:** 15 minutes by default, any whole number from 1 to 60. Avchetan also saves when you lock the PC, when it goes to sleep, when you pause it or quit Avchetan, and at midnight. If Avchetan stops suddenly, at most the time since the last save is lost. A shorter time means your phone sees screen time sooner; a longer one means fewer writes and syncs.
@@ -38,7 +38,7 @@ Locking the PC (Windows key + L) or letting it sleep stops counting until you're
 These work whether or not this PC records:
 
 - **Ignored apps:** the apps you chose **Ignore app** for, the same list on every device. **Take off** counts the app again from now on; the time deleted when you ignored it doesn't come back.
-- **Suggestions:** apps with more than 2 hours and no project in the last 7 days, each with **Link** and **Not this app** ([Link an app to a project](#link-an-app-to-a-project)).
+- **Suggestions:** apps, or folders in an editor, with more than 2 hours and no project in the last 7 days, each with **Link** and **Not this app** (or **Not this name**) ([Link an app to a project](#link-an-app-to-a-project)).
 - **Delete screen time…:** choose **These days** (from one date to another) or **Everything**, then **Delete**. It deletes the screen time on all your devices, from every PC. Activities you logged from focus blocks stay.
 
 ## Pause it, or forget the last hour
@@ -71,7 +71,7 @@ A day with no screen time has no card. If screen time is off, today on the PC sh
 - **Your week:** the week's time on screen in the first lines, and a bullet with the week by project, focus blocks and each night after 23:00.
 - **Ask:** Avchetan answers these itself, without the AI: *How much screen time did I have today?* (or yesterday, this week, last month…), *How long was I in Visual Studio Code this week?* (the app's name as Avchetan shows it), *How long on Engineering last week?*. Other questions about a day or a period get its screen time among the facts the AI reads.
 
-**What the AI sees:** totals, projects, focus blocks and late time go to whichever model you use. **App names** go only to a model on your own computer (Ollama), as with private entries; a cloud model never sees which apps you used. The brief's **On screen** line never names an app, because it syncs with the brief.
+**What the AI sees:** totals, projects, focus blocks and late time go to whichever model you use. **App names** go only to a model on your own computer (Ollama), as with private entries; a cloud model never sees which apps you used. The project names read from titles go to no model, not even Ollama. The brief's **On screen** line never names an app, because it syncs with the brief.
 
 ## Trends, patterns and project pages
 
@@ -94,5 +94,6 @@ The card shows one suggestion at a time; on the PC, **Settings → Screen time �
 - **Short visits:** a glance at an app of under 15 seconds counts in its time, but not as a switch.
 - **When the clocks go back,** the repeated hour is one hour in screen time, so it can show up to 2 hours.
 - **A window run as administrator** shows as **Unknown app**: Windows doesn't say which program it is.
+- **Away just after a browser or terminal:** a visit to an [app that follows your project](#the-settings) waits for the next window to know its project, so if you step away right after one, the card can look a few minutes short until you're back. Locking the PC, sleep, quitting and midnight settle it at once.
 - **After Avchetan restarts,** a focus block that was going on starts again from that moment.
 - **Trends and patterns put late time on different days.** Trends count it for the evening, like the card. A pattern compares it with the next day, because that's the day it might change.
