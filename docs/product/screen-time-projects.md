@@ -64,6 +64,8 @@ Browsers, terminals, Explorer, Notepad, Teams and Slack (an editable list, **Set
 - **Move the last 7 days** moves only the time of that name, or of the whole app, matching the choice.
 - **Suggestions:** names count too: *3 h in VS Code on "client-site" in the last 7 days, with no project. Link it?* When a name looks like a project's name (the same words, ignoring case, dashes and spaces), the suggestion offers that project directly.
 
+**Built on Day 5:** the card lists names under each app (`ScreenCardApp.names`); `screen.assignName` adds the name as a recognition word (a word another project has is refused, as on Day 2); `screen.moveRecent` and the 7-day count take an optional name; suggestions are per name above 2 hours, then per app for its other time, and hiding a name stores `app|name`. On the phone, Assign shows the choice as a sheet before the project sheet.
+
 ## Plan
 
 | Day | What | Where |

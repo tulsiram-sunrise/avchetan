@@ -2,7 +2,7 @@ import {
   type DayScreenTime,
   displayAppName,
   focusTimesText,
-  type ScreenAppTime,
+  type ScreenCardApp,
   type ScreenFocusBlock,
   type ScreenProjectTime,
   screenDurationText,
@@ -159,7 +159,7 @@ function ProjectRow(props: {
 
 type AppStep = 'idle' | 'ignoring' | 'assigning';
 
-function AppRow(props: { app: ScreenAppTime; unassigned: boolean; today: string }) {
+function AppRow(props: { app: ScreenCardApp; unassigned: boolean; today: string }) {
   const { app } = props;
   const name = displayAppName(app.app, app.appName);
   const [step, setStep] = useState<AppStep>('idle');
@@ -185,6 +185,16 @@ function AppRow(props: { app: ScreenAppTime; unassigned: boolean; today: string 
           </>
         ) : null}
       </div>
+      {app.names.length > 0 ? (
+        // Folders, solutions and design files from the title (ADR-0039).
+        <p className="ml-2 truncate text-xs text-ink-muted">
+          {app.names
+            .slice(0, 5)
+            .map(({ name: each, activeSec }) => `${each} ${screenDurationText(activeSec)}`)
+            .join(' · ')}
+          {app.names.length > 5 ? ' · …' : ''}
+        </p>
+      ) : null}
       {step === 'ignoring' ? (
         <div className="flex flex-col gap-2">
           <p>
@@ -213,7 +223,12 @@ function AppRow(props: { app: ScreenAppTime; unassigned: boolean; today: string 
         </div>
       ) : null}
       {step === 'assigning' ? (
-        <AssignApp app={app} today={props.today} onDone={() => setStep('idle')} />
+        <AssignApp
+          app={app}
+          names={app.names.map(({ name: each }) => each)}
+          today={props.today}
+          onDone={() => setStep('idle')}
+        />
       ) : null}
     </li>
   );

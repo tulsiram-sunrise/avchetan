@@ -59,9 +59,11 @@ export const focusBlockFieldsSchema = z
   .refine((block) => block.startedAt <= block.endedAt, 'A focus block ends after it starts');
 export type FocusBlockFields = z.infer<typeof focusBlockFieldsSchema>;
 
-/** Unassigned time in one app: local dates `from`–`to`, only hours before `before`. */
+/** Unassigned time in one app (or one of its names): dates `from`–`to`, hours before `before`. */
 const unassignedRangeSchema = z.object({
   app: appSchema,
+  /** Only the hours with this context name (ADR-0039); left out, every hour of the app. */
+  contextName: z.string().trim().min(1).max(60).nullish(),
   from: localDateSchema,
   to: localDateSchema,
   before: z.object({ loggedDate: localDateSchema, hour: z.int().min(0).max(24) }),
@@ -106,7 +108,7 @@ export const screenIgnoredAppId = (app: string) => derivedId('screen_ignored_app
  * `before` (the current hour, which the PC is still adding to, never counts).
  */
 async function findUnassigned(db: ClientDb, range: UnassignedRange): Promise<ScreenBucket[]> {
-  const { app, from, to, before } = parse(unassignedRangeSchema, range);
+  const { app, contextName, from, to, before } = parse(unassignedRangeSchema, range);
   const rows = await db
     .select()
     .from(screenBuckets)
@@ -115,6 +117,9 @@ async function findUnassigned(db: ClientDb, range: UnassignedRange): Promise<Scr
         live(screenBuckets),
         isNull(screenBuckets.projectId),
         sql`lower(${screenBuckets.app}) = ${appKey(app)}`,
+        contextName
+          ? sql`lower(${screenBuckets.contextName}) = ${contextName.toLowerCase()}`
+          : undefined,
         gte(screenBuckets.loggedDate, from),
         lte(screenBuckets.loggedDate, to),
       ),

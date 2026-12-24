@@ -26,18 +26,30 @@ export function dayScreenTimeQuery(store: ClientStore, day: LocalDate) {
   };
 }
 
-/** The *last 7 days* offer after **Assign to project**: the app's unassigned seconds. */
+/**
+ * The *last 7 days* offer after **Assign to project**: the unassigned seconds of the app, or of
+ * one of its names (ADR-0039).
+ */
 export function unassignedScreenTimeQuery(
   store: ClientStore,
   app: string,
   today: LocalDate,
   currentHour: number,
+  contextName: string | null = null,
 ) {
   return {
-    queryKey: ['screen_time', 'unassigned', app.toLowerCase(), today, currentHour] as const,
+    queryKey: [
+      'screen_time',
+      'unassigned',
+      app.toLowerCase(),
+      contextName?.toLowerCase() ?? '',
+      today,
+      currentHour,
+    ] as const,
     queryFn: async () => {
       const rows = await store.repos.screenTime.unassigned(store.db, {
         app,
+        contextName,
         from: addDays(today, -6),
         to: today,
         before: { loggedDate: today, hour: currentHour },

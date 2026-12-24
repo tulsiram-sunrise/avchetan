@@ -46,6 +46,8 @@ const screenAppArgs = z.object({
   app: z.string().trim().min(1).max(260),
   appName: z.string().trim().min(1).max(260),
 });
+/** One name of an app's time (ADR-0039); left out, the whole app. */
+const contextNameArg = z.string().trim().min(1).max(60).nullish();
 /** Every date screen time can hold. */
 const ALL_DAYS = { from: '1970-01-01', to: '9999-12-31' } as const;
 const routineFields = z.object({
@@ -403,16 +405,18 @@ export const WRITE_ACTIONS = {
   'screen.moveRecent': action(
     z.object({
       app: screenAppArgs.shape.app,
+      contextName: contextNameArg,
       projectId: z.uuid(),
       today: localDateSchema,
       currentHour: z.int().min(0).max(23),
     }),
-    ({ store }, { app, projectId, today, currentHour }) =>
+    ({ store }, { app, contextName, projectId, today, currentHour }) =>
       store.write((tx) =>
         store.repos.screenTime.moveToProject(
           tx,
           {
             app,
+            contextName: contextName ?? null,
             from: addDays(today, -6),
             to: today,
             before: { loggedDate: today, hour: currentHour },
@@ -442,8 +446,8 @@ export const WRITE_ACTIONS = {
   ),
   /** A rule suggestion's **Not this app**: never suggested again on this device. */
   'screen.hideSuggestion': action(
-    z.object({ app: screenAppArgs.shape.app }),
-    ({ store }, { app }) => hideRuleSuggestion(store, app),
+    z.object({ app: screenAppArgs.shape.app, contextName: contextNameArg }),
+    ({ store }, { app, contextName }) => hideRuleSuggestion(store, app, contextName ?? null),
   ),
   /** **Delete this day's screen time**, on every device. */
   'screen.deleteDay': action(z.object({ day: localDateSchema }), ({ store }, { day }) =>

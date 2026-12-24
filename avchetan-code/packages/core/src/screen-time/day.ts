@@ -7,11 +7,17 @@ import { appKey } from './sessions';
 /** One app's time on a day, all devices together. */
 export type ScreenAppTime = { app: string; appName: string; activeSec: number };
 
+/** A folder, solution or design file an app's time was on (ADR-0039). */
+export type ScreenNameTime = { name: string; activeSec: number };
+
+/** An app on the card, with its names, most first (time without a name isn't listed). */
+export type ScreenCardApp = ScreenAppTime & { names: ScreenNameTime[] };
+
 /** A project's time on a day (`projectId` null is *No project*), with its apps, most first. */
 export type ScreenProjectTime = {
   projectId: string | null;
   activeSec: number;
-  apps: ScreenAppTime[];
+  apps: ScreenCardApp[];
 };
 
 export type ScreenFocusBlock = {
@@ -53,7 +59,7 @@ export function summarizeScreenDay(
   const nextDay = addDays(day, 1);
   const projects = new Map<
     string | null,
-    { activeSec: number; apps: Map<string, ScreenAppTime> }
+    { activeSec: number; apps: Map<string, ScreenAppTime & { names: Map<string, ScreenNameTime> }> }
   >();
   let totalSec = 0;
   let lateSec = 0;
@@ -68,15 +74,28 @@ export function summarizeScreenDay(
     projects.set(bucket.projectId, project);
     project.activeSec += bucket.activeSec;
     const key = appKey(bucket.app);
-    const app = project.apps.get(key) ?? { app: bucket.app, appName: bucket.appName, activeSec: 0 };
+    const app = project.apps.get(key) ?? {
+      app: bucket.app,
+      appName: bucket.appName,
+      activeSec: 0,
+      names: new Map<string, ScreenNameTime>(),
+    };
     project.apps.set(key, app);
     app.activeSec += bucket.activeSec;
+    if (bucket.contextName) {
+      const nameKey = bucket.contextName.toLowerCase();
+      const name = app.names.get(nameKey) ?? { name: bucket.contextName, activeSec: 0 };
+      app.names.set(nameKey, name);
+      name.activeSec += bucket.activeSec;
+    }
   }
   const ordered = [...projects.entries()]
     .map(([projectId, { activeSec, apps }]) => ({
       projectId,
       activeSec,
-      apps: [...apps.values()].sort(byTime),
+      apps: [...apps.values()]
+        .map(({ names, ...app }) => ({ ...app, names: [...names.values()].sort(byTime) }))
+        .sort(byTime),
     }))
     .sort((a, b) => (a.projectId === null ? 1 : b.projectId === null ? -1 : byTime(a, b)));
   return {
