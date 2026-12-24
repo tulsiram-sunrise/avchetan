@@ -2,7 +2,6 @@ import {
   DEFAULT_WATCH_APPS,
   FOCUS_MIN,
   IDLE_CUTOFF_CHOICES,
-  isDenied,
   loadScreenTimeSettings,
   SAVE_EVERY_MIN,
   SCREEN_WEEKDAYS,
@@ -16,10 +15,12 @@ import { useState } from 'react';
 import { GUIDE_URL, openExternal } from '../help';
 import { emitAppEvent } from '../native/events';
 import { useServices } from '../services-context';
+import { AppListField } from './app-list-field';
+import { FollowApps } from './follow-apps';
 import { NeverNameApps } from './never-name-apps';
 import { RuleSuggestionsSetting } from './screen-time-assign';
 import { DeleteScreenTime, IgnoredApps } from './screen-time-data';
-import { ActionError, fieldClass, QuietButton } from './ui';
+import { ActionError, fieldClass } from './ui';
 
 const log = createLogger('settings');
 
@@ -172,85 +173,6 @@ function ScheduleFields(props: {
   );
 }
 
-function WatchApps(props: {
-  apps: string[];
-  disabled: boolean;
-  onChange: (apps: string[]) => void;
-}) {
-  const { platform } = useServices();
-  const [typed, setTyped] = useState('');
-  const recent = useQuery({
-    queryKey: ['context', 'recent-apps'],
-    queryFn: () => platform.shell.recentApps(),
-  });
-  const add = (app: string) => {
-    const name = app.trim();
-    if (!name || isDenied(name, props.apps)) return;
-    props.onChange([...props.apps, name]);
-    setTyped('');
-  };
-  const addable = (recent.data ?? []).filter(({ app }) => !isDenied(app, props.apps));
-  const missingDefaults = DEFAULT_WATCH_APPS.filter((app) => !isDenied(app, props.apps));
-  return (
-    <div className="flex flex-col gap-2 text-sm">
-      <p>
-        Apps that count while you watch (calls and videos keep counting without keyboard or mouse):
-      </p>
-      <ul className="flex flex-wrap gap-2">
-        {props.apps.map((app) => (
-          <li
-            key={app.toLowerCase()}
-            className="flex items-center gap-1 rounded-lg border border-line px-2 py-0.5"
-          >
-            {app}
-            <button
-              type="button"
-              className="text-ink-muted"
-              aria-label={`Remove ${app}`}
-              disabled={props.disabled}
-              onClick={() => props.onChange(props.apps.filter((each) => each !== app))}
-            >
-              ×
-            </button>
-          </li>
-        ))}
-      </ul>
-      <form
-        className="flex flex-wrap items-center gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          add(typed);
-        }}
-      >
-        <input
-          className={fieldClass}
-          placeholder="Program file, e.g. Zoom.exe"
-          aria-label="Add an app that counts while you watch"
-          value={typed}
-          disabled={props.disabled}
-          onChange={(event) => setTyped(event.target.value)}
-        />
-        <QuietButton disabled={props.disabled || !typed.trim()} onClick={() => add(typed)}>
-          Add
-        </QuietButton>
-        {addable.slice(0, 5).map(({ app, app_name }) => (
-          <QuietButton key={app} disabled={props.disabled} onClick={() => add(app)}>
-            + {app_name}
-          </QuietButton>
-        ))}
-        {missingDefaults.length > 0 ? (
-          <QuietButton
-            disabled={props.disabled}
-            onClick={() => props.onChange([...props.apps, ...missingDefaults])}
-          >
-            Add the usual ones back
-          </QuietButton>
-        ) : null}
-      </form>
-    </div>
-  );
-}
-
 /** Settings → Screen time (docs/product/screen-time.md §1). */
 export function ScreenTimeSetting() {
   const { settings, change } = useScreenTimeSettings();
@@ -313,10 +235,20 @@ export function ScreenTimeSetting() {
             </select>
             without keyboard or mouse
           </label>
-          <WatchApps
+          <AppListField
+            intro="Apps that count while you watch (calls and videos keep counting without keyboard or mouse):"
+            addLabel="Add an app that counts while you watch"
+            placeholder="Program file, e.g. Zoom.exe"
+            defaults={DEFAULT_WATCH_APPS}
             apps={current.watchApps}
             disabled={off}
             onChange={(watchApps) => change.mutate({ watchApps })}
+          />
+          <FollowApps
+            apps={current.followApps}
+            minutes={current.followMin}
+            disabled={off}
+            onChange={(changes) => change.mutate(changes)}
           />
           <NeverNameApps
             never={current.neverNameApps}

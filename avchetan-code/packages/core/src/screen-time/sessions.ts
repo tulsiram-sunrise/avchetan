@@ -35,6 +35,8 @@ export type TakenSessions = z.infer<typeof takenSessionsSchema>;
 
 /** A session ready to be counted: no title, with what the rules gave it. */
 export type PreparedSession = {
+  /** The collector's number, for acknowledging only what was written. */
+  seq: number;
   startMs: number;
   endMs: number;
   app: string;
@@ -83,6 +85,7 @@ export function prepareSessions(
       const named = !isDenied(session.app, options.neverNameApps ?? []);
       return [
         {
+          seq: session.seq,
           startMs: session.startedAtMs,
           endMs: session.endedAtMs,
           app: session.app,

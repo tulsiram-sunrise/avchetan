@@ -52,6 +52,11 @@ For **editors, IDEs and design tools only**, Avchetan keeps the project part of 
 
 Browsers, terminals, Explorer, Notepad, Teams and Slack (an editable list, **Settings → Screen time → Apps that follow your project**). When such a window names no project (no rule, no word), a visit of **up to 10 minutes** (5, 10, 15 or 30; or off) counts for the project you were on just before. A longer visit stays wholly *No project*, so an hour of video after coding isn't counted as work. The visit is judged when it ends; until then (10 minutes at most) it waits in memory, carried from one save to the next like focus blocks. A restart forgets a visit that was waiting.
 
+**Built on Day 4** (`screen-time/follow.ts`, settings `screen.follow_apps` and `screen.follow_min`), with two details settled while building:
+
+- **Each window decides for itself:** inside a short visit, a window that names its own project (a GitHub tab with a recognition word) keeps it, and the others borrow the project from before the visit. The property tests found that judging the whole visit at once gave a different answer depending on where a save fell.
+- **A visit still going waits in the collector, not in memory:** at a timer save the recorder writes everything before it and acknowledges only that, so the collector hands the visit over again at the next save. Lock, sleep, quit, a pause and a settings change end the visit, so those saves judge it at once; only a crash loses it, as with any unsaved time. What carries over between saves is just the project you were on and whether the last written visit was already too long.
+
 ## 5. The card and Assign to project (decided 2026-12-24)
 
 - **Projects first**, each expanding to its apps and, under an app, its names (*VS Code: avchetan 2 h 10 min · client-site 40 min*). **No project** lists its top names and apps.
