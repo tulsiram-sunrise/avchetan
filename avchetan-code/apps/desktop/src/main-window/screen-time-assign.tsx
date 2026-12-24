@@ -219,7 +219,7 @@ export function AssignApp(props: {
   if (unassigned.isSuccess && seconds < 60) {
     return (
       <div className="flex items-center gap-2">
-        <p>
+        <p role="status">
           From now on, {target ? `windows with "${target}"` : appName} count for {projectName}.
         </p>
         <QuietButton focusOnShow onClick={props.onDone}>
@@ -231,7 +231,7 @@ export function AssignApp(props: {
   if (!unassigned.isSuccess) return <ActionError errors={[unassigned.error]} />;
   return (
     <div className="flex flex-col gap-2">
-      <p>
+      <p role="status">
         Also give the last 7 days of {target ? `${appName} on "${target}"` : appName} (
         {screenDurationText(seconds)}) to {projectName}? Only time with no project moves.
       </p>

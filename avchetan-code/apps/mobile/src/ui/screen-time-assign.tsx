@@ -163,7 +163,7 @@ export function AssignApp(props: {
   if (seconds < 60) {
     return (
       <View className="gap-2">
-        <Text className="text-sm text-ink">
+        <Text accessibilityLiveRegion="polite" className="text-sm text-ink">
           From now on, {target ? `windows with "${target}"` : appName} count for {projectName}.
         </Text>
         <Button label="OK" onPress={props.onDone} />
@@ -172,7 +172,7 @@ export function AssignApp(props: {
   }
   return (
     <View className="gap-2">
-      <Text className="text-sm text-ink">
+      <Text accessibilityLiveRegion="polite" className="text-sm text-ink">
         Also give the last 7 days of {target ? `${appName} on "${target}"` : appName} (
         {screenDurationText(seconds)}) to {projectName}? Only time with no project moves.
       </Text>

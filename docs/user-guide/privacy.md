@@ -30,7 +30,7 @@ API keys and each device's own sync key are stored in Windows' Credential Manage
 [Screen time](screen-time.md) is off until you turn it on. When it is on:
 
 - **Kept:** how long each app was in front each hour, its project, your focus blocks and, for editors, IDEs and design tools, the project name from the title (the folder, solution or design file; [which apps](screen-time.md#the-settings)). **Never kept:** window titles, which are looked at only for a moment to match your rules. **Never recorded:** the apps under **Never note these apps**, the apps you ignore, and anything outside the hours you chose.
-- **Where it goes:** it syncs like your entries, so your hub or server can read it. Totals, projects and focus blocks may go to the AI model you chose. **App names** and those project names go only to a model on your own computer (Ollama), and never into the daily brief's text, which syncs.
+- **Where it goes:** it syncs like your entries, so your hub or server can read it. Totals, projects and focus blocks may go to the AI model you chose. **App names** go only to a model on your own computer (Ollama); those project names go to no model at all. Neither goes into the daily brief's text, which syncs.
 - **Deleting:** a day, a range or everything (and **Ignore app** for one app) deletes it on all your devices. The rows left behind keep no app and no minutes. **Forget the last hour** in the tray drops this PC's last hour.
 - Avchetan's log says how many hours and focus blocks were saved, never which apps.
 

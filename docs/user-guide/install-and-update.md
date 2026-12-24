@@ -53,6 +53,13 @@ Avchetan doesn't check for updates by itself yet. To hear about new versions, op
 
 Update every device that syncs together to the same version. Your version is shown in **Settings → General → About** on Windows and at the bottom of **More** on Android.
 
+### Updating to v0.8.1
+
+Nothing needs pairing again, and your window rules keep working. Where several rules match one window, the [most specific one](capture-on-windows.md) now gives the project. Update in this order:
+
+1. **The hub first**, if it runs in Docker or on your cloud server (pull the new image or deploy again). A hub on the PC's desktop app updates with it. A hub on v0.8.0 still takes screen time from a PC on v0.8.1, but drops the [folder names](screen-time.md) under each app. The PC keeps its own; your other devices don't see them for those hours, even after the hub updates.
+2. **Then each device.** A phone on v0.8.0 shows the card without folder names, and its **Assign to project** gives the whole app. Time it moves loses its folder name.
+
 ### Updating to v0.8.0
 
 Nothing needs pairing again, and [screen time](screen-time.md) stays off until you [turn it on](screen-time.md#turn-it-on). Update in this order:
