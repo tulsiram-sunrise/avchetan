@@ -92,7 +92,7 @@ Runs in the dock webview (always alive): pending processor, sync engine timers, 
 
 ## Frontend stack
 
-Vite + React + TypeScript + Tailwind. State: Zustand (UI state), TanStack Query (data reads; any `logs:changed`/`sync:done` event marks every query stale, and the query functions and keys are shared with the phone from `@avchetan/core`). No router: `main-window/main-app.tsx` switches between pages. Two Vite entry points: `dock.html`, `main.html`.
+Vite + React + TypeScript + Tailwind. State: Zustand (UI state), TanStack Query (data reads; any `logs:changed`/`sync:done` event marks every query stale, and the query functions and keys are shared with the phone from `@avchetan/core`). No router: `main-window/main-app.tsx` switches between pages, inside the layout chosen in Settings → Appearance (`main-window/frame/`: flat or grouped sidebar, icon rail, top tabs; the Ctrl+K palette). Two Vite entry points: `dock.html`, `main.html`.
 
 The Settings page is in tabs (`services/settings-tabs.ts`): AI, Capture box, Voice, Screen time, Daily brief, Privacy, Hub & sync, Your data, General. The last tab is kept in `localStorage` (shared by the windows, a convenience only). To open Settings on a tab, a window saves the tab there, then sends `main:navigate` with `view: 'settings'` and `tab`, since Settings may not be open yet.
 

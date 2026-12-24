@@ -1,6 +1,6 @@
 # Daily brief
 
-Every evening, Avchetan can write a short look back at your day. It appears at the top of the day in **Days**, on your PC and your phone.
+Every evening, Avchetan can write a short look back at your day. It appears at the top of the day in **Today** on your PC and **Days** on your phone.
 
 A brief has two parts, like an answer in Ask. Under **You wrote** is what your day's entries, tasks and chores say:
 

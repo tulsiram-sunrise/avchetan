@@ -22,10 +22,12 @@ const dangerClass = 'rounded-lg bg-danger px-3 py-1 text-xs text-on-danger disab
  * (docs/product/screen-time.md#4-the-screen-time-card). No card on a day without screen time;
  * on today, with screen time off, a line to turn it on.
  */
-export function ScreenTimeCard({ day, today }: { day: string; today: string }) {
+/** `defaultOpen`: the Screen time page shows the details at once. */
+export function ScreenTimeCard(props: { day: string; today: string; defaultOpen?: boolean }) {
+  const { day, today } = props;
   const screen = useDayScreenTime(day);
   const { settings, change } = useScreenTimeSettings();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(props.defaultOpen ?? false);
   const data = screen.data;
   if (!data) return null;
 

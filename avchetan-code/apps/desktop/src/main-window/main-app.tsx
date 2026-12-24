@@ -1,13 +1,18 @@
 import { type FilterChoice, NO_FILTERS } from '@avchetan/core';
+import { createLogger } from '@avchetan/shared';
 import { useEffect, useState } from 'react';
 import { LockScreen } from '../lock-screen';
-import type { MainView } from '../native/events';
+import { emitAppEvent, type MainView } from '../native/events';
 import { useRecoveryState } from '../queries/recovery-key';
+import { saveSettingsTab } from '../services/settings-tabs';
 import { useAppEvent, useRefreshAfterWrites } from '../use-app-event';
 import { isHidden, useLockStatus } from '../use-lock';
 import { CategoriesPage } from './categories-page';
 import { CheckPage } from './check-page';
 import { DaysPage } from './days-page';
+import { CommandPalette } from './frame/command-palette';
+import { MainFrame } from './frame/main-frame';
+import type { PaletteItem } from './frame/palette-items';
 import { isTyping } from './keys';
 import { KeysSheet } from './keys-sheet';
 import { PeoplePage } from './people-page';
@@ -15,6 +20,7 @@ import { ProjectsPage } from './projects-page';
 import { RecoveryKeyScreen } from './recovery-key';
 import { ReviewPage } from './review-page';
 import { RoutinesPage } from './routines-page';
+import { ScreenTimePage } from './screen-time-page';
 import { SearchPage } from './search-page';
 import { SettingsPage } from './settings-page';
 import { SetupPage } from './setup-page';
@@ -23,20 +29,7 @@ import { TasksPage } from './tasks-page';
 import { TrendsPage } from './trends-page';
 import { UndoProvider } from './undo-bar';
 
-const VIEWS: { id: MainView; label: string; hint?: string }[] = [
-  // The view id stays 'timeline': the tray and the Rust window code open it by that name.
-  { id: 'timeline', label: 'Days' },
-  { id: 'search', label: 'Search', hint: 'Ctrl+F' },
-  { id: 'tasks', label: 'Tasks' },
-  { id: 'routines', label: 'Routines' },
-  { id: 'people', label: 'People' },
-  { id: 'review', label: 'Review' },
-  { id: 'trends', label: 'Trends' },
-  { id: 'categories', label: 'Categories' },
-  { id: 'tags', label: 'Tags' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'settings', label: 'Settings' },
-];
+const log = createLogger('main');
 
 /** Where a page was asked to open: a day with one entry in view, a person, a tag or a project. */
 type Target = {
@@ -68,6 +61,7 @@ export function MainApp(props: {
   const [searchChoice, setSearchChoice] = useState<FilterChoice>(NO_FILTERS);
   const [searchFocus, setSearchFocus] = useState(0);
   const [keysOpen, setKeysOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   // Counts clicks on Days in the sidebar: each opens today, even when Days is already showing.
   const [daysVisit, setDaysVisit] = useState(0);
   useRefreshAfterWrites();
@@ -87,11 +81,20 @@ export function MainApp(props: {
     if (hidden) return;
     const onKey = (event: KeyboardEvent) => {
       // Ctrl+F works even from a field: it's the browser's own find key.
-      if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f') {
+      const plainCtrl = event.ctrlKey && !event.altKey && !event.shiftKey;
+      if (plainCtrl && event.key.toLowerCase() === 'f') {
         event.preventDefault();
         setKeysOpen(false);
+        setPaletteOpen(false);
         setView('search');
         setSearchFocus((n) => n + 1);
+        return;
+      }
+      // Ctrl+K: the search and page palette (docs/product/new-look.md §2).
+      if (plainCtrl && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setKeysOpen(false);
+        setPaletteOpen((open) => !open);
         return;
       }
       if (event.key === '?' && !event.ctrlKey && !event.altKey && !isTyping(event.target)) {
@@ -111,6 +114,30 @@ export function MainApp(props: {
   const openTag = (tagPath: string) => {
     setTarget((t) => ({ ...t, tagPath }));
     setView('tags');
+  };
+  /**
+   * A menu opens its page's own start, not a person or entry from search: Today opens today,
+   * not the day a search or notification last opened.
+   */
+  const openSection = (next: MainView) => {
+    setTarget(NO_TARGET);
+    if (next === 'timeline') setDaysVisit((n) => n + 1);
+    setView(next);
+  };
+  const pick = (item: PaletteItem) => {
+    setPaletteOpen(false);
+    if (item.kind === 'page') openSection(item.view);
+    else if (item.kind === 'settings') {
+      saveSettingsTab(item.tab);
+      setView('settings');
+      void emitAppEvent('main:navigate', { view: 'settings', tab: item.tab }).catch(() =>
+        log.warn('could not open a settings tab'),
+      );
+    } else {
+      setSearchText(item.text);
+      setView('search');
+      setSearchFocus((n) => n + 1);
+    }
   };
   const openDay = (day: string) => {
     setTarget((t) => ({ ...t, day, entryId: null }));
@@ -155,6 +182,8 @@ export function MainApp(props: {
         return <PeoplePage requestedPerson={target.personId} />;
       case 'review':
         return <ReviewPage />;
+      case 'screen-time':
+        return <ScreenTimePage />;
       case 'trends':
         return (
           <TrendsPage
@@ -187,52 +216,16 @@ export function MainApp(props: {
 
   return (
     <UndoProvider>
-      <div className="flex h-screen">
-        <nav aria-label="Sections" className="flex w-48 flex-col gap-1 border-r border-line p-3">
-          <p className="px-2 pb-3 font-semibold">Avchetan</p>
-          {VIEWS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-current={view === item.id ? 'page' : undefined}
-              aria-keyshortcuts={item.hint}
-              className={`flex items-baseline rounded-lg px-2 py-1.5 text-left text-sm ${
-                view === item.id
-                  ? 'bg-accent/15 font-medium text-accent'
-                  : 'hover:bg-surface-raised'
-              }`}
-              onClick={() => {
-                // Clicking a section opens its own start, not a person or entry from search:
-                // Days opens today, not the day a search or notification last opened.
-                setTarget((t) => ({
-                  ...t,
-                  day: null,
-                  entryId: null,
-                  personId: null,
-                  tagPath: null,
-                  projectId: null,
-                }));
-                if (item.id === 'timeline') setDaysVisit((n) => n + 1);
-                setView(item.id);
-              }}
-            >
-              <span className="flex-1">{item.label}</span>
-              {item.hint ? <span className="text-xs text-ink-muted">{item.hint}</span> : null}
-            </button>
-          ))}
-          <span className="flex-1" />
-          <button
-            type="button"
-            aria-keyshortcuts="?"
-            className="rounded-lg px-2 py-1.5 text-left text-xs text-ink-muted hover:bg-surface-raised"
-            onClick={() => setKeysOpen(true)}
-          >
-            Keys <kbd className="font-mono">?</kbd>
-          </button>
-        </nav>
-        <main className="min-w-0 flex-1 overflow-y-auto p-6">{page}</main>
-        {keysOpen ? <KeysSheet onClose={() => setKeysOpen(false)} /> : null}
-      </div>
+      <MainFrame
+        view={view}
+        onOpen={openSection}
+        onPalette={() => setPaletteOpen(true)}
+        onKeys={() => setKeysOpen(true)}
+      >
+        {page}
+      </MainFrame>
+      {paletteOpen ? <CommandPalette onPick={pick} onClose={() => setPaletteOpen(false)} /> : null}
+      {keysOpen ? <KeysSheet onClose={() => setKeysOpen(false)} /> : null}
     </UndoProvider>
   );
 }

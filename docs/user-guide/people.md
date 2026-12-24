@@ -13,7 +13,7 @@ A task done for or given to someone counts as a promise to them: *send*, *give*,
 
 ## Where to find them
 
-- **PC:** open Avchetan from the tray and choose **People** in the sidebar, under Tasks.
+- **PC:** open Avchetan from the tray and choose **People** in the menu.
 - **Phone:** **More → People**.
 
 The list shows everyone your entries name. People with open promises come first, overdue ones on top, then the people you saw most recently. **Last seen** is the last day you were with them or talked to them. A day you only wrote *about* them doesn't count.

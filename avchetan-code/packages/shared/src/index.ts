@@ -20,6 +20,7 @@ export {
   unlockOutcomeSchema,
 } from './app-lock';
 export { contrastRatio, flatten } from './appearance/contrast';
+export { ICON_PATHS, type IconName } from './appearance/icons';
 export type {
   ColorMode,
   FontId,
