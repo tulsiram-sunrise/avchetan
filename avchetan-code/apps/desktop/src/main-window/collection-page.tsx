@@ -34,6 +34,8 @@ export function CollectionPage(props: {
   empty: string;
   onOpenTag: (path: string) => void;
   onOpenDay: (day: string) => void;
+  /** Settings of this collection shown under its totals, such as a project's words. */
+  settings?: ReactNode;
 }) {
   const { timeZone } = useServices();
   const today = useToday();
@@ -81,6 +83,7 @@ export function CollectionPage(props: {
           </ul>
         ) : null}
       </div>
+      {props.settings}
 
       {data && data.entries + data.openTasks === 0 ? (
         <p className="max-w-xl text-sm text-ink-muted">{props.empty}</p>

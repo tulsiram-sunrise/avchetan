@@ -8,7 +8,7 @@ import {
 } from '@avchetan/db/sqlite';
 import { formatDueDate, formatLocalDate, localDate } from '@avchetan/shared';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import {
   useCollectionEntries,
@@ -30,7 +30,12 @@ const NO_TASKS: Task[] = [];
  * One tag's or project's page (docs/product/finding-and-using-data.md#2-tag-and-project-pages):
  * counts and number totals, open tasks, and entries by day with the rows Days uses.
  */
-export function CollectionView(props: { of: Collection; empty: string }) {
+export function CollectionView(props: {
+  of: Collection;
+  empty: string;
+  /** Settings of this collection shown under its totals, such as a project's words. */
+  settings?: ReactNode;
+}) {
   const today = useToday();
   const summary = useCollectionSummary(props.of);
   const data = summary.data;
@@ -58,6 +63,7 @@ export function CollectionView(props: { of: Collection; empty: string }) {
         {/* Counted from screen time, beside the time logged (v0.8.0 Day 9). */}
         {data?.screenLine ? <Text className="text-sm text-ink">{data.screenLine}</Text> : null}
       </View>
+      {props.settings}
       {data && data.entries + data.openTasks === 0 ? (
         <Text className="px-4 text-sm text-inkMuted">{props.empty}</Text>
       ) : null}

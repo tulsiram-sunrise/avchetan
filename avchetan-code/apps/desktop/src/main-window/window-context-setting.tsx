@@ -185,7 +185,9 @@ function ruleSummary(rule: ContextRule, projectName: string | undefined): string
     ? ` · title ${parseTitlePattern(rule.titlePattern).kind === 'regex' ? 'matches' : 'contains'} ${rule.titlePattern}`
     : '';
   const adds = [projectName, ...rule.tagPaths.map((path) => `#${path}`)].filter(Boolean);
-  return `${rule.appPattern}${title} → ${adds.length > 0 ? adds.join(' · ') : 'nothing'}`;
+  // A project's Recognised by word is an any-app rule (screen-time-projects.md §2).
+  const app = rule.appPattern.trim() === '*' ? 'Any app' : rule.appPattern;
+  return `${app}${title} → ${adds.length > 0 ? adds.join(' · ') : 'nothing'}`;
 }
 
 function RulesList() {

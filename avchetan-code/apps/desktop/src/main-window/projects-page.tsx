@@ -2,6 +2,7 @@ import type { Project } from '@avchetan/db/sqlite';
 import { useState } from 'react';
 import { useAction, useProjects } from '../queries/organize';
 import { CollectionPage } from './collection-page';
+import { RecognitionWordsField } from './recognition-words-field';
 import { ActionError, EditableText, fieldClass, panelClass, QuietButton } from './ui';
 
 function ProjectLine(props: { project: Project; onOpen: () => void }) {
@@ -146,6 +147,7 @@ function ProjectPage(props: {
         empty={`Nothing is linked to ${project.name} yet. Mention it in an entry ("worked on ${project.name} for an hour") and the AI links the entry here.`}
         onOpenTag={props.onOpenTag}
         onOpenDay={props.onOpenDay}
+        settings={<RecognitionWordsField projectId={project.id} projectName={project.name} />}
       />
       <ActionError errors={[rename.error]} />
     </div>

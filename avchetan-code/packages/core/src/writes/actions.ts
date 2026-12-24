@@ -1,4 +1,3 @@
-import type { RawLogSource } from '@avchetan/db';
 import {
   type ClientStore,
   CONFLICT_COLUMNS,
@@ -10,7 +9,6 @@ import {
   addDays,
   isValidLocalDate,
   isValidTimeZone,
-  type LocalDate,
   repeatRuleSchema,
   type UtcInstant,
   ValidationError,
@@ -23,15 +21,10 @@ import { normalizeTagPath } from '../normalize/tags';
 import { findStarter, starterFields } from '../routines/starters';
 import { focusTimesText } from '../screen-time/day';
 import { hideRuleSuggestion } from '../screen-time/suggestions';
+import { action, type WriteAction, type WriteContext } from './define';
+import { PROJECT_WORD_ACTIONS } from './project-words';
 
-/** What a write needs from the device it runs on. */
-export type WriteContext = {
-  store: ClientStore;
-  /** The device's local date: finishing a repeating task makes the next one, never before it. */
-  today: () => LocalDate | Promise<LocalDate>;
-  /** How an edited entry is saved again: `desktop_text` or `mobile_text`. */
-  textSource: RawLogSource;
-};
+export type { WriteContext } from './define';
 
 const idArgs = z.object({ id: z.string().min(1) });
 const nameArgs = z.object({ id: z.string().min(1), name: z.string() });
@@ -62,15 +55,6 @@ const routineFields = z.object({
   windowStart: z.string().nullable(),
   windowEnd: z.string().nullable(),
 });
-
-type WriteAction<S extends z.ZodType, R> = {
-  args: S;
-  run: (context: WriteContext, args: z.output<S>) => Promise<R>;
-};
-const action = <S extends z.ZodType, R>(
-  args: S,
-  run: WriteAction<S, R>['run'],
-): WriteAction<S, R> => ({ args, run });
 
 /**
  * Every write a person makes by hand, shared by both apps: the PC's dock serves them to its
@@ -239,6 +223,7 @@ export const WRITE_ACTIONS = {
   'project.archive': action(idArgs, ({ store }, { id }) =>
     store.write((tx) => store.repos.projects.archive(tx, id)),
   ),
+  ...PROJECT_WORD_ACTIONS,
 
   // Window context rules (docs/product/window-context.md#rules).
   'entity.rename': action(nameArgs, ({ store }, { id, name }) =>

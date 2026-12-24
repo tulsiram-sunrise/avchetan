@@ -69,3 +69,12 @@ export function useEntryTags(rawLogIds: readonly string[]): (rawLogId: string) =
   });
   return (rawLogId) => tags.data?.get(rawLogId) ?? NO_TAGS;
 }
+
+/** Every window rule, turned-off ones too: a project's **Recognised by** words are among them. */
+export function useContextRules() {
+  const { store } = useServices();
+  return useQuery({
+    queryKey: ['context_rules'],
+    queryFn: () => store.repos.contextRules.list(store.db),
+  });
+}

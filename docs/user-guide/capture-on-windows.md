@@ -188,6 +188,8 @@ Click a tag (on **Tags**, or under an entry on **Days**) or a project (on **Proj
 
 A tag's page includes the tags nested under it: `#health` also shows entries tagged `#health/knee`. An entry counts when it, or something organized from it, has the tag or project. Click the name at the top to rename it.
 
+**Recognised by** (on a project's page): words that, found in any window's title, give that project, for example *avchetan, avchetan-app*. One word covers the editor's folder, the GitHub tab, the terminal and the design file, for entries you type there and for [screen time](screen-time.md). Separate words with commas and click **Save**. A word needs at least 3 characters and case doesn't matter. A word can belong to only one project. The words are [rules](#window-context-and-rules) for any app, so they show under **Settings → Capture box → Window context → Rules** as *Any app · title contains avchetan*, where you can turn one off. A rule with an app and a title still wins over a word, and a word wins over a rule with only an app.
+
 ## Trends
 
 **Trends** in the sidebar draws one of your numbers over time as bars.
