@@ -1,7 +1,8 @@
 import { type ClientStore, defineSetting } from '@avchetan/db/sqlite';
 import { addDays, type LocalDate } from '@avchetan/shared';
 import { z } from 'zod';
-import { appMatches, displayAppName } from '../context/window-context';
+import { appMatches } from '../context/rules';
+import { displayAppName } from '../context/window-context';
 import { type ScreenAppTime, screenDurationText } from './day';
 import { appKey } from './sessions';
 

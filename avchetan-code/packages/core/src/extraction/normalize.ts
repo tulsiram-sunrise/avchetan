@@ -25,7 +25,7 @@ import {
   type UtcInstant,
 } from '@avchetan/shared';
 import { z } from 'zod';
-import { ruleMatchesOf, ruleOutcome } from '../context/window-context';
+import { ruleMatchesOf, ruleOutcome } from '../context/rules';
 import { normalizeTagPath, normalizeTagSegment } from '../normalize/tags';
 import { instantAt } from '../routines/checklist';
 import { checkDate, namesNoDay } from './date-check';

@@ -1,11 +1,6 @@
 import { z } from 'zod';
-import {
-  type ContextRuleInput,
-  displayAppName,
-  isDenied,
-  matchRules,
-  ruleOutcome,
-} from '../context/window-context';
+import { type ContextRuleInput, matchRules, ruleOutcome } from '../context/rules';
+import { displayAppName, isDenied } from '../context/window-context';
 
 /**
  * Screen time, step 1 and 2 (docs/product/screen-time.md §3): what the PC's collector hands over,
@@ -59,8 +54,8 @@ export type PrepareOptions = {
 };
 
 /**
- * Drops denied and ignored apps and matches rules (the first rule with a project gives it; all
- * matching rules give their tags), oldest first. A browser's title is matched too: it is never
+ * Drops denied and ignored apps and matches rules (the most specific rule with a project gives it;
+ * all matching rules give their tags). A browser's title is matched too: it is never
  * kept, so the browser-titles setting, which is about keeping, doesn't apply.
  */
 export function prepareSessions(

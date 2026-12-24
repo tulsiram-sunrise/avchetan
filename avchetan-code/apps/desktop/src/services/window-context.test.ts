@@ -35,7 +35,16 @@ describe('window context in the dock', () => {
 
     expect(rawLog.context).toEqual({
       ...editor,
-      rule_matches: [{ rule_id: rule.id, project_id: project.id, tag_paths: ['my-project'] }],
+      rule_matches: [
+        {
+          rule_id: rule.id,
+          project_id: project.id,
+          tag_paths: ['my-project'],
+          // An app with a title part; the pattern matched "— my-project — Visual Studio Code".
+          level: 1,
+          text_length: 33,
+        },
+      ],
     });
     const links = await store.repos.tags.forTarget(store.db, 'raw_log', rawLog.id);
     expect(links.map((link) => [link.path, link.isInferred]).sort()).toEqual([

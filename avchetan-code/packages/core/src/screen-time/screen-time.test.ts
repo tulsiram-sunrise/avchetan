@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ContextRuleInput } from '../context/window-context';
+import type { ContextRuleInput } from '../context/rules';
 import { EMPTY_FOCUS_STATE, findFocusBlocks, focusBlockFields } from './focus';
 import { bucketsFrom, isLateHour, screenDayOf, splitIntoHours } from './hours';
 import { type PreparedSession, prepareSessions, type ScreenSession } from './sessions';
