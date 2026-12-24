@@ -146,6 +146,12 @@ If no other PC is paired with the hub, pair this PC with the server's setup secr
 ## ask_unavailable
 **"Your hub can't answer questions right now."** The hub has just started, or has no model for answering. Wait a minute and ask again. If it keeps failing, open the Setup check: it shows whether the hub's Ollama runs and has its models. You can also let this device answer with its own model in **AI models**.
 
+## brief_unavailable
+**"Your hub can't make the brief right now."** This device leaves the daily brief to the hub, and the hub has just started or has no model for answering. Wait a minute and press **Make the brief now** (or **Try again**) again. If it keeps failing, open the Setup check: it shows whether the hub's Ollama runs and has its models. You can also let this device make the brief with its own model: choose **This PC** or **This phone** under **Who answers your questions?** in **AI models**.
+
+## command_unavailable
+**"Your hub can't read commands right now."** You typed a command after `/` that needs the AI to read it, and the hub has just started or has no model for answering. The commands themselves (`/done`, `/brief`, `/sync`, `/undo`) still work when typed exactly. Wait a minute and try again, or open the Setup check to see the hub's models. You can also let this PC read commands with its own model under **Who answers your questions?** in **Settings → AI → AI models**.
+
 ## hub_outdated
 **"Your hub needs an update to do this."** This device is newer than the hub it syncs with, and the hub doesn't know this feature yet (for example reading a command for a PC set to **My hub**). Update Avchetan on the PC that runs the hub, the same way as any device ([Install, update and uninstall](install-and-update.md#update)); a hub you run from a terminal or Docker needs its new version too. Until then, choose **This PC** under **Who answers your questions?** in **Settings → AI → AI models**.
 

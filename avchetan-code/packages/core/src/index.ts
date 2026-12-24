@@ -237,7 +237,12 @@ export {
   startDetailedLog,
   stopDetailedLog,
 } from './diagnostics/detailed-log';
-export { type EmbeddingSource, embeddingText, embedTexts } from './embeddings/embed';
+export {
+  type EmbeddingModel,
+  type EmbeddingSource,
+  embeddingText,
+  embedTexts,
+} from './embeddings/embed';
 export {
   chooseExamples,
   LEARN_FROM_CORRECTIONS_SETTING,

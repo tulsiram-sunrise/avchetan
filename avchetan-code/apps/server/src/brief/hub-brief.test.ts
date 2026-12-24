@@ -211,6 +211,6 @@ describe('the hub makes the daily brief', () => {
     await setUp({ model: false });
 
     const error = await ask().catch((thrown: unknown) => toAppError(thrown));
-    expect(error).toMatchObject({ code: 'ask_unavailable' });
+    expect(error).toMatchObject({ code: 'brief_unavailable' });
   });
 });

@@ -107,7 +107,7 @@ describe('POST /v2/command', () => {
     const response = await send(await appWith(undefined), { input: 'finish it' });
 
     expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({ error: { code: 'ask_unavailable' } });
+    expect(await response.json()).toMatchObject({ error: { code: 'command_unavailable' } });
   });
 
   it('refuses empty words', async () => {

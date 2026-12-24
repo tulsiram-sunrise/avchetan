@@ -8,7 +8,11 @@ import { readBody } from './read-body';
 export function commandRoutes({ command }: AppDeps) {
   return new Hono<AppEnv>().post('/command', async (c) => {
     if (!command) {
-      throw new ApiError(503, 'ask_unavailable', 'This server has no model for reading commands');
+      throw new ApiError(
+        503,
+        'command_unavailable',
+        'This server has no model for reading commands',
+      );
     }
     return c.json(await command(readBody(c, commandRequestSchema)));
   });

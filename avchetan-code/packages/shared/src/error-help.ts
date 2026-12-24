@@ -266,6 +266,8 @@ export const ERROR_HELP = {
   payload_too_large: at('server_error', 'Your hub or server didn’t accept the request'),
   unavailable: at('server_error', 'Your hub or server can’t reach its database'),
   ask_unavailable: at('ask_unavailable', 'Your hub can’t answer questions right now'),
+  brief_unavailable: at('brief_unavailable', 'Your hub can’t make the brief right now'),
+  command_unavailable: at('command_unavailable', 'Your hub can’t read commands right now'),
   hub_outdated: at('hub_outdated', 'Your hub needs an update to do this'),
 
   // Command mode in the capture box (docs/product/command-mode.md).

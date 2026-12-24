@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_APP_LOCK, lockAfterMs, parseAppLockSettings, shouldLock } from './app-lock';
+import {
+  DEFAULT_APP_LOCK,
+  LOCK_AFTER,
+  lockAfterMs,
+  parseAppLockSettings,
+  shouldLock,
+} from './app-lock';
+import timings from './app-lock-timings.json';
 
 describe('shouldLock', () => {
   const base = { enabled: true, after: '1m' as const, awaySinceMs: 1_000, nowMs: 1_000 };
@@ -54,5 +61,12 @@ describe('lockAfterMs', () => {
     expect([lockAfterMs('immediately'), lockAfterMs('1m'), lockAfterMs('30m')]).toEqual([
       0, 60_000, 1_800_000,
     ]);
+  });
+
+  // app_lock.rs reads the same file in its tests, so the PC's lock waits as long as the
+  // phone's and as the setting says.
+  it('matches app-lock-timings.json, which the Rust lock is tested against', () => {
+    expect(Object.keys(timings)).toEqual([...LOCK_AFTER]);
+    for (const after of LOCK_AFTER) expect(lockAfterMs(after)).toBe(timings[after]);
   });
 });
