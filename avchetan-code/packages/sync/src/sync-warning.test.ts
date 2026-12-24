@@ -21,6 +21,7 @@ const base = {
     state: 'server_unreachable',
     clockSkew: false,
     stuck: 0,
+    waitingForHub: 0,
     setAside: 0,
     errorCode: null,
   } as const,

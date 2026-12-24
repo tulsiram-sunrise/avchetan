@@ -17,6 +17,7 @@ const OWN_FIX = new Set([
   'device_removed',
   'clock_skew',
   'sync_issue',
+  'hub_outdated',
   'wrong_server',
 ]);
 

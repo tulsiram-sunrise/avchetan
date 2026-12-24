@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, gte, inArray, lt, min, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gt, gte, inArray, isNull, lt, min, ne, or, sql } from 'drizzle-orm';
 import { syncOutbox } from '../schema/sqlite/tables';
 import { chunks, groupBy, MAX_BOUND } from './chunks';
 import { isConflictTable, recordConflict } from './conflicts';
@@ -7,6 +7,18 @@ import { type Row, SYNCED_TABLES, type SyncedTable, type SyncedTableName } from 
 
 /** After this many rejections a change waits for the user instead of being sent again. */
 export const MAX_OUTBOX_ATTEMPTS = 10;
+
+/**
+ * The hub doesn't know the row's table yet: it runs an older version (R40). Such a change waits
+ * without using up tries, and is sent again once the hub's version changes.
+ */
+export const WAITING_FOR_HUB = 'unknown_table';
+
+/** Not waiting for a newer hub: `last_error` is anything else, or none. */
+const notWaitingForHub = or(
+  isNull(syncOutbox.lastError),
+  ne(syncOutbox.lastError, WAITING_FOR_HUB),
+);
 
 export type OutboxEntry = {
   tableName: SyncedTableName;
@@ -42,6 +54,7 @@ export async function listOutbox(
     .where(
       and(
         lt(syncOutbox.attempts, MAX_OUTBOX_ATTEMPTS),
+        notWaitingForHub,
         after
           ? or(
               gt(syncOutbox.enqueuedAt, after.enqueuedAt),
@@ -71,6 +84,25 @@ export async function stuckOutboxCount(db: ClientDb): Promise<number> {
     .from(syncOutbox)
     .where(gte(syncOutbox.attempts, MAX_OUTBOX_ATTEMPTS));
   return row?.value ?? 0;
+}
+
+/** Changes waiting for the hub to be updated (WAITING_FOR_HUB), for *Update your hub*. */
+export async function waitingForHubCount(db: ClientDb): Promise<number> {
+  const [row] = await db
+    .select({ value: count() })
+    .from(syncOutbox)
+    .where(eq(syncOutbox.lastError, WAITING_FOR_HUB));
+  return row?.value ?? 0;
+}
+
+/** Sends the changes waiting for a newer hub again: its version changed. Returns how many. */
+export async function retryWaitingForHub(tx: Tx): Promise<number> {
+  const rows = await tx
+    .update(syncOutbox)
+    .set({ lastError: null })
+    .where(eq(syncOutbox.lastError, WAITING_FOR_HUB))
+    .returning({ recordId: syncOutbox.recordId });
+  return rows.length;
 }
 
 /**
@@ -117,7 +149,8 @@ export async function readOutboxRows(
 
 /**
  * Keeps refused changes in the outbox, each one attempt closer to waiting for the user: one
- * statement per table and error code.
+ * statement per table and error code. A table the hub doesn't know yet uses up no try: the change
+ * waits for the hub to be updated (WAITING_FOR_HUB).
  */
 export async function rejectOutbox(
   tx: Tx,
@@ -129,7 +162,11 @@ export async function rejectOutbox(
     for (const part of chunks(group, MAX_BOUND)) {
       await tx
         .update(syncOutbox)
-        .set({ attempts: sql`${syncOutbox.attempts} + 1`, lastError: code })
+        .set(
+          code === WAITING_FOR_HUB
+            ? { lastError: code }
+            : { attempts: sql`${syncOutbox.attempts} + 1`, lastError: code },
+        )
         .where(
           and(
             eq(syncOutbox.tableName, tableName),

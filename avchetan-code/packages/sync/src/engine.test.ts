@@ -51,6 +51,8 @@ class FakeServer {
     this.hub.serverId = value;
   }
   dataEpoch = EPOCH;
+  /** The hub's version, as health says it: change it to play an updated hub. */
+  version = 'test';
   /** Other machines at some hosts: they answer health as another server, and nothing else. */
   readonly strangers = new Map<string, string>();
   /** Hosts that don't answer at all, such as a home address while away. */
@@ -101,7 +103,7 @@ class FakeServer {
     const key = this.impostor ? this.otherKey : this.hub.keyPair;
     return {
       status: 'ok',
-      version: 'test',
+      version: this.version,
       serverId: this.serverId,
       dataEpoch: this.dataEpoch,
       protocol: 2,
@@ -387,6 +389,31 @@ describe('pushing', () => {
 
     device.server.refused.delete(first.id);
     await device.engine.syncNow();
+    expect(await device.store.sync.listOutbox()).toEqual([]);
+  });
+});
+
+describe('a table the hub does not know yet (R40)', () => {
+  it('waits for the hub without using up tries, and goes out once the hub is updated', async () => {
+    const device = await setup();
+    const task = await device.addTask('New kind of row');
+    device.server.refused.set(task.id, 'unknown_table');
+
+    await device.engine.syncNow();
+    expect(await device.status()).toMatchObject({ stuck: 0, waitingForHub: 1 });
+    expect(device.server.pushed.get(task.id)).toBe(1);
+
+    // The same hub: the row stays out of the way, however many syncs.
+    for (let n = 0; n < 12; n += 1) await device.engine.syncNow();
+    expect(device.server.pushed.get(task.id)).toBe(1);
+    expect(await device.status()).toMatchObject({ stuck: 0, waitingForHub: 1 });
+
+    // The hub is updated and knows the table now.
+    device.server.refused.delete(task.id);
+    device.server.version = 'test-2';
+    await device.engine.syncNow();
+    expect(device.server.pushed.get(task.id)).toBe(2);
+    expect(await device.status()).toMatchObject({ stuck: 0, waitingForHub: 0 });
     expect(await device.store.sync.listOutbox()).toEqual([]);
   });
 });

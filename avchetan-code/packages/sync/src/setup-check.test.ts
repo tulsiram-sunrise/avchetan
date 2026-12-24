@@ -5,13 +5,9 @@ import { MemorySecretStore } from '@avchetan/shared/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEVICE_KEY_SECRET } from './config';
 import { saveLearned } from './find-server';
+import { hubOrganizingRows } from './hub-check-rows';
 import type { StatusResponse } from './protocol';
-import {
-  type ConnectionCheck,
-  checkConnection,
-  connectionRows,
-  hubOrganizingRows,
-} from './setup-check';
+import { type ConnectionCheck, checkConnection, connectionRows } from './setup-check';
 import { FakeHub, pairTestDevice, plainJson } from './testing';
 
 const SERVER = '0192a000-0000-7000-8000-0000000000aa';
