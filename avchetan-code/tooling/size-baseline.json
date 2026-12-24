@@ -28,7 +28,6 @@
     "apps/mobile/src/platform/data-files.ts": 340,
     "apps/mobile/src/ui/task-row.tsx": 420,
     "apps/server/src/device-keys.ts": 351,
-    "apps/server/src/index.ts": 352,
     "packages/core/src/analysis/ask.ts": 412,
     "packages/core/src/analysis/daily-brief.ts": 320,
     "packages/core/src/analysis/patterns.ts": 402,
@@ -46,10 +45,10 @@
     "packages/db/src/client/search.ts": 461,
     "packages/shared/src/repeat-rule.ts": 367,
     "packages/sync/src/api-client.ts": 314,
-    "packages/sync/src/engine.ts": 481,
+    "packages/sync/src/engine.ts": 479,
     "packages/sync/src/pairing.ts": 392,
     "packages/sync/src/protocol/index.ts": 419,
-    "packages/sync/src/setup-check.ts": 389
+    "packages/sync/src/setup-check.ts": 322
   },
   "exceptions": {
     "packages/db/src/schema/pg/tables.ts": "The Postgres schema: one table definition after another, kept in one file so both dialects stay side by side (parity test).",

@@ -8,7 +8,7 @@ import { readBody } from './read-body';
 export function briefRoutes({ brief }: AppDeps) {
   return new Hono<AppEnv>().post('/brief', async (c) => {
     if (!brief) {
-      throw new ApiError(503, 'ask_unavailable', 'This server has no model for the daily brief');
+      throw new ApiError(503, 'brief_unavailable', 'This server has no model for the daily brief');
     }
     return c.json(await brief(readBody(c, briefRequestSchema)));
   });

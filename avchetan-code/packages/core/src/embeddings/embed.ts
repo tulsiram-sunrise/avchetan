@@ -1,6 +1,9 @@
 import { type EmbeddingModel, embedMany } from 'ai';
 import { toLlmError } from '../providers/errors';
 
+/** The AI SDK's embedding model, for code outside core that holds one (the server's embedder). */
+export type { EmbeddingModel };
+
 /** Long enough for any real entry; keeps one pasted essay from filling a small model's window. */
 const MAX_TEXT_LENGTH = 4_000;
 

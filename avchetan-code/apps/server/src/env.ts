@@ -17,6 +17,20 @@ function isInside(path: string, folder: string): boolean {
   return between === '' || (!between.startsWith('..') && !isAbsolute(between));
 }
 
+/** Which database the server opens: PGlite's folder, or Postgres at its address. */
+export type DatabaseConfig =
+  | { driver: 'pglite'; dataDir: string }
+  | { driver: 'postgres'; url: string };
+
+function databaseOf(env: {
+  DB_DRIVER: DatabaseConfig['driver'];
+  DATABASE_URL?: string | undefined;
+  PGLITE_DATA_DIR: string;
+}): DatabaseConfig | null {
+  if (env.DB_DRIVER === 'pglite') return { driver: 'pglite', dataDir: env.PGLITE_DATA_DIR };
+  return env.DATABASE_URL ? { driver: 'postgres', url: env.DATABASE_URL } : null;
+}
+
 const envSchema = z
   .object({
     DB_DRIVER: z.enum(['postgres', 'pglite']).default('postgres'),
@@ -107,10 +121,6 @@ const envSchema = z
     OPENAI_COMPATIBLE_BASE_URL: z.url().optional(),
     OPENAI_COMPATIBLE_API_KEY: z.string().min(1).optional(),
   })
-  .refine((env) => env.DB_DRIVER === 'pglite' || env.DATABASE_URL, {
-    path: ['DATABASE_URL'],
-    message: 'DATABASE_URL is required when DB_DRIVER is postgres',
-  })
   .refine(
     (env) => !env.SERVER_DEVICE_FILE || !isInside(env.SERVER_DEVICE_FILE, env.PGLITE_DATA_DIR),
     {
@@ -141,12 +151,25 @@ const envSchema = z
       message: 'OPENAI_COMPATIBLE_BASE_URL is required for the openai_compatible provider',
     },
   )
-  .transform((env) => ({
-    ...env,
-    BACKUPS_ENABLED: env.BACKUPS_ENABLED
-      ? env.BACKUPS_ENABLED === 'true'
-      : env.DB_DRIVER === 'pglite',
-  }));
+  .transform((env, ctx) => {
+    const database = databaseOf(env);
+    if (!database) {
+      ctx.issues.push({
+        code: 'custom',
+        path: ['DATABASE_URL'],
+        message: 'DATABASE_URL is required when DB_DRIVER is postgres',
+        input: env.DATABASE_URL,
+      });
+      return z.NEVER;
+    }
+    return {
+      ...env,
+      database,
+      BACKUPS_ENABLED: env.BACKUPS_ENABLED
+        ? env.BACKUPS_ENABLED === 'true'
+        : env.DB_DRIVER === 'pglite',
+    };
+  });
 
 export type ServerEnv = z.infer<typeof envSchema>;
 

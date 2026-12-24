@@ -1,5 +1,11 @@
 import { createHash } from 'node:crypto';
-import { embeddingText, embedTexts, type ModelConfig, PROVIDER_ADAPTERS } from '@avchetan/core';
+import {
+  type EmbeddingModel,
+  embeddingText,
+  embedTexts,
+  type ModelConfig,
+  PROVIDER_ADAPTERS,
+} from '@avchetan/core';
 import {
   activities,
   entityTags,
@@ -10,7 +16,6 @@ import {
   tasks,
 } from '@avchetan/db/pg';
 import { createLogger, createLoop, type Scheduler, toAppError } from '@avchetan/shared';
-import type { EmbeddingModel } from 'ai';
 import { and, asc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { ServerDb } from '../db/client';
 import { EMBED_JOB, enqueueMissing } from './jobs';

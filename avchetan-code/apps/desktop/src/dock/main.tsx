@@ -24,6 +24,12 @@ import { startTimerProbe } from './timer-probe';
 
 const log = createLogger('dock');
 
+/** A catch handler that logs the failure's code, never its message (it can hold user text). */
+const failed =
+  (message: string, level: 'warn' | 'error' = 'warn') =>
+  (error: unknown) =>
+    log[level](message, { code: toAppError(error).code });
+
 /** Startup chores that must not delay the dock; each failure is logged and ignored. */
 async function settleNativeState({ store, platform }: AppServices): Promise<void> {
   const chores: [string, () => Promise<unknown>][] = [
@@ -68,8 +74,8 @@ void bootstrap(
   () => <DockApp />,
   async (services) => {
     // First, so neither window shows anything before the lock is known (app-lock.md).
-    await applySavedAppLock(services.store, services.platform.lock).catch(() =>
-      log.error('could not apply the app lock setting'),
+    await applySavedAppLock(services.store, services.platform.lock).catch(
+      failed('could not apply the app lock setting', 'error'),
     );
     useDockStore.getState().setDraft(await loadDraft(services.store));
     void settleNativeState(services);
@@ -79,7 +85,7 @@ void bootstrap(
       .then((queued) => {
         if (queued > 0) void services.extraction.wake();
       })
-      .catch(() => log.warn('could not look for older entries to organize again'));
+      .catch(failed('could not look for older entries to organize again'));
     services.sync.start();
     // A PC that synced with its own hub before v0.6.0 pairs with it now (security spec §3).
     const { hub, secrets, fetch } = services.platform;
@@ -87,9 +93,7 @@ void bootstrap(
       .then((paired) => {
         if (paired) void services.sync.syncNow();
       })
-      .catch((error: unknown) =>
-        log.warn('could not pair with the hub on this PC', { code: toAppError(error).code }),
-      )
+      .catch(failed('could not pair with the hub on this PC'))
       // Then the recovery key (ADR-0036), again until the hub answers: a key made now is shown
       // once, in the main window.
       .finally(() => {
@@ -101,30 +105,24 @@ void bootstrap(
             // Keeps the database key's copy encrypted to the key this PC holds now (db_crypt.rs).
             services.platform.files
               .encryptionStatus()
-              .catch(() => log.warn('could not check the database encryption'));
+              .catch(failed('could not check the database encryption'));
             if (recovery !== 'show_once' || opened) return;
             opened = true;
             services.platform.shell
               .openMain('timeline')
-              .catch(() => log.warn('could not open the recovery key screen'));
+              .catch(failed('could not open the recovery key screen'));
           },
         );
       });
     services.brief.start();
     // A brief the hub made arrives by sync; tell the person once.
     services.platform.scheduler.every(60_000, () => {
-      services.brief
-        .checkReceived()
-        .catch((error: unknown) =>
-          log.warn('could not check for a new brief', { code: toAppError(error).code }),
-        );
+      services.brief.checkReceived().catch(failed('could not check for a new brief'));
     });
     onAppEvent('brief:make', ({ day }) => {
       // The failure is saved for Days to show.
-      services.brief
-        .makeNow(day)
-        .catch((error: unknown) => log.warn('brief not made', { code: toAppError(error).code }));
-    }).catch(() => log.warn('could not subscribe to brief requests'));
+      services.brief.makeNow(day).catch(failed('brief not made'));
+    }).catch(failed('could not subscribe to brief requests'));
     startBackups(services);
     // Today's routine days (ADR-0031), and each new day's once the date changes.
     startRoutineDays({
@@ -150,17 +148,17 @@ void bootstrap(
       collector: services.platform.screenTime,
       timeZone: services.timeZone.current,
       announce: () => {
-        emitAppEvent('logs:changed', { tables: ['screen_buckets', 'focus_blocks'] }).catch(() =>
-          log.warn('could not announce screen time'),
+        emitAppEvent('logs:changed', { tables: ['screen_buckets', 'focus_blocks'] }).catch(
+          failed('could not announce screen time'),
         );
       },
     });
     void screenTime.refresh();
-    onAppEvent('screen:save', () => void screenTime.save()).catch(() =>
-      log.warn('could not subscribe to screen time saves'),
+    onAppEvent('screen:save', () => void screenTime.save()).catch(
+      failed('could not subscribe to screen time saves'),
     );
-    onAppEvent('screen:forget', () => void screenTime.forgetLastHour()).catch(() =>
-      log.warn('could not subscribe to Forget the last hour'),
+    onAppEvent('screen:forget', () => void screenTime.forgetLastHour()).catch(
+      failed('could not subscribe to Forget the last hour'),
     );
     // A changed model or key may clear whatever the queue is waiting for.
     onAppEvent('logs:changed', ({ tables }) => {
@@ -170,14 +168,14 @@ void bootstrap(
       services.extraction.resume();
       void services.sync.syncNow();
       void services.brief.wake();
-      services.timeZone.refresh().catch(() => log.warn('could not refresh time zone'));
-    }).catch(() => log.warn('could not subscribe to setting changes'));
+      services.timeZone.refresh().catch(failed('could not refresh time zone'));
+    }).catch(failed('could not subscribe to setting changes'));
     // This window does every write the main window asks for.
     serveActions(services.store, tauriActionBus, () => {
       void announce(services.store, services.platform);
       void services.extraction.wake();
       services.sync.schedule();
-    }).catch(() => log.warn('could not serve actions'));
+    }).catch(failed('could not serve actions'));
     if (import.meta.env.DEV) startTimerProbe();
   },
 );

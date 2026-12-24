@@ -449,6 +449,38 @@ mod tests {
         lock
     }
 
+    /// Every choice, so a new one can't be left out of the timings test.
+    const ALL: [LockAfter; 3] = [
+        LockAfter::Immediately,
+        LockAfter::OneMinute,
+        LockAfter::ThirtyMinutes,
+    ];
+
+    /// The same timings as the TypeScript lock (`packages/shared/src/app-lock.ts`), whose test
+    /// reads this file too.
+    #[test]
+    fn waits_as_long_as_the_typescript_lock() {
+        let timings: serde_json::Map<String, serde_json::Value> = serde_json::from_str(
+            include_str!("../../../../packages/shared/src/app-lock-timings.json"),
+        )
+        .unwrap();
+        assert_eq!(timings.len(), ALL.len());
+        for (value, ms) in &timings {
+            let after = LockAfter::parse(value).unwrap_or_else(|| panic!("unknown choice {value}"));
+            assert_eq!(
+                after.duration().as_millis(),
+                u128::from(ms.as_u64().unwrap()),
+                "{value}"
+            );
+        }
+        for after in ALL {
+            let listed = timings
+                .keys()
+                .any(|key| LockAfter::parse(key) == Some(after));
+            assert!(listed, "{after:?} missing");
+        }
+    }
+
     #[test]
     fn starts_locked_only_when_on() {
         assert!(configured(true, LockAfter::OneMinute).locked);

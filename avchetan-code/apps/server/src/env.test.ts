@@ -10,6 +10,17 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...hub, SHUTDOWN_ON_STDIN_CLOSE: 'yes' })).toThrow();
   });
 
+  it('gives the database to open, and needs an address for Postgres', () => {
+    expect(loadEnv({ ...hub, PGLITE_DATA_DIR: '/data' }).database).toEqual({
+      driver: 'pglite',
+      dataDir: '/data',
+    });
+    // Made up: no real host.
+    const url = 'postgresql://avchetan@db.example:5432/avchetan';
+    expect(loadEnv({ DATABASE_URL: url }).database).toEqual({ driver: 'postgres', url });
+    expect(() => loadEnv({})).toThrow(/DATABASE_URL is required/);
+  });
+
   it('keeps the server device in memory unless given a file outside the PGlite folder', () => {
     expect(loadEnv(hub).SERVER_DEVICE_FILE).toBeUndefined();
     const data = { ...hub, PGLITE_DATA_DIR: '/data' };
