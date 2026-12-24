@@ -43,7 +43,7 @@ Short records of significant decisions: context, decision, consequences. Accepte
 | [0037](0037-making-a-new-recovery-key.md) | A new recovery key reaches every device sealed to its own key | Accepted |
 | [0038](0038-screen-time-hourly-buckets.md) | Screen time is kept as synced hourly buckets and focus blocks, collected in Rust and recorded in TypeScript | Proposed |
 | [0039](0039-screen-time-context-names.md) | Screen time keeps a project name per hour from editors, IDEs and design tools | Accepted |
-| [0040](0040-themes-as-tokens-and-synced-preferences.md) | Themes are design tokens in one shared set; the theme syncs through a small preferences table | Proposed |
+| [0040](0040-themes-as-tokens-and-synced-preferences.md) | Themes are design tokens in one shared set; the theme syncs through a small preferences table | Accepted |
 
 ## Template
 

@@ -19,6 +19,35 @@ export {
   UNLOCK_OUTCOMES,
   unlockOutcomeSchema,
 } from './app-lock';
+export { contrastRatio, flatten } from './appearance/contrast';
+export type {
+  ColorMode,
+  FontId,
+  LayoutId,
+  Palette,
+  Theme,
+  ThemeId,
+} from './appearance/schema';
+export {
+  COLOR_MODES,
+  colorModeSchema,
+  FONT_IDS,
+  LAYOUT_IDS,
+  layoutIdSchema,
+  paletteSchema,
+  THEME_IDS,
+  themeIdSchema,
+  themeSchema,
+} from './appearance/schema';
+export type { AppPlatform } from './appearance/themes';
+export {
+  DEFAULT_THEME,
+  defaultLayout,
+  fontFor,
+  paletteFor,
+  THEMES,
+  themeFor,
+} from './appearance/themes';
 export type { LocalMonth } from './calendar';
 export {
   addMonths,
