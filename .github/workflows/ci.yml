@@ -45,6 +45,8 @@ jobs:
           EXPO_NO_TELEMETRY: 1
       - run: pnpm licenses:check
       - run: pnpm size:check
+      - run: pnpm standards:check
+      - run: pnpm complexity:check
       - run: pnpm docs:check-links
       - run: pnpm errors:check
       - run: pnpm a11y:check

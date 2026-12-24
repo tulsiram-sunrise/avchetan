@@ -23,7 +23,7 @@
 - Levels: `error` (needs attention), `warn` (degraded, recovered), `info` (lifecycle: sync cycles, jobs, startup), `debug` (details: each request, sync step and entry organized). `debug` is on in development, and for an hour with **Detailed log for 1 hour** (**Settings → General** on the PC, **More → Log** on the phone). That setting is a per-device time (`log.detailedUntil`, core `diagnostics/detailed-log.ts`); `createDetailedLogControl` (shared) raises each JS context's level until then and checks each minute to drop it again. On the PC each window follows it and tells the shell (`log_set_detailed`), whose log filter keeps `debug` records only while it is on and which sends `log-level detailed` or `log-level normal` to the built-in hub's stdin (`apps/server/src/hub-input.ts`). Requests are logged by `withRequestLog` (shared): method, host, path, status and duration, never the query or body.
 - **Privacy:** never log log content, task titles, prompts, model responses, API keys, tokens, clipboard or window titles at `info`+. `debug` may include content only when the developer setting "verbose content logging" is enabled locally; it is never enabled on the server.
 - Always include IDs (`rawLogId`, `requestId`, `deviceId`), counts and durations instead.
-- No `console.log` in committed code (Biome rule).
+- No `console.log` in committed code (Biome rule). `pnpm standards:check` fails on a log call at `info` and up whose fields name content (`text`, `title`, `prompt`, `token`, …) or `.message`.
 
 ## Surfacing to the user
 

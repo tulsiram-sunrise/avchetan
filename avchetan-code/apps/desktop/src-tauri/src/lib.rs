@@ -68,6 +68,10 @@ fn log_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+#[allow(
+    clippy::expect_used,
+    reason = "start-up: if Tauri can't build the app there is nothing to run (code-style.md)"
+)]
 pub fn run() {
     tauri::Builder::default()
         // First, so a second launch exits before doing anything else.
