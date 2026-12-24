@@ -1,6 +1,6 @@
 # Security (v0.6.0)
 
-> **Status: planned 2026-11-27** ([roadmap v0.6.0](../roadmap.md#v060--security)). The open decisions ([Q6](../open-questions.md#resolved) and [Q29](../open-questions.md#resolved), now [R29](../open-questions.md#resolved)) were made one at a time on 2026-11-27. Each day below is its own branch and pull request. The speed and quality items that were on the v0.6.0 list moved to [v0.7.0](../roadmap.md#v070--faster-and-clearer-answers).
+> **Status: released in v0.6.0; planned 2026-11-27** ([roadmap v0.6.0](../roadmap.md#v060--security)). The open decisions ([Q6](../open-questions.md#resolved) and [Q29](../open-questions.md#resolved), now [R29](../open-questions.md#resolved)) were made one at a time on 2026-11-27. Each day below is its own branch and pull request. The speed and quality items that were on the v0.6.0 list moved to [v0.7.0](../roadmap.md#v070--faster-and-clearer-answers).
 
 ## Why
 

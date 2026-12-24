@@ -1,6 +1,6 @@
 # 0018 — Open source (AGPL-3.0) on GitHub, docs on GitHub Pages, signing at public release
 
-- **Status:** Accepted
+- **Status:** Accepted. Its plan to sign the Windows installer at the public release is superseded by [ADR-0026](0026-github-releases-unsigned-windows-first.md): the installer starts unsigned.
 - **Date:** 2026-10-26
 
 ## Context

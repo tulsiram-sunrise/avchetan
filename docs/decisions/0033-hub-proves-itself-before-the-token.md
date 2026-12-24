@@ -1,6 +1,6 @@
 # 0033 — The hub proves it holds the token before a device sends it
 
-- **Status:** Accepted
+- **Status:** Accepted. Its proof made from the sync token is superseded by [ADR-0035](0035-protocol-2-encrypted-envelope.md)'s proof from the hub's key (protocol 2); asking every address at once, and sending nothing to one that fails the proof, stay.
 - **Date:** 2026-11-20
 - **Builds on:** the pinned server ID ([sync protocol](../architecture/sync-protocol.md), v0.5.0 Day 7). Comes before per-device keys and encrypted hub traffic in [v0.6.0](../roadmap.md#v060--security).
 

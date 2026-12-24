@@ -1,6 +1,6 @@
 # Screen time: telling projects apart (v0.8.1)
 
-**Status:** planned 2026-12-24 ([R41](../open-questions.md#resolved)), for [v0.8.1](../roadmap.md#v081--telling-projects-apart-in-screen-time), right after [v0.8.0](screen-time.md). Builds on the [window rules](window-context.md#rules) and [screen time's hours](screen-time.md#3-hours-projects-and-focus-blocks).
+**Status:** released in v0.8.1; planned 2026-12-24 ([R41](../open-questions.md#resolved)), for [v0.8.1](../roadmap.md#v081--telling-projects-apart-in-screen-time), right after [v0.8.0](screen-time.md). Builds on the [window rules](window-context.md#rules) and [screen time's hours](screen-time.md#3-hours-projects-and-focus-blocks).
 
 ## Why
 
@@ -36,7 +36,7 @@ A tie inside a level falls to the next level, and with nothing left the time has
 
 ## 2. Projects recognise themselves (decided 2026-12-24)
 
-A project's page (both apps) gains **Recognised by**: words that, found in any window's title, give that project, for example *avchetan, avchetan-app*. One word covers the editor's folder, the GitHub tab, the terminal and the design file. They are stored as rules with the app `*` and a title part, in the existing `context_rules` table, so they sync and need no migration; **Settings → Window context → Rules** lists them too. A word is matched as text, case ignored, at least 3 characters. A word belongs to one project: saving one another project has is refused (`duplicate_name`), since two projects sharing it would tie and give neither (built on Day 2: `context/recognition-words.ts`, the write `project.setRecognitionWords`).
+A project's page (both apps) gains **Recognised by**: words that, found in any window's title, give that project, for example *avchetan, avchetan-app*. One word covers the editor's folder, the GitHub tab, the terminal and the design file. They are stored as rules with the app `*` and a title part, in the existing `context_rules` table, so they sync and need no migration; **Settings → Capture box → Window context → Rules** lists them too. A word is matched as text, case ignored, at least 3 characters. A word belongs to one project: saving one another project has is refused (`duplicate_name`), since two projects sharing it would tie and give neither (built on Day 2: `context/recognition-words.ts`, the write `project.setRecognitionWords`).
 
 ## 3. A project name for each hour (decided 2026-12-24)
 

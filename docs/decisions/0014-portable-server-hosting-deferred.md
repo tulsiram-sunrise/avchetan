@@ -1,6 +1,6 @@
 # 0014 — Portable server; hosting choice deferred
 
-- **Status:** Accepted
+- **Status:** Accepted. The hosting choice it deferred is made by [ADR-0023](0023-free-cloud-supabase-render.md).
 - **Date:** 2026-10-26
 
 ## Context

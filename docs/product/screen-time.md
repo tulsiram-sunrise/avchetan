@@ -1,6 +1,6 @@
 # Screen time (v0.8.0)
 
-> **Status: planned 2026-12-12** ([roadmap v0.8.0](../roadmap.md#v080--screen-time)). The decisions ([R31](../open-questions.md#resolved)) were made one at a time on 2026-12-11 and 2026-12-12, from the author's own outline, which was checked against the code and corrected (see [What changed from the first outline](#what-changed-from-the-first-outline)). Each day below is its own branch and pull request.
+> **Status: released in v0.8.0; planned 2026-12-12** ([roadmap v0.8.0](../roadmap.md#v080--screen-time)). The decisions ([R31](../open-questions.md#resolved)) were made one at a time on 2026-12-11 and 2026-12-12, from the author's own outline, which was checked against the code and corrected (see [What changed from the first outline](#what-changed-from-the-first-outline)). Each day below is its own branch and pull request.
 
 ## Why
 

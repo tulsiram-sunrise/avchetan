@@ -21,7 +21,7 @@ Short records of significant decisions: context, decision, consequences. Accepte
 | [0015](0015-dynamic-categories.md) | Dynamic categories: LLM-determined and user-defined | Accepted |
 | [0016](0016-deployment-modes-home-hub.md) | Deployment modes: Standalone, Home Hub, Cloud | Accepted |
 | [0017](0017-self-hostable-guided-setup.md) | Anyone can self-host: guided setup and user documentation | Accepted |
-| [0018](0018-open-source-agpl-github.md) | Open source (AGPL-3.0) on GitHub, docs on GitHub Pages, signing at public release | Accepted |
+| [0018](0018-open-source-agpl-github.md) | Open source (AGPL-3.0) on GitHub, docs on GitHub Pages, signing at public release | Accepted; signing part superseded by 0026 |
 | [0019](0019-desktop-sqlite-own-commands.md) | Desktop SQLite through the app's own Rust commands, not tauri-plugin-sql | Accepted |
 | [0020](0020-free-first-provider-adapters.md) | Free providers first, behind small provider adapters | Accepted |
 | [0021](0021-server-organizes-as-a-device.md) | The server organizes entries as one more device | Accepted |
@@ -36,7 +36,7 @@ Short records of significant decisions: context, decision, consequences. Accepte
 | [0030](0030-repeat-rules-json-own-engine.md) | Repeat rules are a Zod-checked JSON object, computed by our own code | Accepted |
 | [0031](0031-routine-days-derived-rows.md) | A routine's days are derived rows made on the day, with a fixed early version | Accepted (its strict sync check of the rule superseded by 0032) |
 | [0032](0032-sync-tolerates-unknown-values.md) | Sync passes on values it doesn't know, and sets aside rows it can't read | Accepted |
-| [0033](0033-hub-proves-itself-before-the-token.md) | The hub proves it holds the token before a device sends it | Accepted |
+| [0033](0033-hub-proves-itself-before-the-token.md) | The hub proves it holds the token before a device sends it | Accepted; the token proof superseded by 0035 |
 | [0034](0034-two-device-edits-keep-the-loser.md) | Edits made on two devices keep the losing version, and say so | Accepted |
 | [0035](0035-protocol-2-encrypted-envelope.md) | Protocol 2: every request and reply sealed between the device's key and the hub's | Accepted |
 | [0036](0036-recovery-key-age-identity.md) | The recovery key is an age post-quantum identity, carried to new devices sealed through pairing | Accepted |

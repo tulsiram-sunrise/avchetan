@@ -37,7 +37,7 @@ body:
     id: version
     attributes:
       label: Avchetan version
-      description: "Windows: Settings → About. Android: the bottom of More."
+      description: "Windows: Settings → General → About. Android: the bottom of More."
       placeholder: "0.1.0"
     validations:
       required: true
