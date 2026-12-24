@@ -21,6 +21,8 @@ export const syncStatusSchema = z.object({
   clockSkew: z.boolean(),
   /** Changes the server keeps refusing, shown as a sync issue. */
   stuck: z.int(),
+  /** Changes waiting for the hub to be updated: it doesn't know their table yet (R40). */
+  waitingForHub: z.int().default(0),
   /** Rows from another device this app can't read yet, set aside (ADR-0032). */
   setAside: z.int().default(0),
   /** Why the last sync failed, so the right guide section is linked. Null once one succeeds. */
@@ -32,6 +34,7 @@ export const INITIAL_STATUS: SyncStatus = {
   state: 'not_configured',
   clockSkew: false,
   stuck: 0,
+  waitingForHub: 0,
   setAside: 0,
   errorCode: null,
 };
@@ -98,6 +101,12 @@ export function describeSync(status: SyncStatus): SyncSummary {
   if (status.stuck > 0) {
     return { text: `${status.stuck} changes keep failing to sync.`, helpCode: 'sync_issue' };
   }
+  if (status.waitingForHub > 0) {
+    return {
+      text: `${status.waitingForHub} ${status.waitingForHub === 1 ? 'change waits' : 'changes wait'} for your hub. Update your hub.`,
+      helpCode: 'hub_outdated',
+    };
+  }
   if (status.setAside > 0) {
     return {
       text: `${status.setAside} ${status.setAside === 1 ? 'change' : 'changes'} from another device can’t be read here. Update Avchetan on this device.`,
@@ -120,7 +129,9 @@ export type HubDot = 'synced' | 'trying' | 'problem';
 export function hubDot(status: SyncStatus): HubDot | null {
   if (status.state === 'not_configured') return null;
   // Something the user has to fix comes first, as in describeSync.
-  if (status.clockSkew || status.stuck > 0 || status.setAside > 0) return 'problem';
+  if (status.clockSkew || status.stuck > 0 || status.waitingForHub > 0 || status.setAside > 0) {
+    return 'problem';
+  }
   if (status.state === 'synced') return 'synced';
   if (status.state === 'syncing' || status.state === 'offline') return 'trying';
   return 'problem';

@@ -23,6 +23,8 @@ export type SyncStateKey =
   | 'status'
   | 'last_push_at'
   | 'last_pull_at'
+  /** The hub's version when it last answered: a new one gets the changes it refused again (R40). */
+  | 'hub_version'
   /** SYNCED_COLUMNS_FINGERPRINT when this device last finished a pull. */
   | 'pulled_columns'
   /**

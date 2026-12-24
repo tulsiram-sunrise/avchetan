@@ -25,8 +25,10 @@ import {
   type OutboxPosition,
   readOutboxRows,
   rejectOutbox,
+  retryWaitingForHub,
   stuckOutboxCount,
   waitingEntries,
+  waitingForHubCount,
 } from './outbox';
 import * as people from './people';
 import * as queries from './queries';
@@ -152,6 +154,10 @@ export async function openClientStore(options: OpenClientStoreOptions) {
       rejectOutbox: (entries: Parameters<typeof rejectOutbox>[1]) =>
         database.write((tx) => rejectOutbox(tx, entries)),
       stuckCount: () => stuckOutboxCount(database.db),
+      /** Changes waiting for the hub to be updated (R40). */
+      waitingForHubCount: () => waitingForHubCount(database.db),
+      /** Sends those changes again, after the hub's version changed. */
+      retryWaitingForHub: () => database.write((tx) => retryWaitingForHub(tx)),
       /** Entries not yet sent, and when the oldest was queued (hub-unreachable warning). */
       waitingEntries: () => waitingEntries(database.db),
       /** Queues every row again, for a server that has none of them. */

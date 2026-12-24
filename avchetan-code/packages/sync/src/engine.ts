@@ -39,6 +39,7 @@ import {
   SYNCED_ROW_SCHEMAS,
 } from './protocol';
 import { INITIAL_STATUS, type SyncState, type SyncStatus } from './status';
+import { followHubVersion, heldBack } from './waiting-for-hub';
 
 const log = createLogger('sync');
 
@@ -334,6 +335,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
   ): Promise<LoopRunResult> {
     const { serverId } = server.health;
     await followServer(server.health);
+    await followHubVersion(store, server.health.version);
 
     try {
       await cycle(server.baseUrl, serverId, credentials);
@@ -355,11 +357,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
       await learnWhereHubIs(server.baseUrl, serverId, credentials, urls);
     }
 
-    await report('synced', {
-      errorCode: null,
-      stuck: await store.sync.stuckCount(),
-      setAside: await store.sync.setAsideCount(),
-    });
+    await report('synced', { errorCode: null, ...(await heldBack(store)) });
     deps.onSynced?.();
     return 'idle';
   }

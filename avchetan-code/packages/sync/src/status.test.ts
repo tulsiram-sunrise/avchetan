@@ -7,6 +7,7 @@ describe('hubDot', () => {
     state,
     clockSkew: false,
     stuck: 0,
+    waitingForHub: 0,
     setAside: 0,
     errorCode: null,
     ...extra,
@@ -31,6 +32,7 @@ describe('describeSync', () => {
     state: 'synced',
     clockSkew: false,
     stuck: 0,
+    waitingForHub: 0,
     setAside: 0,
     errorCode: null,
   };
@@ -79,6 +81,7 @@ describe('loadSyncStatus', () => {
       state: 'synced',
       clockSkew: false,
       stuck: 0,
+      waitingForHub: 0,
       setAside: 0,
       errorCode: null,
     });

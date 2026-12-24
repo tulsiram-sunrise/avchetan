@@ -149,6 +149,8 @@ If no other PC is paired with the hub, pair this PC with the server's setup secr
 ## hub_outdated
 **"Your hub needs an update to do this."** This device is newer than the hub it syncs with, and the hub doesn't know this feature yet (for example reading a command for a PC set to **My hub**). Update Avchetan on the PC that runs the hub, the same way as any device ([Install, update and uninstall](install-and-update.md#update)); a hub you run from a terminal or Docker needs its new version too. Until then, choose **This PC** under **Who answers your questions?** in **Settings → AI → AI models**.
 
+**"Changes wait for your hub. Update your hub."** The same cause, seen in sync: the hub doesn't know some of what this device sends yet, for example screen time from a PC on v0.8.0 to a hub on v0.7.0. Sync carries on with everything else, and those changes wait on this device: nothing is lost, and they don't count as failed tries. Update the hub as above; at the first sync after that, they go out.
+
 ## command_unknown
 **"Couldn't read this as a command."** You typed something after `/` that isn't one of the commands (`/done`, `/brief`, `/sync`, `/undo`), and the AI couldn't map it to one either. Type `/` alone to see the list. To save an entry that starts with `/`, begin it with `//` ([Commands](commands.md)).
 

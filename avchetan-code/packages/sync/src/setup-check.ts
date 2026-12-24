@@ -6,13 +6,13 @@ import {
   formatAgo,
   formatMinutes,
   type HttpFetch,
-  type ModelCheck,
   type SecretStore,
   toAppError,
 } from '@avchetan/shared';
 import { createApiClient, fetchHealth } from './api-client';
 import { loadCredentials, loadServerUrls } from './config';
 import { findServer, loadLearned, usableLearned } from './find-server';
+import { hubModelRows, hubOrganizingRows } from './hub-check-rows';
 import type { DeviceCredentials, StatusResponse } from './protocol';
 import { loadSyncStatus } from './status';
 
@@ -54,6 +54,8 @@ export type ConnectionCheck =
       lastSyncedAt: string | null;
       /** Changes the server keeps refusing (status.ts). */
       stuck: number;
+      /** Changes waiting for the hub to be updated (status.ts). */
+      waitingForHub: number;
     };
 
 /** Tries every saved address, this device's key, and the clock, as the Setup check shows them. */
@@ -88,6 +90,7 @@ export async function checkConnection(deps: ConnectionCheckDeps): Promise<Connec
     error: null as string | null,
     lastSyncedAt: lastSyncedAt || null,
     stuck: status.stuck,
+    waitingForHub: status.waitingForHub,
   };
   let baseUrl = addresses.find((a) => a.reachable)?.url;
   if (!credentials) return { ...result, key: 'missing' };
@@ -141,87 +144,6 @@ async function findMovedHub(
     log.debug('could not look for the hub on this network', { code: toAppError(error).code });
     return null;
   }
-}
-
-const JOB_NAME: Record<ModelCheck['job'], string> = {
-  organizing: 'organizes entries',
-  answers: 'answers questions',
-  search: 'searches by meaning',
-};
-
-function hubModelRow(check: ModelCheck): CheckRow {
-  const id = `hub-ai-${check.job}`;
-  const what = `The hub ${JOB_NAME[check.job]} with ${check.model}`;
-  switch (check.readiness) {
-    case 'ready':
-    case 'configured':
-      return { id, state: 'ok', title: what };
-    case 'ollama_not_running':
-      return {
-        id,
-        state: 'problem',
-        title: "Ollama isn't running on the hub's PC",
-        detail: `${what}, so that waits until Ollama runs again. Open Ollama on that PC.`,
-        helpCode: 'ollama_not_running',
-      };
-    case 'model_missing':
-      return {
-        id,
-        state: 'problem',
-        title: `The hub's PC hasn't downloaded ${check.model}`,
-        detail:
-          'Open Avchetan on that PC, then Settings → Hub & sync → Home Hub on this PC → Download them.',
-        helpCode: 'model_missing',
-      };
-    case 'no_api_key':
-      return {
-        id,
-        state: 'problem',
-        title: `The hub has no API key for ${check.provider}`,
-        detail: `${what}. Add the key where the server is set up.`,
-        helpCode: 'llm_auth',
-      };
-  }
-}
-
-/** The hub's own models, as a phone can't ask Ollama on the PC itself. */
-/** The hub's own device failing this long, by the hub's clock, is more than a passing hiccup. */
-export const SERVER_DEVICE_FAILING_MS = 15 * 60_000;
-
-/**
- * Whether the hub keeps up with organizing (its own device, ADR-0021): its sync failing for a
- * while, or entries waiting long past the grace period. Older hubs send neither.
- */
-export function hubOrganizingRows(server: StatusResponse): CheckRow[] {
-  const rows: CheckRow[] = [];
-  const device = server.serverDevice;
-  if (
-    device?.errorCode &&
-    Date.parse(server.serverTime) - Date.parse(device.okAt) > SERVER_DEVICE_FAILING_MS
-  ) {
-    rows.push({
-      id: 'hub-device',
-      state: 'problem',
-      title: "Your hub can't organize entries: its own sync keeps failing",
-      detail: `Code: ${device.errorCode}. Restart Avchetan on the PC that runs the hub.`,
-      helpCode: 'hub_not_organizing',
-    });
-  }
-  const waitingLong = server.logs.waitingLong ?? 0;
-  if (waitingLong > 0) {
-    rows.push({
-      id: 'hub-waiting',
-      state: 'problem',
-      title: `${waitingLong} ${waitingLong === 1 ? 'entry has' : 'entries have'} waited over an hour for the hub to organize`,
-      detail: "Check the hub's models above, then restart Avchetan on the PC that runs the hub.",
-      helpCode: 'hub_not_organizing',
-    });
-  }
-  return rows;
-}
-
-export function hubModelRows(checks: readonly ModelCheck[]): CheckRow[] {
-  return checks.map(hubModelRow);
 }
 
 /** The rows for a connection check. `device` names this device in the text ("this phone"). */
@@ -347,6 +269,17 @@ export function connectionRows(
       title: `${check.stuck} changes keep failing to sync`,
       detail: 'Nothing is lost; they wait on this device.',
       helpCode: 'sync_issue',
+    });
+  }
+
+  if (check.waitingForHub > 0) {
+    rows.push({
+      id: 'hub-outdated',
+      state: 'problem',
+      title: `${check.waitingForHub} changes wait for your hub to be updated`,
+      detail:
+        'Your hub runs an older version of Avchetan. Nothing is lost; they go out once it is updated.',
+      helpCode: 'hub_outdated',
     });
   }
 

@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { openTestStore } from '../../testing';
 import { syncOutbox } from '../schema/sqlite/tables';
@@ -201,6 +202,55 @@ describe('outbox in batches (Day 8)', () => {
     expect(byId.get(a.id)).toMatchObject({ attempts: 1, lastError: 'validation' });
     expect(byId.get(b.id)).toMatchObject({ attempts: 1, lastError: 'clock_skew' });
     expect(byId.get(c.id)).toMatchObject({ attempts: 0 });
+  });
+});
+
+describe('a table the hub doesn’t know yet (R40)', () => {
+  /** The tasks waiting to be sent; a new store also queues its seeded rows. */
+  const queuedTasks = async (store: ClientStore) =>
+    (await store.sync.listOutbox())
+      .filter((entry) => entry.tableName === 'tasks')
+      .map((entry) => entry.recordId);
+
+  it('waits without using up tries, and goes out again when asked', async () => {
+    const { store } = await openTestStore();
+    const waiting = await store.write((tx) => store.repos.tasks.create(tx, { title: 'Buy milk' }));
+    const other = await store.write((tx) =>
+      store.repos.tasks.create(tx, { title: 'Call the bank' }),
+    );
+
+    // Refused as often as a change may be, and more: still no try used up.
+    for (let n = 0; n < 12; n += 1) {
+      await store.sync.rejectOutbox([
+        { tableName: 'tasks', recordId: waiting.id, code: 'unknown_table' },
+      ]);
+    }
+
+    const [row] = await store.db
+      .select()
+      .from(syncOutbox)
+      .where(eq(syncOutbox.recordId, waiting.id));
+    expect(row).toMatchObject({ attempts: 0, lastError: 'unknown_table' });
+    expect(await queuedTasks(store)).toEqual([other.id]);
+    expect(await store.sync.waitingForHubCount()).toBe(1);
+    expect(await store.sync.stuckCount()).toBe(0);
+
+    expect(await store.sync.retryWaitingForHub()).toBe(1);
+    expect(await queuedTasks(store)).toEqual([waiting.id, other.id]);
+    expect(await store.sync.waitingForHubCount()).toBe(0);
+  });
+
+  it('goes out again when the row is edited', async () => {
+    const { store } = await openTestStore();
+    const task = await store.write((tx) => store.repos.tasks.create(tx, { title: 'Buy milk' }));
+    await store.sync.rejectOutbox([
+      { tableName: 'tasks', recordId: task.id, code: 'unknown_table' },
+    ]);
+
+    await store.write((tx) => store.repos.tasks.complete(tx, task.id, '2026-12-25'));
+
+    expect(await queuedTasks(store)).toEqual([task.id]);
+    expect(await store.sync.waitingForHubCount()).toBe(0);
   });
 });
 

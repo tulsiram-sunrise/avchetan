@@ -19,6 +19,7 @@ export {
 } from './engine';
 export { askHub, askServer, type HubAnswer } from './hub-ask';
 export { requestHubBrief } from './hub-brief';
+export { hubModelRows, hubOrganizingRows } from './hub-check-rows';
 export { createHubClient } from './hub-client';
 export { requestHubCommand } from './hub-command';
 export {
@@ -71,8 +72,6 @@ export {
   type ConnectionCheckDeps,
   checkConnection,
   connectionRows,
-  hubModelRows,
-  hubOrganizingRows,
   isConnectionError,
 } from './setup-check';
 export {
