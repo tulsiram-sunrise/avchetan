@@ -171,6 +171,17 @@ export {
   PROMPT_CLIPBOARD_BYTES,
 } from './context/clipboard';
 export {
+  appMatches,
+  type ContextRuleInput,
+  matchRules,
+  parseTitlePattern,
+  type RuleMatch,
+  ruleMatchesOf,
+  ruleMatchSchema,
+  ruleOutcome,
+  type TitlePattern,
+} from './context/rules';
+export {
   CONTEXT_PAUSE_MINUTES,
   CONTEXT_SETTINGS,
   loadContextSettings,
@@ -178,9 +189,7 @@ export {
   saveContextSettings,
 } from './context/settings';
 export {
-  appMatches,
   BROWSER_APPS,
-  type ContextRuleInput,
   type ContextSettings,
   contextSettingsSchema,
   DEFAULT_CONTEXT_SETTINGS,
@@ -192,13 +201,6 @@ export {
   isDenied,
   isPaused,
   MAX_WINDOW_TITLE,
-  matchRules,
-  parseTitlePattern,
-  type RuleMatch,
-  ruleMatchesOf,
-  ruleMatchSchema,
-  ruleOutcome,
-  type TitlePattern,
   type WindowContext,
   windowContextOf,
   windowContextSchema,

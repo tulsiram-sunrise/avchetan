@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  appMatches,
-  type ContextRuleInput,
-  DEFAULT_CONTEXT_SETTINGS,
-  filterContext,
-  matchRules,
-  parseTitlePattern,
-  ruleMatchesOf,
-  ruleOutcome,
-  windowContextOf,
-} from './window-context';
+import { ruleMatchesOf } from './rules';
+import { DEFAULT_CONTEXT_SETTINGS, filterContext, windowContextOf } from './window-context';
 
 const NOW = '2026-11-07T10:00:00.000Z';
 const editor = {
@@ -17,15 +8,6 @@ const editor = {
   app_name: 'Visual Studio Code',
   window_title: 'api.ts — my-project — Visual Studio Code',
 };
-
-const rule = (overrides: Partial<ContextRuleInput>): ContextRuleInput => ({
-  id: 'rule-1',
-  appPattern: 'Code.exe',
-  titlePattern: null,
-  projectId: null,
-  tagPaths: [],
-  ...overrides,
-});
 
 describe('filterContext', () => {
   it('keeps the app and title of an ordinary window', () => {
@@ -66,61 +48,6 @@ describe('filterContext', () => {
 
   it('keeps nothing when the shell found no window', () => {
     expect(filterContext(null, DEFAULT_CONTEXT_SETTINGS, NOW)).toBeNull();
-  });
-});
-
-describe('matchRules', () => {
-  it('matches the app by file name with wildcards, whatever the case', () => {
-    expect(appMatches('code.EXE', 'Code.exe')).toBe(true);
-    expect(appMatches('Code*.exe', 'Code - Insiders.exe')).toBe(true);
-    expect(appMatches('Code.exe', 'Codex.exe')).toBe(false);
-    expect(appMatches('', 'Code.exe')).toBe(false);
-  });
-
-  it('needs the title to contain the text, whatever the case', () => {
-    const rules = [rule({ titlePattern: 'MY-PROJECT', projectId: 'p1', tagPaths: ['Work'] })];
-    expect(matchRules(editor, rules)).toEqual([
-      { rule_id: 'rule-1', project_id: 'p1', tag_paths: ['work'] },
-    ]);
-    expect(matchRules({ ...editor, window_title: 'other — Code' }, rules)).toEqual([]);
-  });
-
-  it('turns the named part of a pattern into the {project} tag', () => {
-    const rules = [
-      rule({
-        titlePattern: '/— (?<project>[^—]+) — Visual Studio Code$/',
-        tagPaths: ['{project}', 'code'],
-      }),
-    ];
-    expect(
-      matchRules({ ...editor, window_title: 'a.ts — Side Projects — Visual Studio Code' }, rules)[0]
-        ?.tag_paths,
-    ).toEqual(['side-project', 'code']);
-  });
-
-  it('drops a {project} tag when the pattern named nothing', () => {
-    const rules = [rule({ titlePattern: 'my-project', tagPaths: ['{project}', 'code'] })];
-    expect(matchRules(editor, rules)[0]?.tag_paths).toEqual(['code']);
-  });
-
-  it('never matches, and never throws, on a broken pattern', () => {
-    expect(parseTitlePattern('/(unclosed/').kind).toBe('invalid');
-    expect(matchRules(editor, [rule({ titlePattern: '/(unclosed/' })])).toEqual([]);
-  });
-
-  it('needs a title for a title rule (browsers keep none)', () => {
-    const browser = { app: 'Code.exe', app_name: 'Code' };
-    expect(matchRules(browser, [rule({ titlePattern: 'my-project' })])).toEqual([]);
-    expect(matchRules(browser, [rule({})])).toHaveLength(1);
-  });
-
-  it('keeps every match; the first one with a project sets it', () => {
-    const matches = matchRules(editor, [
-      rule({ id: 'a', tagPaths: ['code'] }),
-      rule({ id: 'b', projectId: 'p1', tagPaths: ['code', 'work'] }),
-      rule({ id: 'c', projectId: 'p2' }),
-    ]);
-    expect(ruleOutcome(matches)).toEqual({ projectId: 'p1', tagPaths: ['code', 'work'] });
   });
 });
 

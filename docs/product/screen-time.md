@@ -66,7 +66,7 @@ There are no screen-time settings on the phone until v0.10.0.
 `packages/core/src/screen-time/` (new, pure, tested):
 
 1. **Filter:** drop apps on the deny-list and the ignored list. Keep the program's file name and its description; the title is used only in step 2.
-2. **Match rules** with the existing `matchRules` ([window context](window-context.md#rules)): the first rule with a project gives the project; all matching rules give their tags. Then the title is dropped.
+2. **Match rules** with the existing `matchRules` ([window context](window-context.md#rules)): the most specific rule with a project gives the project ([§1 of telling projects apart](screen-time-projects.md#1-the-most-specific-match-wins-decided-2026-12-24), from v0.8.1); all matching rules give their tags. Then the title is dropped.
 3. **Split into hours** of the local day, in the time zone the PC uses (its setting, or Windows'). A session from 10:50 to 11:20 adds 10 minutes to 10:00 and 20 to 11:00; one across midnight goes to both dates. In a daylight-saving change, the repeated hour is one bucket (it can hold up to 2 hours), and the spec of the card says so.
 4. **Very short visits** (under 15 seconds) **still count in the total.** They don't count as a switch and don't start a focus block. (The first outline dropped them, which made the day's total too low.)
 5. **Focus blocks** (decided 2026-12-12): a stretch with one **project**, or one **app** when no rule gives a project, of at least 25 minutes. Visits of **up to 2 minutes** to other apps don't end it, and don't count toward it. Idle or a lock longer than the cutoff ends it. A block may cross hours and midnight; it belongs to the date it started.

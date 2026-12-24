@@ -81,6 +81,8 @@ When you press the shortcut, Avchetan notes which app you were in and its window
 
 From then on, an entry typed over a matching window gets the tags as if you had typed them, and everything found in it goes to that project, whatever the AI thinks. The line under the box says what a rule adds (*rule: Engineering · #my-project*). Rules are listed under **Settings → Capture box → Window context → Rules**, where you can turn one off, change it or delete it. Changing a rule doesn't change entries you've already saved.
 
+**When several rules match**, all their tags apply, and the most specific rule gives the project: a rule with an app *and* a title first, then a title rule for any app (`*`), where the longest matching title text wins, and last a rule with only an app, which works as that app's default. So *Code.exe → Engineering* and *any app, title contains `client-site` → Client site* give Client site while that folder is open, and Engineering otherwise. When two equally specific rules name different projects, Avchetan doesn't pick one: the next kind of rule decides, or the entry gets no project. Screen time works the same way.
+
 For one rule that covers all your projects, tick **Pattern** and name a part of the title: `— (?<project>[^—]+) — Visual Studio Code` with the tag `{project}` tags every entry with the folder you have open.
 
 ## Attach the clipboard
