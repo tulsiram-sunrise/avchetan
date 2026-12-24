@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { openTestStore } from '../../../testing';
+import { insertRows, openTestStore } from '../../../testing';
 import { screenBuckets, syncOutbox } from '../../schema/sqlite/tables';
 import { type ScreenTimeAdd, screenBucketId } from './screen-time';
 
@@ -241,15 +241,27 @@ describe('screenTime.deleteDays', () => {
   it('deletes more hours than one statement may bind', async () => {
     const { store } = await openTestStore();
     const { screenTime } = store.repos;
-    // 2,100 buckets: 30 apps × 70 hours, past MAX_BOUND (900) twice.
-    const parts = Array.from({ length: 2100 }, (_, index) =>
-      part({
+    // 2,100 buckets: 30 apps × 70 hours, past MAX_BOUND (900) twice, put in with a few statements
+    // (one at a time through addTime took over 10 s on a busy CI runner).
+    const now = store.clock.now();
+    const rows = Array.from({ length: 2100 }, (_, index) => {
+      const fields = part({
         loggedDate: `2026-11-${String(10 + Math.floor(index / 720)).padStart(2, '0')}`,
         hour: Math.floor(index / 30) % 24,
         app: `App${index % 30}.exe`,
-      }),
-    );
-    await store.write((tx) => screenTime.addTime(tx, parts));
+      });
+      return {
+        ...fields,
+        id: screenBucketId(store.deviceId, fields.loggedDate, fields.hour, fields.app, PROJECT),
+        deviceId: store.deviceId,
+        projectId: PROJECT,
+        tagPaths: fields.tagPaths ?? [],
+        createdAt: now,
+        updatedAt: now,
+        updatedByDevice: store.deviceId,
+      };
+    });
+    await insertRows(store, screenBuckets, rows);
 
     const deleted = await store.write((tx) =>
       screenTime.deleteDays(tx, '1970-01-01', '9999-12-31'),
@@ -257,8 +269,7 @@ describe('screenTime.deleteDays', () => {
 
     expect(deleted.buckets).toBe(2100);
     expect(await screenTime.listBuckets(store.db, '2026-11-01', '2026-11-30')).toEqual([]);
-    // Saving 2,100 buckets one by one takes under a second here but over 10 s on a busy CI runner.
-  }, 30_000);
+  });
 });
 
 describe('screenTime ignore list', () => {

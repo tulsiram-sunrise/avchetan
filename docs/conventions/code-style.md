@@ -8,7 +8,7 @@
 - Types come from Zod schemas (`z.infer`) or Drizzle (`$inferSelect`/`$inferInsert`); don't hand-write duplicates.
 - Prefer `type` over `interface` except for adapter contracts meant to be implemented (`interface SecretStore`).
 - Named exports only. Default exports only where required (Expo Router routes, `*.config.ts`).
-- One concept per file; files ≤ ~300 lines — split when they grow.
+- One concept per file; files ≤ ~300 lines — split when they grow. `pnpm size:check` enforces it (R36): a new `.ts`, `.tsx` or `.rs` file fails over 300 lines (Rust without its `#[cfg(test)]` block; tests, generated code and migrations aren't counted). Files that were larger when the check came in are listed in `tooling/size-baseline.json` and may only shrink: after splitting one, run `pnpm size:check --update`. Declarative files (schemas, registries, the core barrel, the demo seed) are named exceptions there, each with its reason; add one only for data, never for logic.
 - `index.ts` barrels only at package roots (public API). Inside a package import by path.
 - Pure functions for logic (normalization, LWW compare, date resolution) — easy to test. Side effects at the edges (repositories, adapters, workers).
 - `async`/`await`, never raw `.then` chains. Never leave a floating promise — `void fn()` with a comment if fire-and-forget is intended (e.g. `void sync.schedule()` after capture).

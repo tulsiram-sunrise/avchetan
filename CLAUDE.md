@@ -71,7 +71,7 @@ Requirements: Node ≥ 24, pnpm (pinned via `packageManager`; `corepack enable`)
 | Command | What it does |
 |---|---|
 | `pnpm install` | Install workspace deps (also installs lefthook git hooks) |
-| `pnpm check` | lint + typecheck + test — run before every commit |
+| `pnpm check` | lint + size check + typecheck + test (two packages at a time) — run before every commit |
 | `pnpm lint` / `pnpm lint:fix` | Biome check / autofix (TS, JS, JSON, YAML; Markdown is not formatted), plus the package import direction check |
 | `pnpm typecheck` | `tsc --noEmit` in every package (Turbo) |
 | `pnpm test` | Vitest in every package (Turbo) |
@@ -83,9 +83,10 @@ Requirements: Node ≥ 24, pnpm (pinned via `packageManager`; `corepack enable`)
 | `pnpm docs:check-links` | Verify every relative link and `#anchor` in `docs/`, `CLAUDE.md`, `README.md` |
 | `pnpm errors:check` | Every error code thrown is in `ERROR_HELP` and has its section in `troubleshooting.md` |
 | `pnpm a11y:check` | Every button, switch and text box in both apps has a name a screen reader can say |
+| `pnpm size:check` | No source file over 300 lines; the larger ones listed in `tooling/size-baseline.json` may only shrink (`--update` lowers the list after a split) |
 | `pnpm icons` | Make every app, installer and site icon from the SVGs in `assets/brand/` (commit the output) |
 | `pnpm docs:dev` / `pnpm docs:build` | Docs site (VitePress over repo `docs/`) locally / production build |
 
-CI (`.github/workflows/ci.yml`) runs `check`, the server tests again on Postgres, the server Docker image build, the mobile bundle, `licenses:check`, `pnpm audit --prod`, `cargo audit`, `docs:check-links`, `errors:check`, `a11y:check`, a full-history secret scan and (on Windows) `cargo fmt --check` + `cargo clippy -D warnings` + `cargo test` for the desktop shell on every push; the default branch is `master`. Actions are pinned by commit SHA and images by digest (Dependabot updates them monthly).
+CI (`.github/workflows/ci.yml`) runs `check`, the server tests again on Postgres, the server Docker image build, the mobile bundle, `licenses:check`, `size:check`, `pnpm audit --prod` and `cargo audit` (only when that lockfile changes; `audit-nightly.yml` audits `master` every night and opens or updates one issue), `docs:check-links`, `errors:check`, `a11y:check`, a full-history secret scan and (on Windows) `cargo fmt --check` + `cargo clippy -D warnings` + `cargo test` for the desktop shell on every push; the default branch is `master`. Actions are pinned by commit SHA and images by digest (Dependabot updates them monthly).
 
 Dependency install scripts are blocked by default; allow one with `pnpm approve-builds <pkg>` (recorded under `allowBuilds` in `pnpm-workspace.yaml`).
