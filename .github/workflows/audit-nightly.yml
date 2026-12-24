@@ -1,0 +1,77 @@
+# Audits master's dependencies every night (R34). CI audits only when a lockfile changes, so a new
+# advisory shows up here: this run opens one GitHub issue, and updates it when the findings change.
+name: Nightly audit
+
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    name: Dependency audits on master
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: avchetan-code/package.json
+
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-audit
+
+      # Ignored advisories stay where CI reads them: auditConfig in pnpm-workspace.yaml and
+      # .cargo/audit.toml in src-tauri.
+      - name: pnpm audit
+        id: pnpm
+        continue-on-error: true
+        working-directory: avchetan-code
+        run: pnpm audit --prod > "$RUNNER_TEMP/pnpm-audit.txt" 2>&1
+
+      - name: cargo audit
+        id: cargo
+        continue-on-error: true
+        working-directory: avchetan-code/apps/desktop/src-tauri
+        run: cargo audit > "$RUNNER_TEMP/cargo-audit.txt" 2>&1
+
+      - name: Open or update the issue
+        if: steps.pnpm.outcome == 'failure' || steps.cargo.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PNPM_FAILED: ${{ steps.pnpm.outcome == 'failure' }}
+          CARGO_FAILED: ${{ steps.cargo.outcome == 'failure' }}
+        run: |
+          title='Security advisories in dependencies (nightly audit)'
+          body="$RUNNER_TEMP/body.md"
+          {
+            echo 'The nightly audit of `master` found advisories. Update the dependency, or list the'
+            echo 'advisory with its reason (pnpm: `auditConfig` in `pnpm-workspace.yaml`; Rust:'
+            echo '`.cargo/audit.toml` in `apps/desktop/src-tauri`). This issue is updated when the'
+            echo 'findings change; close it once both audits pass.'
+            for part in pnpm cargo; do
+              failed=PNPM_FAILED; [ "$part" = cargo ] && failed=CARGO_FAILED
+              [ "${!failed}" = true ] || continue
+              echo; echo "### $part audit"; echo; echo '```'
+              head -c 30000 "$RUNNER_TEMP/$part-audit.txt"
+              echo '```'
+            done
+          } > "$body"
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" \
+            --json number,title -q ".[] | select(.title == \"$title\") | .number" | head -n1)
+          if [ -z "$number" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$body"
+          # Compared without carriage returns and trailing new lines, which GitHub may change.
+          elif [ "$(gh issue view "$number" --repo "$GITHUB_REPOSITORY" --json body -q .body | tr -d '\r')" \
+            != "$(tr -d '\r' < "$body")" ]; then
+            gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file "$body"
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" \
+              --body "The findings changed on $(date -u +%F); the description above is up to date."
+          fi
