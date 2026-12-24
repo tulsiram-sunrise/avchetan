@@ -41,25 +41,26 @@ Since v0.6.0 ([ADR-0035](../decisions/0035-protocol-2-encrypted-envelope.md)) th
 |---|---|---|
 | `embedder` | 10 s | Drain `server_jobs` kind `embed` in batches |
 | server device (`fallback/`) | 60 s, plus a wake after any other device's push | Organize entries devices left waiting, as one more device ([ADR-0021](../decisions/0021-server-organizes-as-a-device.md), [extraction-pipeline §5](extraction-pipeline.md#5-server-fallback)) |
-| `brief-fallback` | 5 min | On the server device: if past the brief time + `BRIEF_GRACE_MINUTES` (30) in the most recently seen device's time zone, that day has entries and no daily brief exists, make it ([daily brief](../product/daily-brief.md), Phase 6) |
-| `janitor` | daily | Purge tombstones older than 90 days *that all devices have pulled past* (`devices.last_pull_cursor`), prune `server_jobs` |
+| brief runner (`brief/hub-brief.ts`) | 5 min | On the server device: if past the brief time + `BRIEF_GRACE_MINUTES` (30) in the most recently seen device's time zone, that day has entries and no daily brief exists, make it ([daily brief](../product/daily-brief.md), Phase 6) |
+| backups | daily | An age-encrypted backup to `BACKUP_DIR`, the newest 7 kept (`backups/snapshots.ts`, `startServerBackups`; PGlite snapshots or a `pg_dump`) |
 
-The server device writes through the sync API like any device. All writes to synced tables go through `withSyncWrite` (advisory lock + `server_seq` assignment).
+Tombstones are never purged yet: a purge must wait until every device has pulled past them (`devices.last_pull_cursor`), and no worker does that so far. The server device writes through the sync API like any device. All writes to synced tables go through `withSyncWrite` (advisory lock + `server_seq` assignment).
 
 ## Configuration (env, Zod-validated at boot; process exits on invalid config)
 
 ```
 DB_DRIVER=postgres|pglite, DATABASE_URL (postgres) | PGLITE_DATA_DIR (pglite)
-SERVER_PROFILE=cloud|hub   (hub: defaults providers to local Ollama, allows LAN/Tailscale HTTP, enables snapshot backups)
+SERVER_PROFILE=cloud|hub   (reported in /v2/status; nothing else depends on it)
 SYNC_TOKEN (from v0.6.0 the setup secret), SYNC_TOKEN_FILE, HUB_SECRET_KEY (the hub's X25519 key, ADR-0035) | HUB_SECRET_KEY_FILE (made on the first start when HUB_SECRET_KEY is unset, owner-only; /secrets in Docker),
-PORT=8787, BIND_HOST=0.0.0.0, LOG_LEVEL=info, TZ_DEFAULT=UTC  (fallback only; each raw log carries its own captured_tz)
+PORT=8787, BIND_HOST=0.0.0.0, LOG_LEVEL=info, PAIRING_URLS (comma-separated addresses for the pairing QR, when the server can't see its own)
+BACKUPS_ENABLED (default: on with PGlite, off with Postgres), BACKUP_DIR=./pglite-backups  (daily encrypted backups, the newest 7 kept)
 EXTRACTION_PROVIDER, EXTRACTION_MODEL, ANALYSIS_PROVIDER (hub answers questions), ANALYSIS_MODEL,
 EMBEDDING_PROVIDER, EMBEDDING_MODEL   (no EMBEDDING_DIMS: each row records its length; see retrieval.md)
 <PROVIDER>_API_KEY …, OLLAMA_BASE_URL (optional)
 FALLBACK_EXTRACTION_ENABLED=true, FALLBACK_GRACE_MINUTES=15, EXTRACTION_LEARN_FROM_CORRECTIONS=true, BRIEF_GRACE_MINUTES=30
 SHUTDOWN_ON_STDIN_CLOSE=false  (true: stop cleanly when stdin closes; set by the desktop app for its hub, ADR-0024)
 RESET_DATA_EPOCH=false  (true: a new data epoch on this start, after data was moved in; ADR-0025)
-RESTORE_SNAPSHOT  (a hub snapshot file: restore it into the empty PGLITE_DATA_DIR and exit; how the desktop app restores its hub)
+RESTORE_SNAPSHOT  (a hub snapshot file: restore it into the empty PGLITE_DATA_DIR and exit; how the desktop app restores its hub), RESTORE_RECOVERY_KEYS (the recovery keys that open it, passed to the restoring process only)
 SERVER_DEVICE_FILE  (from v0.7.0: where the server's own device keeps its copy, ADR-0021; outside PGLITE_DATA_DIR. Unset: in memory, pulled again at every start. Set by the desktop hub and both Compose files)
 ```
 `.env.example` documents every variable; real `.env` is git-ignored.
@@ -68,20 +69,25 @@ SERVER_DEVICE_FILE  (from v0.7.0: where the server's own device keeps its copy, 
 
 ```
 apps/server/src/
-  index.ts            boot: env, db, migrations, app, workers
-  env.ts              Zod env schema
-  auth.ts             server identity, sync token hash
-  app.ts              Hono app, middleware (auth, device, protocol, errors, request id)
-  routes/             health.ts, devices.ts, sync.ts, status.ts, search.ts (step 4)
+  index.ts            boot: env, database, migrations, restore, backups, then start/
+  start/              identity.ts (server ID, hub key), models.ts, server-app.ts (app + server device), workers.ts
+  env.ts              Zod env schema (the database as one `database` union)
+  app.ts              Hono app: request IDs, limits, sealed routes, errors
+  sealed.ts           opens and seals every request after pairing (protocol 2)
+  auth.ts, device-keys.ts, hub-key.ts, pairing.ts, recovery-key.ts, token-file.ts, rate-limit.ts
+  routes/             health, pairing, devices, sync, status, search, ask, brief, command
   sync/               apply-push.ts, read-pull.ts, with-sync-write.ts
-  fallback/           server-device.ts, left-waiting.ts, from-env.ts, node-sqlite.ts
-  workers/            embedder.ts, brief-fallback.ts, janitor.ts (later steps)
-  db/                 client.ts (uses @avchetan/db/pg)
+  fallback/           server-device.ts, left-waiting.ts, node-sqlite.ts
+  ask/ brief/ commands/   the hub's answers, daily brief and command reading, on the server device
+  embeddings/         embedder.ts (worker), jobs.ts, search.ts
+  backups/            snapshots.ts, pg-dump.ts, restore.ts
+  db/                 client.ts (uses @avchetan/db/pg), startup-hint.ts
+  hub-input.ts        commands the desktop sends on stdin (ADR-0024)
 ```
 
 ## Deployment (portable)
 
-- **Home Hub:** desktop-app sidecar (single Node executable + PGlite data dir) or headless `start:hub` / `deploy/home-hub/compose.yml`. When the desktop app runs it as a sidecar, `SYNC_TOKEN` is generated on first run and stored in the OS keychain, then passed to the sidecar via env. See [deployment-modes.md](deployment-modes.md#2-home-hub).
+- **Home Hub:** desktop-app sidecar (single Node executable + PGlite data dir) or headless `start:hub` / `deploy/home-hub/compose.yml`. When the desktop app runs it as a sidecar, the PC makes a new setup secret each time the hub is turned on, keeps it in the OS keychain (`hub:server:token`) and passes it to the hub as `SYNC_TOKEN`, with the hub's key as `HUB_SECRET_KEY` (`src-tauri/src/commands/hub/program.rs`). See [deployment-modes.md](deployment-modes.md#2-home-hub).
 - **Cloud:**
   - Multi-stage `apps/server/Dockerfile`, built from `avchetan-code/`: `pnpm build` bundles the server with esbuild into one `server.mjs`, and the slim Node image holds only that file and PGlite (which loads its WebAssembly from disk). A bundle, not `pnpm deploy`: the workspace lockfile links `drizzle-orm` to `expo-sqlite`, which made a deploy folder 649 MB of Expo and React Native. Migrations run at startup. Postgres is `pgvector/pgvector` on Postgres 18, the same major version as PGlite.
   - `apps/server/compose.yml` for local dev: `postgres` (pgvector image, reachable only from the server, so no password) + `server`. `deploy/home-hub/compose.yml` runs a hub on PGlite with its data in a volume.

@@ -14,9 +14,9 @@ Non-goals: field-level merging, CRDTs, real-time push. Last whole-row write wins
 
 ## Outbox
 
-`sync_outbox` holds **pointers**, not payloads: `(table_name, record_id)` primary key, `enqueued_at`, `attempts`, `last_error`.
+`sync_outbox` holds **pointers**, not payloads: `(table_name, record_id)` primary key, `enqueued_at`, `attempts`, `last_error`, `by_user`.
 
-- The repository layer upserts the outbox row in the **same transaction** as the data write (`INSERT … ON CONFLICT(table_name, record_id) DO UPDATE SET enqueued_at = excluded.enqueued_at`). Ten edits to one task = one outbox row.
+- The repository layer upserts the outbox row in the **same transaction** as the data write (`INSERT … ON CONFLICT(table_name, record_id) DO UPDATE SET enqueued_at = excluded.enqueued_at, attempts = 0, last_error = NULL`). Ten edits to one task = one outbox row.
 - At push time the engine reads the **current** row for each pointer. Deletes are just rows with `deleted_at` set — there is no separate DELETE operation. (The original spec's `operation`/`payload` columns are dropped.)
 - After ack, the engine deletes the outbox row **only if `enqueued_at` is unchanged** since it was read, so an edit made during an in-flight push is not lost.
 
@@ -65,7 +65,7 @@ Response:
   "rejected": [ { "table": "…", "id": "…", "code": "validation | clock_skew | unknown_table", "message": "…" } ],
   "serverTime": "2026-10-26T14:03:11.402Z" }
 ```
-Rows that lost LWW are **acked** (the conflict is resolved) and, since v0.5.0, marked `"lost": true` in `acked[]` (an additive field; a retried push of the same version is not marked). A device keeps a lost hand edit it pushed as a conflict ([ADR-0034](../decisions/0034-two-device-edits-keep-the-loser.md)). The client reads the rows to push, acks and rejects them with one statement per table too, not one per row (on the PC each statement is a call into Rust). Rejected rows stay in the outbox with `attempts++`; after 10 attempts they're flagged in the UI ("sync issue") and skipped until the user acts.
+Rows that lost LWW are **acked** (the conflict is resolved) and, since v0.5.0, marked `"lost": true` in `acked[]` (an additive field; a retried push of the same version is not marked). A device keeps a lost hand edit it pushed as a conflict ([ADR-0034](../decisions/0034-two-device-edits-keep-the-loser.md)). The client reads the rows to push, acks and rejects them with one statement per table too, not one per row (on the PC each statement is a call into Rust). Rejected rows stay in the outbox with `attempts++`; after 10 attempts they're flagged in the UI ("sync issue") and skipped until the user acts. An `unknown_table` refusal (a table the hub's version doesn't have yet) counts no attempt: the row waits for the hub to be updated, is sent again when the hub reports a new version (`sync_state.hub_version`) or the row is edited, and the status shows *waiting for the hub* (`hub_outdated`, [R40](../open-questions.md#resolved)).
 
 ## Pull — `POST /v2/sync/pull` with `{ "cursor": <n>, "limit": 500 }`
 
@@ -83,7 +83,7 @@ Rows that lost LWW are **acked** (the conflict is resolved) and, since v0.5.0, m
 
 Sequence gaps from rolled-back transactions are harmless (cursor is "greater than", not "next").
 
-Concurrency caveat: if two transactions take sequence numbers and the lower one commits *after* a pull has already read past the higher one, that pull skips the row forever. Mitigation: **every server write that takes `nextval('sync_seq')`** (push handler, fallback extraction, daily-brief fallback) runs inside `pg_advisory_xact_lock(SYNC_WRITE_LOCK)`, so sequence numbers are assigned and committed in order. Single user → negligible contention. A helper `withSyncWrite(tx => …)` in `apps/server` is the only way to write synced tables on the server.
+Concurrency caveat: if two transactions take sequence numbers and the lower one commits *after* a pull has already read past the higher one, that pull skips the row forever. Mitigation: **every server write that takes `nextval('sync_seq')`** (the push handler; the server's own device writes through push like any other) runs inside `pg_advisory_xact_lock(SYNC_WRITE_LOCK)`, so sequence numbers are assigned and committed in order. Single user → negligible contention. A helper `withSyncWrite(tx => …)` in `apps/server` is the only way to write synced tables on the server.
 
 ## Sync cycle
 
@@ -103,7 +103,7 @@ Triggers:
 - Every 30 s while the app is in foreground / dock process alive; every 15 min via background task on Android. Another device's change therefore reaches this one within about 32 s, inside the 60 s target.
 - Android: when the app leaves the screen, and when a write lands while it is off screen. Android pauses JS timers off screen (requests still run), so the debounce above would otherwise hold the change until the app is opened again.
 - Android: the app coming back to the foreground.
-- Manual: tray "Sync now", `/sync` command, pull-to-refresh on mobile.
+- Manual: *Sync now* in Settings → Hub & sync (phone: More → Sync), the `/sync` command, pull-to-refresh on the phone.
 
 Failures: exponential backoff 2 s → 5 min with jitter; reset on success or network transition. HTTP 401 → stop and show *pair again* (`unauthorized`); a device with addresses but no key does the same without sending anything (`pair_again`).
 
@@ -111,8 +111,7 @@ Failures: exponential backoff 2 s → 5 min with jitter; reset on success or net
 
 ## Bootstrap & reset
 
-- New device: pairs (`/v2/pair`), then `POST /v2/devices/register` (name, platform) → returns `deviceId` (or device generates UUIDv7 and registers it). Pull from cursor 0.
-- "Reset local data": wipe DB, keep device ID, pull from 0. Unpushed outbox items are exported to a JSON file first.
+- New device: makes its own ID (UUIDv7, `sync_state.device_id`), pairs (`/v2/pair`), then `POST /v2/devices/register` (name, platform, extraction mode, time zone, brief time; sent again whenever one changes). Pull from cursor 0.
 - **The server a device expects** (`sync_state.expected_server_id`): the `serverId` a pairing code names, or else the first server that answers after the connection is saved. Saving is always the user's own act (Settings, pairing, the hub's switch or port), so it may move to a new server even at the same address (a rebuilt cloud server); a sync in the background never moves it. A device from before this was kept expects the server it last synced with. Before anything else, each sync reads `/v2/health` (no token, with a random `challenge` the hub answers with a `proof` that it holds the token, [ADR-0033](../decisions/0033-hub-proves-itself-before-the-token.md)) at every saved address and every address the hub last reported (`/v2/pairing` after a sync, at most every 10 minutes, `sync_state.learned_urls`), all at once, and uses the first where the expected server answers and proves itself (when none answers, the phone also looks for `_avchetan._tcp` on the local network, which the desktop hub announces through Windows' mDNS; an address found there must prove itself the same way); an address where a **different** server answers gets nothing more and the next is tried (away from home, Tailscale still reaches the hub). Only when no address has the expected server and some had another does sync stop, with the status `wrong_server` (*A different server answered at this address. Pair again.*): no token, no row and no registration is sent. This covers a saved home address that, on a café's or hotel's Wi-Fi, belongs to someone else's machine. Copying the hub's `serverId` is no longer enough: without the proof no token is sent (a saved address that fails it reports `unauthorized`). Someone relaying to the real hub on the same network still could; per-device keys and encrypted hub traffic in [v0.6.0](../roadmap.md#v060--security) close that.
 - **Moving to another server** happens only by pairing again or saving the connection again. When a device that has synced before then sees a different `serverId` (a cloud server, a rebuilt hub), it re-points the outbox at every row of every synced table, tombstones included, and resets the server ID, epoch, cursors and registration, all in **one transaction** (`store.sync.setStates(…, { requeue: true })`), then pulls from 0. An app closed half-way can't keep the new server with the old cursor and skip rows. The new server gets the device's whole history. Rows it already has from other devices settle by LWW.
 - **A server whose data went back in time** ([ADR-0025](../decisions/0025-server-data-epoch.md)): `/v2/health` also returns a `dataEpoch`, kept in `server_meta.data_epoch`. It changes when the server's data is restored from a snapshot (`restoreSnapshot` clears it, and the next start makes a new one) or moved in from elsewhere (the server starts once with `RESET_DATA_EPOCH=true`; the desktop app does this after **Use data from a hub I ran before**). A device that sees the same `serverId` with a different `dataEpoch` than it saved does the same as for a new server, and registers again. A device with no saved epoch (from before epochs existed), or a server that sends none, just saves it and carries on.
@@ -126,7 +125,7 @@ Failures: exponential backoff 2 s → 5 min with jitter; reset on success or net
 - **Values a newer app adds** ([ADR-0032](../decisions/0032-sync-tolerates-unknown-values.md)): enum columns on the wire take any lowercase `snake_case` value and the repeat rule any JSON object, Postgres has no CHECK on synced enum columns, and clients and the hub store and pass such values on unchanged. Code narrows where it reads: an unknown value falls back safely (an unknown privacy value counts as private, an unknown status shows as *Saved*, an unknown routine kind or a rule it can't read makes no days), never a crash.
 - **Rows it can't read** (a bad ID or timestamp, a missing field) are set aside in the client-only `sync_set_aside` table with the rest of their page applied, tried again on every sync, and replaced by a readable version of the same row. The sync status counts them and tells the user to update ([troubleshooting](../user-guide/troubleshooting.md#sync_set_aside)).
 - **The order to roll out a new value:** ship the code that reads it everywhere first, then a release that writes it. Devices from before ADR-0032 (v0.4.x and older) still break on any unknown value, so v0.5.0 adds none.
-- The protocol has a version header `X-Avchetan-Protocol: 1`; server rejects unsupported majors with 426.
+- The protocol has a version header `X-Avchetan-Protocol: 2` (`PROTOCOL_VERSION`); the server rejects unsupported majors with 426.
 
 ## Protocol 2 (v0.6.0)
 

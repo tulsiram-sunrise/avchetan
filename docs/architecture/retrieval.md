@@ -7,7 +7,7 @@ Hybrid retrieval: **deterministic SQL** for anything with numbers, dates, tags o
 | Question | Path | Why |
 |---|---|---|
 | "Total km run in October?" | SQL `aggregate_metrics` | Exact numbers; vectors can't sum |
-| "Show everything tagged shoulder-pain" | SQL `query_activities(tags)` | Tags are explicit structure |
+| "Show everything tagged shoulder-pain" | SQL `query_activities(tag)` | Tags are explicit structure |
 | "When did my knee last feel weird?" | Semantic `search_history` | User may have written "joint pain", "stiff leg", "patella" |
 | "Why was my recovery bad mid-July?" | Both: SQL for sleep/workload metrics in range, semantic for reflections | Synthesis |
 | "What do I owe Rahul?" | SQL `query_commitments` | Entity graph |

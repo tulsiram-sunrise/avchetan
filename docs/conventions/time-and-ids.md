@@ -27,8 +27,8 @@ Rules:
 
 - `YYYY-MM-DD` in the **user's local calendar** at the relevant time — not UTC. "Ran yesterday" captured at 00:30 local on the 27th → `logged_date = 2026-10-26`.
 - Every raw log stores `captured_tz` (IANA). Extraction resolves relative dates against `captured_at` in `captured_tz` — not against processing time, not the server's zone.
-- Helpers: `localDate(instant, tz)`, `resolveRelativeDate(expr, anchorInstant, tz)` (validation of model output), `todayLocal(tz)`. Use `Temporal` polyfill or `date-fns-tz`; don't hand-roll offset math.
-- Week start: Monday (setting). Day boundary: midnight local (setting for night owls: "day ends at 04:00" — open question).
+- Helpers in `@avchetan/shared`: `localDate(instant, tz)`, `localTime(instant, tz)`, `addDays`, `daysBetween`, `weekdayOf` (`dates.ts`), `startOfDay(date, tz)`, `dayRange`, `msUntilNextDay` (`calendar.ts`). They use `Intl.DateTimeFormat` with `timeZone` (works on Hermes too), with no date library; don't hand-roll offset math. Relative dates in model output are checked against the entry's words (`core/extraction/date-check.ts`).
+- Week start: Monday. Day boundary: midnight local ("day ends at 04:00" for night owls is an open question).
 
 ## Durations & numbers
 

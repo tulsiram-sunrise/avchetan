@@ -29,11 +29,12 @@ Conventional Commits:
 
 ## Hooks & CI
 
-- `lefthook` pre-commit: Biome check on staged files, `cargo fmt --check` when Rust changed, `gitleaks` on staged changes.
+- `lefthook` pre-commit: Biome check on staged files, `cargo fmt --check` when Rust changed (if Rust is installed), `gitleaks` on staged changes (if installed).
 - GitHub Actions (workflow files live in the root `.github/workflows/`; code jobs set `defaults.run.working-directory: avchetan-code` and cache using `avchetan-code/pnpm-lock.yaml`):
-  - `ci.yml` (every push and PR) — `checks`: install → lint → typecheck → test → `licenses:check` (production dependencies must be AGPL-compatible) → `docs:check-links`; `secrets`: gitleaks over the full history; `dco`: every PR commit has `Signed-off-by`. From Phase 2 it also gets `cargo fmt`/`clippy` and a Windows desktop build on `master`.
+  - `ci.yml` (every push and PR): `checks` (install → lint → typecheck → test → the mobile bundle → `licenses:check`, `size:check`, `standards:check`, `complexity:check`, `docs:check-links`, `errors:check`, `a11y:check`, `version:check`); `server-postgres` (the server tests again on Postgres, then the server image); `cloud-compose` (the own-server setup in `deploy/cloud`); `secrets` (gitleaks over the full history); `audits` (`pnpm audit --prod` and `cargo audit` when a lockfile changes); `dco` (every PR commit has `Signed-off-by`); `desktop-rust` (on Windows: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`). [What checks each rule](checks.md) maps them to the rules.
+  - `audit-nightly.yml`: both audits on `master` every night, opening or updating one issue when either fails.
   - `docs.yml` (pushes to `master` touching docs) — link check, VitePress build (`avchetan-code/tooling/docs-site`, source = repo `docs/`), deploy to GitHub Pages. One-time setup: *Settings → Pages → Source: GitHub Actions*.
-  - `release.yml` (public release milestone) — on tag: signed Windows installer, signed APK, server image → GitHub Releases.
+  - `release.yml` (on a `v*` tag, or by hand for a test build): the Windows installer with the hub inside (not code-signed yet) and the APK signed with the release key, as a draft GitHub Release, and the server image to the GitHub Container Registry ([releasing](releasing.md)).
 - Signing material lives only in GitHub Actions secrets and the owner's offline backup.
 
 ## Docs in PRs

@@ -22,13 +22,13 @@
 - Data reads via TanStack Query hooks in `src/queries/*` (`useTodayTimeline`, `useOpenTasks`); writes via mutation hooks that call repositories. Components never touch the DB directly.
 - UI state (dock mode, draft, panel open) in Zustand stores in `src/stores/*`.
 - Query functions and keys shared by both apps live in `packages/core/src/queries/` (`{ queryKey, queryFn }`, no React); the apps wrap them in `useQuery`. After any write or sync (`logs:changed` / `sync:done`) the app marks every query stale (`invalidateQueries()` with no key), so a new query needs no list of tables.
-- Tailwind (desktop) / NativeWind (mobile) with shared design tokens (colors, spacing, radii) from `@avchetan/shared/tokens`.
+- Tailwind (desktop) / NativeWind (mobile) with the same design tokens: CSS variables in `apps/desktop/src/styles.css` on the PC, `apps/mobile/src/theme/tokens.json` on the phone (kept matching by hand).
 - Accessibility: every interactive element keyboard-reachable on desktop; labels on icon buttons (`aria-label` on the PC; `accessibilityRole` plus `accessibilityLabel` or a `Text` inside on the phone, and `accessibilityLabel` on every `Switch` and `TextInput`); an action reached by swiping also offered as an `accessibilityActions` entry. Don't turn off focus outlines or font scaling: the PC draws one focus ring for the keyboard (`styles.css`) and follows Windows' Text size; the phone follows Android's font size. `pnpm a11y:check` (in CI) fails on a control without a name.
 
 ## Rust (`apps/desktop/src-tauri`)
 
 - `rustfmt` default config, `clippy -D warnings` in CI.
-- Thin: no business logic. Each command in `commands/<area>.rs`, returns `Result<T, CommandError>`.
+- Thin: no business logic. Each command lives with its subject (`commands/<area>` for data, secrets, HTTP and the hub; `voice/`, `screen_time/`, `tray.rs`, `windows.rs`, … for the rest) and returns `Result<T, CommandError>`.
 - No `unwrap()`/`expect()` outside `setup` initialization; errors map to `CommandError { code, message }`. No `println!`/`eprintln!`/`dbg!`: log with the `log` crate. Clippy enforces these (`[lints.clippy]` in `Cargo.toml`; tests may unwrap, `clippy.toml`); the start-up exception is an `#[allow(…, reason = "…")]`.
 - Platform-specific code behind `#[cfg(target_os = "...")]` with a stub for other OSes.
 

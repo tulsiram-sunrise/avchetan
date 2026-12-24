@@ -6,6 +6,11 @@ pre-commit:
       root: avchetan-code/
       glob: "*.{js,mjs,cjs,ts,mts,tsx,json,jsonc,yaml,yml}"
       run: pnpm exec biome check --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+    - name: rustfmt
+      root: avchetan-code/apps/desktop/src-tauri/
+      glob: "*.rs"
+      # Locally only if Rust is installed; CI's desktop job always checks.
+      run: if command -v cargo >/dev/null 2>&1; then cargo fmt --check; else echo 'cargo not installed - skipped (CI checks)'; fi
     - name: gitleaks
       # CI always scans; locally this runs only if gitleaks is installed.
       run: if command -v gitleaks >/dev/null 2>&1; then gitleaks git --staged --redact --no-banner; else echo 'gitleaks not installed - skipped (CI scans)'; fi

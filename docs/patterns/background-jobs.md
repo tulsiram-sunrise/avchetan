@@ -5,7 +5,7 @@
 ## Shape
 
 ```ts
-// packages/shared/src/jobs/single-flight-loop.ts (illustrative)
+// packages/shared/src/jobs/single-flight-loop.ts (simplified; returns { wake, start, stop, resetBackoff })
 export function createLoop(opts: {
   name: string;
   run: () => Promise<'idle' | 'more'>;   // 'more' = immediately run again
@@ -36,4 +36,4 @@ export function createLoop(opts: {
 - **Bounded work per run** (batch sizes) so the UI stays responsive and mobile background budgets are respected.
 - **Backoff** with jitter on loop-level failures; reset on success or network change.
 - **Idempotent work:** any run may be interrupted (app quit, OS kill) at any point; correctness relies on transactions, leases and deterministic IDs, not on completion.
-- Scheduled-time jobs (daily brief) compute "due" from persisted state (`last_brief_date`), not from timers firing exactly — so a device that was asleep at 21:00 catches up on wake (if still the same local day, else the server fallback covers it).
+- Scheduled-time jobs (daily brief) work out what is due from the time and the rows already there, not from a timer firing exactly (`dueBriefDays` in `packages/core/src/analysis/brief-schedule.ts`: yesterday always, today once the brief time has passed, and only days with no brief yet), so a device that was asleep at brief time catches up on wake. The hub does the same for devices whose brief it makes, after a grace period that lets them make it first.

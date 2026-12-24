@@ -1,6 +1,6 @@
 # Pattern: Platform adapters
 
-**Use when:** code in `packages/*` needs something that differs per platform (SQLite driver, secrets, fetch, network status, timers, notifications, OS context).
+**Use when:** code in `packages/*` needs something that differs per platform (SQLite driver, secrets, fetch, network status, timers).
 
 **Why:** packages must run unchanged in the Tauri webview, React Native/Hermes, Node (server) and Vitest. Importing `@tauri-apps/*` or `expo-*` in a package breaks the others.
 
@@ -18,22 +18,27 @@ export interface NetworkMonitor {
   subscribe(listener: (online: boolean) => void): () => void;
 }
 export type HttpFetch = typeof fetch;
-export interface Scheduler { every(ms: number, fn: () => Promise<void>): () => void; }
-export interface Notifier { notify(title: string, body: string): Promise<void>; }
+export interface Scheduler {
+  every(ms: number, task: () => void): Cancel;
+  after(ms: number, task: () => void): Cancel;
+}
 
 // packages/core — receives deps, never imports platforms
 export function createPendingProcessor(deps: {
-  db: AppDb; network: NetworkMonitor; secrets: SecretStore; fetch: HttpFetch; clock: Clock; log: Logger;
-}) { /* … */ }
+  store: ClientStore; llm: LlmDeps; network: NetworkMonitor; scheduler: Scheduler; …
+}): PendingProcessor { /* … */ }
 
-// apps/desktop/src/platform/index.ts — composition root
-export const platform = {
-  secrets: new TauriSecretStore(),          // invoke('secret_get', …)
-  network: new BrowserNetworkMonitor(probeUrl),
-  fetch: createNativeFetch(invoke),         // src/native/http.ts: through Rust
-  scheduler: browserScheduler,
-  notifier: tauriNotifier,
-};
+// apps/desktop/src/platform/index.ts — composition root (shortened)
+export function createTauriPlatform(call: Invoke = invoke): Platform {
+  return {
+    sqlite: createTauriSqliteExecutor(call),
+    secrets: new TauriSecretStore(call),    // invoke('secret_get', …)
+    network: new BrowserNetworkMonitor(),
+    scheduler: new TimerScheduler(),
+    fetch: fetchVia(false),                 // src/native/http.ts: through Rust
+    hub: createHub(call), voice: createVoice(call), lock: createLock(call), …
+  };
+}
 ```
 
 Each app has exactly **one composition root** (`src/platform/index.ts` + `src/app-services.ts`) that builds adapters and wires packages (db → repos → sync engine → pending processor). Components get services via a React context, not by importing singletons from deep paths.
