@@ -12,6 +12,7 @@ import { useServices } from '../src/services-context';
 import { useDraft } from '../src/stores/draft';
 import { usePalette } from '../src/theme/theme';
 import { CommandPanel } from '../src/ui/command-panel';
+import { Icon } from '../src/ui/icon';
 import { Button, Failure, HelpLink } from '../src/ui/parts';
 import { Text, TextInput } from '../src/ui/text';
 import { useDictation } from '../src/ui/use-dictation';
@@ -92,7 +93,14 @@ export default function CaptureScreen() {
           // NativeWind drops the opacity of a theme colour (bg-danger/20 draws nothing on Android).
           style={dictation.listening ? { backgroundColor: `${palette.danger}33` } : undefined}
         >
-          <Text className="text-base">{dictation.listening ? '■ Listening…' : '🎤'}</Text>
+          {dictation.listening ? (
+            <View className="flex-row items-center gap-1.5">
+              <Icon name="stop" size={18} color={palette.danger} />
+              <Text className="text-base text-danger">Listening…</Text>
+            </View>
+          ) : (
+            <Icon name="mic" size={22} color={palette.ink} />
+          )}
         </Pressable>
         {command ? null : (
           <Button
@@ -155,7 +163,9 @@ export default function CaptureScreen() {
           . <HelpLink code={dictation.error} />
         </Text>
       ) : dictation.heardNothing ? (
-        <Text className="text-sm text-inkMuted">Didn’t hear anything. Tap 🎤 and try again.</Text>
+        <Text className="text-sm text-inkMuted">
+          Didn’t hear anything. Tap the mic and try again.
+        </Text>
       ) : null}
       <TextInput
         accessibilityLabel="New entry"

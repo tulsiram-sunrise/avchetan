@@ -59,8 +59,8 @@ export default function VoiceScreen() {
   return (
     <ScrollView className="flex-1 bg-surface" contentContainerClassName="gap-4 p-4">
       <Text className="text-sm text-inkMuted">
-        Tap 🎤 in the capture box, or on the widget, and talk. The phone turns it into text itself,
-        offline; your voice is never sent anywhere or recorded.
+        Tap the mic in the capture box, or on the widget, and talk. The phone turns it into text
+        itself, offline; your voice is never sent anywhere or recorded.
       </Text>
       {!support.ok ? (
         <Text accessibilityRole="alert" className="text-sm text-danger">
@@ -103,7 +103,7 @@ export default function VoiceScreen() {
                   ? `${language} is ready offline.`
                   : state === 'downloadable'
                     ? `${language} isn't on this phone yet. Download it once to use voice offline.`
-                    : `The phone didn't say whether ${language} is ready offline. Try 🎤; if it doesn't work, download the language in Android settings.`}{' '}
+                    : `The phone didn't say whether ${language} is ready offline. Try the mic; if it doesn't work, download the language in Android settings.`}{' '}
                 {state === 'installed' ? null : <HelpLink code="speech_offline_unavailable" />}
               </Text>
               {state === 'downloadable' ? (

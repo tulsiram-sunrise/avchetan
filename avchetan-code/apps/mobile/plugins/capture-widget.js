@@ -98,7 +98,7 @@ class ${PROVIDER} : AppWidgetProvider() {
     val targets = listOf(
       Triple(R.id.capture_widget_shape, "setColorFilter", "background"),
       Triple(R.id.capture_widget_hint, "setTextColor", "hint"),
-      Triple(R.id.capture_widget_voice, "setTextColor", "accent"),
+      Triple(R.id.capture_widget_voice, "setColorFilter", "accent"),
     )
     for ((id, method, role) in targets) {
       if (mode == "system" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -155,18 +155,31 @@ class ${PROVIDER} : AppWidgetProvider() {
         android:text="@string/capture_widget_hint"
         android:textColor="@color/capture_widget_hint"
         android:textSize="16sp" />
-    <TextView
+    <ImageView
         android:id="@+id/capture_widget_voice"
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:contentDescription="@string/capture_widget_voice"
         android:focusable="true"
-        android:gravity="center"
-        android:text="🎤"
-        android:textColor="@color/capture_widget_accent"
-        android:textSize="22sp" />
+        android:padding="12dp"
+        android:src="@drawable/capture_widget_mic"
+        android:tint="@color/capture_widget_accent" />
   </LinearLayout>
 </FrameLayout>`),
+    // The mic of the icon set (packages/shared/src/appearance/icons.ts), coloured by the theme.
+    'res/drawable/capture_widget_mic.xml': xml(`
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M9,6a3,3 0,0 1,6 0v5a3,3 0,0 1,-6 0zM5,11a7,7 0,0 0,14 0M12,18v3M8,21h8"
+      android:strokeColor="#FFFFFFFF"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+</vector>`),
     'res/drawable/capture_widget_background.xml': xml(`
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/capture_widget_background" />

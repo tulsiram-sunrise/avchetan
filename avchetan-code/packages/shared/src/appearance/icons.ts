@@ -22,6 +22,9 @@ export const ICON_PATHS = {
   pen: '<path d="M4 20h4L20 8l-4-4L4 16z"/>',
   keyboard:
     '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+  /** Voice: the capture box's mic, and the square that stops it. */
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

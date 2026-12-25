@@ -34,12 +34,12 @@ Typing is the slowest part of capture when your hands are busy or the thought is
             ↓ let go / Stop
 ┌ Avchetan dock ─────────────────────────────────────────┐
 │ आज gym में 40 minute running की, knee ठीक थी           │
-│                                   🎤   Enter to save   │
+│                                  mic   Enter to save   │
 └────────────────────────────────────────────────────────┘
 ```
 
 - **Hold `Ctrl+Shift+Space`** (your dock shortcut, whatever it is set to). A short press opens or closes the dock as it does now. If you hold it for longer than about 0.4 s, the dock opens and shows *Listening…*. Let go to stop.
-- **Mic button** at the right of the dock's capture box (🎤). Press it to start and press it again (or **Stop**, or Esc to cancel) to stop. It suits longer thoughts. Recording stops by itself after 5 minutes.
+- **Mic button** at the right of the dock's capture box (a drawn microphone since v0.9.1). Press it to start and press it again (or **Stop**, or Esc to cancel) to stop. It suits longer thoughts. Recording stops by itself after 5 minutes.
 - **After you stop:** *Writing it down…* shows while Whisper works (a few seconds on a CPU). Then the text is put into the box where the cursor is, so you can also dictate into a half-typed entry. Nothing is saved until you press your save key, as with typed text.
 - An entry whose text came from speech is saved with source `desktop_voice`, even if you edited it.
 - **No speech model yet:** the mic button and a held shortcut show *Voice needs a speech model* with **Set up**, which opens Settings → Voice.

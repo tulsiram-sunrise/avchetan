@@ -53,7 +53,7 @@ You can type as soon as the box opens, and after you click anything in it the ke
 
 Typing a letter while a row is highlighted goes into the box as usual.
 
-**Rather talk?** Hold the shortcut instead of pressing it, or press 🎤 in the box, and say it. The text appears in the box for you to check. It works offline once you've downloaded a speech model in **Settings → Voice**: see [Voice](voice.md#on-the-pc).
+**Rather talk?** Hold the shortcut instead of pressing it, or press the mic in the box, and say it. The text appears in the box for you to check. It works offline once you've downloaded a speech model in **Settings → Voice**: see [Voice](voice.md#on-the-pc).
 
 ## Add tags and keep entries private
 

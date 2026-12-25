@@ -25,7 +25,7 @@ The AI then organizes it like any typed entry.
 ### Talk
 
 - **Hold your shortcut** (`Ctrl+Shift+Space` unless you changed it). The capture box opens and shows *Listening…*. Talk, then let go. A short press still opens and closes the capture box as before.
-- **Or press 🎤** at the top right of the capture box. Press it again, or **Stop**, when you're done. This suits longer thoughts. Recording stops by itself after 5 minutes.
+- **Or press the mic** at the top right of the capture box. Press it again, or **Stop**, when you're done. This suits longer thoughts. Recording stops by itself after 5 minutes.
 - **Esc** while listening throws the recording away.
 
 *Writing it down…* shows for a moment. Then the text appears where the cursor was, so you can also add spoken words to something half-typed. Check it, then press your save key as usual.
@@ -49,8 +49,8 @@ Avchetan uses your phone's own speech recognition, **on the device only**. It ne
 
 Then:
 
-- **In the app:** tap 🎤 in the capture box and talk. The words appear as the phone hears them. Tap 🎤 again (or just stop talking) when you're done, then tap **Save**.
-- **From the widget:** tap its 🎤. The capture screen opens already listening. **Save** sends the app back to the background.
+- **In the app:** tap the mic in the capture box and talk. The words appear as the phone hears them. Tap it again (or just stop talking) when you're done, then tap **Save**.
+- **From the widget:** tap its mic. The capture screen opens already listening. **Save** sends the app back to the background.
 
 The first time, Android asks to allow the microphone. Choose **While using the app**.
 
