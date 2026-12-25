@@ -15,6 +15,7 @@ export function Segments(props: { pages: readonly { title: string; page: () => R
             key={page.title}
             label={page.title}
             menu={false}
+            tab
             active={i === shown}
             onPress={() => setShown(i)}
           />

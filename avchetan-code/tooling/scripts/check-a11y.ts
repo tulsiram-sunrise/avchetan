@@ -6,7 +6,9 @@
  *   or `TextInput` without `accessibilityLabel`, unless hidden from screen readers on purpose;
  * - PC: a `button` with no words inside (only an icon, or a symbol such as ×) and no
  *   `aria-label`; an `input`, `textarea` or `select` without `aria-label`, `aria-labelledby`,
- *   an `id` (for a `<label htmlFor>`) or a `label` around it.
+ *   an `id` (for a `<label htmlFor>`) or a `label` around it;
+ * - both: a radio, tab, checkbox or option role without its chosen state (`accessibilityState`,
+ *   `aria-selected` or `aria-checked`).
  * A `{...props}` spread may carry the name, so such an element passes. Run from avchetan-code/:
  * `pnpm a11y:check`.
  */
@@ -107,6 +109,17 @@ function hasWords(element: Element, phone: boolean): boolean {
   return element.children.some((child) => visit(child, !phone));
 }
 
+/** Roles a screen reader reads with "selected" or "checked": they must say which. */
+const CHOSEN_ROLES = new Set(['radio', 'tab', 'checkbox', 'option']);
+
+/** A radio, tab, checkbox or option that never says whether it is chosen. */
+function stateProblem(element: Element, roleNames: string[], stateNames: string[]) {
+  const role = roleNames.map((name) => literal(attribute(element, name))).find(Boolean);
+  if (typeof role !== 'string' || !CHOSEN_ROLES.has(role)) return null;
+  if (has(element, ...stateNames)) return null;
+  return `${role} that never says whether it is chosen: add ${stateNames[0]}`;
+}
+
 function phoneProblem(element: Element): string | null {
   const tag = tagOf(element);
   if (tag === 'Pressable' || tag === 'TouchableOpacity') {
@@ -156,8 +169,18 @@ function files(dir: string): string[] {
 }
 
 const APPS = [
-  { dirs: ['apps/mobile/app', 'apps/mobile/src'], check: phoneProblem },
-  { dirs: ['apps/desktop/src'], check: pcProblem },
+  {
+    dirs: ['apps/mobile/app', 'apps/mobile/src'],
+    check: (element: Element) =>
+      stateProblem(element, ['accessibilityRole', 'role'], ['accessibilityState']) ??
+      phoneProblem(element),
+  },
+  {
+    dirs: ['apps/desktop/src'],
+    check: (element: Element, ancestors: readonly Element[]) =>
+      stateProblem(element, ['role'], ['aria-selected', 'aria-checked']) ??
+      pcProblem(element, ancestors),
+  },
 ];
 
 const problems: string[] = [];

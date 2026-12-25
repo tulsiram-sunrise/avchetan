@@ -33,7 +33,7 @@ The AI sometimes gets a promise wrong. Each one has a fix:
 
 - **Not a promise** removes the link and keeps the task. On the PC it's the **×** next to *Promise to …* on a task, or the button on the person's page. On the phone, open the task and tap **Not a promise**. Organizing the entry again won't bring the link back.
 - **Add one by hand:**
-  - **PC:** on any task (Tasks page or Days), click **Person…**. Choose **Promise to** or **Waiting on**, type a name, and press **Add**.
+  - **PC:** on any task (Tasks page or Today), click **Person…**. Choose **Promise to** or **Waiting on**, type a name, and press **Add**.
   - **Phone:** open a task and tap **Promise to…** or **Waiting on…**. Pick a person or add a new name.
 
 ## Tasks you're waiting on

@@ -23,7 +23,7 @@ Every rule in [CLAUDE.md](../../CLAUDE.md) and these conventions is checked by a
 | Migrations bundled and up to date; they keep earlier rows | `migrations.test.ts`, `migrations-with-rows.test.ts` |
 | Every repository write bumps `updated_at`, sets the device and enqueues the outbox in the same transaction; reads hide deleted rows | `repos/invariants.test.ts` |
 | Every error code a user can see has help and a guide section | `pnpm errors:check` |
-| Every control has a name a screen reader can say | `pnpm a11y:check` |
+| Every control has a name a screen reader can say, and every radio, tab or checkbox says whether it is chosen | `pnpm a11y:check` |
 | Doc links and anchors resolve | `pnpm docs:check-links` |
 | Production dependencies AGPL-compatible | `pnpm licenses:check` |
 | No secrets in git | gitleaks (pre-commit when installed, and CI over the full history) |

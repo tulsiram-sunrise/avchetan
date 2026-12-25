@@ -21,7 +21,7 @@ Until you choose one, your entries are saved and wait.
 2. Type what happened or what you need to do, for example `Walked 30 minutes, call the plumber tomorrow`.
 3. Tap **Save**. The entry appears on **Today**, under today, with a *Pending* badge, then changes to *✓ Organized*.
 
-![Today on the phone: the week with coloured dots, today's summary, tasks and entries](images/capture-on-android-days.png)
+![Today on the phone: the week with coloured dots, today's summary, tasks and entries](images/capture-on-android-today.png)
 
 This works without a connection too. The entry waits, and it's organized when you're back online. Opening the app does this right away. With the app closed, Android organizes a few entries at a time every so often, and it decides when.
 
@@ -150,7 +150,7 @@ The first time you open Routines it offers **ideas** (drink water, walk or exerc
 
 **Day coverage** (off unless you turn it on: **Show day coverage in Today** at the bottom of **More → Routines**, for this device only) adds a card on **Today** with how much of the day is accounted for, such as *19 h 30 min of 24 h accounted for · 4 h 30 min unaccounted*, a bar, and what it is made of: what you logged with a duration (*walked for 30 minutes*), the sleep you logged, your *Assumed* routines that have a time window (*Sleep 8 h*, *Work hours 8 h*; a day marked skipped doesn't count, and overlapping windows count once), and 15% of the day for small things nobody logs. Logged sleep replaces an assumed *Sleep* routine for that day. Today counts only the hours gone by (*of 10 h 30 min so far*); days ahead show nothing. The rest is *unaccounted*, never *wasted*: an hour you didn't log may well have been rest. A duration logged inside your work hours counts twice, but the day never goes past 24 h.
 
-**Evening reminder.** At the bottom of **More → Routines**, **Remind me about chores left** sends one notification in the evening, only on days something is still unticked; tapping it opens Days. It is on at 20:00 unless you change it, and it is set for this phone only. It stays quiet when the phone doesn't ring for reminders (**More → Reminders**, see [Reminders](reminders.md)). Turning it on asks Android to allow notifications; if you refuse, it stays off and the screen says how to allow them later in Android's settings.
+**Evening reminder.** At the bottom of **More → Routines**, **Remind me about chores left** sends one notification in the evening, only on days something is still unticked; tapping it opens Today. It is on at 20:00 unless you change it, and it is set for this phone only. It stays quiet when the phone doesn't ring for reminders (**More → Reminders**, see [Reminders](reminders.md)). Turning it on asks Android to allow notifications; if you refuse, it stays off and the screen says how to allow them later in Android's settings.
 
 ## Search
 
