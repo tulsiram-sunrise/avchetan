@@ -10,7 +10,7 @@ import {
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useProjectList } from '../queries/collections';
 import { useDayScreenTime } from '../queries/days';
 import { useAction } from '../queries/entries';
@@ -18,16 +18,18 @@ import { appTimeZone } from '../services/time-zone';
 import { usePalette } from '../theme/theme';
 import { Button, Failure } from './parts';
 import { AssignApp, RuleSuggestion } from './screen-time-assign';
+import { Text } from './text';
 
 /**
  * The PC's screen time on this day, synced (docs/product/screen-time.md#4-the-screen-time-card):
  * the same card as on the PC, collapsed. No card on a day without screen time; the phone records
  * none itself until v0.8.x, so it never offers to turn it on.
  */
-export function ScreenTimeCard({ day, today }: { day: string; today: string }) {
+export function ScreenTimeCard(props: { day: string; today: string; defaultOpen?: boolean }) {
+  const { day, today } = props;
   const palette = usePalette();
   const screen = useDayScreenTime(day);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(props.defaultOpen ?? false);
   const data = screen.data;
   if (!data || (data.totalSec === 0 && data.focusBlocks.length === 0)) return null;
   return (

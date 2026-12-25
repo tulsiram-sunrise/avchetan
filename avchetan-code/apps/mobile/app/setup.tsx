@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSaveAnalysisMode, useSaveExtractionMode } from '../src/queries/ai-models';
 import { useChangeAppLock, useDeviceLockAvailable } from '../src/queries/app-lock';
 import { recoveryStateQuery } from '../src/queries/recovery-key';
@@ -10,6 +10,7 @@ import { unlockMessage, useAppLock } from '../src/services/app-lock';
 import { finishSetup, type SetupMode } from '../src/services/first-run';
 import { useServices } from '../src/services-context';
 import { Button, Failure } from '../src/ui/parts';
+import { Text } from '../src/ui/text';
 
 function Choice(props: { title: string; consequence: string; onPress: () => void }) {
   return (

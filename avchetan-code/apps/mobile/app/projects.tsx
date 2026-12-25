@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 import { useProjectList } from '../src/queries/collections';
+import { Text } from '../src/ui/text';
 
 /** Active projects; tap one for its page. Adding and archiving stay on the PC. */
 export default function ProjectsScreen() {

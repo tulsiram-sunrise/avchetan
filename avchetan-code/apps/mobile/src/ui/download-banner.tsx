@@ -1,6 +1,7 @@
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { usePullProgress } from '../stores/pull-progress';
 import { usePalette } from '../theme/theme';
+import { Text } from './text';
 
 const number = (value: number) => value.toLocaleString('en');
 

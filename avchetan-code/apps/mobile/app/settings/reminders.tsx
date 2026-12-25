@@ -1,7 +1,8 @@
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { ScrollView, Switch, View } from 'react-native';
 import { openGuidePage } from '../../src/help';
 import { useAskExact, useChooseRing, useRing } from '../../src/queries/reminders';
 import { Button, Failure } from '../../src/ui/parts';
+import { Text } from '../../src/ui/text';
 
 const openGuide = () => void openGuidePage('reminders').catch(() => undefined);
 

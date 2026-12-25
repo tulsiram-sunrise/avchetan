@@ -12,12 +12,13 @@ import type { TrendFilter } from '@avchetan/db/sqlite';
 import { formatLocalDate } from '@avchetan/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useTagList } from '../src/queries/collections';
 import { useActiveCategories } from '../src/queries/corrections';
 import { useTrend, useTrendActivities, useTrendKeys } from '../src/queries/trends';
 import { Chip, SectionTitle } from '../src/ui/parts';
 import { type PickOption, PickSheet } from '../src/ui/pick-sheet';
+import { Text } from '../src/ui/text';
 import { TrendChart } from '../src/ui/trend-chart';
 
 const keyName = (key: string) => {

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import {
   useAnalysisMode,
   useExtractionMode,
@@ -9,6 +9,7 @@ import {
 import { useConnection } from '../../src/queries/sync';
 import { ModelSlotForm } from '../../src/ui/model-form';
 import { Failure } from '../../src/ui/parts';
+import { Text } from '../../src/ui/text';
 
 type Choice<M extends string> = { mode: M; label: string; hint: string };
 

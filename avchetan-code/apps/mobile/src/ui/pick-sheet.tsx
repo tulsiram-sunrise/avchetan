@@ -1,4 +1,5 @@
-import { Modal, Pressable, ScrollView, Text } from 'react-native';
+import { Modal, Pressable, ScrollView } from 'react-native';
+import { Text } from './text';
 
 export type PickOption<T> = { value: T; label: string };
 

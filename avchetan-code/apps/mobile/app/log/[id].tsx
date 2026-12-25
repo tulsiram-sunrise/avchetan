@@ -9,7 +9,7 @@ import type { Activity, RawLog } from '@avchetan/db/sqlite';
 import { describeError, formatDay, formatTime, parseLastError } from '@avchetan/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useActiveCategories } from '../../src/queries/corrections';
 import { useCategoryNames, useLogDetail } from '../../src/queries/entries';
 import { useSetPrivacy } from '../../src/queries/private';
@@ -26,6 +26,7 @@ import { privatePrefix, WaitsForLocalAi } from '../../src/ui/private-mark';
 import { retryNote, willRetry } from '../../src/ui/retry-note';
 import { StatusBadge } from '../../src/ui/status-badge';
 import { TaskRow } from '../../src/ui/task-row';
+import { Text } from '../../src/ui/text';
 
 /** Title and category: a fix here also teaches the AI (product/correction-feedback.md). */
 function ActivityEditor({ activity, onClose }: { activity: Activity; onClose: () => void }) {
@@ -58,7 +59,7 @@ function ActivityEditor({ activity, onClose }: { activity: Activity; onClose: ()
               onPress={() => setCategoryId(category.id)}
               className={`rounded-full px-3 py-1.5 ${selected ? 'bg-accent' : 'border border-line'}`}
             >
-              <Text className={`text-sm ${selected ? 'text-white' : 'text-ink'}`}>
+              <Text className={`text-sm ${selected ? 'text-onAccent' : 'text-ink'}`}>
                 {category.name}
               </Text>
             </Pressable>
@@ -257,7 +258,6 @@ export default function LogScreen() {
     );
   }
   if (detail.isError) {
-    // Before, a failed read left a blank page.
     return (
       <View className="flex-1 gap-3 bg-surface p-6">
         <Text className="text-sm text-ink">Couldn't open this entry.</Text>

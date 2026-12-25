@@ -1,9 +1,9 @@
 import { waitsForLocalAi } from '@avchetan/core';
 import type { RawLog } from '@avchetan/db/sqlite';
 import { createLogger } from '@avchetan/shared';
-import { Text } from 'react-native';
 import { openGuidePage } from '../help';
 import { useOrganizingSetup } from '../queries/private';
+import { Text } from './text';
 
 const log = createLogger('days');
 

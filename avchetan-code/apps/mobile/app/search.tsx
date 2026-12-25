@@ -11,7 +11,7 @@ import { type HighlightPart, type RawLog, TASK_STATE_LABELS, taskState } from '@
 import { formatDueDate, formatTime, localDate } from '@avchetan/shared';
 import { router } from 'expo-router';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useToday } from '../src/queries/days';
 import {
   SEARCH_PAGE,
@@ -26,12 +26,13 @@ import { useSearchState } from '../src/stores/search';
 import { usePalette } from '../src/theme/theme';
 import { Chip, SectionTitle } from '../src/ui/parts';
 import { PickSheet } from '../src/ui/pick-sheet';
+import { Text, TextInput } from '../src/ui/text';
 
 /** Waits this long after the last key before searching. */
 const TYPING_PAUSE_MS = 150;
 
 /**
- * Search, from the icon on Days and Tasks (docs/product/finding-and-using-data.md#1-plain-search):
+ * Search, from the icon on Today and Tasks (docs/product/finding-and-using-data.md#1-plain-search):
  * the words you typed, on this phone, narrowed by the filters, and the hub's *Similar entries*
  * when it can be reached. The text and filters are kept while you open a result.
  */
@@ -334,7 +335,7 @@ function Row(props: { onPress: () => void; children: ReactNode }) {
   );
 }
 
-/** Opens the entry's day on Days, scrolled to it. */
+/** Opens the entry's day on Today, scrolled to it. */
 function EntryResult(props: { log: RawLog; parts: readonly HighlightPart[] }) {
   const { log } = props;
   const today = useToday();
@@ -351,8 +352,7 @@ function EntryResult(props: { log: RawLog; parts: readonly HighlightPart[] }) {
   );
 }
 
-/** Text with the found words marked. NativeWind's `bg-accent/30` draws nothing on Android, so
- * the mark colour is the palette's accent with an alpha suffix. */
+/** Found words marked in the accent with an alpha suffix (`bg-accent/30` draws nothing on Android). */
 function Highlighted(props: { parts: readonly HighlightPart[] }) {
   const palette = usePalette();
   return (

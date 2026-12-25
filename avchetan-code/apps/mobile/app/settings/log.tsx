@@ -1,9 +1,10 @@
 import { createLogger, formatLogRecord, type LogRecord } from '@avchetan/shared';
 import { useState } from 'react';
-import { ScrollView, Share, Text, View } from 'react-native';
+import { ScrollView, Share, View } from 'react-native';
 import { appLog } from '../../src/platform/app-log';
 import { DetailedLogSwitch } from '../../src/ui/detailed-log-switch';
 import { Button } from '../../src/ui/parts';
+import { Text } from '../../src/ui/text';
 
 const log = createLogger('settings');
 

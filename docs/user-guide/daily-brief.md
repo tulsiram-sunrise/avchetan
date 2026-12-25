@@ -1,6 +1,6 @@
 # Daily brief
 
-Every evening, Avchetan can write a short look back at your day. It appears at the top of the day in **Today** on your PC and **Days** on your phone.
+Every evening, Avchetan can write a short look back at your day. It appears at the top of the day in **Today** on your PC and your phone.
 
 A brief has two parts, like an answer in Ask. Under **You wrote** is what your day's entries, tasks and chores say:
 
@@ -41,7 +41,7 @@ Each device has its own setting. Your hub follows the device you used most recen
 ## Reminders
 
 - **Windows:** a notification *"Your daily brief is ready"* when your PC makes it or gets it from the hub. Click it to open that day.
-- **Android:** once today has an entry, **Days** asks once: *"Get a reminder at 21:00 when your day's brief is ready?"* Tap **Turn on** and allow notifications. On days you logged something, a reminder arrives at the brief time, or up to an hour later when Android saves battery. Tap it to open that day and see the brief.
+- **Android:** once today has an entry, **Today** asks once: *"Get a reminder at 21:00 when your day's brief is ready?"* Tap **Turn on** and allow notifications. On days you logged something, a reminder arrives at the brief time, or up to an hour later when Android saves battery. Tap it to open that day and see the brief.
 
 If you tapped **Not now**, or Android didn't allow notifications, turn **Remind me** on in **More → Daily brief**. If Android still refuses, allow notifications for Avchetan in Android's **Settings → Apps → Avchetan → Notifications**.
 
@@ -51,7 +51,7 @@ The brief is made from that day's entries, so they go to your answers model. Pri
 
 ## Your week (Sundays)
 
-On Sundays, Days also shows a **Your week** card under the brief, for Monday to Sunday:
+On Sundays, Today also shows a **Your week** card under the brief, for Monday to Sunday:
 
 ```
 Your week · 2 Nov – 8 Nov
@@ -76,7 +76,7 @@ Short nights may be what drains your energy; an earlier bedtime could help.
 ## Check it worked
 
 1. Log something today, for example `Walked 30 min #walk`.
-2. In **Days**, on today, tap or click **Make the brief now**.
+2. In **Today**, on today, tap or click **Make the brief now**.
 3. After a few seconds (up to a minute or two with a model on a PC without a graphics card), the brief appears at the top of the day.
 
 ## Common problems

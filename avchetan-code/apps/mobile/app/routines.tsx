@@ -3,7 +3,7 @@ import { type Routine, starterRoutineId } from '@avchetan/db/sqlite';
 import { isValidLocalTime } from '@avchetan/shared';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Switch, View } from 'react-native';
 import { useDayCoverageOn, useSetDayCoverageOn, useToday } from '../src/queries/days';
 import { useRing } from '../src/queries/reminders';
 import {
@@ -13,6 +13,7 @@ import {
   useRoutines,
 } from '../src/queries/routines';
 import { Button, Failure, Field, SectionTitle } from '../src/ui/parts';
+import { Text } from '../src/ui/text';
 import { useUndo } from '../src/ui/undo-bar';
 
 const KIND_LABEL: Record<string, string> = { confirm: 'Tick off', assumed: 'Assumed' };
@@ -134,7 +135,7 @@ function DayCoverageSetting() {
       <View className="gap-3 px-4">
         <View className="flex-row items-center justify-between">
           <View className="flex-1 pr-3">
-            <Text className="text-base text-ink">Show day coverage in Days</Text>
+            <Text className="text-base text-ink">Show day coverage in Today</Text>
             <Text className="text-sm text-inkMuted">
               How much of each day is accounted for: what you logged with a duration, plus routines
               such as sleep and work hours, plus 15% for small things nobody logs. The rest shows as
@@ -142,7 +143,7 @@ function DayCoverageSetting() {
             </Text>
           </View>
           <Switch
-            accessibilityLabel="Show day coverage in Days"
+            accessibilityLabel="Show day coverage in Today"
             value={on.data ?? false}
             disabled={!on.isSuccess || set.isPending}
             onValueChange={(next) => set.mutate(next)}

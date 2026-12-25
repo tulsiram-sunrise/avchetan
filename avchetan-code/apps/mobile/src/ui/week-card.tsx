@@ -1,9 +1,10 @@
 import { reviewFindings, reviewReading, weekChangesText, weekTotalsText } from '@avchetan/core';
 import { formatLocalDate } from '@avchetan/shared';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useMakeBrief, useWeeklyReview, useWeekSummary } from '../queries/brief';
 import { PartHeading } from './daily-brief';
 import { Button, Failure } from './parts';
+import { Text } from './text';
 
 const short = (day: string) => formatLocalDate(day, { day: 'numeric', month: 'short' });
 

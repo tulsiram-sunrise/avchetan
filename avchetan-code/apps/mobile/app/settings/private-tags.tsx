@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useAddPrivateTag, usePrivateTags, useSetTagPrivate } from '../../src/queries/private';
 import { Button, Failure, Field } from '../../src/ui/parts';
+import { Text } from '../../src/ui/text';
 
 /** More → Private tags (docs/product/private-entries.md#private-tags). */
 export default function PrivateTagsScreen() {

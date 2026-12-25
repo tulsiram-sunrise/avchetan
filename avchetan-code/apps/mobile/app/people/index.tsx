@@ -1,7 +1,7 @@
 import { LIST_PAGE, type PersonSummary } from '@avchetan/db/sqlite';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 import { useToday } from '../../src/queries/days';
 import {
   useDismissPair,
@@ -14,6 +14,7 @@ import {
 import { usePalette } from '../../src/theme/theme';
 import { Button, Failure, ShowMore } from '../../src/ui/parts';
 import { shortDay } from '../../src/ui/task-promises';
+import { Text, TextInput } from '../../src/ui/text';
 
 function summaryLine(row: PersonSummary, today: string): string {
   const parts: string[] = [];

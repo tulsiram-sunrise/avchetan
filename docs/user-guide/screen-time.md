@@ -12,7 +12,7 @@ Avchetan can count how long each app is in front on your PC, hour by hour and by
 
 ## Turn it on
 
-After updating to v0.8.0, **Days** asks once: *Avchetan can count how long you spend in each app. Turn on?* Choose **Turn on**, or **Not now** to leave it off.
+After updating to v0.8.0, **Today** asks once: *Avchetan can count how long you spend in each app. Turn on?* Choose **Turn on**, or **Not now** to leave it off.
 
 Any time later:
 
@@ -48,9 +48,9 @@ Right-click the tray icon:
 - **Pause window context and screen time for 1 hour** pauses both. While paused, the item reads **Resume window context and screen time (paused until 14:30)**; click it to resume early. It turns back on by itself. With screen time off, the item pauses only window context.
 - **Forget the last hour** drops everything screen time recorded on this PC in the last hour, whether it was saved yet or not. It is greyed out while screen time is off.
 
-## The Screen time card on Days
+## The Screen time card on Today
 
-Each day on **Today** (PC) and **Days** (phone) has a **Screen time** card with the day's total from all your PCs, on the PC and on your phone (the phone shows the PC's time once it has synced; it doesn't count its own). Click or tap it to open it. On the PC, **Insights → Screen time** shows the same card already open, with ← and → or the date to go back through earlier days:
+Each day on **Today** on the PC and the phone has a **Screen time** card with the day's total from all your PCs, on the PC and on your phone (the phone shows the PC's time once it has synced; it doesn't count its own). Click or tap it to open it. On the PC, **Insights → Screen time** (on the phone **More → Screen time**, or **Insights** in the grouped tabs) shows the same card already open, with ← and → (and the date, on the PC) to go back through earlier days:
 
 - **Projects first**, each with a bar, then **No project** with its first apps in brackets. Click a line to see its apps and their minutes. Under an editor, an IDE or a design tool, the line also lists its [names](#the-settings) with their minutes, for example *avchetan 2 h 10 min · client-site 40 min*.
 - **Focus:** each focus block with its times, its project (or its app) and how long it was. **Log as activity** makes a normal activity from it, such as *Focused on Engineering, 10:05–11:40*, with its minutes, in the project's usual category (or **Work**). No AI is used. The block then says **Logged ✓**. If you delete that activity, the block shows **Log as activity** again.
@@ -75,7 +75,7 @@ A day with no screen time has no card. If screen time is off, today on the PC sh
 
 ## Trends, patterns and project pages
 
-- **Trends:** pick **screen time** or **screen time after 23:00** as the number ([Trends](capture-on-windows.md#trends)). Each bar adds up the minutes from every PC. Time after midnight counts for the evening before, the same as on the card. Click a day's bar to open that day on **Days**, where its apps are.
+- **Trends:** pick **screen time** or **screen time after 23:00** as the number ([Trends](capture-on-windows.md#trends)). Each bar adds up the minutes from every PC. Time after midnight counts for the evening before, the same as on the card. Click a day's bar to open that day on **Today**, where its apps are.
 - **Patterns:** the weekly review can find screen time going with how you felt, for example *45 min or more on screen after 23:00 the night before* on days you wrote low energy, *6 h or more on screen*, or *2 focus blocks or more*. As with any pattern, it needs at least 3 days, and it compares only days that have screen time.
 - **Project pages:** a project shows its screen time beside its logged time: *screen time: 6 h this month · 40 h in all*.
 

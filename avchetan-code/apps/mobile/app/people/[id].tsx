@@ -2,7 +2,7 @@ import { LIST_PAGE, type PromiseItem } from '@avchetan/db/sqlite';
 import { localDate } from '@avchetan/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useToday } from '../../src/queries/days';
 import {
   useMergePerson,
@@ -16,6 +16,7 @@ import { Button, Failure, Field, SectionTitle, ShowMore } from '../../src/ui/par
 import { privatePrefix } from '../../src/ui/private-mark';
 import { shortDay } from '../../src/ui/task-promises';
 import { TaskCheck } from '../../src/ui/task-row';
+import { Text } from '../../src/ui/text';
 
 /** One person: last seen, what you owe, what you wait on them for, and their entries. */
 export default function PersonScreen() {

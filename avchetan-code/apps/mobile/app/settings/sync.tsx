@@ -1,7 +1,7 @@
 import { describeSync } from '@avchetan/sync';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { ScrollView, Switch, View } from 'react-native';
 import {
   useConnection,
   useRemoveConnection,
@@ -10,6 +10,7 @@ import {
   useSyncStatus,
 } from '../../src/queries/sync';
 import { Button, Failure, Field, HelpLink, SetupCheckLink } from '../../src/ui/parts';
+import { Text } from '../../src/ui/text';
 
 function SyncStatusLine() {
   const status = useSyncStatus();

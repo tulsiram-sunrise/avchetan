@@ -9,7 +9,7 @@ import {
 import { formatDueDate, formatLocalDate, localDate } from '@avchetan/shared';
 import { router } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import {
   useCollectionEntries,
   useCollectionOpenTasks,
@@ -21,6 +21,7 @@ import { appTimeZone } from '../services/time-zone';
 import { EntryRow } from './entry-row';
 import { SectionTitle, ShowMore } from './parts';
 import { TaskRow } from './task-row';
+import { Text } from './text';
 
 const NO_ENTRIES: RawLog[] = [];
 const NO_ACTIVITIES: Activity[] = [];

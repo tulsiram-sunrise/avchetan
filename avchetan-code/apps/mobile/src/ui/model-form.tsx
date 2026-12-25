@@ -6,7 +6,7 @@ import {
   PROVIDER_ADAPTERS,
 } from '@avchetan/core';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import {
   useHasApiKey,
   useRemoveApiKey,
@@ -15,6 +15,7 @@ import {
   useTestModel,
 } from '../queries/ai-models';
 import { Button, Failure, Field } from './parts';
+import { Text } from './text';
 
 /** Offered in this order: free first. */
 const PROVIDERS: readonly LlmProvider[] = [
@@ -112,7 +113,7 @@ function ModelForm({ slot, saved }: { slot: ModelSlot; saved: ModelConfig | null
             }`}
             onPress={() => chooseProvider(id)}
           >
-            <Text className={`text-sm ${id === provider ? 'text-white' : 'text-ink'}`}>
+            <Text className={`text-sm ${id === provider ? 'text-onAccent' : 'text-ink'}`}>
               {PROVIDER_ADAPTERS[id].label}
               {PROVIDER_ADAPTERS[id].preview ? ' (Preview)' : ''}
             </Text>

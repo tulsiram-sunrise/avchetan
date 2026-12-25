@@ -1,8 +1,9 @@
 import { isValidTimeZone, knownTimeZones, systemTimeZone } from '@avchetan/shared';
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 import { useSetTimeZone, useTimeZoneChoice } from '../../src/queries/time-zone';
 import { Failure, Field } from '../../src/ui/parts';
+import { Text } from '../../src/ui/text';
 
 /** More → Time zone (docs/user-guide/capture-on-android.md#time-zone): per phone, not synced. */
 export default function TimeZoneScreen() {

@@ -8,11 +8,12 @@ import {
 } from '@avchetan/core';
 import type { Activity } from '@avchetan/db/sqlite';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useEditActivityNumbers } from '../queries/writes';
 import { usePalette } from '../theme/theme';
 import { Button, Failure } from './parts';
 import { PickSheet } from './pick-sheet';
+import { Text, TextInput } from './text';
 
 /**
  * An activity's numbers, one row each: what it is (tap to choose) and the value. Typed units are

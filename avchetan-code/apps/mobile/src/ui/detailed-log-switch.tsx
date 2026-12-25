@@ -6,10 +6,11 @@ import {
 } from '@avchetan/core';
 import { formatTime, toAppError } from '@avchetan/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { detailedLog } from '../platform/app-log';
 import { useServices } from '../services-context';
 import { Button, HelpLink } from './parts';
+import { Text } from './text';
 
 const detailedLogQuery = ['settings', DETAILED_LOG_SETTING.key] as const;
 

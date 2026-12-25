@@ -1,7 +1,7 @@
 import { BACKUPS_KEPT, type ExportKind, loadBackupFolder } from '@avchetan/db/sqlite';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useBackupsWaitForKey, useRecoveryState } from '../../src/queries/recovery-key';
 import {
   backUpNow,
@@ -12,6 +12,7 @@ import {
 import { useServices } from '../../src/services-context';
 import { Button, Failure, HelpLink } from '../../src/ui/parts';
 import { RecoveryKeySection } from '../../src/ui/recovery-key';
+import { Text } from '../../src/ui/text';
 
 const BACKUPS_KEY = ['native', 'backups'] as const;
 const FOLDER_KEY = ['backups', 'folder'] as const;

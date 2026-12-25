@@ -2,9 +2,10 @@ import { toAppError } from '@avchetan/shared';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Linking, ScrollView, Text, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 import { usePair } from '../../src/queries/sync';
 import { Button, Failure, Field } from '../../src/ui/parts';
+import { Text } from '../../src/ui/text';
 
 const CODE_LIFETIME =
   'The code works once, for 10 minutes. Pairing makes this phone its own key: everything it and your hub send each other is encrypted, at home or away.';

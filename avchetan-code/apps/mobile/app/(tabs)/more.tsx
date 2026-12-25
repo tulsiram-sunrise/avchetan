@@ -1,10 +1,11 @@
 import { createLogger } from '@avchetan/shared';
 import Constants from 'expo-constants';
 import { type Href, router } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { openGuide, openReportProblem } from '../../src/help';
 import { CaptureButton } from '../../src/ui/capture-button';
 import { SectionTitle } from '../../src/ui/parts';
+import { Text } from '../../src/ui/text';
 
 const log = createLogger('more');
 
@@ -13,26 +14,53 @@ type Item = { title: string; hint: string } & (
   | { link: () => Promise<unknown>; failure: string }
 );
 
-/** Grouped as in docs/product/finding-and-using-data.md#6-grouped-more-menu-phone. */
+/**
+ * Grouped as every menu is (docs/product/new-look.md §2): Plan · People · Insights · Library ·
+ * Settings, then Help. The tab bar's own tabs are listed here too, so this list always has it all.
+ */
 const GROUPS: { title: string; items: Item[] }[] = [
   {
-    title: 'Your stuff',
+    title: 'Plan',
     items: [
+      { title: 'Tasks', hint: 'What to do today, soon and some day.', href: '/tasks' },
       { title: 'Routines', hint: 'Chores to tick off, sleep and work hours.', href: '/routines' },
+    ],
+  },
+  {
+    title: 'People',
+    items: [{ title: 'People', hint: 'Who you saw, and what you promised.', href: '/people' }],
+  },
+  {
+    title: 'Insights',
+    items: [
+      { title: 'Trends', hint: 'Your numbers over weeks, months and a year.', href: '/trends' },
+      {
+        title: 'Screen time',
+        hint: 'Time in each app on your PC, day by day.',
+        href: '/screen-time',
+      },
+    ],
+  },
+  {
+    title: 'Library',
+    items: [
+      { title: 'Projects', hint: "Each project's entries, totals and tasks.", href: '/projects' },
+      { title: 'Tags', hint: "Each tag's entries, totals and tasks.", href: '/tags' },
+    ],
+  },
+  {
+    title: 'Settings',
+    items: [
+      {
+        title: 'Appearance',
+        hint: 'Theme, tabs, and light or dark.',
+        href: '/settings/appearance',
+      },
       {
         title: 'Reminders',
         hint: 'Whether this phone rings, and at the exact minute.',
         href: '/settings/reminders',
       },
-      { title: 'People', hint: 'Who you saw, and what you promised.', href: '/people' },
-      { title: 'Tags', hint: "Each tag's entries, totals and tasks.", href: '/tags' },
-      { title: 'Projects', hint: "Each project's entries, totals and tasks.", href: '/projects' },
-      { title: 'Trends', hint: 'Your numbers over weeks, months and a year.', href: '/trends' },
-    ],
-  },
-  {
-    title: 'AI and capture',
-    items: [
       {
         title: 'AI models',
         hint: 'Choose who organizes and answers.',
@@ -49,11 +77,6 @@ const GROUPS: { title: string; items: Item[] }[] = [
         hint: 'Your fixes the AI follows, and forgetting them.',
         href: '/settings/learned',
       },
-    ],
-  },
-  {
-    title: 'Privacy',
-    items: [
       {
         title: 'App lock',
         hint: 'Unlock with your fingerprint, face or PIN.',
@@ -64,11 +87,6 @@ const GROUPS: { title: string; items: Item[] }[] = [
         hint: 'Tags that keep an entry away from cloud AI.',
         href: '/settings/private-tags',
       },
-    ],
-  },
-  {
-    title: 'Connection and data',
-    items: [
       { title: 'Sync', hint: 'Connect to your Avchetan server.', href: '/settings/sync' },
       { title: 'Your data', hint: 'Export everything, and daily backups.', href: '/settings/data' },
       {
@@ -76,11 +94,6 @@ const GROUPS: { title: string; items: Item[] }[] = [
         hint: "Find out why something doesn't work.",
         href: '/settings/check',
       },
-    ],
-  },
-  {
-    title: 'General',
-    items: [
       {
         title: 'Time zone',
         hint: 'Which day an entry belongs to, on this phone.',

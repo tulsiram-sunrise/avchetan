@@ -7,7 +7,7 @@ import {
 import { describeError } from '@avchetan/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
-import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import {
   localeReadiness,
   phoneLocale,
@@ -16,6 +16,7 @@ import {
 } from '../../src/services/speech';
 import { useServices } from '../../src/services-context';
 import { Button, Failure, HelpLink } from '../../src/ui/parts';
+import { Text } from '../../src/ui/text';
 
 const LABELS: Record<SpeechLocale, string> = {
   mixed: 'Hindi + English (switches as you speak)',

@@ -1,8 +1,9 @@
 import { coverageIsBare, coverageText } from '@avchetan/core';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useDayCoverage, useDayCoverageOn } from '../queries/days';
 import { usePalette } from '../theme/theme';
 import { SectionTitle } from './parts';
+import { Text } from './text';
 
 /**
  * How much of the day is accounted for, when turned on in More → Routines

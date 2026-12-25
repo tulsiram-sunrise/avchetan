@@ -2,9 +2,10 @@ import type { PromiseLink, Task } from '@avchetan/db/sqlite';
 import { formatDueDate } from '@avchetan/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useLinkPromise, usePeople, usePromiseLinks, useUnlinkPromise } from '../queries/people';
 import { Button, Failure, Field } from './parts';
+import { Text } from './text';
 
 /** "Tue 4 Nov", with the year when it isn't this year's. */
 export const shortDay = formatDueDate;

@@ -1,13 +1,14 @@
 import { type CommandOutcome, type CommandPlan, parseCommand } from '@avchetan/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useAppLock } from '../services/app-lock';
 import { phoneSuggestions, planPhoneCommand } from '../services/command-plan';
 import { phoneCommandDeps } from '../services/commands';
 import { useServices } from '../services-context';
 import { useUnlock } from './lock-screen';
 import { Button, Failure } from './parts';
+import { Text } from './text';
 
 /**
  * The capture box while the text starts with `/` (§14 of tasks-routines-reminders.md): what the

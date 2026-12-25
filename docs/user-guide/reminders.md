@@ -5,7 +5,7 @@
 
 ## Set a reminder on a task
 
-**On the phone:** tap the task on **Tasks** (or on **Days**), tap **Remind me**, write the day (`2026-11-25`) and the time (`16:00`, 24-hour), then **Save reminder**.
+**On the phone:** tap the task on **Tasks** (or on **Today**), tap **Remind me**, write the day (`2026-11-25`) and the time (`16:00`, 24-hour), then **Save reminder**.
 
 **On the PC:** click **More** on the task, then **Remind me…**, pick the day and time, then **Save reminder**.
 

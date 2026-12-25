@@ -3,7 +3,7 @@ import { groupRecoveryKey, type RecoveryKey, recoveryKeyFileText } from '@avchet
 import { router } from 'expo-router';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { openGuidePage } from '../help';
 import { useDeviceLockAvailable } from '../queries/app-lock';
 import {
@@ -16,6 +16,7 @@ import { appTimeZone } from '../services/time-zone';
 import { useServices } from '../services-context';
 import { usePalette } from '../theme/theme';
 import { Button, Failure, Field } from './parts';
+import { Text } from './text';
 
 export function RecoveryGuideLink() {
   return (

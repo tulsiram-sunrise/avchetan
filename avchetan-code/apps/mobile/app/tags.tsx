@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 import { useTagList } from '../src/queries/collections';
+import { Text } from '../src/ui/text';
 
 /** Every tag; tap one for its page. Renaming and merging stay on the PC. */
 export default function TagsScreen() {
