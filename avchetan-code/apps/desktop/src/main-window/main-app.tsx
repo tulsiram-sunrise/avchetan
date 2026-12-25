@@ -10,6 +10,7 @@ import { isHidden, useLockStatus } from '../use-lock';
 import { CategoriesPage } from './categories-page';
 import { CheckPage } from './check-page';
 import { DaysPage } from './days-page';
+import { FollowMaterial } from './follow-material';
 import { CommandPalette } from './frame/command-palette';
 import { MainFrame } from './frame/main-frame';
 import type { PaletteItem } from './frame/palette-items';
@@ -216,6 +217,7 @@ export function MainApp(props: {
 
   return (
     <UndoProvider>
+      <FollowMaterial />
       <MainFrame
         view={view}
         onOpen={openSection}

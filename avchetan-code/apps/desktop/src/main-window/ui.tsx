@@ -4,8 +4,7 @@ import { isConnectionError } from '@avchetan/sync';
 import { type ReactNode, useState } from 'react';
 import { HelpLink, SetupCheckLink } from '../help-link';
 
-export const panelClass =
-  'flex flex-col divide-y divide-line rounded-[var(--radius-panel)] border border-line bg-surface-raised';
+export const panelClass = 'flex flex-col divide-y divide-line panel';
 export const fieldClass = 'rounded-lg border border-line bg-surface-raised px-2 py-1 text-sm';
 
 export function QuietButton(props: {

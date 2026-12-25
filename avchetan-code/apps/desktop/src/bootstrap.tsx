@@ -79,7 +79,7 @@ export async function bootstrap(
 
 function StartupError(props: { code: string }) {
   return (
-    <div className="m-3 rounded-[var(--radius-panel)] border border-line bg-surface-raised p-4 text-sm">
+    <div className="m-3 panel p-panel text-sm">
       <p className="font-medium">Avchetan couldn't open its database.</p>
       <p className="mt-1 text-ink-muted">
         Quit Avchetan from the tray and start it again. If that doesn't help, follow the guide.

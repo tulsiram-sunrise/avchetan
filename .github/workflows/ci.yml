@@ -237,6 +237,42 @@ jobs:
           done
           exit $missing
 
+  desktop-looks:
+    name: Desktop looks (screenshots)
+    # Microsoft Edge draws the pages as the app's WebView2 does; the pictures were taken on Windows.
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: avchetan-code
+    env:
+      LEFTHOOK: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: avchetan-code/package.json
+          cache: true
+          cache_dependency_path: avchetan-code/pnpm-lock.yaml
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @avchetan/desktop looks
+
+      # The pictures taken and how they differ, to look at (or to take as the new ones).
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-looks
+          path: |
+            avchetan-code/apps/desktop/test-results/
+            avchetan-code/apps/desktop/playwright-report/
+          retention-days: 7
+
   desktop-rust:
     name: Desktop shell (rustfmt, clippy)
     runs-on: windows-latest

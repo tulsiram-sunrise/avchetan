@@ -17,7 +17,8 @@
     "coverage": "vitest run --passWithNoTests --coverage --coverage.reporter=text-summary --coverage.include=src/**",
     "demo:seed": "tsx scripts/seed-demo.ts",
     "demo:bench": "tsx scripts/bench-demo.ts",
-    "bench:usage": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/bench-usage.ps1"
+    "bench:usage": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/bench-usage.ps1",
+    "looks": "vite build && playwright test"
   },
   "dependencies": {
     "@avchetan/core": "workspace:*",
@@ -41,6 +42,7 @@
     "zustand": "5.0.16"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.3",
     "@tauri-apps/cli": "2.12.4",
     "@testing-library/dom": "10.4.2",

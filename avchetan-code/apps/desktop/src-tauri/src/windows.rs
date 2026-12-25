@@ -38,8 +38,7 @@ pub const MAIN_VIEWS: [&str; 14] = [
 /// Hide the dock this long after it loses focus, unless it got focus back (tray clicks).
 const BLUR_HIDE_DELAY: Duration = Duration::from_millis(100);
 
-/// Tray: show the dock, or hide it if it is already in front. No window context: the window in
-/// front is the taskbar.
+/// Tray: show the dock, or hide it if already in front. No window context: the taskbar is in front.
 pub fn toggle_dock<R: Runtime>(app: &AppHandle<R>) {
     toggle(app, false);
 }
@@ -236,6 +235,7 @@ pub fn open_main<R: Runtime>(
         .title("Avchetan")
         .inner_size(1000.0, 700.0)
         .min_inner_size(640.0, 480.0)
+        .transparent(crate::main_look::can_show_mica())
         .initialization_script(&script)
         .build()
         .map(|_| ())

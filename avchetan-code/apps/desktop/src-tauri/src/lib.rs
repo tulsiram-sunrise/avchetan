@@ -13,6 +13,7 @@ mod dock_look;
 mod error;
 mod export_zip;
 mod hotkey;
+mod main_look;
 mod mdns;
 mod notify;
 mod screen_time;
@@ -162,6 +163,7 @@ pub fn run() {
             windows::dock_hide,
             dock_look::dock_look,
             dock_look::dock_fit,
+            main_look::main_material,
             windows::main_open,
             hotkey::hotkey_status,
             hotkey::hotkey_set,

@@ -50,7 +50,7 @@ export const bento: Theme = {
     onAccent: '#121212',
     onDanger: '#0D0D0D',
     chart: ['#D9F99D', '#8BBF4A', '#3A4A22'],
-    tiles: ['#2F4A10', '#0B3B57', '#5A2410', '#3B1F6E'],
+    tiles: ['#263D0C', '#0B3B57', '#5A2410', '#3B1F6E'],
     shadow: 'rgba(0,0,0,0.4)',
   },
 };

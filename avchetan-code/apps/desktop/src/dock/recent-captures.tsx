@@ -40,7 +40,7 @@ export function RecentCaptures() {
           title={index === highlight ? 'Enter opens this day' : undefined}
           className={`flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm ${dockRowClass(index === highlight)}`}
         >
-          <span className="w-11 shrink-0 pt-px text-xs tabular-nums text-ink-muted">
+          <span className="w-11 shrink-0 pt-px text-xs font-numbers tabular-nums text-ink-muted">
             {formatTime(rawLog.capturedAt)}
           </span>
           <span className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap break-words">

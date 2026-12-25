@@ -2,6 +2,8 @@
 
 Choose how Avchetan looks in **Settings → Appearance**. Coming in v0.9.0: this page grows as the new look is built ([plan](../product/new-look.md)).
 
+A theme changes how the pages look (colours, fonts, corners, shadows and how Today shows your day), never what they hold: every entry, button and setting is there in every theme.
+
 ## Theme
 
 Six themes, each in light and dark:
@@ -16,6 +18,17 @@ Six themes, each in light and dark:
 | **Mica** | Windows 11's own look, see-through panels |
 
 The theme you pick **follows you to your other devices**. To keep a different one on this PC only, tick **Use a different theme on this PC** and pick it; your other devices keep theirs. Untick it to go back to the shared theme.
+
+How **Today** shows your entries:
+
+| Theme | Today |
+|---|---|
+| **Classic**, **Focus** | one list (Focus adds the day in four numbers at the top: entries, activities, tasks done, still due) |
+| **Calm**, **Mica** | a card for each entry |
+| **Journal** | a timeline, in a narrower reading column (every page keeps to it) |
+| **Bento** | coloured tiles, two across, with the day's four numbers on tiles at the top |
+
+**Mica** on Windows 11 puts Windows' own see-through material behind the main window, tinted by your wallpaper. With Windows 10, high contrast, or transparency effects turned off (Windows' battery saver turns them off) it shows a soft drawn background instead. With the other themes the main window's title bar takes the theme's colour on Windows 11.
 
 A theme reaches your other devices through your hub or server when they sync. Update the hub first: a hub on v0.8.1 or older holds the theme back until it is updated, and nothing is lost.
 

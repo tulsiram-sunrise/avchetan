@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { MainView } from '../../native/events';
+import { useShownTheme } from '../../queries/appearance';
 import { Icon } from './icon';
 import { groupOf, type NavItem } from './navigation';
 
@@ -118,8 +119,14 @@ export function TopBar(props: {
   );
 }
 
+/** The page; a theme with a reading column keeps it to a comfortable line length. */
 export function PageArea({ children }: { children: ReactNode }) {
-  return <main className="min-w-0 flex-1 overflow-y-auto p-6">{children}</main>;
+  const reading = useShownTheme().theme?.pages.column === 'reading';
+  return (
+    <main className="min-w-0 flex-1 overflow-y-auto p-6">
+      <div className={reading ? 'mx-auto w-full max-w-2xl' : 'contents'}>{children}</div>
+    </main>
+  );
 }
 
 export { ACTIVE };

@@ -23,6 +23,15 @@ export function createShell(invoke: Invoke) {
     dockBackdrop: () => callNative(invoke, 'dock_look', {}, backdropSchema),
     /** The dock's height in CSS pixels; the top stays put. */
     fitDock: (height: number) => callNative(invoke, 'dock_fit', { height }, z.null()),
+    /**
+     * Mica behind the main window, or else a title bar in `caption`'s colours (`#rrggbb`); true
+     * when Windows put Mica there (main_look.rs).
+     */
+    setMainMaterial: (
+      mica: boolean,
+      dark: boolean,
+      caption: { background: string; text: string },
+    ) => callNative(invoke, 'main_material', { mica, dark, caption }, z.boolean()),
     /** `day` (`YYYY-MM-DD`) opens that day in Days; `search` fills Search's box. */
     openMain: (
       view: MainView = 'timeline',

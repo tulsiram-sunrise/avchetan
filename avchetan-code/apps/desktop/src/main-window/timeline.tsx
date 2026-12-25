@@ -3,6 +3,7 @@ import type { Activity, RawLog, Task } from '@avchetan/db/sqlite';
 import { formatTime } from '@avchetan/shared';
 import { useEffect, useRef, useState } from 'react';
 import { StatusBadge } from '../dock/status-badge';
+import { ENTRY_CLASS, type EntryLook } from './day-entries';
 import { EntryClipboard } from './entry-clipboard';
 import { PrivateLock, WaitsForLocalAi } from './private-mark';
 import { ActivityRow, EntryActions, TaskRow } from './timeline-items';
@@ -24,6 +25,8 @@ export function TimelineEntry(props: {
   /** Tags on the entry or its activities; each chip opens its tag page. */
   tagPaths?: readonly string[];
   onOpenTag?: ((path: string) => void) | undefined;
+  /** How the theme draws Today's entries; a row in a list by default. */
+  look?: EntryLook;
 }) {
   const { rawLog, activities, tasks } = props;
   const window = windowContextOf(rawLog.context);
@@ -39,11 +42,11 @@ export function TimelineEntry(props: {
   return (
     <li
       ref={row}
-      className={`flex items-start gap-3 px-4 py-3 text-sm transition-shadow duration-700 ${
+      className={`flex items-start text-sm ${ENTRY_CLASS[props.look ?? 'list']} transition-shadow duration-700 ${
         outlined ? 'shadow-[inset_0_0_0_2px_var(--color-accent)]' : ''
       }`}
     >
-      <span className="w-12 shrink-0 tabular-nums text-ink-muted">
+      <span className="w-16 shrink-0 whitespace-nowrap font-numbers tabular-nums text-ink-muted">
         {formatTime(rawLog.capturedAt)}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-2">

@@ -185,7 +185,7 @@ function CalendarDay(props: {
     >
       {/* Only the number is highlighted, so the dots below keep their colours readable. */}
       <span
-        className={`flex h-8 w-8 items-center justify-center rounded-full tabular-nums leading-none ${
+        className={`flex h-8 w-8 items-center justify-center rounded-full font-numbers tabular-nums leading-none ${
           props.selected
             ? 'bg-accent font-semibold text-on-accent'
             : props.isToday

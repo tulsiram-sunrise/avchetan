@@ -110,10 +110,7 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
   const reading = 'lines' in text ? null : text.observation;
 
   return (
-    <section
-      aria-label="Daily brief"
-      className="flex flex-col gap-2 rounded-[var(--radius-panel)] border border-line bg-surface-raised p-4"
-    >
+    <section aria-label="Daily brief" className="flex flex-col gap-2 panel p-panel">
       <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
         Daily brief · {formatMadeAt(props.brief.updatedAt, props.day, timeZone.current())}
       </h2>
