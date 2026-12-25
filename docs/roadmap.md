@@ -490,7 +490,7 @@ Moved out of v0.9.0 on 2026-12-25 ([R42](open-questions.md#resolved)) so the new
 - **Live preview** of Today as you pick a theme, layout or colour; **Compact / Comfortable** density; **reduce motion** followed on both apps; Windows **high contrast** respected.
 - **Added 2026-12-25 (user):** a drawn **mic icon** in place of the 🎤 emoji (phone capture box, PC dock, widget); the phone's **Quick capture widget as a card with today** (4×2: date, entries and tasks still due, the write bar with the mic); **swiping sideways to change the day** on the phone's Today, anywhere but on task rows, which keep Done and Tomorrow ([R43](open-questions.md#resolved)).
 
-Days (one PR each, merged before the next): 1 the mic icon ✅ 2026-12-25 · 2 the widget card ✅ 2026-12-25 · 3 the day swipe · 4 own colours, the data · 5 colours on the PC · 6 colours on the phone · 7 the sample card and density · 8 reduce motion, high contrast, the guide, a review · 9 test build and release. Details in the [spec's plan](product/new-look.md#plan).
+Days (one PR each, merged before the next): 1 the mic icon ✅ 2026-12-25 · 2 the widget card ✅ 2026-12-25 · 3 the day swipe ✅ 2026-12-25 · 4 own colours, the data · 5 colours on the PC · 6 colours on the phone · 7 the sample card and density · 8 reduce motion, high contrast, the guide, a review · 9 test build and release. Details in the [spec's plan](product/new-look.md#plan).
 
 ---
 
