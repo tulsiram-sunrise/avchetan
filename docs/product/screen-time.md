@@ -26,7 +26,7 @@ It must stay what Avchetan is: **local-first, private, and free of model calls f
 | 12 | Accessibility, the user guide read through, a privacy and security review of the release | All |
 | 13 | Test build and release | All |
 
-**Later, in v0.10.0:** the phone records its own screen time (Android's usage access), and the phone finds the PC over Bluetooth on a button press. Both are phone-side native work, so they ship together ([roadmap](../roadmap.md#v0100--the-phones-screen-time-and-find-my-pc)).
+**Later:** the phone records its own screen time (Android's usage access) in v0.10.0 ([phone screen time](phone-screen-time.md)), and finds the PC over Bluetooth on a button press in v0.10.1 ([roadmap](../roadmap.md#v0101--screen-time-goals-and-find-my-pc)).
 
 ## 1. Turning it on
 
@@ -182,4 +182,4 @@ The author's first outline (kept outside the repository) was checked against the
 
 ## Not in v0.8.0
 
-Telling projects apart (the most specific rule wins, recognition words, a project name per hour, apps that follow your project): [v0.8.1](screen-time-projects.md). The phone's own screen time and finding the PC over Bluetooth ([v0.10.0](../roadmap.md#v0100--the-phones-screen-time-and-find-my-pc)); an alert for rapid app switching; screen-time goals or limits; browser page addresses; screen time on Linux or macOS (the PC app is Windows only).
+Telling projects apart (the most specific rule wins, recognition words, a project name per hour, apps that follow your project): [v0.8.1](screen-time-projects.md). The phone's own screen time and finding the PC over Bluetooth ([v0.10.0](../roadmap.md#v0100--the-phones-screen-time)); an alert for rapid app switching; screen-time goals or limits; browser page addresses; screen time on Linux or macOS (the PC app is Windows only).
