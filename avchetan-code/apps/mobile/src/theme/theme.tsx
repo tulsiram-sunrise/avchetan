@@ -12,8 +12,9 @@ import { StatusBar } from 'expo-status-bar';
 import { vars } from 'nativewind';
 import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import { useColorScheme, View } from 'react-native';
-import { type FontRole, familyFor } from './fonts';
+import { type FontRole, familyFor, navigationFonts } from './fonts';
 import { paletteVariables } from './palette-variables';
+import { shapeVariables } from './shape';
 
 /**
  * The theme this phone shows (docs/product/new-look.md §5, ADR-0040): its colours as NativeWind
@@ -71,6 +72,7 @@ export function AppTheme(props: { theme: Theme; scheme: ColorScheme; children: R
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navigation = {
     ...base,
+    fonts: navigationFonts(theme, base.fonts),
     colors: {
       ...base.colors,
       primary: palette.accent,
@@ -80,7 +82,10 @@ export function AppTheme(props: { theme: Theme; scheme: ColorScheme; children: R
       border: palette.line,
     },
   };
-  const style = useMemo(() => vars(paletteVariables(palette)), [palette]);
+  const style = useMemo(
+    () => vars({ ...paletteVariables(palette), ...shapeVariables(theme) }),
+    [palette, theme],
+  );
 
   return (
     <ShownTheme.Provider value={shown}>

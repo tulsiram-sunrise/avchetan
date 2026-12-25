@@ -1,18 +1,11 @@
 import { dayCategories, dayCategoryText, isSunday } from '@avchetan/core';
-import type { Task } from '@avchetan/db/sqlite';
-import {
-  createLogger,
-  formatLocalDate,
-  isValidLocalDate,
-  localDate,
-  toAppError,
-} from '@avchetan/shared';
+import type { RawLog, Task } from '@avchetan/db/sqlite';
+import { createLogger, formatLocalDate, isValidLocalDate, toAppError } from '@avchetan/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useExtractionMode, useSlotModel } from '../../src/queries/ai-models';
-import { useEntryTags } from '../../src/queries/collections';
 import {
   useDayActivities,
   useDayEntries,
@@ -22,12 +15,10 @@ import {
   useSetOverdueOpen,
   useToday,
 } from '../../src/queries/days';
-import { useExtracted, usePendingCount } from '../../src/queries/entries';
+import { usePendingCount } from '../../src/queries/entries';
 import { useRecoveryState } from '../../src/queries/recovery-key';
 import { useConnection } from '../../src/queries/sync';
 import { needsSetup } from '../../src/services/first-run';
-import { byRawLog } from '../../src/services/grouping';
-import { appTimeZone } from '../../src/services/time-zone';
 import { useServices } from '../../src/services-context';
 import { usePalette } from '../../src/theme/theme';
 import { CaptureButton, useAddSymbol } from '../../src/ui/capture-button';
@@ -36,17 +27,19 @@ import { ConflictNotices } from '../../src/ui/conflict-notices';
 import { DailyBrief } from '../../src/ui/daily-brief';
 import { DayCalendar } from '../../src/ui/day-calendar';
 import { DayCoverageCard } from '../../src/ui/day-coverage-card';
+import { DayEntryList } from '../../src/ui/day-entries';
 import { DownloadBanner } from '../../src/ui/download-banner';
-import { EntryRow } from '../../src/ui/entry-row';
 import { SectionTitle } from '../../src/ui/parts';
 import { RecoveryKeyBanner } from '../../src/ui/recovery-key';
 import { ScreenTimeCard } from '../../src/ui/screen-time-card';
+import { SummaryRow } from '../../src/ui/summary-row';
 import { SyncWarningBanner } from '../../src/ui/sync-warning-banner';
 import { TaskRow } from '../../src/ui/task-row';
 import { Text } from '../../src/ui/text';
 import { WeekCard } from '../../src/ui/week-card';
 
 const log = createLogger('days');
+const NO_ENTRIES: RawLog[] = [];
 
 /**
  * Shown until the phone can organize entries: with no hub and no model, entries only wait. The
@@ -147,11 +140,6 @@ function DayContent(props: { day: string; today: string; entryInView: string | n
   const dayActivities = useDayActivities(day);
   const tasks = useDayTasks(day, today);
   const categories = useResolvedCategories();
-  const ids = useMemo(() => (entries.data ?? []).map((log) => log.id), [entries.data]);
-  const extracted = useExtracted(ids);
-  const tagsOf = useEntryTags(ids);
-  const activitiesOf = useMemo(() => byRawLog(extracted.data?.activities), [extracted.data]);
-  const tasksOf = useMemo(() => byRawLog(extracted.data?.tasks), [extracted.data]);
 
   const summary: string[] = [];
   const count = entries.data?.length ?? 0;
@@ -192,9 +180,10 @@ function DayContent(props: { day: string; today: string; entryInView: string | n
       <RecoveryKeyBanner />
       <ConflictNotices />
       <View className="gap-1 px-4 pt-3">
-        <Text className="text-base font-semibold text-ink">
+        <Text font="heading" className="text-base font-semibold text-ink">
           {formatLocalDate(day, { weekday: 'long', day: 'numeric', month: 'long' })}
         </Text>
+        <SummaryRow entries={count} activities={dayActivities.data} tasks={tasks.data} />
         <DailyBrief
           day={day}
           today={today}
@@ -228,28 +217,12 @@ function DayContent(props: { day: string; today: string; entryInView: string | n
           ))}
         </View>
       ))}
-      {count > 0 ? <SectionTitle title="Entries" /> : null}
-      {(entries.data ?? []).map((rawLog) => {
-        const typedOn = localDate(rawLog.capturedAt, appTimeZone());
-        return (
-          <EntryRow
-            key={rawLog.id}
-            rawLog={rawLog}
-            outlined={rawLog.id === entryInView}
-            onLayoutY={
-              rawLog.id === entryInView
-                ? (y) => scroll.current?.scrollTo({ y: Math.max(0, y - 120), animated: true })
-                : undefined
-            }
-            activities={activitiesOf.get(rawLog.id) ?? []}
-            tasks={tasksOf.get(rawLog.id) ?? []}
-            tagPaths={tagsOf(rawLog.id)}
-            addedOn={
-              typedOn === day ? null : formatLocalDate(typedOn, { day: 'numeric', month: 'short' })
-            }
-          />
-        );
-      })}
+      <DayEntryList
+        day={day}
+        entries={entries.data ?? NO_ENTRIES}
+        entryInView={entryInView}
+        scrollTo={(y) => scroll.current?.scrollTo({ y: Math.max(0, y - 120), animated: true })}
+      />
     </ScrollView>
   );
 }

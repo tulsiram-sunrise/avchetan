@@ -298,14 +298,16 @@ function SwipeAction(props: {
   label: string;
   right?: boolean;
 }) {
+  // Theme colours tested to read well together: the accent for Done, ink for later.
+  const palette = usePalette();
+  const color = props.right ? palette.surface : palette.onAccent;
+  const background = props.right ? 'justify-end bg-ink' : 'bg-accent';
   return (
-    <View
-      className={`flex-1 flex-row items-center gap-2 px-5 ${
-        props.right ? 'justify-end bg-warn' : 'bg-ok'
-      }`}
-    >
-      <Ionicons name={props.icon} size={20} color="white" />
-      <Text className="text-sm font-semibold text-white">{props.label}</Text>
+    <View className={`flex-1 flex-row items-center gap-2 px-5 ${background}`}>
+      <Ionicons name={props.icon} size={20} color={color} />
+      <Text className="text-sm font-semibold" style={{ color }}>
+        {props.label}
+      </Text>
     </View>
   );
 }

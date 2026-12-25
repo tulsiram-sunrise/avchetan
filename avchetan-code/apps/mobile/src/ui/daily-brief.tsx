@@ -24,6 +24,7 @@ import { useDayEntries } from '../queries/days';
 import { useWaitingDue } from '../queries/people';
 import { useEditTask } from '../queries/writes';
 import { appTimeZone } from '../services/time-zone';
+import { Panel } from './panel';
 import { Button, Failure, HelpLink } from './parts';
 import { shortDay } from './task-promises';
 import { Text } from './text';
@@ -96,7 +97,7 @@ function ReminderOffer() {
   const choose = useChooseReminder();
   if (!choice.isSuccess || choice.data !== null || !settings.data?.enabled) return null;
   return (
-    <View className="gap-2 rounded-lg border border-line bg-surfaceRaised p-3">
+    <Panel className="gap-2">
       <Text className="text-sm text-ink">
         Get a reminder at {settings.data.time} when your day's brief is ready?
       </Text>
@@ -105,7 +106,7 @@ function ReminderOffer() {
         <Button label="Not now" onPress={() => choose.mutate(false)} />
       </View>
       <Failure error={choose.error} />
-    </View>
+    </Panel>
   );
 }
 
@@ -145,10 +146,7 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
   const reading = 'lines' in text ? null : text.observation;
 
   return (
-    <View
-      accessibilityLabel="Daily brief"
-      className="gap-2 rounded-lg border border-line bg-surfaceRaised p-3"
-    >
+    <Panel accessibilityLabel="Daily brief" className="gap-2">
       <Text className="text-xs font-semibold uppercase tracking-wide text-inkMuted">
         Daily brief · {formatMadeAt(props.brief.updatedAt, props.day, appTimeZone())}
       </Text>
@@ -212,7 +210,7 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
           <Button label="Make it again" onPress={() => make.mutate(props.day)} />
         )}
       </View>
-    </View>
+    </Panel>
   );
 }
 

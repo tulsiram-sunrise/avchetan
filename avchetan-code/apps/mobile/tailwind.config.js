@@ -27,5 +27,6 @@ const colors = Object.fromEntries(ROLES.map((name) => [name, `var(--${name})`]))
 module.exports = {
   content: ['./app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset')],
-  theme: { extend: { colors } },
+  // `rounded-lg` is every button's, field's and chip's corner: the theme's control corner.
+  theme: { extend: { colors, borderRadius: { lg: 'var(--radius-control)' } } },
 };
