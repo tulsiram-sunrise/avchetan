@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { type RefObject, useCallback, useEffect, useRef } from 'react';
 import { DockLockedNotice } from '../lock-screen';
 import { useSeeThrough } from '../queries/settings';
-import { DEFAULT_SEE_THROUGH, panelBackground } from '../services/see-through';
+import { DEFAULT_SEE_THROUGH, panelStyle } from '../services/see-through';
 import { useServices } from '../services-context';
 import { useDockStore } from '../stores/dock-store';
 import { useRefreshAfterWrites } from '../use-app-event';
@@ -111,7 +111,7 @@ export function DockApp() {
           drawn ? '' : 'panel bg-surface/90 shadow-xl backdrop-blur-xl'
         }`}
         // Over Windows' backdrop, as see-through as chosen in Settings → Capture box.
-        style={drawn ? { background: panelBackground(seeThrough) } : undefined}
+        style={drawn ? panelStyle(seeThrough) : undefined}
       >
         <HotkeyBanner />
         <CaptureInput

@@ -79,3 +79,35 @@ export function AppearanceSample() {
     </View>
   );
 }
+
+/**
+ * The sample in one line (an entry with its tag, the accent button, the chart colours), over the
+ * top of Appearance once the card has scrolled away, so a colour change still shows.
+ */
+export function SampleStrip() {
+  const [time, text, tag] = ENTRIES[0];
+  const panel = usePanelStyle();
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      className="absolute left-0 right-0 top-0 mx-2 mt-1 flex-row items-center gap-2"
+      style={[panel, { paddingVertical: 8 }]}
+    >
+      <Text font="numbers" className="text-xs text-inkMuted">
+        {time}
+      </Text>
+      <Text numberOfLines={1} className="flex-1 text-sm text-ink">
+        {text}
+      </Text>
+      <Text className="rounded-full bg-accentSoft px-2 py-0.5 text-xs text-accent">{tag}</Text>
+      <Text className="rounded-lg bg-accent px-3 py-1 text-xs text-onAccent">Done</Text>
+      <View className="flex-row items-end gap-0.5">
+        <View className="h-4 w-1.5 rounded-sm bg-chart1" />
+        <View className="h-3 w-1.5 rounded-sm bg-chart2" />
+        <View className="h-2 w-1.5 rounded-sm bg-chart3" />
+      </View>
+    </View>
+  );
+}

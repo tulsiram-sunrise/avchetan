@@ -128,8 +128,8 @@ v0.9.1, one PR per day as before, the user's three first (decided 2026-12-25, [R
 
 - ✅ **The day swipe** felt like a nudge and a jump: the whole day now follows the finger and slides away while the next one slides in from the other side (`slideTargets`, 180 ms each way); too short, it slides back. With animations off it changes on lift, as before.
 - ✅ **A command word that is no command** (`/setting appearance`) now first tries the page names, as `/open` would (`planPageWords` in core, every word must fit); otherwise the PC asks the AI and the phone says *Not a command*, as before.
-- **The sample while changing colours:** a small strip of it stays at the top once the card has scrolled away.
-- **A clearer capture box:** a new **Glass** step under See-through.
+- ✅ **The sample while changing colours:** a small strip of it (an entry with its tag, the accent button, the chart colours) stays at the top once the card has scrolled away; on the PC it hangs from a sticky holder of no height (an `IntersectionObserver` shows it), on the phone it lies over the page once the scroll passes the card.
+- ✅ **A clearer capture box:** a new **Glass** step under See-through: the panel at 30% over Windows' acrylic (the others stay 60% or more), a light inner edge, and a halo in the panel's colour behind the text so it stays readable. Medium stays the default.
 
 ## Not planned
 

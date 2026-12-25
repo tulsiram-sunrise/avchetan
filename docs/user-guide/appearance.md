@@ -2,7 +2,7 @@
 
 Choose how Avchetan looks in **Settings → Appearance** on the PC and **More → Appearance** on the phone (or type `/open appearance` in the capture box). The first time you open Avchetan, **Choose a look** asks for a theme and light or dark; **Classic** is already picked. New in v0.9.0; if your devices sync, [update the hub first](install-and-update.md#updating-to-v090).
 
-*Since v0.9.1*, a **sample day** at the top of the page shows your choices as you make them: a made-up date with its numbers, two entries and a task.
+*Since v0.9.1*, a **sample day** at the top of the page shows your choices as you make them: a made-up date with its numbers, two entries and a task. Once you scroll past it, a strip of it stays at the top, so a colour you change still shows.
 
 A theme changes how the pages look (colours, fonts, corners, shadows and how Today shows your day), never what they hold: every entry, button and setting is there in every theme.
 

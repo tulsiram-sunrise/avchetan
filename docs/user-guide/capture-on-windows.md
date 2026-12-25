@@ -109,7 +109,7 @@ On **Capture box**:
 - **Shortcut:** type a new one, for example `Ctrl+Alt+Space`, and click **Save**. If another app already uses it, Avchetan says so and keeps the old one.
 - **Clipboard snap:** the shortcut that [attaches the clipboard](#attach-the-clipboard), changed the same way, or turned off.
 - **Saving an entry:** choose whether **Enter** saves and **Shift+Enter** starts a new line (the default), or the other way round. Swap them if you often write entries longer than one line.
-- **See-through:** how much of the blurred window behind shows through the box on Windows 11: **Solid**, **Light**, **Medium** (the default) or **Strong**. Strong looks best on a dark background; choose Solid or Light if the text is hard to read over bright windows. It applies to this PC only. Windows 10 shows a plain box, so it changes nothing there.
+- **See-through:** how much of the blurred window behind shows through the box on Windows 11: **Solid**, **Light**, **Medium** (the default), **Strong** or, *since v0.9.1*, **Glass**, the clearest, like a sheet of acrylic with a light edge (the text gets a soft halo so it stays readable). Strong looks best on a dark background; choose Solid or Light if the text is hard to read over bright windows. It applies to this PC only. Windows 10 shows a plain box, so it changes nothing there.
 
 On **General**:
 - **Reminders:** **Ring for reminders on this device** shows a Windows notification for a task's reminder while Avchetan is running. It is off on a PC until you turn it on, and set for this PC only ([Reminders](reminders.md)).
