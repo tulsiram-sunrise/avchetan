@@ -26,6 +26,7 @@ import { useRecoveryState } from '../../src/queries/recovery-key';
 import { useConnection } from '../../src/queries/sync';
 import { needsSetup } from '../../src/services/first-run';
 import { useServices } from '../../src/services-context';
+import { useReduceMotion } from '../../src/theme/motion';
 import { usePalette } from '../../src/theme/theme';
 import { CaptureButton, useAddSymbol } from '../../src/ui/capture-button';
 import { ChoreCard } from '../../src/ui/chore-card';
@@ -146,6 +147,7 @@ const OUTLINE_MS = 2500;
 function DayContent(props: { day: string; today: string; entryInView: string | null }) {
   const { day, today, entryInView } = props;
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const still = useReduceMotion();
   const entries = useDayEntries(day);
   const dayActivities = useDayActivities(day);
   const tasks = useDayTasks(day, today);
@@ -231,7 +233,7 @@ function DayContent(props: { day: string; today: string; entryInView: string | n
         day={day}
         entries={entries.data ?? NO_ENTRIES}
         entryInView={entryInView}
-        scrollTo={(y) => scroll.current?.scrollTo({ y: Math.max(0, y - 120), animated: true })}
+        scrollTo={(y) => scroll.current?.scrollTo({ y: Math.max(0, y - 120), animated: !still })}
       />
     </ScrollView>
   );

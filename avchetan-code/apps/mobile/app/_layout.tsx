@@ -28,6 +28,7 @@ import { draftWithShared } from '../src/services/share';
 import { isTaskReminder } from '../src/services/task-reminders';
 import { ServicesProvider } from '../src/services-context';
 import { useDraft } from '../src/stores/draft';
+import { useReduceMotion } from '../src/theme/motion';
 import { AppTheme, DefaultAppTheme } from '../src/theme/theme';
 import { useWidgetFollowsTheme } from '../src/theme/widget-follows-theme';
 import { lockedScreenLayout } from '../src/ui/lock-screen';
@@ -127,6 +128,8 @@ type Startup =
   | { status: 'ready'; services: AppServices };
 
 function AppRoutes({ startup }: { startup: Startup }) {
+  // Screens and the capture sheet appear without sliding while Android's animations are off.
+  const still = useReduceMotion();
   if (startup.status === 'failed') {
     return (
       <View className="flex-1 items-center justify-center gap-3 bg-surface p-6">
@@ -149,7 +152,10 @@ function AppRoutes({ startup }: { startup: Startup }) {
       <QueryClientProvider client={queryClient}>
         <ThemeFromAppearance>
           <UndoProvider>
-            <Stack screenLayout={lockedScreenLayout}>
+            <Stack
+              screenLayout={lockedScreenLayout}
+              screenOptions={still ? { animation: 'none' } : {}}
+            >
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen
                 name="capture"

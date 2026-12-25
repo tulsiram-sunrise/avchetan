@@ -31,7 +31,7 @@ This works without a connection too. The entry waits, and it's organized when yo
 
 If you close the box without saving, your text is still there the next time you open it, unless the app has fully closed.
 
-![Typing an entry on the phone, with the Save button above it](images/capture-on-android-capture.png)
+![Typing an entry on the phone, with the mic button and Save above it](images/capture-on-android-capture.png)
 
 ## Share to Avchetan
 
@@ -49,7 +49,7 @@ Tapping the date opens Today. Tapping the bar opens the same box as **+**, with 
 
 The widget takes the colours of your theme, your own colours and its light or dark, and changes when you change them in **More → Appearance**. Until you have opened Avchetan once it uses the wallpaper's colours (Android 12 and later) or Classic's. The line changes after each entry or sync while Avchetan runs, and the date and line move on by themselves just after midnight.
 
-![The Quick capture bar on the phone's home screen](images/capture-on-android-widget.png)
+![The Quick capture widget on the phone's home screen: today's date and number of entries, and the bar to write or speak](images/capture-on-android-widget.png)
 
 If tapping the widget does nothing (for example after you used **Force stop** on Avchetan in the phone's settings), open Avchetan once. The widget works again after that.
 

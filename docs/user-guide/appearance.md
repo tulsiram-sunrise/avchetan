@@ -66,6 +66,12 @@ The phone has a tab bar for each layout, in **More → Appearance → Tabs**, fo
 
 **System** follows Windows' (or Android's) light or dark mode; **Light** and **Dark** keep one. This choice is for this device only.
 
+## Fewer animations and high contrast
+
+*Since v0.9.1.* Avchetan follows your system; there is no switch of its own. With Windows' **Animation effects** off (Settings → Accessibility → Visual effects) or Android's **Remove animations** on (Settings → Accessibility → Color and motion), nothing slides or fades: the dock appears at once, screens and sheets open without moving, and on the phone's Today the day changes when you lift your finger instead of following it.
+
+With a Windows **contrast theme** on (Settings → Accessibility → Contrast themes), Windows' colours draw both windows and the title bar, and the page you're on is outlined. Colour samples (theme dots, swatches, a category's dot) keep their colours, since that is what they show.
+
 ## Density
 
 *Since v0.9.1.* **Comfortable** is the spacing the themes were drawn with. **Compact** puts rows, cards and the gaps between them closer together, so more fits on the screen; text keeps its size, and on the phone everything you tap stays big enough to tap. This choice is for this device only.

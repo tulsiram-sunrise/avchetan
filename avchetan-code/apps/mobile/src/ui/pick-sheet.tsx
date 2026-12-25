@@ -1,4 +1,5 @@
 import { Modal, Pressable, ScrollView } from 'react-native';
+import { useReduceMotion } from '../theme/motion';
 import { Text } from './text';
 
 export type PickOption<T> = { value: T; label: string };
@@ -11,11 +12,12 @@ export function PickSheet<T>(props: {
   onClose: () => void;
 }) {
   const { open } = props;
+  const still = useReduceMotion();
   return (
     <Modal
       visible={open !== undefined}
       transparent
-      animationType="fade"
+      animationType={still ? 'none' : 'fade'}
       onRequestClose={props.onClose}
     >
       <Pressable

@@ -31,3 +31,17 @@ describe('styles.css first paint', () => {
     },
   );
 });
+
+describe('styles.css for Windows settings', () => {
+  it("stops every animation and transition while Windows' animation effects are off", () => {
+    const block = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(block).toMatch(/transition-duration:\s*0s !important/);
+    expect(block).toMatch(/animation-duration:\s*0s !important/);
+  });
+
+  it('keeps colour samples and marks the chosen page in high contrast', () => {
+    const block = css.slice(css.indexOf('@media (forced-colors: active)'));
+    expect(block).toContain('forced-color-adjust: none');
+    expect(block).toMatch(/\[aria-current="page"\][\s\S]*outline: 2px solid Highlight/);
+  });
+});
