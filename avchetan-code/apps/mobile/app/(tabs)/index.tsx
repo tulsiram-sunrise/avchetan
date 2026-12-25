@@ -1,6 +1,12 @@
 import { dayCategories, dayCategoryText, isSunday } from '@avchetan/core';
 import type { RawLog, Task } from '@avchetan/db/sqlite';
-import { createLogger, formatLocalDate, isValidLocalDate, toAppError } from '@avchetan/shared';
+import {
+  addDays,
+  createLogger,
+  formatLocalDate,
+  isValidLocalDate,
+  toAppError,
+} from '@avchetan/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
@@ -28,6 +34,7 @@ import { DailyBrief } from '../../src/ui/daily-brief';
 import { DayCalendar } from '../../src/ui/day-calendar';
 import { DayCoverageCard } from '../../src/ui/day-coverage-card';
 import { DayEntryList } from '../../src/ui/day-entries';
+import { DaySwipe } from '../../src/ui/day-swipe';
 import { DownloadBanner } from '../../src/ui/download-banner';
 import { SectionTitle } from '../../src/ui/parts';
 import { RecoveryKeyBanner } from '../../src/ui/recovery-key';
@@ -124,7 +131,10 @@ export default function DaysScreen() {
         onDay={setDay}
         onExpanded={setExpanded}
       />
-      <DayContent day={day} today={today} entryInView={entryInView} />
+      {/* Sideways anywhere on the day but a task row: the day before or after (R43). */}
+      <DaySwipe onStep={(step) => setDay((d) => addDays(d, step))}>
+        <DayContent day={day} today={today} entryInView={entryInView} />
+      </DaySwipe>
       <CaptureButton />
     </View>
   );

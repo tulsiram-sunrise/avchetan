@@ -57,7 +57,7 @@ If tapping the widget does nothing (for example after you used **Force stop** on
 
 **Today** shows one day at a time: its [daily brief](daily-brief.md) in the evening (until then, how many entries and totals such as *Workout 45 min*), the tasks due or done that day, and the entries.
 
-- **Another day:** tap it in the week at the top. Swipe the week left or right for the next or previous week.
+- **Another day:** swipe left on the day for the next day, or right for the day before. A swipe that starts on a task does that task's swipe instead (done or tomorrow). Or tap a day in the week at the top. Swipe the week left or right for the next or previous week.
 - **The whole month:** tap the month name, or swipe down on the week. Swipe up to go back to one week.
 - **Back to today:** tap **Today**.
 - **Dots** under a date show what that day had: one colour per category (up to three), grey for entries that aren't organized yet.

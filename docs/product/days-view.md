@@ -26,6 +26,8 @@ The timeline is one endless list, loaded 50 entries at a time and grouped by the
 └──────────────────────────────┘
 ```
 
+*Added in v0.9.1:* swipe sideways anywhere on the day (heading, summary, entries, empty space) for the day before or after. A swipe that starts on a task row still marks it done or moves it to tomorrow, and the week strip still swipes a week ([R43](../open-questions.md#resolved); `src/ui/day-swipe.tsx`).
+
 **Desktop** (the main window's first page, named **Days**): the selected day's week as a strip pinned to the top of the page with the same dots, ‹ and › for a week, and the day below it. Clicking the month and year (or M) drops the whole month down over the page; picking a day or Esc closes it. ← and → move a day, Page Up and Page Down a month, T goes to today. *Changed 2026-11-07: the month calendar used to sit on the left and scrolled away with a long day.* *Changed 2026-11-08: weeks run Monday to Sunday (they started on Sunday), so the [weekly review](weekly-review.md) on Sunday ends its own row.* The capture dock is unchanged.
 
 ## Rules
