@@ -1,4 +1,4 @@
-import { THEME_IDS, THEMES } from '@avchetan/shared';
+import { THEME_IDS, THEMES, withOwnColours } from '@avchetan/shared';
 import { describe, expect, it } from 'vitest';
 import { widgetLook } from './widget-look';
 
@@ -27,5 +27,15 @@ describe('widgetLook with see-through panels', () => {
     const look = widgetLook(THEMES.mica, 'light');
     expect(look.light_background).not.toBe('#ffffff');
     expect(look.light_background).toMatch(/^#[0-9a-f]{6}$/);
+  });
+});
+
+describe('widgetLook with your own colours', () => {
+  it('draws the widget in the colours shown, not only the theme’s', () => {
+    const light = withOwnColours(THEMES.calm.light, { accent: '#2f6f4f' }, false);
+    const look = widgetLook({ light, dark: THEMES.calm.dark }, 'system');
+    expect(look.light_accent).toBe('#2f6f4f');
+    expect(look.light_onAccent).toBe(light.onAccent.toLowerCase());
+    expect(look.dark_accent).toBe(THEMES.calm.dark.accent.toLowerCase());
   });
 });

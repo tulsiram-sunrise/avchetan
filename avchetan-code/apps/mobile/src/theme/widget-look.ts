@@ -1,15 +1,18 @@
-import { type ColorMode, flatten, type Palette, paletteFor, type Theme } from '@avchetan/shared';
+import { type ColorMode, flatten, type Palette } from '@avchetan/shared';
 import type { WidgetLook, WidgetRole } from '../../modules/widget-look';
 
 /**
- * The home-screen widget in the theme's colours (docs/product/new-look.md §5): the raised panel
+ * The home-screen widget in the theme's colours, yours included (docs/product/new-look.md §5): the raised panel
  * behind, the inset colour for the write bar, text for the date, muted text for the line, hint
  * and pen, the accent circle with the mic in its label colour; in light and dark. With System,
  * Android picks between them as it switches.
  */
-export function widgetLook(theme: Theme, mode: ColorMode): WidgetLook {
-  const light = colours(paletteFor(theme, 'light'));
-  const dark = colours(paletteFor(theme, 'dark'));
+export function widgetLook(
+  palettes: { light: Palette; dark: Palette },
+  mode: ColorMode,
+): WidgetLook {
+  const light = colours(palettes.light);
+  const dark = colours(palettes.dark);
   const look: Partial<WidgetLook> = { mode };
   for (const role of Object.keys(light) as WidgetRole[]) {
     look[`light_${role}`] = light[role];

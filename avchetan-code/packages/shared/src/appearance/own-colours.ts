@@ -57,7 +57,7 @@ export function isEmptyPalette(palette: OwnPalette | undefined): boolean {
 }
 
 /** How much of the accent a selected row takes. */
-const SOFT = 0.12;
+export const SOFT = 0.12;
 const BLACK: Rgb = { r: 0, g: 0, b: 0 };
 const LABELS = ['#ffffff', '#101418'];
 

@@ -62,11 +62,17 @@ export function useFontFamily(role: FontRole): string | undefined {
 }
 
 /** Sets the colours for NativeWind classes, React Navigation's headers and tabs, and the status bar. */
-export function AppTheme(props: { theme: Theme; scheme: ColorScheme; children: ReactNode }) {
+export function AppTheme(props: {
+  theme: Theme;
+  scheme: ColorScheme;
+  /** The theme's colours with your own in them; the theme's own when left out. */
+  palette?: Palette;
+  children: ReactNode;
+}) {
   const { theme, scheme } = props;
   const shown = useMemo(
-    () => ({ theme, scheme, palette: paletteFor(theme, scheme) }),
-    [theme, scheme],
+    () => ({ theme, scheme, palette: props.palette ?? paletteFor(theme, scheme) }),
+    [theme, scheme, props.palette],
   );
   const { palette } = shown;
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;

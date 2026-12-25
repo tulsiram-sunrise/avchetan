@@ -66,17 +66,18 @@ The phone has a tab bar for each layout, in **More → Appearance → Tabs**, fo
 
 ## Your own colours
 
-*Since v0.9.1, on the PC* (the phone gets the same in the next update). Under **Settings → Appearance → Colours** you change the colours of the theme you're on: **Accent**, **Background**, **Panels**, **Text**, **Muted text** and the three **Chart** colours. **Light** and **Dark** at the top choose which you're changing, so a theme can have your colours in both.
+*Since v0.9.1.* Under **Settings → Appearance → Colours** on the PC, or **More → Appearance → Colours** on the phone, you change the colours of the theme you're on: **Accent**, **Background**, **Panels**, **Text**, **Muted text** and the three **Chart** colours. **Light** and **Dark** at the top choose which you're changing, so a theme can have your colours in both.
 
-- Each colour has the theme's own first, then eleven that suit it. Type a code such as `#2f6f4f` in the box, or press **More…** for Windows' own colour picker. The app changes as you pick.
+- Each colour has the theme's own first, then eleven that suit it and read well. Type a code such as `#2f6f4f` in the box, or on the PC press **More…** for Windows' own colour picker. The app changes as you pick.
 - The colours that go with yours follow by themselves: boxes inside panels, lines, a selected row and the text on accent buttons.
 - If a colour makes something hard to read, a line under it says what (*Muted text is hard to read on panels*). It warns but doesn't stop you.
 - **Make dark from light** (on **Dark**) fills the dark colours from your light ones, as a start you can change.
 - **Reset to default** gives the theme its own colours again, light and dark.
-- Your colours go to your other devices, like the theme. **Use different colours on this PC** keeps this PC's own.
+- Your colours go to your other devices, like the theme. **Use different colours on this PC** (or **on this phone**) keeps that device's own.
 - **Follow Windows' accent colour** uses the accent you chose in Windows (Settings → Personalization → Colors) on this PC only, and changes when you change it there.
+- **Follow Android's wallpaper colour** (Android 12 and later) uses the colour Android takes from your wallpaper, on this phone only, and changes when you change the wallpaper. The home-screen widget follows it too.
 
-**A category's colour** (the dots under the days in the calendar) is set on the **Categories** page: press the coloured dot before its name. The first swatch is the built-in colour again. It goes to your other devices with the category.
+**A category's colour** (the dots under the days in the calendar, on both apps) is set on the PC's **Categories** page: press the coloured dot before its name. The first swatch is the built-in colour again. It goes to your other devices with the category.
 
 ## The fonts
 

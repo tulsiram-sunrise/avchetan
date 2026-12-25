@@ -1,20 +1,11 @@
-import { shownColours, shownPalette, shownTheme, withThemeColours } from '@avchetan/core';
+import { colourEditor, shownTheme } from '@avchetan/core';
 import {
   type ColorScheme,
   flatten,
-  hardToRead,
-  isEmptyPalette,
-  makeDarkFromLight,
   OWN_COLOUR_ROLES,
   type OwnColourRole,
   type OwnColours,
-  type OwnPalette,
-  type OwnRole,
-  ownPaletteFor,
-  paletteFor,
-  type Readability,
   swatchesFor,
-  type ThemeId,
   toAppError,
 } from '@avchetan/shared';
 import { useState } from 'react';
@@ -43,30 +34,10 @@ function opaque(color: string, page: string): string {
   return `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** Your palette with one colour changed, or undefined when nothing is left. */
-function changed(yours: OwnPalette | undefined, next: OwnPalette): OwnPalette | undefined {
-  const merged = { ...yours, ...next };
-  return isEmptyPalette(merged) ? undefined : merged;
-}
-
-/** Each warning once: under a colour of the pair that you set, else under its first. */
-function warnedUnder(problem: Readability, yours: OwnPalette | undefined): OwnRole | undefined {
-  return problem.roles.find((role) => role !== 'chart' && yours?.[role]) ?? problem.roles[0];
-}
-
-/** *Reset to default*: a theme's own colours again, light and dark. */
-function withoutTheme(colours: OwnColours, theme: ThemeId): OwnColours {
-  return withThemeColours(
-    withThemeColours(colours, theme, false, undefined),
-    theme,
-    true,
-    undefined,
-  );
-}
-
 /**
  * Settings → Appearance → Colours (docs/product/new-look.md §6): the shown theme's colours,
- * light or dark, synced unless this PC keeps its own.
+ * light or dark, synced unless this PC keeps its own. What it shows and does is core's
+ * `colourEditor`, shared with the phone.
  */
 export function ColoursSetting() {
   const appearance = useAppearance();
@@ -78,26 +49,20 @@ export function ColoursSetting() {
   if (!data) return null;
 
   const theme = shownTheme(data);
-  const dark = editing === 'dark';
-  const own = shownColours(data);
-  const ownHere = data.ownColours !== null;
-  const base = paletteFor(theme, editing);
-  const yours = ownPaletteFor(own, theme.id, dark);
-  const problems = hardToRead(shownPalette(theme, editing, data, accent.data?.[editing]));
+  const editor = colourEditor({
+    theme,
+    scheme: editing,
+    colours: data,
+    systemAccent: accent.data?.[editing],
+  });
+  const { base, yours, ownHere } = editor;
   const busy = saveDevice.isPending || setSynced.isPending;
   const following = data.systemAccent;
-
-  const save = (colours: OwnColours) =>
-    ownHere ? saveDevice.mutate({ ownColours: colours }) : setSynced.mutate({ colours });
-  const savePalette = (palette: OwnPalette | undefined) =>
-    save(withThemeColours(own, theme.id, dark, palette));
-  const setChart = (index: number, colour: string | null) => {
-    const chart = [...(yours?.chart ?? base.chart)] as [string, string, string];
-    chart[index] = colour ?? (base.chart[index] as string);
-    const same = chart.every((c, i) => c === base.chart[i]);
-    savePalette(changed({ ...yours, chart: undefined }, same ? {} : { chart }));
+  const save = (colours: OwnColours | undefined) => {
+    if (!colours) return;
+    if (ownHere) saveDevice.mutate({ ownColours: colours });
+    else setSynced.mutate({ colours });
   };
-  const lightYours = ownPaletteFor(own, theme.id, false);
   const error = saveDevice.error ?? setSynced.error;
 
   return (
@@ -131,11 +96,9 @@ export function ColoursSetting() {
           defaultColour={opaque(base[role], base.surface)}
           chosen={yours?.[role]}
           swatches={swatchesFor(base, role)}
-          problems={problems.filter((p) => warnedUnder(p, yours) === role).map((p) => p.message)}
+          problems={editor.problemsFor(role)}
           disabled={busy || (role === 'accent' && following)}
-          onChange={(colour) =>
-            savePalette(changed({ ...yours, [role]: undefined }, colour ? { [role]: colour } : {}))
-          }
+          onChange={(colour) => save(editor.setColour(role, colour))}
         />
       ))}
       {following ? (
@@ -151,25 +114,25 @@ export function ColoursSetting() {
           label={`Chart ${index + 1}`}
           defaultName="the theme's own"
           defaultColour={base.chart[index] as string}
-          chosen={yours?.chart?.[index] === base.chart[index] ? undefined : yours?.chart?.[index]}
+          chosen={editor.chartColour(index)}
           swatches={swatchesFor(base, 'chart', index)}
           disabled={busy}
-          onChange={(colour) => setChart(index, colour)}
+          onChange={(colour) => save(editor.setChartColour(index, colour))}
         />
       ))}
       <div className="flex flex-wrap gap-2">
-        {dark ? (
+        {editing === 'dark' ? (
           <QuietButton
-            disabled={busy || isEmptyPalette(lightYours)}
-            onClick={() => savePalette(makeDarkFromLight(lightYours ?? {}, theme.dark))}
+            disabled={busy || editor.makeDarkFromLight() === undefined}
+            onClick={() => save(editor.makeDarkFromLight())}
           >
             Make dark from light
           </QuietButton>
         ) : null}
         <QuietButton
           label={`Reset ${theme.name}'s colours to default, light and dark`}
-          disabled={busy || own[theme.id] === undefined}
-          onClick={() => save(withoutTheme(own, theme.id))}
+          disabled={busy || !editor.changed}
+          onClick={() => save(editor.reset())}
         >
           Reset to default
         </QuietButton>

@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.os.Build
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -33,6 +34,17 @@ class WidgetLookModule : Module() {
     }
 
     /** `today`: today_date, today_text, next_date, next_text, today_zone; empty clears them. */
+    // Android 12+'s colour from the wallpaper (docs/product/new-look.md §6): the accent Android
+    // draws with, a darker shade for light backgrounds and a lighter one for dark. Null before 12.
+    Function("wallpaperAccent") {
+      val context = appContext.reactContext ?: return@Function null
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@Function null
+      mapOf(
+        "light" to hex(context.getColor(android.R.color.system_accent1_600)),
+        "dark" to hex(context.getColor(android.R.color.system_accent1_200)),
+      )
+    }
+
     Function("setToday") { today: Map<String, String> ->
       val context = appContext.reactContext ?: return@Function
       val editor = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
@@ -44,6 +56,8 @@ class WidgetLookModule : Module() {
       redraw(context)
     }
   }
+
+  private fun hex(color: Int): String = String.format("#%06x", color and 0xFFFFFF)
 
   private fun redraw(context: Context) {
     // The provider lives in the app, not in this module: named by the package it is written to.

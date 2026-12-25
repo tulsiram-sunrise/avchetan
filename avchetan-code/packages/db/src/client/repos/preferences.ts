@@ -47,12 +47,18 @@ export function definePreference<T>(key: string, schema: z.ZodType<T>, fallback:
   };
 }
 
+/** `value` as it would come back from JSON; undefined fields dropped. */
+function asJson(value: unknown): unknown {
+  return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+}
+
 export function preferencesRepo(deps: RepoDeps) {
   return {
     /** Checks the value with the preference's schema, then stores it for every device. */
     async save<T>(tx: Tx, preference: Preference<T>, value: T): Promise<void> {
       const checked = preference.schema.safeParse(value);
-      const sized = preferenceValueSchema.safeParse(value);
+      // As JSON carries it: a field left undefined (a colour taken away) is simply not there.
+      const sized = preferenceValueSchema.safeParse(asJson(value));
       if (!checked.success || !sized.success) {
         throw new ValidationError(
           'invalid_input',
