@@ -90,7 +90,7 @@ v0.9.0, one PR per day, each merged before the next starts and tried in the demo
 6. ✅ 2026-12-25. **The phone's themes on the pages:** Today's presentations and the rest, the widget follows the theme, the no-fixed-colours test, the emulator screenshots.
 7. ✅ 2026-12-25. **`/open`, short commands and Choose a look:** the page list shared by both apps, typo-tolerant matching and suggestions, plain words through the AI; the setup step on both apps.
 8. ✅ 2026-12-25. **Accessibility, the user guide and a review:** a new *Appearance* page, screenshots retaken where the menus changed, *Updating to v0.9.0* (the hub first: an older hub holds the theme until updated, as in [R40](../open-questions.md#resolved)), screen-reader names for every new control. *Built:* every new control already had a name; the review found that the phone's chips never said which was chosen and the Plan and Insights names weren't announced as tabs, so they now are, section names on the phone are headings, and `pnpm a11y:check` fails on a radio, tab, checkbox or option without its chosen state. The PC's pictures were retaken in the demo copy and the phone's on the emulator, with made-up entries; the four hub pictures (checklist, Hub & sync, Setup check, pairing code) are cropped to the page, because the demo copy can't run its hub beside an installed one.
-9. **Test build and release.**
+9. ✅ 2026-12-25. **Test build and release.**
 
 v0.9.1 (planned in detail after v0.9.0): own colours on the PC · own colours on the phone and *Make dark from light* · live preview and density · reduce motion, high contrast and Windows' accent · guide and review · test build and release.
 
