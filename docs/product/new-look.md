@@ -72,13 +72,28 @@ Setup gets a short **Choose a look** step (decided 2026-12-25) on both apps: the
 
 ## 6. v0.9.1: your own colours and the extras
 
-From [R39](../open-questions.md#resolved), moved to [v0.9.1](../roadmap.md#v091--your-own-colours-and-appearance-extras) (decided 2026-12-25):
-- **Your own colours for every theme:** accent, background, panels, text, muted text, chart and category colours, separately for light and dark, *Make dark from light* as a starting point, **Reset to default** per theme, a warning when text would be hard to read. Synced through the same preferences as the theme, with *Use different colours here* per device. Optionally the accent follows **Windows' accent colour**.
-- **Live preview** of Today as you pick a theme, layout or colour.
-- **Compact / Comfortable** density, separate from the theme.
-- **Reduce motion** followed on both apps; Windows **high contrast** respected (the theme steps aside).
+From [R39](../open-questions.md#resolved), moved to [v0.9.1](../roadmap.md#v091--your-own-colours-and-appearance-extras) (decided 2026-12-25), and **planned in detail 2026-12-25** ([R44](../open-questions.md#resolved)).
 
-Added by the user on 2026-12-25, after v0.9.0 shipped:
+### Your own colours
+
+- **Which colours:** for the theme you are on, its **accent**, **background** (the page), **panels**, **text**, **muted text** and the three **chart colours**, separately for light and dark. The rest is worked out from these, as the themes do now: insets and selected rows from the panel and accent, the label colour on accent buttons (dark or light, whichever reads), lines from the text. Success, warning and danger stay the theme's.
+- **How you pick:** each colour shows about twelve swatches that suit the theme and a box for a `#hex` code; on the PC **More…** opens Windows' own colour picker. No new library on either app.
+- **Make dark from light:** fills the dark colours from your light ones (darker page and panels, lighter text, the accent lifted until it reads), as a starting point you can change.
+- **Reset to default**, per theme: the theme's own colours again.
+- **Hard to read:** when a pairing a page uses falls below WCAG AA (the same pairs the theme test measures), a warning under the colour says which (*Text on this accent is hard to read*). It warns, it doesn't refuse.
+- **Synced** like the theme (the `appearance.colours` preference, [ADR-0040](../decisions/0040-themes-as-tokens-and-synced-preferences.md)); **Use different colours on this PC** (or phone) keeps a device's own, as *Use a different theme here* does.
+- **Follow the system's accent**, each device, off by default: on the PC **Follow Windows' accent colour**, on the phone **Follow Android's wallpaper colour** (Android 12 and later; hidden on older phones; read through the native module the widget already has). It replaces the accent only; the hard-to-read warning still applies.
+- **Category colours** are set on each category, on the PC's Categories page (swatches + hex as above), and sync with the category. Today a category's colour comes from a built-in list; the categories table already has a colour column.
+
+### Sample, density, motion, contrast
+
+- **A sample card** at the top of Appearance on both apps: a small made-up Today (the date with the day's numbers, two entries, a task) drawn with your theme, colours and density, so a change shows before you leave the page. The app changes at once, as now.
+- **Compact / Comfortable** density, each device (like Layout and Light or dark), on both apps; Comfortable is today's spacing and the default. Compact tightens rows, cards and the gaps between them; on the phone touch targets stay at least 48 dp.
+- **Reduce motion** follows the system: Windows' *Animation effects* and Android's *Remove animations*. No switch in Avchetan. With it on: the dock appears without sliding, swipes and sheets don't animate, the phone's tabs change without a transition.
+- **Windows high contrast** (forced colours): the theme steps aside and Windows' colours draw the PC's windows; Mica already turns off.
+
+### Added by the user on 2026-12-25, after v0.9.0 shipped
+
 - **A drawn mic icon.** The 🎤 emoji looks stuck on: it has its own colours and shape and can't take the theme's. Draw a microphone in the icon set (`packages/shared/src/appearance/icons.ts`, the same line style as the tab icons, following the theme's line width and colour) and use it everywhere the emoji is: the phone's capture box, the PC dock, the widget (as a vector drawable) and the help texts that say *Tap 🎤*.
 - **The Quick capture widget as a card with today** (chosen from four designs: a cleaner bar, Write and Speak halves, this card, round buttons only). 4×2: the date, today's count of entries and tasks still due, and below them the write bar with the pen icon, the hint and the mic in an accent circle. It follows the theme as now, and refreshes after a capture, after a sync and at midnight. Tapping the top opens Today; the bar opens the capture box, the mic starts dictation.
 - **Swipe sideways to change the day** on the phone's Today (the week row already swipes a week). Task rows already swipe right for Done and left for Tomorrow, so a swipe that starts on a task row keeps doing that; anywhere else on Today (heading, summary, entries, empty space) it goes to the day before or after ([R43](../open-questions.md#resolved)).
@@ -97,7 +112,17 @@ v0.9.0, one PR per day, each merged before the next starts and tried in the demo
 8. ✅ 2026-12-25. **Accessibility, the user guide and a review:** a new *Appearance* page, screenshots retaken where the menus changed, *Updating to v0.9.0* (the hub first: an older hub holds the theme until updated, as in [R40](../open-questions.md#resolved)), screen-reader names for every new control. *Built:* every new control already had a name; the review found that the phone's chips never said which was chosen and the Plan and Insights names weren't announced as tabs, so they now are, section names on the phone are headings, and `pnpm a11y:check` fails on a radio, tab, checkbox or option without its chosen state. The PC's pictures were retaken in the demo copy and the phone's on the emulator, with made-up entries; the four hub pictures (checklist, Hub & sync, Setup check, pairing code) are cropped to the page, because the demo copy can't run its hub beside an installed one.
 9. ✅ 2026-12-25. **Test build and release.**
 
-v0.9.1 (planned in detail after v0.9.0): own colours on the PC · own colours on the phone and *Make dark from light* · live preview and density · reduce motion, high contrast and Windows' accent · the mic icon and the widget card · the day swipe · guide and review · test build and release.
+v0.9.1, one PR per day as before, the user's three first (decided 2026-12-25, [R44](../open-questions.md#resolved)):
+
+1. **The mic icon:** drawn in the icon set; the phone's capture box, the PC dock, the help texts; the widget's mic as a vector drawable.
+2. **The widget card:** the 4×2 layout, today's numbers written for the widget after a capture, a sync and at midnight, the three tap targets.
+3. **The day swipe** on the phone's Today, anywhere but task rows.
+4. **Own colours, the data:** the `appearance.colours` preference and its per-device override, the colours worked out from the six you set, *Make dark from light*, the hard-to-read check, tests.
+5. **Colours on the PC:** Settings → Appearance → Colours (swatches, hex, Windows' picker), Reset, the warning, Follow Windows' accent colour; category colours on the Categories page.
+6. **Colours on the phone:** More → Appearance → Colours, Reset, the warning, Follow Android's wallpaper colour.
+7. **The sample card and density** on both apps.
+8. **Reduce motion and high contrast, the guide and a review:** *Updating to v0.9.1* (a v0.9.0 hub already syncs the colours: they use the same preferences table; a device still on v0.9.0 ignores them), screen-reader names for every new control, screenshots.
+9. **Test build and release.**
 
 ## Not planned
 

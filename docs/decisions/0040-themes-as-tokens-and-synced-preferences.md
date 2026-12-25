@@ -16,6 +16,11 @@ v0.9.0 ships six themes and four layouts on the PC and the phone ([new look](../
 - **Per-device choices stay in `settings`**: the layout, the mode (System, Light, Dark) and *Use a different theme here* with that device's theme (`appearance.layout`, `appearance.mode`, `appearance.own_theme`; a setting can't hold null, so *the theme's own layout* and *follow the shared theme* are stored as the words `theme` and `follow`).
 - **The server stores `preferences` like any synced table** (Postgres and PGlite); it never reads them.
 
+### v0.9.1: own colours (planned 2026-12-25)
+
+- `appearance.colours` holds, for each theme you changed, the light and dark values of the six colours you set (accent, background, panels, text, muted text) plus the three chart colours; a colour you didn't change is left out, so the theme's own shows. The other roles are worked out from these in `packages/shared/src/appearance/` by one function both apps use, and the result passes through the same palette schema.
+- *Use different colours on this device* and *Follow the system's accent* are device settings in `settings`, as *Use a different theme here* is; a followed accent is never synced.
+
 ## Alternatives considered
 - **Syncing chosen keys of `settings`.** `settings` has no `updated_by_device`, `deleted_at` or outbox, and most keys must not sync (time zone, reminders, paths). Making some keys sync would mix two rules in one table. Rejected.
 - **A column on an existing synced table** (e.g. the device row). The theme belongs to the person, not to a device. Rejected.
