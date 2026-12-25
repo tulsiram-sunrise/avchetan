@@ -53,9 +53,9 @@ export function VoiceSetting() {
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">Speech model</h2>
         <p className="text-sm text-ink-muted">
-          Hold your shortcut, or press 🎤 in the capture box, and talk. A Whisper model on this PC
-          turns it into text, offline: your voice never leaves the PC, and the recording is deleted
-          as soon as it is text. English and Hindi, mixed as you speak.{' '}
+          Hold your shortcut, or press the mic in the capture box, and talk. A Whisper model on this
+          PC turns it into text, offline: your voice never leaves the PC, and the recording is
+          deleted as soon as it is text. English and Hindi, mixed as you speak.{' '}
           <button
             type="button"
             className="underline"

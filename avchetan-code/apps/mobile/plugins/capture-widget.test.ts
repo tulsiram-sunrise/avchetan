@@ -20,6 +20,7 @@ describe('capture widget plugin', () => {
     expect(Object.keys(files).sort()).toEqual([
       'java/app/avchetan/widget/CaptureWidgetProvider.kt',
       'res/drawable/capture_widget_background.xml',
+      'res/drawable/capture_widget_mic.xml',
       'res/layout/capture_widget.xml',
       'res/values-night-v31/capture_widget.xml',
       'res/values-night/capture_widget.xml',
@@ -98,5 +99,15 @@ describe('the widget in the theme', () => {
       expect(provider).toContain(`R.id.${id}`);
       expect(files['res/layout/capture_widget.xml']).toContain(`@+id/${id}`);
     }
+  });
+
+  it('draws the mic of the icon set, coloured by the accent, not an emoji', () => {
+    const files: Record<string, string> = widgetFiles(app);
+    expect(files['res/layout/capture_widget.xml']).toContain('@drawable/capture_widget_mic');
+    expect(files['res/layout/capture_widget.xml']).not.toMatch(/\p{Extended_Pictographic}/u);
+    expect(files['res/drawable/capture_widget_mic.xml']).toContain('<vector');
+    expect(files['java/app/avchetan/widget/CaptureWidgetProvider.kt']).toContain(
+      'Triple(R.id.capture_widget_voice, "setColorFilter", "accent")',
+    );
   });
 });

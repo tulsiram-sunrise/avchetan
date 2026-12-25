@@ -1,5 +1,6 @@
 import { createLogger, describeError } from '@avchetan/shared';
 import { HelpLink } from '../help-link';
+import { Icon } from '../main-window/frame/icon';
 import { emitAppEvent } from '../native/events';
 import type { VoiceUi } from './use-voice';
 
@@ -18,11 +19,11 @@ export function MicButton(props: { voice: VoiceUi }) {
       aria-pressed={listening}
       disabled={busy}
       onClick={toggle}
-      className={`rounded-full px-2 py-0.5 text-sm ${
+      className={`flex items-center rounded-full p-1.5 ${
         listening ? 'bg-danger/20 text-danger' : 'text-ink-muted hover:bg-surface-raised'
       } disabled:opacity-50`}
     >
-      {listening ? '■' : '🎤'}
+      <Icon name={listening ? 'stop' : 'mic'} size={16} />
     </button>
   );
 }

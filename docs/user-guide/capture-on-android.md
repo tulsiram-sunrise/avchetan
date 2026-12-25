@@ -27,7 +27,7 @@ This works without a connection too. The entry waits, and it's organized when yo
 
 **Commands:** type `/done` and words from a task to mark it done, `/undo` to take back the entry you just saved or the last `/done`, or `/open` and a page (`/open trends`, `/today`) ([Commands](commands.md#on-the-phone)). To save an entry that starts with `/`, begin it with `//`.
 
-**Rather talk?** Tap 🎤 in the box and say it; the words appear for you to check before **Save**. It uses the phone's own offline speech recognition: see [Voice](voice.md#on-the-phone).
+**Rather talk?** Tap the mic in the box and say it; the words appear for you to check before **Save**. It uses the phone's own offline speech recognition: see [Voice](voice.md#on-the-phone).
 
 If you close the box without saving, your text is still there the next time you open it, unless the app has fully closed.
 
@@ -45,7 +45,7 @@ The **Quick capture** widget puts a *What's on your mind?* bar on your home scre
 2. Find **Avchetan** and drag **Quick capture** to your home screen (on some phones, tap it and then **Add**).
 3. To make it narrower or wider, touch and hold it, then drag its edges.
 
-Tapping the bar opens the same box as **+**, with the keyboard up. Tapping the widget's 🎤 opens it already listening ([Voice](voice.md#on-the-phone)). **Back** keeps your text for next time and also returns to the home screen.
+Tapping the bar opens the same box as **+**, with the keyboard up. Tapping the widget's mic opens it already listening ([Voice](voice.md#on-the-phone)). **Back** keeps your text for next time and also returns to the home screen.
 
 The bar takes the colours of your theme and its light or dark, and changes when you change them in **More → Appearance**. Until you have opened Avchetan once it uses the wallpaper's colours (Android 12 and later) or Classic's.
 

@@ -114,7 +114,7 @@ v0.9.0, one PR per day, each merged before the next starts and tried in the demo
 
 v0.9.1, one PR per day as before, the user's three first (decided 2026-12-25, [R44](../open-questions.md#resolved)):
 
-1. **The mic icon:** drawn in the icon set; the phone's capture box, the PC dock, the help texts; the widget's mic as a vector drawable.
+1. ✅ 2026-12-25. **The mic icon:** drawn in the icon set; the phone's capture box, the PC dock, the help texts; the widget's mic as a vector drawable. *Built:* `mic` and `stop` in `icons.ts` (■ while listening is the stop square now); the widget's `capture_widget_mic.xml` is the same shape, coloured by the accent through `setColorFilter`; the plugin test refuses an emoji in the widget's layout.
 2. **The widget card:** the 4×2 layout, today's numbers written for the widget after a capture, a sync and at midnight, the three tap targets.
 3. **The day swipe** on the phone's Today, anywhere but task rows.
 4. **Own colours, the data:** the `appearance.colours` preference and its per-device override, the colours worked out from the six you set, *Make dark from light*, the hard-to-read check, tests.

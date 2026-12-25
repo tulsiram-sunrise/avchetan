@@ -16,7 +16,7 @@ On the PC the capture box is one shortcut away. On the phone, writing something 
   Capture box, keyboard up  →  Save  →  back on the home screen
 ```
 
-- One bar with the app icon, the words *What's on your mind?* and a **+**. The whole bar is one tap target.
+- One bar with the app icon, the words *What's on your mind?* and a **+**. The whole bar is one tap target. Since Phase 7 the **+** is a mic that opens the box already listening; since v0.9.1 it is drawn from the app's icon set (`capture_widget_mic.xml`, the same shape as `mic` in `packages/shared/src/appearance/icons.ts`) and takes the theme's accent, where it was the 🎤 emoji.
 - **Size:** 4 × 1 cells when added, can be made narrower (down to 2 × 1) or wider. One row only.
 - **Colours:** the theme's (v0.9.0): the app hands the raised panel and muted text colours of the theme shown, light and dark, to the widget (`modules/widget-look`), which keeps them; with **System** Android 12+ switches between them with its dark theme. Before the app has run, Classic's colours, or the wallpaper's on Android 12 and later. The 🎤 is an emoji and keeps its own colours.
 - **Shows nothing of yours.** No entries, counts or tasks on the home screen, so there is nothing to refresh and nothing to read over your shoulder.
