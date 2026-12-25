@@ -1,6 +1,6 @@
 # Appearance
 
-Choose how Avchetan looks in **Settings → Appearance** on the PC and **More → Appearance** on the phone. Coming in v0.9.0: this page grows as the new look is built ([plan](../product/new-look.md)).
+Choose how Avchetan looks in **Settings → Appearance** on the PC and **More → Appearance** on the phone (or type `/open appearance` in the capture box). The first time you open Avchetan, **Choose a look** asks for a theme and light or dark; **Classic** is already picked. New in v0.9.0; if your devices sync, [update the hub first](install-and-update.md#updating-to-v090).
 
 A theme changes how the pages look (colours, fonts, corners, shadows and how Today shows your day), never what they hold: every entry, button and setting is there in every theme.
 

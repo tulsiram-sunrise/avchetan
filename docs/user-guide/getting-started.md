@@ -21,6 +21,10 @@ Answer two questions:
 
 You can switch setups later; your entries are kept.
 
-The first time you open Avchetan, it first asks you to **Choose a look**: one of six themes and light or dark. **Classic** is already picked, so **Next** keeps it, and you can change it any time in **Settings → Appearance** (**More → Appearance** on the phone; see [Appearance](appearance.md)). Then, on a PC, it asks the same question:
+The first time you open Avchetan, it first asks you to **Choose a look**: one of six themes and light or dark. **Classic** is already picked, so **Next** keeps it, and you can change it any time in **Settings → Appearance** (**More → Appearance** on the phone; see [Appearance](appearance.md)).
+
+![Choose a look: the six themes, each with three dots of its colours and a short description, Classic picked; System, Light or Dark below; and Next](images/getting-started-choose-a-look.png)
+
+Then, on a PC, it asks the same question:
 
 ![The Welcome to Avchetan screen with three choices: Just this PC, Home Hub on this PC, and Connect to my hub or server](images/getting-started-welcome.png)

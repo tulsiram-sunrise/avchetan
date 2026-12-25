@@ -51,7 +51,14 @@ Avchetan doesn't check for updates by itself yet. To hear about new versions, op
 - **Windows:** quit Avchetan (right-click its icon in the taskbar's notification area → **Quit Avchetan**), download the new installer and run it. Your entries and settings stay.
 - **Android:** download the new APK and open it. Android installs it over the old one, and your entries and settings stay.
 
-Update every device that syncs together to the same version. Your version is shown in **Settings → General → About** on Windows and at the bottom of **More** on Android.
+Update every device that syncs together to the same version. Your version is shown in **Settings → General → About** on Windows and at the bottom of **More** on Android (from v0.9.0, the last tab: **More**, **All** or **Library**).
+
+### Updating to v0.9.0
+
+Nothing needs pairing again, and the pages look as before: you start on the **Classic** theme. Some names and places change at once: **Days** is now **Today** on both, the PC's menu has a search box at the top and a new order (Today, Tasks, Routines, People, Review, Trends, Screen time, Projects, Tags, Categories), and Screen time has its own page. Pick a new look in [Appearance](appearance.md). Update in this order:
+
+1. **The hub first**, if it runs in Docker or on your cloud server (pull the new image or deploy again). A hub on the PC's desktop app updates with it. A hub on v0.8.1 or older holds back the theme you pick: the device keeps it, shows *1 change waits for your hub. Update your hub.*, and sends it as soon as the hub is updated. Nothing is lost, and everything else keeps syncing.
+2. **Then each device.** A device on v0.8.1 keeps syncing and keeps its old look until you update it.
 
 ### Updating to v0.8.1
 

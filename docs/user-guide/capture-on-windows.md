@@ -166,7 +166,7 @@ Open Avchetan (tray icon → **Open Avchetan**). The menu has **Today**, **Plan*
 - **Tags:** merge or recolor them, or click one to open [its page](#tag-and-project-pages), where you can rename or nest it (`health/knee`). Tags also show under each entry on **Today**; click one to open its page.
 - **Projects:** list what you're working on. Entries are linked to a project only if it's listed here. Click a project to open [its page](#tag-and-project-pages), where you can rename it.
 
-![The main window's Days page: the week pinned at the top with coloured dots under each date, the month and year above it, and today's summary, overdue, due and done tasks, and entries](images/capture-on-windows-days.png)
+![The main window's Today page: the week pinned at the top with coloured dots under each date, the month and year above it, and today's summary, overdue, due and done tasks, and entries](images/capture-on-windows-today.png)
 
 ![The Tasks page listing two tasks with their due dates](images/capture-on-windows-tasks.png)
 
@@ -213,5 +213,5 @@ Press your shortcut, type `Test entry #test` and press your save key. The entry 
 ## Common problems
 
 - **Nothing happens when I press the shortcut.** Another app may use it. The box shows a warning the next time you open it from the tray. See [hotkey_unavailable](troubleshooting.md#hotkey_unavailable).
-- **A yellow note on Days: *Not synced with your hub since …*.** Entries on this PC have waited a day for a hub or server it can't reach. Check that the hub's PC is on with Avchetan running and that both are on the same network (or Tailscale), then click **Sync now**. The note goes away by itself after a sync. See [server_unreachable](troubleshooting.md#server_unreachable).
+- **A yellow note on Today: *Not synced with your hub since …*.** Entries on this PC have waited a day for a hub or server it can't reach. Check that the hub's PC is on with Avchetan running and that both are on the same network (or Tailscale), then click **Sync now**. The note goes away by itself after a sync. See [server_unreachable](troubleshooting.md#server_unreachable).
 - **"Couldn't save this entry."** See [db_query_failed](troubleshooting.md#db_query_failed).

@@ -113,6 +113,7 @@ export function Failure({ error }: { error: unknown }) {
 export function SectionTitle({ title, alert }: { title: string; alert?: boolean | undefined }) {
   return (
     <Text
+      accessibilityRole="header"
       font="heading"
       className={`bg-surface px-4 pb-2 pt-4 text-xs font-semibold uppercase tracking-wide ${
         alert ? 'text-danger' : 'text-inkMuted'
@@ -140,10 +141,13 @@ export function Chip(props: {
   active: boolean;
   onPress: () => void;
   menu?: boolean;
+  /** A tab of a Segments row (Plan, Insights) rather than a filter. */
+  tab?: boolean;
 }) {
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={props.tab ? 'tab' : 'button'}
+      accessibilityState={{ selected: props.active }}
       className={`rounded-full border px-3 py-1.5 ${
         props.active ? 'border-accent bg-accent' : 'border-line bg-surfaceRaised'
       }`}
