@@ -1,11 +1,19 @@
-import { type ColorMode, paletteFor, THEME_IDS, THEMES, type ThemeId } from '@avchetan/shared';
+import {
+  type ColorMode,
+  type Density,
+  paletteFor,
+  THEME_IDS,
+  THEMES,
+  type ThemeId,
+} from '@avchetan/shared';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import { TOUCH_TARGET } from '../theme/shape';
 import { useScheme } from '../theme/theme';
 import { Text } from './text';
 
 /**
- * The theme and light-or-dark choices, in More → Appearance and in setup's Choose a look
+ * The theme, light-or-dark and density choices, in More → Appearance and in setup's Choose a look
  * (docs/product/new-look.md §1, §4).
  */
 
@@ -13,6 +21,11 @@ const MODES: { value: ColorMode; label: string }[] = [
   { value: 'system', label: 'System (follow Android)' },
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
+];
+
+const DENSITY_LABELS: { value: Density; label: string }[] = [
+  { value: 'comfortable', label: 'Comfortable' },
+  { value: 'compact', label: 'Compact' },
 ];
 
 /** One choice of a group: the whole row is the radio button. */
@@ -30,6 +43,7 @@ export function Choice(props: {
       accessibilityState={{ checked: props.checked, disabled: props.disabled }}
       disabled={props.disabled}
       className="flex-row items-center gap-3 border-b border-line bg-surfaceRaised px-4 py-3"
+      style={{ minHeight: TOUCH_TARGET }}
       onPress={props.onPress}
     >
       <View
@@ -100,6 +114,23 @@ export function ModeChoices(props: {
       checked={props.mode === mode.value}
       disabled={props.disabled}
       onPress={() => props.onChoose(mode.value)}
+    />
+  ));
+}
+
+/** Comfortable or Compact. */
+export function DensityChoices(props: {
+  density: Density | undefined;
+  disabled: boolean;
+  onChoose: (density: Density) => void;
+}) {
+  return DENSITY_LABELS.map((density) => (
+    <Choice
+      key={density.value}
+      label={density.label}
+      checked={props.density === density.value}
+      disabled={props.disabled}
+      onPress={() => props.onChoose(density.value)}
     />
   ));
 }

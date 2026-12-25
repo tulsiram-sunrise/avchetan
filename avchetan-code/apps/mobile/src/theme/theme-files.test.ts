@@ -5,6 +5,7 @@ import { LAYOUT_IDS, paletteFor, THEME_IDS, THEMES } from '@avchetan/shared';
 import { describe, expect, it } from 'vitest';
 import { BUNDLED_FAMILIES } from './fonts';
 import { paletteVariables } from './palette-variables';
+import { SPACED_STEPS, spacingVariables } from './shape';
 
 const root = new URL('../../', import.meta.url);
 const path = (relative: string) => new URL(relative, root);
@@ -82,5 +83,38 @@ describe('text in the theme fonts', () => {
 describe('layouts', () => {
   it('are all six themes’ own on the phone', () => {
     for (const id of THEME_IDS) expect(LAYOUT_IDS).toContain(THEMES[id].layout.phone);
+  });
+});
+
+describe('the spacing classes', () => {
+  const require = createRequire(import.meta.url);
+  const config = require('../../tailwind.config.js') as {
+    theme: { extend: { padding: Record<string, string>; gap: Record<string, string> } };
+  };
+  const css = readFileSync(path('global.css'), 'utf8');
+
+  it('are the steps Compact tightens, each a variable AppTheme sets', () => {
+    expect(
+      Object.keys(config.theme.extend.padding)
+        .map(Number)
+        .sort((a, b) => a - b),
+    ).toEqual([...SPACED_STEPS]);
+    const variables = spacingVariables('compact');
+    for (const value of Object.values(config.theme.extend.gap)) {
+      expect(variables, value).toHaveProperty(value.slice(4, -1));
+    }
+  });
+
+  it("start as Tailwind's own steps in global.css, the same as Comfortable", () => {
+    for (const [name, value] of Object.entries(spacingVariables('comfortable'))) {
+      expect(css, name).toContain(`${name}: ${value}px;`);
+    }
+  });
+
+  it('are tighter in Compact', () => {
+    const comfortable = spacingVariables('comfortable');
+    for (const [name, value] of Object.entries(spacingVariables('compact'))) {
+      expect(value, name).toBeLessThan(comfortable[name] ?? 0);
+    }
   });
 });

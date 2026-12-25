@@ -1,3 +1,17 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Comfortable's padding and gaps, before AppTheme sets them (src/theme/shape.ts, spacingVariables). */
+:root {
+  --space-0_5: 1.75px;
+  --space-1: 3.5px;
+  --space-1_5: 5.25px;
+  --space-2: 7px;
+  --space-2_5: 8.75px;
+  --space-3: 10.5px;
+  --space-4: 14px;
+  --space-5: 17.5px;
+  --space-6: 21px;
+  --space-8: 28px;
+}

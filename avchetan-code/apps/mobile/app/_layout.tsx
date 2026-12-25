@@ -110,7 +110,12 @@ function ThemeFromAppearance({ children }: { children: ReactNode }) {
   useWidgetToday();
   if (!shown) return children;
   return (
-    <AppTheme theme={shown.theme} scheme={shown.scheme} palette={shown.palette}>
+    <AppTheme
+      theme={shown.theme}
+      scheme={shown.scheme}
+      palette={shown.palette}
+      density={shown.density}
+    >
       {children}
     </AppTheme>
   );

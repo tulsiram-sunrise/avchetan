@@ -34,11 +34,13 @@ import {
 } from '../queries/writes';
 import { appTimeZone } from '../services/time-zone';
 import { useServices } from '../services-context';
+import { TOUCH_TARGET } from '../theme/shape';
 import { usePalette } from '../theme/theme';
 import { Button, Failure, Field } from './parts';
 import { RuleEditor } from './rule-editor';
 import { PromiseEditor, PromiseLabels } from './task-promises';
 import { ReminderEditor, useReminderLabel } from './task-reminder';
+import { SwipeAction } from './task-swipe-action';
 import { Text } from './text';
 import { useUndo } from './undo-bar';
 
@@ -242,7 +244,7 @@ function TaskEditor({ task, onClose }: { task: Task; onClose: () => void }) {
   const dueIsValid = due.trim() === '' || isValidLocalDate(due.trim());
 
   return (
-    <View className="gap-3 pt-3">
+    <View className="gap-3">
       <Field
         label="Task"
         value={title}
@@ -289,25 +291,6 @@ function TaskEditor({ task, onClose }: { task: Task; onClose: () => void }) {
       <ReminderEditor task={task} onClose={onClose} />
       <RepeatEditor task={task} onClose={onClose} />
       <PromiseEditor task={task} />
-    </View>
-  );
-}
-
-function SwipeAction(props: {
-  icon: 'checkmark' | 'calendar-outline';
-  label: string;
-  right?: boolean;
-}) {
-  // Theme colours tested to read well together: the accent for Done, ink for later.
-  const palette = usePalette();
-  const color = props.right ? palette.surface : palette.onAccent;
-  const background = props.right ? 'justify-end bg-ink' : 'bg-accent';
-  return (
-    <View className={`flex-1 flex-row items-center gap-2 px-5 ${background}`}>
-      <Ionicons name={props.icon} size={20} color={color} />
-      <Text className="text-sm font-semibold" style={{ color }}>
-        {props.label}
-      </Text>
     </View>
   );
 }
@@ -389,7 +372,8 @@ export function TaskRow({ task }: { task: Task }) {
       renderRightActions={() => <SwipeAction icon="calendar-outline" label="Tomorrow" right />}
       onSwipeableOpen={swipes.onOpen}
     >
-      <View className="border-b border-line bg-surfaceRaised px-4 py-3">
+      {/* The title is the tap target: the row's padding is in it, at least 48 dp in Compact too. */}
+      <View className="border-b border-line bg-surfaceRaised px-4">
         <View className="flex-row items-center gap-3">
           <TaskCheck task={task} />
           <Pressable
@@ -399,7 +383,8 @@ export function TaskRow({ task }: { task: Task }) {
             onAccessibilityAction={(event) =>
               swipes.onAccessibilityAction(event.nativeEvent.actionName)
             }
-            className="flex-1"
+            className="flex-1 justify-center py-3"
+            style={{ minHeight: TOUCH_TARGET }}
             onPress={() => setEditing(!editing)}
           >
             <Text className={`text-sm ${open ? 'text-ink' : 'text-inkMuted line-through'}`}>
@@ -413,7 +398,11 @@ export function TaskRow({ task }: { task: Task }) {
           </Pressable>
         </View>
         <Failure error={swipes.error} />
-        {editing ? <TaskEditor task={task} onClose={() => setEditing(false)} /> : null}
+        {editing ? (
+          <View className="pb-3">
+            <TaskEditor task={task} onClose={() => setEditing(false)} />
+          </View>
+        ) : null}
       </View>
     </ReanimatedSwipeable>
   );

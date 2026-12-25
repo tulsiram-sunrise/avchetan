@@ -18,6 +18,19 @@ export const colorModeSchema = z.enum(COLOR_MODES);
 export type ColorMode = z.infer<typeof colorModeSchema>;
 
 /**
+ * How close together things sit (docs/product/new-look.md §6), each device: Comfortable is the
+ * spacing the themes were drawn with; Compact tightens rows, cards and the gaps between them.
+ */
+export const DENSITIES = ['comfortable', 'compact'] as const;
+export const densitySchema = z.enum(DENSITIES);
+export type Density = z.infer<typeof densitySchema>;
+
+/** How much of Comfortable's padding and gaps Compact keeps. */
+export function densityScale(density: Density): number {
+  return density === 'compact' ? 0.8 : 1;
+}
+
+/**
  * Bundled fonts (SIL Open Font Licence), the system font, and Windows 11's own font, which only
  * the PC has: `fontFamily` gives the phone Inter in its place.
  */

@@ -41,6 +41,7 @@ export {
 } from './appearance/readability';
 export type {
   ColorMode,
+  Density,
   FontId,
   LayoutId,
   Palette,
@@ -50,6 +51,9 @@ export type {
 export {
   COLOR_MODES,
   colorModeSchema,
+  DENSITIES,
+  densityScale,
+  densitySchema,
   FONT_IDS,
   LAYOUT_IDS,
   layoutIdSchema,

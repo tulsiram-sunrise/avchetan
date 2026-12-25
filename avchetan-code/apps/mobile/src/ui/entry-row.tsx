@@ -10,7 +10,7 @@ import {
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, View, type ViewStyle } from 'react-native';
-import { tileColor } from '../theme/shape';
+import { TOUCH_TARGET, tileColor } from '../theme/shape';
 import { usePalette } from '../theme/theme';
 import { usePanelStyle } from './panel';
 import { privatePrefix, WaitsForLocalAi } from './private-mark';
@@ -58,7 +58,11 @@ export function EntryRow(props: EntryProps) {
     <Pressable
       accessibilityRole="button"
       className={frame.className}
-      style={[look === 'cards' || look === 'tiles' ? panel : undefined, outline]}
+      style={[
+        { minHeight: TOUCH_TARGET },
+        look === 'cards' || look === 'tiles' ? panel : undefined,
+        outline,
+      ]}
       onLayout={onLayoutY ? (event) => onLayoutY(event.nativeEvent.layout.y) : undefined}
       onPress={() => router.push(`/log/${rawLog.id}`)}
     >

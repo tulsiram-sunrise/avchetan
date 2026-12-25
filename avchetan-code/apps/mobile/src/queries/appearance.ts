@@ -10,7 +10,7 @@ import {
   shownTheme,
 } from '@avchetan/core';
 import type { ClientStore } from '@avchetan/db/sqlite';
-import type { ColorMode, ColorScheme, LayoutId, Palette, Theme } from '@avchetan/shared';
+import type { ColorMode, ColorScheme, Density, LayoutId, Palette, Theme } from '@avchetan/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { wallpaperAccent } from '../../modules/widget-look';
@@ -55,6 +55,8 @@ export type ShownAppearance = {
   layout: LayoutId;
   scheme: ColorScheme;
   mode: ColorMode;
+  /** Compact or Comfortable, this phone only. */
+  density: Density;
   /** The theme's colours with your own in them (docs/product/new-look.md §6), as shown. */
   palette: Palette;
   /** Both, for the widget, which switches with Android's dark theme by itself. */
@@ -80,6 +82,7 @@ export function useShownAppearance(): ShownAppearance | undefined {
       layout: shownLayout(appearance, 'phone'),
       scheme,
       mode: appearance.mode,
+      density: appearance.density,
       palette: palettes[scheme],
       palettes,
     };
