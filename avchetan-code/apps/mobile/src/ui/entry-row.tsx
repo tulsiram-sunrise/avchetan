@@ -1,20 +1,28 @@
 import { clipboardOf, windowContextOf } from '@avchetan/core';
 import type { Activity, RawLog, Task } from '@avchetan/db/sqlite';
-import { describeError, formatDueDate, formatTime, parseLastError } from '@avchetan/shared';
+import {
+  describeError,
+  formatDueDate,
+  formatTime,
+  parseLastError,
+  type Theme,
+} from '@avchetan/shared';
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, View, type ViewStyle } from 'react-native';
+import { tileColor } from '../theme/shape';
 import { usePalette } from '../theme/theme';
+import { usePanelStyle } from './panel';
 import { privatePrefix, WaitsForLocalAi } from './private-mark';
 import { retryNote, willRetry } from './retry-note';
 import { StatusBadge } from './status-badge';
 import { TaskCheck } from './task-row';
 import { Text } from './text';
 
-/**
- * One entry with what was extracted from it. Tap for details. `addedOn` is set when it shows
- * on a day other than the one it was typed (docs/product/days-view.md).
- */
-export function EntryRow(props: {
+/** How Today draws its entries in the theme shown (docs/product/new-look.md §1). */
+export type EntryLook = Theme['pages']['today'];
+
+type EntryProps = {
   rawLog: RawLog;
   activities: Activity[];
   tasks: Task[];
@@ -25,23 +33,81 @@ export function EntryRow(props: {
   onLayoutY?: ((y: number) => void) | undefined;
   /** Tags on the entry or its activities; tapping one opens its page. */
   tagPaths?: readonly string[];
-}) {
-  const { rawLog, activities, tasks, onLayoutY } = props;
-  const window = windowContextOf(rawLog.context);
-  const copied = clipboardOf(rawLog.context);
+  /** A list row (the default), a card, a point on a timeline or a coloured tile. */
+  look?: EntryLook;
+  /** Its place in the day, for the tile's colour. */
+  index?: number;
+};
+
+/**
+ * One entry with what was extracted from it. Tap for details. `addedOn` is set when it shows
+ * on a day other than the one it was typed (docs/product/days-view.md). Only the frame changes
+ * with the look; what it shows and does is the same.
+ */
+export function EntryRow(props: EntryProps) {
+  const { rawLog, onLayoutY } = props;
+  const look = props.look ?? 'list';
   const palette = usePalette();
+  const panel = usePanelStyle(look === 'tiles' ? tileColor(palette, props.index ?? 0) : undefined);
+  const outline: ViewStyle | undefined = props.outlined
+    ? { borderColor: palette.accent, borderWidth: 2 }
+    : undefined;
+  const time = formatTime(rawLog.capturedAt);
+  const frame = FRAMES[look];
   return (
     <Pressable
       accessibilityRole="button"
-      className="gap-1.5 border-b border-line bg-surfaceRaised px-4 py-3"
-      style={props.outlined ? { borderColor: palette.accent, borderWidth: 2 } : undefined}
+      className={frame.className}
+      style={[look === 'cards' || look === 'tiles' ? panel : undefined, outline]}
       onLayout={onLayoutY ? (event) => onLayoutY(event.nativeEvent.layout.y) : undefined}
       onPress={() => router.push(`/log/${rawLog.id}`)}
     >
+      {look === 'timeline' ? (
+        <TimelinePoint time={time}>
+          <EntryBody {...props} time={null} />
+        </TimelinePoint>
+      ) : (
+        <EntryBody {...props} time={time} />
+      )}
+    </Pressable>
+  );
+}
+
+const FRAMES: Record<EntryLook, { className: string }> = {
+  list: { className: 'gap-1.5 border-b border-line bg-surfaceRaised px-4 py-3' },
+  cards: { className: 'mx-4 mb-3 gap-1.5' },
+  timeline: { className: 'flex-row px-4' },
+  tiles: { className: 'mx-4 mb-3 gap-1.5' },
+};
+
+/** The time on the left, the day's line with this entry's dot, then the entry. */
+function TimelinePoint(props: { time: string; children: ReactNode }) {
+  return (
+    <>
+      <Text font="numbers" className="w-14 pt-3 text-xs text-inkMuted">
+        {props.time}
+      </Text>
+      <View className="w-4 items-center">
+        <View className="absolute bottom-0 top-0 w-0.5 bg-line" />
+        <View className="mt-4 h-2.5 w-2.5 rounded-full bg-accent" />
+      </View>
+      <View className="flex-1 gap-1.5 py-3 pl-2">{props.children}</View>
+    </>
+  );
+}
+
+function EntryBody(props: EntryProps & { time: string | null }) {
+  const { rawLog, activities, tasks } = props;
+  const window = windowContextOf(rawLog.context);
+  const copied = clipboardOf(rawLog.context);
+  const when = [props.time, props.addedOn ? `added on ${props.addedOn}` : null]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <>
       <View className="flex-row items-center justify-between">
-        <Text className="text-xs text-inkMuted">
-          {formatTime(rawLog.capturedAt)}
-          {props.addedOn ? ` · added on ${props.addedOn}` : ''}
+        <Text font="numbers" className="text-xs text-inkMuted">
+          {when}
         </Text>
         <StatusBadge status={rawLog.status} />
       </View>
@@ -81,7 +147,7 @@ export function EntryRow(props: {
           </Text>
         </View>
       ))}
-    </Pressable>
+    </>
   );
 }
 

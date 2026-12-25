@@ -7,7 +7,7 @@ import {
   shownTheme,
 } from '@avchetan/core';
 import type { ClientStore } from '@avchetan/db/sqlite';
-import type { ColorScheme, LayoutId, Theme } from '@avchetan/shared';
+import type { ColorMode, ColorScheme, LayoutId, Theme } from '@avchetan/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { queryClient, refreshAll } from '../query-client';
 import { useServices } from '../services-context';
@@ -35,7 +35,7 @@ export async function prefetchAppearance(store: ClientStore): Promise<void> {
 
 /** The theme, tab bar and light or dark shown; undefined until the first read. */
 export function useShownAppearance():
-  | { theme: Theme; layout: LayoutId; scheme: ColorScheme }
+  | { theme: Theme; layout: LayoutId; scheme: ColorScheme; mode: ColorMode }
   | undefined {
   const appearance = useAppearance().data;
   const system = useSystemScheme();
@@ -44,6 +44,7 @@ export function useShownAppearance():
     theme: shownTheme(appearance),
     layout: shownLayout(appearance, 'phone'),
     scheme: shownScheme(appearance.mode, system),
+    mode: appearance.mode,
   };
 }
 

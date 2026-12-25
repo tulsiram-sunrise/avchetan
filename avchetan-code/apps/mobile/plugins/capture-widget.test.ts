@@ -1,8 +1,15 @@
 import { createRequire } from 'node:module';
+import { THEMES } from '@avchetan/shared';
 import { describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
-const { addKeepIntent, addReceiver, addRefresh, widgetFiles } = require('./capture-widget.js');
+const {
+  addKeepIntent,
+  addReceiver,
+  addRefresh,
+  CLASSIC,
+  widgetFiles,
+} = require('./capture-widget.js');
 
 const app = { packageName: 'app.avchetan', scheme: 'avchetan' };
 
@@ -66,5 +73,30 @@ describe('capture widget plugin', () => {
     expect(once).toContain('package app.avchetan\n\nimport android.content.Intent\n');
     expect(once).toMatch(/setIntent\(intent\)\n\s+super\.onNewIntent\(intent\)/);
     expect(once.indexOf('onNewIntent')).toBeLessThan(once.indexOf('getMainComponentName'));
+  });
+});
+
+describe('the widget in the theme', () => {
+  it("starts in Classic's panel, muted text and accent", () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      const palette = THEMES.classic[scheme];
+      expect(CLASSIC[scheme]).toEqual({
+        background: palette.surfaceRaised,
+        hint: palette.inkMuted,
+        accent: palette.accent,
+      });
+    }
+  });
+
+  it('reads the colours the app keeps for it and colours its bar, hint and microphone', () => {
+    const files: Record<string, string> = widgetFiles(app);
+    const provider = files['java/app/avchetan/widget/CaptureWidgetProvider.kt'];
+    // The name modules/widget-look/…/WidgetLookModule.kt writes to.
+    expect(provider).toContain('getSharedPreferences("avchetan_widget_look"');
+    expect(provider).toContain('setColorInt(id, method, light(role), dark(role))');
+    for (const id of ['capture_widget_shape', 'capture_widget_hint', 'capture_widget_voice']) {
+      expect(provider).toContain(`R.id.${id}`);
+      expect(files['res/layout/capture_widget.xml']).toContain(`@+id/${id}`);
+    }
   });
 });

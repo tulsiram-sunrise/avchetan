@@ -28,6 +28,7 @@ import { isTaskReminder } from '../src/services/task-reminders';
 import { ServicesProvider } from '../src/services-context';
 import { useDraft } from '../src/stores/draft';
 import { AppTheme, DefaultAppTheme } from '../src/theme/theme';
+import { useWidgetFollowsTheme } from '../src/theme/widget-follows-theme';
 import { lockedScreenLayout } from '../src/ui/lock-screen';
 import { HelpLink } from '../src/ui/parts';
 import { Text } from '../src/ui/text';
@@ -103,6 +104,7 @@ function OpenShared() {
 /** Your theme and light or dark (Settings → Appearance), once read; Classic until then. */
 function ThemeFromAppearance({ children }: { children: ReactNode }) {
   const shown = useShownAppearance();
+  useWidgetFollowsTheme(shown?.theme, shown?.mode);
   if (!shown) return children;
   return (
     <AppTheme theme={shown.theme} scheme={shown.scheme}>

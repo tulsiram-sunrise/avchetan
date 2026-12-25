@@ -3,6 +3,7 @@ import { formatLocalDate } from '@avchetan/shared';
 import { View } from 'react-native';
 import { useMakeBrief, useWeeklyReview, useWeekSummary } from '../queries/brief';
 import { PartHeading } from './daily-brief';
+import { Panel } from './panel';
 import { Button, Failure } from './parts';
 import { Text } from './text';
 
@@ -22,10 +23,7 @@ export function WeekCard(props: { sunday: string }) {
   const changes = weekChangesText(summary.data);
 
   return (
-    <View
-      accessibilityLabel="Your week"
-      className="gap-2 rounded-lg border border-line bg-surfaceRaised p-3"
-    >
+    <Panel accessibilityLabel="Your week" className="gap-2">
       <Text className="text-xs font-semibold uppercase tracking-wide text-inkMuted">
         Your week · {short(summary.data.monday)} – {short(props.sunday)}
       </Text>
@@ -64,6 +62,6 @@ export function WeekCard(props: { sunday: string }) {
         <Text className="text-xs text-inkMuted">Also makes this day's brief again.</Text>
       </View>
       <Failure error={make.error} />
-    </View>
+    </Panel>
   );
 }

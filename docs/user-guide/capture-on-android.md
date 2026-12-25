@@ -47,6 +47,8 @@ The **Quick capture** widget puts a *What's on your mind?* bar on your home scre
 
 Tapping the bar opens the same box as **+**, with the keyboard up. Tapping the widget's 🎤 opens it already listening ([Voice](voice.md#on-the-phone)). **Back** keeps your text for next time and also returns to the home screen.
 
+The bar takes the colours of your theme and its light or dark, and changes when you change them in **More → Appearance**. Until you have opened Avchetan once it uses the wallpaper's colours (Android 12 and later) or Classic's.
+
 ![The Quick capture bar on the phone's home screen](images/capture-on-android-widget.png)
 
 If tapping the widget does nothing (for example after you used **Force stop** on Avchetan in the phone's settings), open Avchetan once. The widget works again after that.

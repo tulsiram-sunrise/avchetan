@@ -7,13 +7,19 @@ const {
   withMainActivity,
   withMainApplication,
 } = require('expo/config-plugins');
-const tokens = require('../src/theme/tokens.json');
-
 // The home-screen quick-capture bar (docs/product/android-widget.md): a native AppWidgetProvider
 // whose only job is to open `<scheme>://capture?from=widget`. No JavaScript runs for the widget.
-// android/ is generated, so every file is written here on each prebuild.
+// android/ is generated, so every file is written here on each prebuild. It draws itself in the
+// theme's colours once the app has handed them over (modules/widget-look); until then in
+// Classic's, or the wallpaper's on Android 12+.
 
 const PROVIDER = 'CaptureWidgetProvider';
+
+/** Classic's panel, muted text and accent (packages/shared; the plugin test checks they match). */
+const CLASSIC = {
+  light: { background: '#ffffff', hint: '#5d646f', accent: '#1f6ac0' },
+  dark: { background: '#22272e', hint: '#999fa8', accent: '#5fa1f3' },
+};
 
 const xml = (body) => `<?xml version="1.0" encoding="utf-8"?>\n${body.trim()}\n`;
 
@@ -26,7 +32,6 @@ function colors({ background, hint, accent }) {
 
 /** Every file the widget needs, keyed by its path under `android/app/src/main/`. */
 function widgetFiles({ packageName, scheme }) {
-  const { light, dark } = tokens;
   const kotlinDir = `java/${packageName.replaceAll('.', '/')}/widget`;
   return {
     [`${kotlinDir}/${PROVIDER}.kt`]: `package ${packageName}.widget
@@ -37,7 +42,9 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
 import android.widget.RemoteViews
 import ${packageName}.R
 
@@ -75,19 +82,59 @@ class ${PROVIDER} : AppWidgetProvider() {
     val views = RemoteViews(context.packageName, R.layout.capture_widget)
     views.setOnClickPendingIntent(android.R.id.background, tap)
     views.setOnClickPendingIntent(R.id.capture_widget_voice, talk)
+    applyLook(context, views)
     manager.updateAppWidget(ids, views)
+  }
+
+  /**
+   * The theme's colours, kept by the app (modules/widget-look). Never kept yet: the colours in
+   * res/values stay. With System on Android 12+, the widget switches with Android's dark theme.
+   */
+  private fun applyLook(context: Context, views: RemoteViews) {
+    val look = context.getSharedPreferences("avchetan_widget_look", Context.MODE_PRIVATE)
+    val mode = look.getString("mode", null) ?: return
+    val light = { role: String -> look.getInt("light_" + role, 0) }
+    val dark = { role: String -> look.getInt("dark_" + role, 0) }
+    val targets = listOf(
+      Triple(R.id.capture_widget_shape, "setColorFilter", "background"),
+      Triple(R.id.capture_widget_hint, "setTextColor", "hint"),
+      Triple(R.id.capture_widget_voice, "setTextColor", "accent"),
+    )
+    for ((id, method, role) in targets) {
+      if (mode == "system" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        views.setColorInt(id, method, light(role), dark(role))
+      } else {
+        val night = when (mode) {
+          "dark" -> true
+          "light" -> false
+          else -> (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        }
+        views.setInt(id, method, if (night) dark(role) else light(role))
+      }
+    }
   }
 }
 `,
     'res/layout/capture_widget.xml': xml(`
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/capture_widget_background"
     android:contentDescription="@string/capture_widget_action"
+    android:minHeight="48dp">
+  <!-- The rounded bar, its colour set from the theme by a colour filter. -->
+  <ImageView
+      android:id="@+id/capture_widget_shape"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:importantForAccessibility="no"
+      android:scaleType="fitXY"
+      android:src="@drawable/capture_widget_background" />
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
     android:gravity="center_vertical"
-    android:minHeight="48dp"
     android:orientation="horizontal"
     android:paddingStart="10dp"
     android:paddingEnd="4dp">
@@ -97,6 +144,7 @@ class ${PROVIDER} : AppWidgetProvider() {
         android:importantForAccessibility="no"
         android:src="@mipmap/ic_launcher_round" />
     <TextView
+        android:id="@+id/capture_widget_hint"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
@@ -117,7 +165,8 @@ class ${PROVIDER} : AppWidgetProvider() {
         android:text="🎤"
         android:textColor="@color/capture_widget_accent"
         android:textSize="22sp" />
-</LinearLayout>`),
+  </LinearLayout>
+</FrameLayout>`),
     'res/drawable/capture_widget_background.xml': xml(`
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/capture_widget_background" />
@@ -143,18 +192,10 @@ class ${PROVIDER} : AppWidgetProvider() {
     <string name="capture_widget_hint">What\\'s on your mind?</string>
     <string name="capture_widget_action">Write an entry in Avchetan</string>
     <string name="capture_widget_voice">Say an entry in Avchetan</string>
-    <string name="capture_widget_description">Write an entry in one tap</string>${colors({
-      background: light.surfaceRaised,
-      hint: light.inkMuted,
-      accent: light.accent,
-    })}
+    <string name="capture_widget_description">Write an entry in one tap</string>${colors(CLASSIC.light)}
 </resources>`),
     'res/values-night/capture_widget.xml': xml(`
-<resources>${colors({
-      background: dark.surfaceRaised,
-      hint: dark.inkMuted,
-      accent: dark.accent,
-    })}
+<resources>${colors(CLASSIC.dark)}
 </resources>`),
     // Android 12+: the wallpaper's colours, like the system's own widgets.
     'res/values-v31/capture_widget.xml': xml(`
@@ -273,6 +314,7 @@ module.exports = (config) => {
   ]);
 };
 module.exports.widgetFiles = widgetFiles;
+module.exports.CLASSIC = CLASSIC;
 module.exports.addReceiver = addReceiver;
 module.exports.addRefresh = addRefresh;
 module.exports.addKeepIntent = addKeepIntent;

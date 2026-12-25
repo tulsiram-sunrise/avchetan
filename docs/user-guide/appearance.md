@@ -28,6 +28,8 @@ How **Today** shows your entries:
 | **Journal** | a timeline, in a narrower reading column (every page keeps to it) |
 | **Bento** | coloured tiles, two across, with the day's four numbers on tiles at the top |
 
+The phone shows Today the same way, with one card, point or tile across and the four numbers two by two. Each theme also has its own corners, spacing, lines and shadows, and its heading font in the bar at the top and in section names.
+
 **Mica** on Windows 11 puts Windows' own see-through material behind the main window, tinted by your wallpaper. With Windows 10, high contrast, or transparency effects turned off (Windows' battery saver turns them off) it shows a soft drawn background instead. With the other themes the main window's title bar takes the theme's colour on Windows 11.
 
 A theme reaches your other devices through your hub or server when they sync. Update the hub first: a hub on v0.8.1 or older holds the theme back until it is updated, and nothing is lost.

@@ -113,6 +113,7 @@ export function Failure({ error }: { error: unknown }) {
 export function SectionTitle({ title, alert }: { title: string; alert?: boolean | undefined }) {
   return (
     <Text
+      font="heading"
       className={`bg-surface px-4 pb-2 pt-4 text-xs font-semibold uppercase tracking-wide ${
         alert ? 'text-danger' : 'text-inkMuted'
       }`}
