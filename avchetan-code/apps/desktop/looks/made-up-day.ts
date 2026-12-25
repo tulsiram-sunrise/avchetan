@@ -151,6 +151,7 @@ const STUBS: Record<string, unknown> = {
   lock_status: { configured: true, enabled: false, locked: false },
   lock_available: false,
   text_scale: 1,
+  system_accent: null,
   main_material: false,
   dock_look: 'none',
   hotkey_status: { shortcut: 'Ctrl+Shift+Space', registered: true, error: null },

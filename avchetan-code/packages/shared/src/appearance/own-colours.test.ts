@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { makeDarkFromLight, ownColoursSchema, ownPaletteFor, withOwnColours } from './own-colours';
+import {
+  makeDarkFromLight,
+  OWN_COLOUR_ROLES,
+  ownColoursSchema,
+  ownPaletteFor,
+  withOwnColours,
+} from './own-colours';
 import { hardToRead } from './readability';
 import { paletteSchema, THEME_IDS } from './schema';
+import { swatchesFor } from './swatches';
 import { THEMES } from './themes';
 
 const SCHEMES = THEME_IDS.flatMap((id) => [[id, false] as const, [id, true] as const]);
@@ -101,5 +108,17 @@ describe('ownColoursSchema', () => {
     };
     const all = Object.fromEntries(THEME_IDS.map((id) => [id, { light: palette, dark: palette }]));
     expect(JSON.stringify(ownColoursSchema.parse(all)).length).toBeLessThan(4096);
+  });
+});
+
+describe('swatchesFor', () => {
+  it.each(SCHEMES)('gives %s (dark: %s) eleven different colours for each', (id, dark) => {
+    const palette = dark ? THEMES[id].dark : THEMES[id].light;
+    for (const role of [...OWN_COLOUR_ROLES, 'chart'] as const) {
+      const swatches = swatchesFor(palette, role);
+      expect(swatches).toHaveLength(11);
+      expect(new Set(swatches).size).toBe(11);
+      for (const swatch of swatches) expect(swatch).toMatch(/^#[0-9a-f]{6}$/);
+    }
   });
 });

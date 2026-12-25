@@ -1,4 +1,4 @@
-import { createLogger, errorFields, paletteFor, toAppError } from '@avchetan/shared';
+import { createLogger, errorFields, toAppError } from '@avchetan/shared';
 import { useEffect } from 'react';
 import { useShownTheme } from '../queries/appearance';
 import { useServices } from '../services-context';
@@ -13,14 +13,13 @@ const log = createLogger('appearance');
  * `data-material` on `<html>` tells the stylesheet.
  */
 export function FollowMaterial() {
-  const { theme, scheme } = useShownTheme();
+  const { theme, scheme, palette } = useShownTheme();
   const { platform } = useServices();
   const plainWanted = useMediaQuery(
     '(prefers-reduced-transparency: reduce), (forced-colors: active)',
   );
   const wanted = theme?.material === 'mica' && !plainWanted;
   const ready = theme !== undefined;
-  const palette = theme ? paletteFor(theme, scheme) : undefined;
   const background = palette?.surface ?? '';
   const text = palette?.ink ?? '';
   useEffect(() => {

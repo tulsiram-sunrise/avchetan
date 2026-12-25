@@ -215,6 +215,17 @@ export function categoriesRepo(deps: RepoDeps) {
       });
     },
 
+    /**
+     * A colour set on the Categories page (`#rrggbb`, docs/product/new-look.md §6), or null
+     * for the built-in one again. Used in light and dark alike.
+     */
+    async setColor(tx: Tx, id: string, color: string | null): Promise<Category> {
+      if (color !== null && !/^#[0-9a-f]{6}$/i.test(color)) {
+        throw new ValidationError('invalid_input', 'A category colour is a #rrggbb code');
+      }
+      return updateSynced(tx, deps, categories, id, { color: color?.toLowerCase() ?? null });
+    },
+
     async markReviewed(tx: Tx, id: string): Promise<Category> {
       return updateSynced(tx, deps, categories, id, { needsReview: false });
     },

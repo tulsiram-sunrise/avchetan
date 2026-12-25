@@ -58,6 +58,7 @@ export {
   themeIdSchema,
   themeSchema,
 } from './appearance/schema';
+export { swatchesFor } from './appearance/swatches';
 export type { AppPlatform } from './appearance/themes';
 export {
   DEFAULT_THEME,
