@@ -488,6 +488,7 @@ Days (one PR each, merged before the next): 1 tokens, ADR-0040, contrast test �
 Moved out of v0.9.0 on 2026-12-25 ([R42](open-questions.md#resolved)) so the new look ships about a week earlier; to be planned in detail after v0.9.0. From [R39](open-questions.md#resolved), see the [spec](product/new-look.md#6-v091-your-own-colours-and-the-extras):
 - **Your own colours for every theme:** accent, background, panels, text, muted text, chart and category colours, separately for light and dark, *Make dark from light*, **Reset to default** per theme, a hard-to-read warning; synced (the `preferences` table), with *Use different colours here* per device; optionally the accent follows **Windows' accent colour**.
 - **Live preview** of Today as you pick a theme, layout or colour; **Compact / Comfortable** density; **reduce motion** followed on both apps; Windows **high contrast** respected.
+- **Added 2026-12-25 (user):** a drawn **mic icon** in place of the 🎤 emoji (phone capture box, PC dock, widget); the phone's **Quick capture widget as a card with today** (4×2: date, entries and tasks still due, the write bar with the mic); **swiping sideways to change the day** on the phone's Today, if it can live with the task rows' swipes ([Q33](open-questions.md)).
 
 ---
 
