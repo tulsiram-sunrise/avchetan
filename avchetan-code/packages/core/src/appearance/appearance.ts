@@ -19,6 +19,7 @@ import {
   themeIdSchema,
 } from '@avchetan/shared';
 import { z } from 'zod';
+import { type Colours, loadColours } from './colours';
 
 /**
  * Settings → Appearance (docs/product/new-look.md §1, ADR-0040). The theme follows you to every
@@ -68,14 +69,16 @@ async function loadDevice(store: ClientStore): Promise<DeviceAppearance> {
   };
 }
 
-export type Appearance = DeviceAppearance & { syncedTheme: ThemeId };
+/** Everything Appearance shows, your colours included (./colours.ts). */
+export type Appearance = DeviceAppearance & Colours & { syncedTheme: ThemeId };
 
 export async function loadAppearance(store: ClientStore): Promise<Appearance> {
-  const [syncedTheme, device] = await Promise.all([
+  const [syncedTheme, device, colours] = await Promise.all([
     THEME_PREFERENCE.load(store.db),
     loadDevice(store),
+    loadColours(store),
   ]);
-  return { ...device, syncedTheme };
+  return { ...device, ...colours, syncedTheme };
 }
 
 export async function saveDeviceAppearance(
