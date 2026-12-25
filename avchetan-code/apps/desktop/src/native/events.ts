@@ -17,6 +17,7 @@ export const mainViewSchema = z.enum([
   'people',
   'review',
   'trends',
+  'screen-time',
   'categories',
   'tags',
   'projects',

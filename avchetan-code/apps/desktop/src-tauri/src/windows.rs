@@ -17,9 +17,8 @@ use crate::error::{warn_on_err, CommandError, CommandResult};
 pub const DOCK: &str = "dock";
 pub const MAIN: &str = "main";
 
-/// The main window's pages (`mainViewSchema` in src/native/events.ts). Only these are put into
-/// the script that opens a new main window.
-pub const MAIN_VIEWS: [&str; 13] = [
+/// The main window's pages (`mainViewSchema`, src/native/events.ts); a new window opens on no other.
+pub const MAIN_VIEWS: [&str; 14] = [
     "timeline",
     "search",
     "tasks",
@@ -27,6 +26,7 @@ pub const MAIN_VIEWS: [&str; 13] = [
     "people",
     "review",
     "trends",
+    "screen-time",
     "categories",
     "tags",
     "projects",
@@ -187,7 +187,7 @@ pub fn is_local_date(value: &str) -> bool {
 const MAX_SEARCH_CHARS: usize = 500;
 
 /// Shows the main window, creating it on first use. `view` is one of `MAIN_VIEWS`;
-/// `day` (`YYYY-MM-DD`) opens that day in Days; `search` fills Search's box (`/find`).
+/// `day` (`YYYY-MM-DD`) opens that day in Today; `search` fills Search's box (`/find`).
 /// The words travel with the window or its event, in memory only: never in storage on disk.
 pub fn open_main<R: Runtime>(
     app: &AppHandle<R>,
@@ -329,11 +329,13 @@ mod tests {
 
     use super::is_local_date;
 
+    /// A view goes into the script that opens a new main window, inside quotes: lowercase
+    /// letters and dashes only, so it can never end the string.
     #[test]
     fn main_views_are_plain_words() {
         assert!(super::MAIN_VIEWS
             .iter()
-            .all(|view| view.chars().all(|c| c.is_ascii_lowercase())));
+            .all(|view| view.chars().all(|c| c.is_ascii_lowercase() || c == '-')));
     }
 
     #[test]

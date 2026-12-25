@@ -50,7 +50,7 @@ Right-click the tray icon:
 
 ## The Screen time card on Days
 
-Each day on **Days** has a **Screen time** card with the day's total from all your PCs, on the PC and on your phone (the phone shows the PC's time once it has synced; it doesn't count its own). Click or tap it to open it:
+Each day on **Today** (PC) and **Days** (phone) has a **Screen time** card with the day's total from all your PCs, on the PC and on your phone (the phone shows the PC's time once it has synced; it doesn't count its own). Click or tap it to open it. On the PC, **Insights → Screen time** shows the same card already open, with ← and → or the date to go back through earlier days:
 
 - **Projects first**, each with a bar, then **No project** with its first apps in brackets. Click a line to see its apps and their minutes. Under an editor, an IDE or a design tool, the line also lists its [names](#the-settings) with their minutes, for example *avchetan 2 h 10 min · client-site 40 min*.
 - **Focus:** each focus block with its times, its project (or its app) and how long it was. **Log as activity** makes a normal activity from it, such as *Focused on Engineering, 10:05–11:40*, with its minutes, in the project's usual category (or **Work**). No AI is used. The block then says **Logged ✓**. If you delete that activity, the block shows **Log as activity** again.

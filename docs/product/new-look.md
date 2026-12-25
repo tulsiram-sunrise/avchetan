@@ -42,6 +42,7 @@ One menu structure for all four layouts, **Classic included** (decided 2026-12-2
 - **Days becomes Today**: the same page (Today opens on today; the calendar still goes back through every day).
 - **Search** moves out of the menu into the search box at the top of the window (**Ctrl+K**, Ctrl+F still works) in every layout; on the phone it stays the search icon (Focus has a Find tab).
 - **Classic's flat sidebar** lists the same items in that order without group headings; the grouped sidebar shows the headings; the icon rail shows the groups as icons with the palette for the rest; top tabs show the groups, with the group's pages as a second row.
+- **Built on Day 3** (`apps/desktop/src/main-window/frame/`): the menus are one list (`navigation.ts`) that the four layouts draw; a group in the icon rail or top tabs opens its first page, and its other pages show as tabs above the page (the top bar holds those tabs and the search box, not the page's name, since every page has its own heading). The search box and **Ctrl+K** open one palette in every layout: pages and Settings tabs whose names start with or contain what you type, then *Search for “…”*, which opens Search with the words. The icons are drawn for Avchetan and kept in `packages/shared/src/appearance/icons.ts`, so the phone draws the same ones.
 - **Screen time gets a page** (decided 2026-12-25) on both apps: the day's Screen time card at full width with a day picker back through earlier days, built from the card's own code. The card stays on Today. v0.10.0's goals, app icons and the phone's own screen time land on this page.
 
 ## 3. Open any page from the capture box
@@ -76,7 +77,7 @@ v0.9.0, one PR per day, each merged before the next starts and tried in the demo
 
 1. ✅ 2026-12-25. **Tokens:** [ADR-0040](../decisions/0040-themes-as-tokens-and-synced-preferences.md) finished; `packages/shared/src/appearance/` with the token schema and the six themes' light and dark values taken from the proposals; the contrast test.
 2. ✅ 2026-12-25. **Synced preferences and the PC's Appearance:** the `preferences` table in both dialects with migrations, repository, sync and server; Settings → Appearance (Theme, Mode, *Use a different theme here*) on the PC; the PC applies tokens at runtime; fonts bundled.
-3. **The PC's layouts and menus:** the four layouts and the Layout setting, the regrouped menus, Today's name, the search box and Ctrl+K palette, the Screen time page.
+3. ✅ 2026-12-25. **The PC's layouts and menus:** the four layouts and the Layout setting, the regrouped menus, Today's name, the search box and Ctrl+K palette, the Screen time page.
 4. **The PC's themes on the pages:** Today's presentations, column width, summary row, shapes and shadows; the dock follows the theme; real Mica; the Playwright screenshot tests in CI.
 5. **The phone's Appearance and tab bars:** tokens, fonts (`expo-font`), Settings → Appearance, theme sync, the four tab bars and the regrouped More, the Screen time page.
 6. **The phone's themes on the pages:** Today's presentations and the rest, the widget follows the theme, the no-fixed-colours test, the emulator screenshots.

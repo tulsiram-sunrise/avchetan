@@ -19,6 +19,19 @@ The theme you pick **follows you to your other devices**. To keep a different on
 
 A theme reaches your other devices through your hub or server when they sync. Update the hub first: a hub on v0.8.1 or older holds the theme back until it is updated, and nothing is lost.
 
+## Layout
+
+How the menus sit around the page, on this PC only:
+
+| Layout | What it is |
+|---|---|
+| **Flat sidebar** | every page in one list on the left (Classic's) |
+| **Grouped sidebar** | the pages under small headings, with icons (Calm's and Mica's) |
+| **Icon rail** | a narrow column of icons; the open group's pages are tabs above the page (Focus's and Bento's) |
+| **Top tabs** | the groups as tabs across the top, the group's pages under them (Journal's) |
+
+**The theme's own** follows the theme you pick; choose one of the four to keep it whatever the theme. In every layout the menu is the same: **Today**, **Plan** (Tasks, Routines), **People**, **Insights** (Review, Trends, Screen time), **Library** (Projects, Tags, Categories), then **Settings**. The search box at the top, or **Ctrl+K**, opens any page or Settings tab by name, or searches your entries.
+
 ## Light or dark
 
 **System** follows Windows' light or dark mode; **Light** and **Dark** keep one. This choice is for this PC only.

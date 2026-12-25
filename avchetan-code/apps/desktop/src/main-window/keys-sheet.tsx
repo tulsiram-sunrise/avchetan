@@ -4,12 +4,13 @@ const KEYS: { area: string; keys: [string, string][] }[] = [
   {
     area: 'Anywhere in this window',
     keys: [
+      ['Ctrl+K', 'Search or open a page'],
       ['Ctrl+F', 'Search'],
       ['?', 'This list of keys'],
     ],
   },
   {
-    area: 'Days',
+    area: 'Today',
     keys: [
       ['← / →', 'The day before / after'],
       ['T', 'Today'],

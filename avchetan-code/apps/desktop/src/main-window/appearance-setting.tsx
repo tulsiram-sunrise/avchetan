@@ -1,6 +1,9 @@
 import { shownTheme } from '@avchetan/core';
 import {
   type ColorMode,
+  defaultLayout,
+  LAYOUT_IDS,
+  type LayoutId,
   paletteFor,
   THEME_IDS,
   THEMES,
@@ -10,6 +13,7 @@ import {
 import { HelpLink } from '../help-link';
 import { useAppearance, useColorScheme, useSaveDeviceAppearance } from '../queries/appearance';
 import { useAction } from '../queries/organize';
+import { LAYOUT_LABELS } from './frame/navigation';
 
 const MODES: { value: ColorMode; label: string }[] = [
   { value: 'system', label: 'System (follow Windows)' },
@@ -84,6 +88,25 @@ export function AppearanceSetting() {
           />
           Use a different theme on this PC
         </label>
+      </fieldset>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="pb-2 font-medium">Layout</legend>
+        <p className="text-sm text-ink-muted">How the menus sit around the page. This PC only.</p>
+        {([null, ...LAYOUT_IDS] as const).map((layout: LayoutId | null) => (
+          <label key={layout ?? 'theme'} className="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="layout"
+              value={layout ?? 'theme'}
+              checked={data !== undefined && data.layout === layout}
+              disabled={busy}
+              onChange={() => saveDevice.mutate({ layout })}
+            />
+            {layout
+              ? LAYOUT_LABELS[layout]
+              : `The theme's own${shown ? ` (${LAYOUT_LABELS[defaultLayout(THEMES[shown], 'pc')]})` : ''}`}
+          </label>
+        ))}
       </fieldset>
       <fieldset className="flex flex-col gap-2">
         <legend className="pb-2 font-medium">Light or dark</legend>
