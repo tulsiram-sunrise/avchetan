@@ -329,11 +329,13 @@ mod tests {
 
     use super::is_local_date;
 
+    /// A view goes into the script that opens a new main window, inside quotes: lowercase
+    /// letters and dashes only, so it can never end the string.
     #[test]
     fn main_views_are_plain_words() {
         assert!(super::MAIN_VIEWS
             .iter()
-            .all(|view| view.chars().all(|c| c.is_ascii_lowercase())));
+            .all(|view| view.chars().all(|c| c.is_ascii_lowercase() || c == '-')));
     }
 
     #[test]
