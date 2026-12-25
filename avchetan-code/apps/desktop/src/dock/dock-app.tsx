@@ -108,9 +108,7 @@ export function DockApp() {
       <main
         ref={panel}
         className={`flex flex-col gap-2 p-3 ${
-          drawn
-            ? ''
-            : 'rounded-[var(--radius-panel)] border border-line bg-surface/90 shadow-xl backdrop-blur-xl'
+          drawn ? '' : 'panel bg-surface/90 shadow-xl backdrop-blur-xl'
         }`}
         // Over Windows' backdrop, as see-through as chosen in Settings → Capture box.
         style={drawn ? { background: panelBackground(seeThrough) } : undefined}

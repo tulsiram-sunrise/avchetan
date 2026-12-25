@@ -26,10 +26,7 @@ export function WeekCard(props: { sunday: string }) {
   const changes = weekChangesText(summary.data);
 
   return (
-    <section
-      aria-label="Your week"
-      className="flex flex-col gap-2 rounded-[var(--radius-panel)] border border-line bg-surface-raised p-4"
-    >
+    <section aria-label="Your week" className="flex flex-col gap-2 panel p-panel">
       <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
         Your week · {short(summary.data.monday)} – {short(props.sunday)}
       </h2>

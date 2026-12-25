@@ -20,14 +20,14 @@ describe('styles.css first paint', () => {
     ['light', light],
     ['dark', dark],
   ] as const)(
-    "matches Classic's %s colours, so nothing changes when the app takes over",
+    "matches Classic's %s colours and shapes, so nothing changes when the app takes over",
     (scheme, values) => {
       const expected = themeVariables(THEMES.classic, scheme);
       for (const [name, value] of Object.entries(values)) {
-        if (!name.startsWith('--color-')) continue;
+        if (name.startsWith('--font-')) continue;
         expect(value.toLowerCase(), name).toBe(expected[name]?.toLowerCase());
       }
-      expect(Object.keys(values).filter((name) => name.startsWith('--color-')).length).toBe(16);
+      expect(Object.keys(values).filter((name) => name.startsWith('--color-')).length).toBe(20);
     },
   );
 });

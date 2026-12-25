@@ -230,10 +230,10 @@ function TrendTable(props: {
           {[...trend.bars].reverse().map((bar) => (
             <tr key={bar.start} className="border-t border-line">
               <td className="py-1">{trendBarTitle(bar, bucket)}</td>
-              <td className="py-1 text-right tabular-nums">
+              <td className="py-1 text-right font-numbers tabular-nums">
                 {bar.value === undefined ? '—' : trendValueText(trend.key, 'sum', bar.value)}
               </td>
-              <td className="py-1 text-right tabular-nums">{bar.count || '—'}</td>
+              <td className="py-1 text-right font-numbers tabular-nums">{bar.count || '—'}</td>
             </tr>
           ))}
         </tbody>
@@ -283,7 +283,7 @@ function BarActivities(props: {
                     })}
                   </span>
                   <span className="min-w-0 flex-1 truncate">{activity.title}</span>
-                  <span className="tabular-nums">
+                  <span className="font-numbers tabular-nums">
                     {typeof value === 'number' ? trendValueText(props.valueKey, 'sum', value) : ''}
                   </span>
                 </button>

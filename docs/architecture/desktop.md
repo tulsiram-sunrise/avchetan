@@ -12,7 +12,7 @@ Primary target: **Windows 11**. macOS/Linux should work where Tauri does, but ar
 | Label | Purpose | Config |
 |---|---|---|
 | `dock` | Capture / Ask / Command HUD | 520 wide; its height follows what it shows (`dock_fit`, 56–640), `decorations: false`, `transparent: true`, `alwaysOnTop: true`, `skipTaskbar: true`, `resizable: false`, `visible: false`. On Windows 11 `dock_look.rs` puts Acrylic (22H2+) or Mica behind it with Windows' rounded corners and shadow; on Windows 10 the page draws a translucent panel with its own shadow |
-| `main` | Full window: timeline, tasks, tags, people, settings | Normal decorated, resizable, taskbar visible, created on demand, hidden (not closed) on close |
+| `main` | Full window: timeline, tasks, tags, people, settings | Normal decorated, resizable, taskbar visible, created on demand, hidden (not closed) on close. On Windows 11 it is created transparent: `main_look.rs` puts Mica behind it while Mica is the theme, and otherwise colours its title bar with the theme's page colour |
 
 - Visual: Acrylic or Mica behind the dock on Windows 11 (`dock_look.rs`, above), a translucent panel elsewhere, how much shows through set in Settings → Capture box (*See-through*); rounded corners, subtle border, respects light/dark.
 - Position: centered horizontally in the upper third of the work area of the monitor containing the cursor, each time it opens (Rust, `windows.rs`).
@@ -40,6 +40,7 @@ lib.rs            builder: plugins, setup, command list
 error.rs          CommandError { code, message }
 windows.rs        dock show/hide/toggle + positioning, blur → hide, main window (dock_hide, main_open)
 dock_look.rs      Acrylic or Mica behind the dock on Windows 11
+main_look.rs      Mica or a themed title bar for the main window (Windows 11)
 hotkey.rs         global shortcuts: dock + clipboard snap (hotkey_status, hotkey_set, snap_hotkey_status, snap_hotkey_set)
 tray.rs           tray icon + menu (tray_set_pending, tray_set_context)
 context.rs        the window in front when the shortcut fires, recent apps (previous_window_context, context_recent_apps)
@@ -92,7 +93,7 @@ Runs in the dock webview (always alive): pending processor, sync engine timers, 
 
 ## Frontend stack
 
-Vite + React + TypeScript + Tailwind. State: Zustand (UI state), TanStack Query (data reads; any `logs:changed`/`sync:done` event marks every query stale, and the query functions and keys are shared with the phone from `@avchetan/core`). No router: `main-window/main-app.tsx` switches between pages, inside the layout chosen in Settings → Appearance (`main-window/frame/`: flat or grouped sidebar, icon rail, top tabs; the Ctrl+K palette). Two Vite entry points: `dock.html`, `main.html`.
+Vite + React + TypeScript + Tailwind. State: Zustand (UI state), TanStack Query (data reads; any `logs:changed`/`sync:done` event marks every query stale, and the query functions and keys are shared with the phone from `@avchetan/core`). No router: `main-window/main-app.tsx` switches between pages, inside the layout chosen in Settings → Appearance (`main-window/frame/`: flat or grouped sidebar, icon rail, top tabs; the Ctrl+K palette). Two Vite entry points: `dock.html`, `main.html`. The theme's colours and shapes are CSS variables (`services/appearance.ts`); Today's presentation is `main-window/day-entries.tsx`. Screenshot tests (`looks/`, Playwright with Microsoft Edge) open the Vite build with a stand-in for the Rust shell over an in-memory made-up day.
 
 The Settings page is in tabs (`services/settings-tabs.ts`): AI, Capture box, Voice, Screen time, Daily brief, Privacy, Hub & sync, Your data, General. The last tab is kept in `localStorage` (shared by the windows, a convenience only). To open Settings on a tab, a window saves the tab there, then sends `main:navigate` with `view: 'settings'` and `tab`, since Settings may not be open yet.
 

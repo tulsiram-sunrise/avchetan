@@ -25,8 +25,10 @@ export function UsageSetting() {
             {rows.map((row) => (
               <tr key={row.provider} className="border-t border-line">
                 <td className="py-1">{row.provider}</td>
-                <td className="py-1 text-right tabular-nums">{number.format(row.calls)}</td>
-                <td className="py-1 text-right tabular-nums">
+                <td className="py-1 text-right font-numbers tabular-nums">
+                  {number.format(row.calls)}
+                </td>
+                <td className="py-1 text-right font-numbers tabular-nums">
                   {number.format(row.inputTokens + row.outputTokens)}
                 </td>
               </tr>

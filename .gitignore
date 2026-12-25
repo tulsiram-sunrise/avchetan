@@ -16,6 +16,10 @@ expo-env.d.ts
 avchetan-code/apps/mobile/android/
 avchetan-code/apps/mobile/ios/
 
+# screenshot tests' results (the pictures to compare with live in looks/screens/)
+test-results/
+playwright-report/
+
 # docs site
 **/.vitepress/cache/
 **/.vitepress/dist/

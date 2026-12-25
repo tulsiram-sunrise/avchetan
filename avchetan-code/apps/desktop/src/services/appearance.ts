@@ -70,7 +70,25 @@ export function themeVariables(theme: Theme, scheme: ColorScheme): Record<string
     ['--font-text', FONT_STACKS[text]],
     ['--font-heading', HEADING_STACKS[heading] ?? FONT_STACKS[heading]],
     ['--font-numbers', FONT_STACKS[numbers]],
+    ...shapeVariables(theme),
   ]);
+}
+
+/**
+ * Corners, padding, borders and shadows. `--radius-lg` is Tailwind's `rounded-lg`, which every
+ * button, field and small card uses, so it carries the theme's control corner.
+ */
+function shapeVariables({ shape }: Theme): [string, string][] {
+  return [
+    ['--radius-panel', `${shape.radius}px`],
+    ['--radius-lg', `${shape.radiusControl}px`],
+    ['--spacing-panel', `${shape.padding}px`],
+    ['--panel-border', shape.border ? '1px' : '0px'],
+    [
+      '--shadow-panel',
+      shape.shadow ? '0 1px 2px var(--shadow-color), 0 6px 16px var(--shadow-color)' : 'none',
+    ],
+  ];
 }
 
 /** Puts a theme on the page: its variables, and light or dark for scrollbars and controls. */

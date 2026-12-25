@@ -34,6 +34,11 @@ function pairs(p: Palette): [string, number, number][] {
       on(p.ink, flatten(tile)),
       TEXT,
     ]),
+    ...(p.tiles ?? []).map((tile, i): [string, number, number] => [
+      `muted on tile ${i + 1}`,
+      on(p.inkMuted, flatten(tile)),
+      TEXT,
+    ]),
   ];
 }
 

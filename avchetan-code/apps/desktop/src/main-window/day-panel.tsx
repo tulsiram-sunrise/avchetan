@@ -16,7 +16,9 @@ import { useServices } from '../services-context';
 import { ChoreCard } from './chore-card';
 import { DailyBrief } from './daily-brief';
 import { DayCoverageCard } from './day-coverage-card';
+import { DayEntries, useEntryLook } from './day-entries';
 import { ScreenTimeCard } from './screen-time-card';
+import { SummaryRow } from './summary-row';
 import { TimelineEntry } from './timeline';
 import { TaskRow } from './timeline-items';
 import { panelClass, QuietButton } from './ui';
@@ -42,6 +44,8 @@ export function DayPanel(props: {
   const tasksOf = useMemo(() => byLog(extracted.data?.tasks), [extracted.data]);
   const tagsOf = useEntryTags(ids);
   const addedOn = useAddedOn();
+  const look = useEntryLook();
+  const doneTasks = countDone(tasks.data);
   // Scroll to an entry only once what sits above it has loaded, or it is pushed off-screen after.
   const settled =
     tasks.isSuccess && extracted.isSuccess && dayActivities.isSuccess && categories.isSuccess;
@@ -70,6 +74,13 @@ export function DayPanel(props: {
         )}
       </header>
 
+      <SummaryRow
+        entries={entries.data?.length ?? 0}
+        activities={dayActivities.data?.length ?? 0}
+        doneTasks={doneTasks}
+        dueTasks={countTasks(tasks.data, (task) => !isDone(task))}
+      />
+
       <DailyBrief
         day={day}
         today={today}
@@ -78,9 +89,7 @@ export function DayPanel(props: {
           <Summary
             entries={entries.data?.length ?? 0}
             activities={dayActivities.data ?? []}
-            doneTasks={
-              (tasks.data?.done.length ?? 0) + (tasks.data?.due.filter(isDone).length ?? 0)
-            }
+            doneTasks={doneTasks}
             categories={categories.data}
           />
         }
@@ -111,10 +120,11 @@ export function DayPanel(props: {
           <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
             Entries
           </h2>
-          <ul className={panelClass}>
+          <DayEntries look={look}>
             {entries.data.map((rawLog) => (
               <TimelineEntry
                 key={rawLog.id}
+                look={look}
                 rawLog={rawLog}
                 activities={activitiesOf.get(rawLog.id) ?? []}
                 tasks={tasksOf.get(rawLog.id) ?? []}
@@ -124,7 +134,7 @@ export function DayPanel(props: {
                 onOpenTag={props.onOpenTag}
               />
             ))}
-          </ul>
+          </DayEntries>
         </section>
       ) : null}
     </section>
@@ -219,6 +229,16 @@ function OverdueTasks({ rows }: { rows: Task[] }) {
 
 function isDone(task: Task): boolean {
   return task.completedAt !== null;
+}
+
+/** Tasks done: the day's done list, and its due tasks that are already done. */
+function countDone(tasks: { due: Task[]; done: Task[] } | undefined): number {
+  return (tasks?.done.length ?? 0) + countTasks(tasks, isDone);
+}
+
+/** The day's due tasks that `match`. */
+function countTasks(tasks: { due: Task[] } | undefined, match: (task: Task) => boolean): number {
+  return tasks?.due.filter(match).length ?? 0;
 }
 
 function byLog<T extends { rawLogId: string | null }>(rows: T[] | undefined): Map<string, T[]> {
