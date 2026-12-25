@@ -3,10 +3,11 @@ import { formatDay } from '@avchetan/shared';
 import { router } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useServices } from '../../src/services-context';
 import { usePalette } from '../../src/theme/theme';
 import { Button, Failure } from '../../src/ui/parts';
+import { Text, TextInput } from '../../src/ui/text';
 
 type Turn = {
   question: string;

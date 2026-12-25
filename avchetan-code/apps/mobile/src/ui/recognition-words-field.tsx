@@ -1,9 +1,10 @@
 import { MIN_RECOGNITION_WORD, parseRecognitionWords, recognitionWordsOf } from '@avchetan/core';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useContextRules } from '../queries/collections';
 import { useAction } from '../queries/entries';
 import { Button, Failure, Field } from './parts';
+import { Text } from './text';
 
 /**
  * **Recognised by** on a project's page (docs/product/screen-time-projects.md §2). The PC uses

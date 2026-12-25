@@ -1,7 +1,8 @@
 import type { RuleDraft } from '@avchetan/core';
 import { type NthWeekday, REPEAT_WEEKDAYS, type Weekday } from '@avchetan/shared';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { Chip, Field } from './parts';
+import { Text } from './text';
 
 const UNITS: { value: RuleDraft['freq']; label: string }[] = [
   { value: 'daily', label: 'Days' },

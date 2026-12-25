@@ -1,10 +1,11 @@
 import { loadConflictNotices } from '@avchetan/core';
 import { useQuery } from '@tanstack/react-query';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useAction } from '../queries/entries';
 import { useServices } from '../services-context';
 import { usePalette } from '../theme/theme';
 import { Button, Failure } from './parts';
+import { Text } from './text';
 
 /**
  * *Changed on two devices* (ADR-0034): a hand edit made here lost to another device's. Each

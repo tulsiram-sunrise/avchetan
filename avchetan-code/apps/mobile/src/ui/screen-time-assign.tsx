@@ -7,7 +7,7 @@ import {
   screenDurationText,
 } from '@avchetan/core';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useProjectList } from '../queries/collections';
 import { useRuleSuggestions, useUnassignedScreenTime } from '../queries/days';
 import { useAction } from '../queries/entries';
@@ -15,6 +15,7 @@ import { appTimeZone } from '../services/time-zone';
 import { useServices } from '../services-context';
 import { Button, Failure } from './parts';
 import { PickSheet } from './pick-sheet';
+import { Text } from './text';
 
 /**
  * The first rule suggestion (docs/product/screen-time.md#7-trends-patterns-and-rule-suggestions,

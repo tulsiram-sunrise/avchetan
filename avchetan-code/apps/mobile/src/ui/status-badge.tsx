@@ -1,5 +1,5 @@
 import type { RawLogStatus } from '@avchetan/db';
-import { Text } from 'react-native';
+import { Text } from './text';
 
 const LABELS: Record<RawLogStatus, { text: string; className: string }> = {
   pending_llm: { text: 'Pending', className: 'text-warn' },

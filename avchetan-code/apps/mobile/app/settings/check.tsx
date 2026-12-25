@@ -3,10 +3,11 @@ import { type CheckAction, type CheckRow, createLogger, sortCheckRows } from '@a
 import { checkConnection, connectionRows } from '@avchetan/sync';
 import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Linking, ScrollView, Text, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 import { discoverHubs } from '../../modules/hub-discovery';
 import { useServices } from '../../src/services-context';
 import { Button, Failure, HelpLink, SectionTitle } from '../../src/ui/parts';
+import { Text } from '../../src/ui/text';
 
 const log = createLogger('setup-check');
 

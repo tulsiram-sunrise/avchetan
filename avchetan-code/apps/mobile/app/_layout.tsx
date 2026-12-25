@@ -7,14 +7,15 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Text, View } from 'react-native';
+
+import { type ReactNode, useEffect, useState } from 'react';
+import { ActivityIndicator, AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { onShare, takeShared } from '../modules/share-intent';
 import { type AppServices, getAppServices } from '../src/app-services';
 import { detailedLog } from '../src/platform/app-log';
 import { expoDeviceLock } from '../src/platform/device-lock';
+import { prefetchAppearance, useShownAppearance } from '../src/queries/appearance';
 import { queryClient, refreshAll } from '../src/query-client';
 import { appLeft, appReturned, startAppLock } from '../src/services/app-lock';
 import { registerBackgroundWork } from '../src/services/background';
@@ -26,9 +27,10 @@ import { draftWithShared } from '../src/services/share';
 import { isTaskReminder } from '../src/services/task-reminders';
 import { ServicesProvider } from '../src/services-context';
 import { useDraft } from '../src/stores/draft';
-import { AppTheme } from '../src/theme/theme';
+import { AppTheme, DefaultAppTheme } from '../src/theme/theme';
 import { lockedScreenLayout } from '../src/ui/lock-screen';
 import { HelpLink } from '../src/ui/parts';
+import { Text } from '../src/ui/text';
 import { UndoProvider } from '../src/ui/undo-bar';
 
 /** The saved *Detailed log for 1 hour* (More → Log), at startup and when the app comes back. */
@@ -98,6 +100,17 @@ function OpenShared() {
   return null;
 }
 
+/** Your theme and light or dark (Settings → Appearance), once read; Classic until then. */
+function ThemeFromAppearance({ children }: { children: ReactNode }) {
+  const shown = useShownAppearance();
+  if (!shown) return children;
+  return (
+    <AppTheme theme={shown.theme} scheme={shown.scheme}>
+      {children}
+    </AppTheme>
+  );
+}
+
 type Startup =
   | { status: 'opening' }
   | { status: 'failed' }
@@ -124,49 +137,53 @@ function AppRoutes({ startup }: { startup: Startup }) {
   return (
     <ServicesProvider services={startup.services}>
       <QueryClientProvider client={queryClient}>
-        <UndoProvider>
-          <Stack screenLayout={lockedScreenLayout}>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen
-              name="capture"
-              options={{
-                presentation: 'formSheet',
-                headerShown: false,
-                sheetAllowedDetents: [0.6],
-                sheetGrabberVisible: true,
-              }}
-            />
-            <Stack.Screen name="log/[id]" options={{ title: 'Entry' }} />
-            <Stack.Screen name="search" options={{ title: 'Search' }} />
-            <Stack.Screen name="people/index" options={{ title: 'People' }} />
-            <Stack.Screen name="people/[id]" options={{ title: 'Person' }} />
-            <Stack.Screen name="tags" options={{ title: 'Tags' }} />
-            <Stack.Screen name="tag" options={{ title: 'Tag' }} />
-            <Stack.Screen name="projects" options={{ title: 'Projects' }} />
-            <Stack.Screen name="project/[id]" options={{ title: 'Project' }} />
-            <Stack.Screen name="trends" options={{ title: 'Trends' }} />
-            <Stack.Screen name="routines" options={{ title: 'Routines' }} />
-            <Stack.Screen name="routine/[id]" options={{ title: 'Routine' }} />
-            <Stack.Screen name="settings/ai-models" options={{ title: 'AI models' }} />
-            <Stack.Screen name="settings/sync" options={{ title: 'Sync' }} />
-            <Stack.Screen name="settings/data" options={{ title: 'Your data' }} />
-            <Stack.Screen name="settings/brief" options={{ title: 'Daily brief' }} />
-            <Stack.Screen name="settings/reminders" options={{ title: 'Reminders' }} />
-            <Stack.Screen name="settings/private-tags" options={{ title: 'Private tags' }} />
-            <Stack.Screen name="settings/voice" options={{ title: 'Voice' }} />
-            <Stack.Screen name="settings/app-lock" options={{ title: 'App lock' }} />
-            <Stack.Screen name="settings/learned" options={{ title: 'What Avchetan learned' }} />
-            <Stack.Screen name="settings/pair" options={{ title: 'Scan pairing code' }} />
-            <Stack.Screen name="settings/check" options={{ title: 'Setup check' }} />
-            <Stack.Screen name="settings/log" options={{ title: 'Log' }} />
-            <Stack.Screen name="settings/time-zone" options={{ title: 'Time zone' }} />
-            <Stack.Screen name="setup" options={{ title: 'Welcome', headerBackVisible: false }} />
-            <Stack.Screen
-              name="recovery-key"
-              options={{ title: 'Recovery key', headerBackVisible: false, gestureEnabled: false }}
-            />
-          </Stack>
-        </UndoProvider>
+        <ThemeFromAppearance>
+          <UndoProvider>
+            <Stack screenLayout={lockedScreenLayout}>
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen
+                name="capture"
+                options={{
+                  presentation: 'formSheet',
+                  headerShown: false,
+                  sheetAllowedDetents: [0.6],
+                  sheetGrabberVisible: true,
+                }}
+              />
+              <Stack.Screen name="log/[id]" options={{ title: 'Entry' }} />
+              <Stack.Screen name="search" options={{ title: 'Search' }} />
+              <Stack.Screen name="people/index" options={{ title: 'People' }} />
+              <Stack.Screen name="people/[id]" options={{ title: 'Person' }} />
+              <Stack.Screen name="tags" options={{ title: 'Tags' }} />
+              <Stack.Screen name="tag" options={{ title: 'Tag' }} />
+              <Stack.Screen name="projects" options={{ title: 'Projects' }} />
+              <Stack.Screen name="project/[id]" options={{ title: 'Project' }} />
+              <Stack.Screen name="trends" options={{ title: 'Trends' }} />
+              <Stack.Screen name="screen-time" options={{ title: 'Screen time' }} />
+              <Stack.Screen name="settings/appearance" options={{ title: 'Appearance' }} />
+              <Stack.Screen name="routines" options={{ title: 'Routines' }} />
+              <Stack.Screen name="routine/[id]" options={{ title: 'Routine' }} />
+              <Stack.Screen name="settings/ai-models" options={{ title: 'AI models' }} />
+              <Stack.Screen name="settings/sync" options={{ title: 'Sync' }} />
+              <Stack.Screen name="settings/data" options={{ title: 'Your data' }} />
+              <Stack.Screen name="settings/brief" options={{ title: 'Daily brief' }} />
+              <Stack.Screen name="settings/reminders" options={{ title: 'Reminders' }} />
+              <Stack.Screen name="settings/private-tags" options={{ title: 'Private tags' }} />
+              <Stack.Screen name="settings/voice" options={{ title: 'Voice' }} />
+              <Stack.Screen name="settings/app-lock" options={{ title: 'App lock' }} />
+              <Stack.Screen name="settings/learned" options={{ title: 'What Avchetan learned' }} />
+              <Stack.Screen name="settings/pair" options={{ title: 'Scan pairing code' }} />
+              <Stack.Screen name="settings/check" options={{ title: 'Setup check' }} />
+              <Stack.Screen name="settings/log" options={{ title: 'Log' }} />
+              <Stack.Screen name="settings/time-zone" options={{ title: 'Time zone' }} />
+              <Stack.Screen name="setup" options={{ title: 'Welcome', headerBackVisible: false }} />
+              <Stack.Screen
+                name="recovery-key"
+                options={{ title: 'Recovery key', headerBackVisible: false, gestureEnabled: false }}
+              />
+            </Stack>
+          </UndoProvider>
+        </ThemeFromAppearance>
         <OpenTappedReminder />
         <OpenShared />
       </QueryClientProvider>
@@ -185,6 +202,9 @@ export default function RootLayout() {
         // setting can't be read, the app stays locked; unlocking still works.
         await startAppLock(services.store, expoDeviceLock).catch(() =>
           log.error('could not read the app lock setting'),
+        );
+        await prefetchAppearance(services.store).catch(() =>
+          log.warn('could not read the appearance settings'),
         );
         return services;
       })
@@ -234,10 +254,9 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <AppTheme>
-        <StatusBar style="auto" />
+      <DefaultAppTheme>
         <AppRoutes startup={startup} />
-      </AppTheme>
+      </DefaultAppTheme>
     </GestureHandlerRootView>
   );
 }

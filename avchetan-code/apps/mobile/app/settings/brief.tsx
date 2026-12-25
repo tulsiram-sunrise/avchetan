@@ -1,6 +1,6 @@
 import { isValidLocalTime } from '@avchetan/shared';
 import { useEffect, useState } from 'react';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { ScrollView, Switch, View } from 'react-native';
 import {
   useBriefSettings,
   useChooseReminder,
@@ -8,6 +8,7 @@ import {
   useSaveBriefSettings,
 } from '../../src/queries/brief';
 import { Button, Failure, Field } from '../../src/ui/parts';
+import { Text } from '../../src/ui/text';
 
 /** More → Daily brief (docs/user-guide/daily-brief.md). */
 export default function BriefScreen() {

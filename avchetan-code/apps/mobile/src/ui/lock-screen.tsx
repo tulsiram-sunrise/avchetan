@@ -1,11 +1,12 @@
 import { useMutation } from '@tanstack/react-query';
 import { router, useIsFocused } from 'expo-router';
 import { type ReactNode, useEffect, useRef } from 'react';
-import { AppState, Text, View } from 'react-native';
+import { AppState, View } from 'react-native';
 import { expoDeviceLock } from '../platform/device-lock';
 import { isOpenWhileLocked, unlockApp, unlockMessage, useAppLock } from '../services/app-lock';
 import { useServices } from '../services-context';
 import { Button, HelpLink } from './parts';
+import { Text } from './text';
 
 /** Long enough for a widget capture's Save to send the app away before a prompt would show. */
 const AUTO_PROMPT_DELAY_MS = 300;

@@ -3,12 +3,13 @@ import { type Task, taskState } from '@avchetan/db/sqlite';
 import { isValidLocalDate, isValidLocalTime } from '@avchetan/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useToday } from '../queries/days';
 import { useRing, useSetReminder } from '../queries/reminders';
 import { appTimeZone } from '../services/time-zone';
 import { useServices } from '../services-context';
 import { Button, Failure, Field } from './parts';
+import { Text } from './text';
 
 /** "⏰ Today 16:00" for an open task with a reminder (product/tasks-routines-reminders.md §7). */
 export function useReminderLabel(task: Task): string | null {

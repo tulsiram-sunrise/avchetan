@@ -2,12 +2,13 @@ import { clipboardOf, windowContextOf } from '@avchetan/core';
 import type { Activity, RawLog, Task } from '@avchetan/db/sqlite';
 import { describeError, formatDueDate, formatTime, parseLastError } from '@avchetan/shared';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { usePalette } from '../theme/theme';
 import { privatePrefix, WaitsForLocalAi } from './private-mark';
 import { retryNote, willRetry } from './retry-note';
 import { StatusBadge } from './status-badge';
 import { TaskCheck } from './task-row';
+import { Text } from './text';
 
 /**
  * One entry with what was extracted from it. Tap for details. `addedOn` is set when it shows

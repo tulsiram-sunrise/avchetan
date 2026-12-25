@@ -387,7 +387,7 @@ function DayCoverageSetting() {
           disabled={!on.isSuccess || set.isPending}
           onChange={(event) => set.mutate(event.target.checked)}
         />
-        Show day coverage in Days
+        Show day coverage in Today
       </label>
       <p className="text-sm text-ink-muted">
         How much of each day is accounted for: what you logged with a duration, plus routines such

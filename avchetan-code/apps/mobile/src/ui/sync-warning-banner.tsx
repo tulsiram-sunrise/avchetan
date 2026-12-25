@@ -1,9 +1,10 @@
 import { syncWarningText } from '@avchetan/sync';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useSyncWarning } from '../queries/sync';
 import { appTimeZone } from '../services/time-zone';
 import { usePalette } from '../theme/theme';
 import { HelpLink } from './parts';
+import { Text } from './text';
 
 /**
  * On Days when entries have waited a day for a hub that can't be reached

@@ -1,10 +1,11 @@
 import type { RoutineOnDay } from '@avchetan/db/sqlite';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useDayChores, useSetChoreDone } from '../queries/routines';
 import { usePalette } from '../theme/theme';
 import { Failure, SectionTitle } from './parts';
+import { Text } from './text';
 
 /**
  * The day's chores in one card, each with a tick (docs/product/tasks-routines-reminders.md §4).

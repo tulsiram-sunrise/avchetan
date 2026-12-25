@@ -1,6 +1,6 @@
 import type { CorrectedEntry } from '@avchetan/db/sqlite';
 import { createLogger, formatDueDate } from '@avchetan/shared';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { ScrollView, Switch, View } from 'react-native';
 import { openGuidePage } from '../../src/help';
 import {
   useLearnedEntries,
@@ -9,6 +9,7 @@ import {
 } from '../../src/queries/corrections';
 import { useForgetExample } from '../../src/queries/writes';
 import { Button, Failure } from '../../src/ui/parts';
+import { Text } from '../../src/ui/text';
 
 const log = createLogger('learned');
 

@@ -16,7 +16,7 @@ import {
 } from '@avchetan/shared';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
   SwipeDirection,
@@ -39,6 +39,7 @@ import { Button, Failure, Field } from './parts';
 import { RuleEditor } from './rule-editor';
 import { PromiseEditor, PromiseLabels } from './task-promises';
 import { ReminderEditor, useReminderLabel } from './task-reminder';
+import { Text } from './text';
 import { useUndo } from './undo-bar';
 
 export function TaskCheck({ task }: { task: Task }) {
@@ -71,10 +72,7 @@ function useTaskRule(task: Task) {
   return parsed.success ? parsed.data : undefined;
 }
 
-/**
- * "Cancelled", "40% done", "Done 2 days late", its reminder, how it repeats, and the note on
- * how it went.
- */
+/** "Cancelled", "40% done", "Done 2 days late", its reminder, how it repeats, how it went. */
 function statusText(task: Task, repeat: string | null, reminder: string | null): string | null {
   const parts: string[] = [];
   if (reminder) parts.push(reminder);

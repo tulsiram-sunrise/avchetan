@@ -8,9 +8,10 @@ import {
 import { isConnectionError } from '@avchetan/sync';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, Text, TextInput, type TextInputProps, View } from 'react-native';
+import { Pressable, type TextInputProps, View } from 'react-native';
 import { openHelp } from '../help';
 import { usePalette } from '../theme/theme';
+import { Text, TextInput } from './text';
 
 const log = createLogger('help');
 
@@ -34,7 +35,9 @@ export function Button(props: {
         disabled ? 'opacity-50' : ''
       }`}
     >
-      <Text className={`text-sm font-medium ${primary ? 'text-white' : 'text-ink'}`}>{label}</Text>
+      <Text className={`text-sm font-medium ${primary ? 'text-onAccent' : 'text-ink'}`}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -145,7 +148,7 @@ export function Chip(props: {
       }`}
       onPress={props.onPress}
     >
-      <Text className={`text-sm ${props.active ? 'text-white' : 'text-ink'}`}>
+      <Text className={`text-sm ${props.active ? 'text-onAccent' : 'text-ink'}`}>
         {props.menu === false ? props.label : `${props.label} ▾`}
       </Text>
     </Pressable>

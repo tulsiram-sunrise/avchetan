@@ -8,7 +8,7 @@ import {
 import type { Activity, PromiseItem, Task } from '@avchetan/db/sqlite';
 import { addDays, describeError, formatMadeAt } from '@avchetan/shared';
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import {
   useBriefAvailable,
   useBriefFailure,
@@ -26,6 +26,7 @@ import { useEditTask } from '../queries/writes';
 import { appTimeZone } from '../services/time-zone';
 import { Button, Failure, HelpLink } from './parts';
 import { shortDay } from './task-promises';
+import { Text } from './text';
 
 /**
  * The daily brief at the top of a day (docs/product/daily-brief.md), or the summary line with a

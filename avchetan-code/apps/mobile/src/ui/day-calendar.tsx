@@ -10,9 +10,10 @@ import {
 } from '@avchetan/shared';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useRef } from 'react';
-import { PanResponder, Pressable, Text, useColorScheme, View } from 'react-native';
+import { PanResponder, Pressable, View } from 'react-native';
 import { useMonthDots, useResolvedCategories } from '../queries/days';
-import { usePalette } from '../theme/theme';
+import { usePalette, useScheme } from '../theme/theme';
+import { Text } from './text';
 
 const SWIPE = 40;
 
@@ -36,7 +37,7 @@ export function DayCalendar(props: {
   const otherMonth = monthOf(week[0] as string) !== month ? monthOf(week[0] as string) : null;
   const edgeDots = useMonthDots(otherMonth ?? monthOf(week[6] as string));
   const categories = useResolvedCategories();
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const scheme = useScheme();
   const palette = usePalette();
   const rows = expanded ? monthWeeks(month) : [week];
 
@@ -154,7 +155,7 @@ function CalendarDay(props: {
         <Text
           className={`text-base ${
             selected
-              ? 'font-semibold text-white'
+              ? 'font-semibold text-onAccent'
               : isToday
                 ? 'font-semibold text-accent'
                 : 'text-ink'

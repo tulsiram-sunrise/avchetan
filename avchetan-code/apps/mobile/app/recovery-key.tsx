@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
-import { useEffect } from 'react';
-import { BackHandler, ScrollView, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect } from 'react';
+import { BackHandler, ScrollView, View } from 'react-native';
 import {
   useMarkRecoveryKeySaved,
   useNewRecoveryKey,
@@ -8,6 +8,7 @@ import {
 } from '../src/queries/recovery-key';
 import { Button, Failure } from '../src/ui/parts';
 import { KeyWithActions, RecoveryGuideLink } from '../src/ui/recovery-key';
+import { Text } from '../src/ui/text';
 
 /**
  * Shown once, on the phone that made the key (decided 2026-12-04, ADR-0036): the app goes on
@@ -25,10 +26,13 @@ export default function RecoveryKeyScreen() {
     if (state.data !== undefined && !showOnce) router.replace('/');
   }, [state.data, showOnce]);
 
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
-    return () => subscription.remove();
-  }, []);
+  // Only while this screen shows: a screen left in the stack must not keep blocking back.
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
+      return () => subscription.remove();
+    }, []),
+  );
 
   return (
     <ScrollView className="flex-1 bg-surface" contentContainerClassName="gap-4 p-4">
@@ -51,7 +55,7 @@ export default function RecoveryKeyScreen() {
           primary
           label="I've saved it"
           disabled={!key.data || saved.isPending}
-          onPress={() => saved.mutate(undefined, { onSuccess: () => router.replace('/') })}
+          onPress={() => saved.mutate(undefined, { onSuccess: () => router.dismissTo('/') })}
         />
       </View>
       <Failure error={key.error ?? saved.error} />

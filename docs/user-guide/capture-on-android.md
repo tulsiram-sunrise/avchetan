@@ -19,9 +19,9 @@ Until you choose one, your entries are saved and wait.
 
 1. Tap the **+** button.
 2. Type what happened or what you need to do, for example `Walked 30 minutes, call the plumber tomorrow`.
-3. Tap **Save**. The entry appears on **Days**, under today, with a *Pending* badge, then changes to *✓ Organized*.
+3. Tap **Save**. The entry appears on **Today**, under today, with a *Pending* badge, then changes to *✓ Organized*.
 
-![Days on the phone: the week with coloured dots, today's summary, tasks and entries](images/capture-on-android-days.png)
+![Today on the phone: the week with coloured dots, today's summary, tasks and entries](images/capture-on-android-days.png)
 
 This works without a connection too. The entry waits, and it's organized when you're back online. Opening the app does this right away. With the app closed, Android organizes a few entries at a time every so often, and it decides when.
 
@@ -53,7 +53,7 @@ If tapping the widget does nothing (for example after you used **Force stop** on
 
 ## Look back by day
 
-**Days** shows one day at a time: its [daily brief](daily-brief.md) in the evening (until then, how many entries and totals such as *Workout 45 min*), the tasks due or done that day, and the entries.
+**Today** shows one day at a time: its [daily brief](daily-brief.md) in the evening (until then, how many entries and totals such as *Workout 45 min*), the tasks due or done that day, and the entries.
 
 - **Another day:** tap it in the week at the top. Swipe the week left or right for the next or previous week.
 - **The whole month:** tap the month name, or swipe down on the week. Swipe up to go back to one week.
@@ -61,19 +61,19 @@ If tapping the widget does nothing (for example after you used **Force stop** on
 - **Dots** under a date show what that day had: one colour per category (up to three), grey for entries that aren't organized yet.
 - An entry that talks about another day ("yesterday I ran 5 km") shows on that day too, marked *added on* the day you wrote it.
 - Days ahead show the tasks due then. Tasks past their due date show on today as one red line, **▸ 3 overdue**; tap it to see them, and again to fold them away. The phone remembers which you chose.
-- **Sync now:** pull **Days** down. The phone sends what is waiting and gets what your other devices added.
-- If entries have waited a day without reaching your hub, a yellow note at the top of **Days** says since when and how many wait, with what to check. It goes away by itself after the next sync ([server_unreachable](troubleshooting.md#server_unreachable)).
+- **Sync now:** pull **Today** down. The phone sends what is waiting and gets what your other devices added.
+- If entries have waited a day without reaching your hub, a yellow note at the top of **Today** says since when and how many wait, with what to check. It goes away by itself after the next sync ([server_unreachable](troubleshooting.md#server_unreachable)).
 
 ## Add tags and keep entries private
 
 - Type `#` before a word to tag the entry: `#health`, or `#health/knee` for a tag inside another tag.
-- Type `!private` anywhere in the entry to keep it from online AI: only an AI on your own PC or hub reads it. A 🔒 shows before it on **Days**. More in [Private entries](ai-models.md#private-entries).
+- Type `!private` anywhere in the entry to keep it from online AI: only an AI on your own PC or hub reads it. A 🔒 shows before it on **Today**. More in [Private entries](ai-models.md#private-entries).
 - **Always private for some topics:** add tags such as `health` under **More → Private tags**. Any entry you tag `#health`, or `#health/knee`, is then private without typing `!private`.
 - **Change it later:** open the entry and tap **Make private** or **Make normal**.
 
 ## Tags and projects
 
-An entry's tags show under it on **Days**; tap one to open the tag's page. **More → Tags** and **More → Projects** list them all. A tag's or project's page shows how many entries and open tasks it has, when it was first and last used, the totals of its three most used numbers (*distance: 42 km this month · 318 km in all*; ratings such as mood show their average), its open tasks, and its entries by day, newest first. Tap a date to open that day; **Show more** adds 50 entries. A tag's page includes the tags nested under it (`#health` takes `#health/knee`). Renaming, merging and adding projects are on the PC. A project's page has **Recognised by**: words that, in a window title on the PC, give that project ([how they work](capture-on-windows.md#tag-and-project-pages)). Type them separated by commas and tap **Save**.
+An entry's tags show under it on **Today**; tap one to open the tag's page. **More → Tags** and **More → Projects** list them all. A tag's or project's page shows how many entries and open tasks it has, when it was first and last used, the totals of its three most used numbers (*distance: 42 km this month · 318 km in all*; ratings such as mood show their average), its open tasks, and its entries by day, newest first. Tap a date to open that day; **Show more** adds 50 entries. A tag's page includes the tags nested under it (`#health` takes `#health/knee`). Renaming, merging and adding projects are on the PC. A project's page has **Recognised by**: words that, in a window title on the PC, give that project ([how they work](capture-on-windows.md#tag-and-project-pages)). Type them separated by commas and tap **Save**.
 
 ## Trends
 
@@ -84,9 +84,11 @@ An entry's tags show under it on **Days**; tap one to open the tag's page. **Mor
 - Under the chart: the total or average and the change on the same length of time before.
 - **Tap a bar** for its exact value and its activities; tap an activity to open its day with the entry outlined.
 
-## The More tab
+## The tabs and More
 
-**More** is grouped: **Your stuff** (Routines, Reminders, People, Tags, Projects, Trends), **AI and capture** (AI models, Voice, Daily brief, What Avchetan learned), **Privacy** (App lock, Private tags), **Connection and data** (Sync, Your data, Setup check), **General** ([Time zone](#time-zone)) and **Help** (User guide, Report a problem, Log, Run setup again). **Log** shows what the app did since you opened it; its **Detailed log for 1 hour** adds each request, sync step and entry organized when you are asked for a detailed log ([Send a log](troubleshooting.md#send-a-log)).
+The tabs along the bottom depend on your theme, or on the tabs you pick in **More → Appearance** ([Appearance](appearance.md#tabs-on-the-phone)): **Today · Tasks · Ask · More** in Classic. A **✎** tab opens the box to write an entry, in place of the round **+** button. Some tab bars hold two pages in one tab: **Plan** has Tasks and Routines, **Insights** has Trends and Screen time.
+
+**More** (called **All** or **Library** in some tab bars) lists every page and setting, grouped as on the PC: **Plan** (Tasks, Routines), **People**, **Insights** (Trends, [Screen time](screen-time.md)), **Library** (Projects, Tags), **Settings** (Appearance, Reminders, AI models, Voice, Daily brief, What Avchetan learned, App lock, Private tags, Sync, Your data, Setup check, [Time zone](#time-zone)) and **Help** (User guide, Report a problem, Log, Run setup again). **Log** shows what the app did since you opened it; its **Detailed log for 1 hour** adds each request, sync step and entry organized when you are asked for a detailed log ([Send a log](troubleshooting.md#send-a-log)).
 
 ## Time zone
 
@@ -96,7 +98,7 @@ The zone decides which day a new entry belongs to, what *today* and *tomorrow* m
 
 ## Change or fix an entry
 
-Tap an entry on **Days** to see what was found in it.
+Tap an entry on **Today** to see what was found in it.
 
 - **Organize again:** try again, for example after you choose a better model. Activities and tasks you edited or added stay as they are; the line under the buttons says which.
 - **Edit text:** change what you wrote. The entry keeps its original time and is organized again.
@@ -140,17 +142,17 @@ Tasks found in your entries appear on the **Tasks** tab: *Overdue*, *Today*, *Co
 
 The first time you open Routines it offers **ideas** (drink water, walk or exercise, water plants, sleep, work hours and more). Nothing is added until you turn one on and tap **Add**; **Ideas** brings the list back later. A routine's day appears each day it falls on, from the day you add it; past days are never filled in.
 
-**Ticking chores off.** Each day's *Tick it off* routines show as one **Chores** list on **Days**, with how many are done (*Chores · 2 of 5*). Tap the box to tick one, tap again to untick it; tap its name to open the routine. Assumed routines such as sleep don't appear there.
+**Ticking chores off.** Each day's *Tick it off* routines show as one **Chores** list on **Today**, with how many are done (*Chores · 2 of 5*). Tap the box to tick one, tap again to untick it; tap its name to open the routine. Assumed routines such as sleep don't appear there.
 
 **Ticked from what you write.** When an entry says you did one of the day's chores (*watered the plants* while *Water plants* is open), it is ticked for you once the entry is organized, and shows *from your entry*. Tap **Undo** if it was wrong; it then stays unticked. Plans (*need to water the plants*) and other days (*yesterday*) tick nothing. A private entry is only matched by an AI model on your own hardware, like everything private.
 
-**Day coverage** (off unless you turn it on: **Show day coverage in Days** at the bottom of **More → Routines**, for this device only) adds a card on **Days** with how much of the day is accounted for, such as *19 h 30 min of 24 h accounted for · 4 h 30 min unaccounted*, a bar, and what it is made of: what you logged with a duration (*walked for 30 minutes*), the sleep you logged, your *Assumed* routines that have a time window (*Sleep 8 h*, *Work hours 8 h*; a day marked skipped doesn't count, and overlapping windows count once), and 15% of the day for small things nobody logs. Logged sleep replaces an assumed *Sleep* routine for that day. Today counts only the hours gone by (*of 10 h 30 min so far*); days ahead show nothing. The rest is *unaccounted*, never *wasted*: an hour you didn't log may well have been rest. A duration logged inside your work hours counts twice, but the day never goes past 24 h.
+**Day coverage** (off unless you turn it on: **Show day coverage in Today** at the bottom of **More → Routines**, for this device only) adds a card on **Today** with how much of the day is accounted for, such as *19 h 30 min of 24 h accounted for · 4 h 30 min unaccounted*, a bar, and what it is made of: what you logged with a duration (*walked for 30 minutes*), the sleep you logged, your *Assumed* routines that have a time window (*Sleep 8 h*, *Work hours 8 h*; a day marked skipped doesn't count, and overlapping windows count once), and 15% of the day for small things nobody logs. Logged sleep replaces an assumed *Sleep* routine for that day. Today counts only the hours gone by (*of 10 h 30 min so far*); days ahead show nothing. The rest is *unaccounted*, never *wasted*: an hour you didn't log may well have been rest. A duration logged inside your work hours counts twice, but the day never goes past 24 h.
 
 **Evening reminder.** At the bottom of **More → Routines**, **Remind me about chores left** sends one notification in the evening, only on days something is still unticked; tapping it opens Days. It is on at 20:00 unless you change it, and it is set for this phone only. It stays quiet when the phone doesn't ring for reminders (**More → Reminders**, see [Reminders](reminders.md)). Turning it on asks Android to allow notifications; if you refuse, it stays off and the screen says how to allow them later in Android's settings.
 
 ## Search
 
-Tap the magnifier at the top of **Days** or **Tasks** and type a word, or the start of one: *dent* finds *dentist*, and with several words all must be there. Results come in groups: **Entries** (the found words marked), **Tasks** and **People**. Tap an entry to open its day with the entry outlined, a task to open **Tasks**, or a person to open their page; your search is still there when you come back.
+Tap the magnifier at the top of **Today** or **Tasks** and type a word, or the start of one: *dent* finds *dentist*, and with several words all must be there. Results come in groups: **Entries** (the found words marked), **Tasks** and **People**. Tap an entry to open its day with the entry outlined, a task to open **Tasks**, or a person to open their page; your search is still there when you come back.
 
 The chips under the box narrow it: when (*Any time*, *This week*, *This month*, *This year*, or *Pick dates*, typed like `2026-11-01`), a tag, a category, a project or a person. **Clear** removes them. People aren't filtered, so they're hidden while a filter is on.
 

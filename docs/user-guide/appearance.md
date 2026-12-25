@@ -1,6 +1,6 @@
 # Appearance
 
-Choose how Avchetan looks in **Settings → Appearance**. Coming in v0.9.0: this page grows as the new look is built ([plan](../product/new-look.md)).
+Choose how Avchetan looks in **Settings → Appearance** on the PC and **More → Appearance** on the phone. Coming in v0.9.0: this page grows as the new look is built ([plan](../product/new-look.md)).
 
 A theme changes how the pages look (colours, fonts, corners, shadows and how Today shows your day), never what they hold: every entry, button and setting is there in every theme.
 
@@ -17,7 +17,7 @@ Six themes, each in light and dark:
 | **Bento** | Bold coloured tiles and big numbers |
 | **Mica** | Windows 11's own look, see-through panels |
 
-The theme you pick **follows you to your other devices**. To keep a different one on this PC only, tick **Use a different theme on this PC** and pick it; your other devices keep theirs. Untick it to go back to the shared theme.
+The theme you pick **follows you to your other devices**. To keep a different one on one device only, turn on **Use a different theme on this PC** (or **on this phone**) there and pick it; your other devices keep theirs. Turn it off to go back to the shared theme.
 
 How **Today** shows your entries:
 
@@ -34,7 +34,7 @@ A theme reaches your other devices through your hub or server when they sync. Up
 
 ## Layout
 
-How the menus sit around the page, on this PC only:
+On the PC, how the menus sit around the page, for this PC only:
 
 | Layout | What it is |
 |---|---|
@@ -45,10 +45,23 @@ How the menus sit around the page, on this PC only:
 
 **The theme's own** follows the theme you pick; choose one of the four to keep it whatever the theme. In every layout the menu is the same: **Today**, **Plan** (Tasks, Routines), **People**, **Insights** (Review, Trends, Screen time), **Library** (Projects, Tags, Categories), then **Settings**. The search box at the top, or **Ctrl+K**, opens any page or Settings tab by name, or searches your entries.
 
+## Tabs on the phone
+
+The phone has a tab bar for each layout, in **More → Appearance → Tabs**, for this phone only:
+
+| Tabs | What they are |
+|---|---|
+| **Simple tabs** | Today · Tasks · Ask · More (Classic's) |
+| **Grouped tabs** | Today · Plan · ✎ · Insights · More (Calm's and Mica's) |
+| **Quick tabs** | Today · Tasks · Find · Ask · All (Focus's) |
+| **Floating tabs** | Today · Plan · ✎ · People · Library, on a rounded bar above the bottom edge (Journal's and Bento's) |
+
+**✎** opens the box to write an entry, in place of the round **+** button. **Plan** holds Tasks and Routines, **Insights** Trends and Screen time; tap their names at the top to switch. The last tab (More, All or Library) always lists every page and setting. **The theme's own** follows the theme.
+
 ## Light or dark
 
-**System** follows Windows' light or dark mode; **Light** and **Dark** keep one. This choice is for this PC only.
+**System** follows Windows' (or Android's) light or dark mode; **Light** and **Dark** keep one. This choice is for this device only.
 
 ## The fonts
 
-Calm, Focus, Journal and Bento use fonts that come with Avchetan (Inter, JetBrains Mono, Literata and Space Grotesk, under the SIL Open Font Licence), so the PC and the phone look the same. Mica uses Windows' own font on the PC. Classic uses your system's font.
+Calm, Focus, Journal and Bento use fonts that come with Avchetan (Inter, JetBrains Mono, Literata and Space Grotesk, under the SIL Open Font Licence), so the PC and the phone look the same. Mica uses Windows' own font on the PC and Inter on the phone. Classic uses your system's font.

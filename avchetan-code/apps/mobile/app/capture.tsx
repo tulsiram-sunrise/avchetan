@@ -3,7 +3,7 @@ import { createLogger, describeError } from '@avchetan/shared';
 import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, Pressable, Text, TextInput, View } from 'react-native';
+import { BackHandler, Pressable, View } from 'react-native';
 import { useCapture } from '../src/queries/entries';
 import { captureSource } from '../src/services/capture';
 import { phoneCommandDeps } from '../src/services/commands';
@@ -12,6 +12,7 @@ import { useDraft } from '../src/stores/draft';
 import { usePalette } from '../src/theme/theme';
 import { CommandPanel } from '../src/ui/command-panel';
 import { Button, Failure, HelpLink } from '../src/ui/parts';
+import { Text, TextInput } from '../src/ui/text';
 import { useDictation } from '../src/ui/use-dictation';
 
 const log = createLogger('capture');

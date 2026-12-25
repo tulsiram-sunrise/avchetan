@@ -1,8 +1,9 @@
 import { LOCK_AFTER, LOCK_AFTER_LABELS } from '@avchetan/shared';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Switch, View } from 'react-native';
 import { useChangeAppLock, useDeviceLockAvailable } from '../../src/queries/app-lock';
 import { unlockMessage, useAppLock } from '../../src/services/app-lock';
 import { Failure, HelpLink } from '../../src/ui/parts';
+import { Text } from '../../src/ui/text';
 
 /** More → App lock (docs/product/app-lock.md). */
 export default function AppLockScreen() {

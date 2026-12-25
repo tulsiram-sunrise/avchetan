@@ -10,7 +10,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useExtractionMode, useSlotModel } from '../../src/queries/ai-models';
 import { useEntryTags } from '../../src/queries/collections';
 import {
@@ -30,7 +30,7 @@ import { byRawLog } from '../../src/services/grouping';
 import { appTimeZone } from '../../src/services/time-zone';
 import { useServices } from '../../src/services-context';
 import { usePalette } from '../../src/theme/theme';
-import { CaptureButton } from '../../src/ui/capture-button';
+import { CaptureButton, useAddSymbol } from '../../src/ui/capture-button';
 import { ChoreCard } from '../../src/ui/chore-card';
 import { ConflictNotices } from '../../src/ui/conflict-notices';
 import { DailyBrief } from '../../src/ui/daily-brief';
@@ -43,6 +43,7 @@ import { RecoveryKeyBanner } from '../../src/ui/recovery-key';
 import { ScreenTimeCard } from '../../src/ui/screen-time-card';
 import { SyncWarningBanner } from '../../src/ui/sync-warning-banner';
 import { TaskRow } from '../../src/ui/task-row';
+import { Text } from '../../src/ui/text';
 import { WeekCard } from '../../src/ui/week-card';
 
 const log = createLogger('days');
@@ -82,10 +83,7 @@ function SetupBanner() {
   );
 }
 
-/**
- * Opens the welcome screen once, on a phone that was never set up; then, on the phone that made
- * the recovery key, the screen that shows it once (ADR-0036).
- */
+/** The welcome screen once, on a phone never set up; then the recovery key once (ADR-0036). */
 function useFirstRun() {
   const { store } = useServices();
   const first = useQuery({
@@ -119,7 +117,7 @@ export default function DaysScreen() {
   }, [params.entry]);
   useEffect(() => {
     if (requested && isValidLocalDate(requested)) setDay(requested);
-    // Opening Days is when a phone makes a due brief (it can't run at the brief time).
+    // Opening Today is when a phone makes a due brief (it can't run at the brief time).
     void brief.wake();
   }, [requested, brief]);
 
@@ -174,6 +172,7 @@ function DayContent(props: { day: string; today: string; entryInView: string | n
   const empty =
     entries.isSuccess && tasks.isSuccess && count === 0 && groups.length === 0 && !overdue.length;
   const refresh = usePullToSync();
+  const addButton = useAddSymbol();
 
   return (
     <ScrollView
@@ -213,7 +212,7 @@ function DayContent(props: { day: string; today: string; entryInView: string | n
           {day > today
             ? 'Nothing due this day.'
             : day === today
-              ? 'Nothing yet today. Tap + to add an entry.'
+              ? `Nothing yet today. Tap ${addButton} to add an entry.`
               : 'Nothing was logged this day.'}
         </Text>
       ) : null}

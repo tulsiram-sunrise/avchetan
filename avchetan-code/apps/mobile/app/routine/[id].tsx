@@ -3,7 +3,7 @@ import { type Routine, routineRule } from '@avchetan/db/sqlite';
 import { createLogger, describeRepeatRule, isValidLocalTime } from '@avchetan/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { ScrollView, Switch, View } from 'react-native';
 import { useToday } from '../../src/queries/days';
 import {
   deleteRoutineNow,
@@ -16,6 +16,7 @@ import {
 import { useServices } from '../../src/services-context';
 import { Button, Chip, Failure, Field } from '../../src/ui/parts';
 import { RuleEditor } from '../../src/ui/rule-editor';
+import { Text } from '../../src/ui/text';
 import { useUndo } from '../../src/ui/undo-bar';
 
 const log = createLogger('routines');

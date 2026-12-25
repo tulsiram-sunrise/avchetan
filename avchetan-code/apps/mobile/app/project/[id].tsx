@@ -1,8 +1,9 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useProjectList } from '../../src/queries/collections';
 import { CollectionView } from '../../src/ui/collection-view';
 import { RecognitionWordsField } from '../../src/ui/recognition-words-field';
+import { Text } from '../../src/ui/text';
 
 /** One project's page. */
 export default function ProjectScreen() {
