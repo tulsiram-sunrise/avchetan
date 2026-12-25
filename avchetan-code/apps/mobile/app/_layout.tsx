@@ -105,12 +105,12 @@ function OpenShared() {
 /** Your theme and light or dark (Settings → Appearance), once read; Classic until then. */
 function ThemeFromAppearance({ children }: { children: ReactNode }) {
   const shown = useShownAppearance();
-  useWidgetFollowsTheme(shown?.theme, shown?.mode);
+  useWidgetFollowsTheme(shown?.palettes, shown?.mode);
   // The widget card's line comes along with its colours.
   useWidgetToday();
   if (!shown) return children;
   return (
-    <AppTheme theme={shown.theme} scheme={shown.scheme}>
+    <AppTheme theme={shown.theme} scheme={shown.scheme} palette={shown.palette}>
       {children}
     </AppTheme>
   );

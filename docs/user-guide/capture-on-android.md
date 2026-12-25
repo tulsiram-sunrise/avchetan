@@ -47,7 +47,7 @@ The **Quick capture** widget puts a card on your home screen: today's date, a li
 
 Tapping the date opens Today. Tapping the bar opens the same box as **+**, with the keyboard up. Tapping the widget's mic opens it already listening ([Voice](voice.md#on-the-phone)). **Back** keeps your text for next time and also returns to the home screen.
 
-The widget takes the colours of your theme and its light or dark, and changes when you change them in **More → Appearance**. Until you have opened Avchetan once it uses the wallpaper's colours (Android 12 and later) or Classic's. The line changes after each entry or sync while Avchetan runs, and the date and line move on by themselves just after midnight.
+The widget takes the colours of your theme, your own colours and its light or dark, and changes when you change them in **More → Appearance**. Until you have opened Avchetan once it uses the wallpaper's colours (Android 12 and later) or Classic's. The line changes after each entry or sync while Avchetan runs, and the date and line move on by themselves just after midnight.
 
 ![The Quick capture bar on the phone's home screen](images/capture-on-android-widget.png)
 

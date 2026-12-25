@@ -113,6 +113,7 @@ export {
   shownTheme,
   THEME_PREFERENCE,
 } from './appearance/appearance';
+export { type ColourEditor, colourEditor } from './appearance/colour-editor';
 export {
   COLOURS_PREFERENCE,
   type Colours,

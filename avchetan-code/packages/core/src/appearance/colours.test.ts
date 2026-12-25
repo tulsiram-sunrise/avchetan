@@ -3,6 +3,7 @@ import { THEMES } from '@avchetan/shared';
 import { describe, expect, it } from 'vitest';
 import { runWrite } from '../writes/actions';
 import { loadAppearance } from './appearance';
+import { colourEditor } from './colour-editor';
 import { saveDeviceColours, shownPalette, withThemeColours } from './colours';
 
 async function setup() {
@@ -57,6 +58,24 @@ describe('your own colours', () => {
     expect(shownPalette(THEMES.classic, 'light', appearance, null).accent).toBe(
       THEMES.classic.light.accent,
     );
+  });
+
+  it("takes one colour back to the theme's and keeps your others", async () => {
+    // A taken-away colour was once left as an undefined field, which JSON can't hold.
+    const { store, context } = await setup();
+    const editor = async () =>
+      colourEditor({
+        theme: THEMES.classic,
+        scheme: 'light',
+        colours: await loadAppearance(store),
+      });
+    const save = (colours: object) => runWrite(context, 'appearance.setColours', { colours });
+    await save((await editor()).setColour('accent', '#ae421c'));
+    await save((await editor()).setColour('inkMuted', '#cccccc'));
+    await save((await editor()).setColour('inkMuted', null));
+    expect((await loadAppearance(store)).syncedColours).toEqual({
+      classic: { light: { accent: '#ae421c' } },
+    });
   });
 
   it('takes a theme out when Reset leaves it with nothing', () => {

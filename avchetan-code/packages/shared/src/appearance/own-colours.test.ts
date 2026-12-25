@@ -122,3 +122,18 @@ describe('swatchesFor', () => {
     }
   });
 });
+
+describe('swatchesFor, readable', () => {
+  it.each(SCHEMES)('offers %s (dark: %s) text and accents that read', (id, dark) => {
+    const base = dark ? THEMES[id].dark : THEMES[id].light;
+    for (const role of ['accent', 'ink', 'inkMuted'] as const) {
+      for (const swatch of swatchesFor(base, role)) {
+        const palette = withOwnColours(base, { [role]: swatch }, dark);
+        const failing = hardToRead(palette)
+          .filter((p) => p.roles.includes(role))
+          .map((p) => `${role} ${swatch}: ${p.id} ${p.ratio.toFixed(2)}`);
+        expect(failing).toEqual([]);
+      }
+    }
+  });
+});

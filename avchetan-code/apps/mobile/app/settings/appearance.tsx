@@ -6,10 +6,11 @@ import { useAppearance, useSaveDeviceAppearance } from '../../src/queries/appear
 import { useAction } from '../../src/queries/entries';
 import { usePalette } from '../../src/theme/theme';
 import { Choice, ModeChoices, ThemeChoices } from '../../src/ui/appearance-choices';
+import { ColoursSection } from '../../src/ui/appearance-colours';
 import { Failure, SectionTitle } from '../../src/ui/parts';
 import { Text } from '../../src/ui/text';
 
-/** More → Appearance (docs/product/new-look.md §1): theme (synced), tabs and light or dark. */
+/** More → Appearance (docs/product/new-look.md §1, §6): theme (synced), tabs, light or dark, colours. */
 export default function AppearanceScreen() {
   const appearance = useAppearance();
   const saveDevice = useSaveDeviceAppearance();
@@ -64,6 +65,7 @@ export default function AppearanceScreen() {
         disabled={busy}
         onChoose={(mode) => saveDevice.mutate({ mode })}
       />
+      <ColoursSection />
       <View className="p-4">
         <Failure error={saveDevice.error ?? setSynced.error ?? appearance.error} />
       </View>
