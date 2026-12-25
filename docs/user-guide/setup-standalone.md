@@ -6,7 +6,7 @@
 ## Steps (Windows)
 
 1. Download the Avchetan installer (the file ending in `windows-x64-setup.exe`) from the [GitHub Releases page](https://github.com/tulsiram-sunrise/avchetan/releases/latest), and run it. If Windows says **Windows protected your PC**, click **More info**, then **Run anyway**: the installer isn't signed with a certificate yet ([why, and how to check the file](install-and-update.md#windows)).
-2. On the **Welcome to Avchetan** screen, choose **Just this PC**.
+2. On **Choose a look**, pick a theme or click **Next**. On the **Welcome to Avchetan** screen, choose **Just this PC**.
 3. Choose the AI that organizes your entries: Ollama on this PC if you have it, or a provider with an API key ([details](ai-models.md)).
 4. Optional: click **Turn on the app lock** to lock Avchetan with Windows Hello ([app lock](app-lock.md)).
 5. Click **Finish**. The shortcut is **Ctrl+Shift+Space**; you can change it in **Settings**.
@@ -17,7 +17,7 @@ Press **Ctrl+Shift+Space**, type `Walked 30 minutes, remind me to buy milk tomor
 
 ## Steps (Android)
 
-1. Install the Avchetan app and open it. On **Welcome to Avchetan**, tap **Just this phone**.
+1. Install the Avchetan app and open it. On **Choose a look**, pick a theme or tap **Next**. On **Welcome to Avchetan**, tap **Just this phone**.
 
 ![The phone's Welcome to Avchetan screen with Connect to my hub or server and Just this phone](images/capture-on-android-welcome.png)
 2. Choose a provider and paste your API key ([details](ai-models.md)).

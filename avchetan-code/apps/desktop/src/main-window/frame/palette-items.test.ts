@@ -31,3 +31,11 @@ describe('paletteItems', () => {
     ]);
   });
 });
+
+describe('paletteItems with typos', () => {
+  it('finds a page as /open does: a typo, or another name', () => {
+    expect(paletteItems('trnds')[0]).toMatchObject({ kind: 'page', view: 'trends' });
+    expect(paletteItems('days')[0]).toMatchObject({ kind: 'page', view: 'timeline' });
+    expect(paletteItems('apperance')[0]).toMatchObject({ kind: 'settings', tab: 'appearance' });
+  });
+});

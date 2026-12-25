@@ -5,7 +5,10 @@ import {
   type CommandReading,
   isSharedCommand,
   learnFromReading,
+  type OpenDeps,
   type ParsedCommand,
+  planOpen,
+  planPage,
   planSharedCommand,
   type SharedCommandDeps,
   type UndoStack,
@@ -14,11 +17,12 @@ import type { ClientStore, Task } from '@avchetan/db/sqlite';
 import { localDate, type UnlockOutcome } from '@avchetan/shared';
 import { loadSyncStatus } from '@avchetan/sync';
 import type { AppServices } from '../app-services';
-import { emitAppEvent } from '../native/events';
+import { emitAppEvent, type MainView } from '../native/events';
 import type { LockStatus } from '../native/lock';
 import { writeContext } from './actions';
 import { unlockApp } from './app-lock';
 import { announce } from './extraction';
+import { PC_PLACES, placeTarget, TAB_ALIASES } from './open-places';
 import { SETTINGS_TABS, type SettingsTab, saveSettingsTab } from './settings-tabs';
 
 /** Core's shared commands, plus the PC's own: `/settings`, `/lock`, `/unlock`. */
@@ -32,6 +36,8 @@ export type CommandDeps = SharedCommandDeps & {
   };
   /** Opens the main window on Settings, on `tab` when given. */
   openSettings: (tab: SettingsTab | null) => Promise<void>;
+  /** Opens the main window on a page. */
+  openPage: (view: MainView) => Promise<void>;
 };
 
 export function commandDeps(services: AppServices, undo: UndoStack): CommandDeps {
@@ -69,16 +75,11 @@ export function commandDeps(services: AppServices, undo: UndoStack): CommandDeps
       await platform.shell.openMain('settings');
       if (tab) await emitAppEvent('main:navigate', { view: 'settings', tab });
     },
+    async openPage(view) {
+      await platform.shell.openMain(view);
+    },
   };
 }
-
-const TAB_ALIASES: Record<string, SettingsTab> = {
-  lock: 'privacy',
-  sync: 'hub',
-  shortcut: 'capture',
-  commands: 'capture',
-  models: 'ai',
-};
 
 /** Lowercase words, without `&` and other marks: "Hub & sync" → hub, sync. */
 function tabWords(text: string): string[] {
@@ -113,6 +114,20 @@ const UNLOCK_MESSAGES: Record<UnlockOutcome, string> = {
   unavailable: 'Windows Hello isn’t set up on this PC any more, so the app lock is now off',
 };
 
+/** `/open` and the short commands on the PC: a page of the main window, or a Settings tab. */
+function openDeps(deps: CommandDeps): OpenDeps {
+  return {
+    platform: 'pc',
+    places: PC_PLACES,
+    async open(id, text) {
+      const target = placeTarget(id);
+      if ('tab' in target) await deps.openSettings(target.tab);
+      else if ('search' in target) await deps.openSearch(text);
+      else await deps.openPage(target.view);
+    },
+  };
+}
+
 /** The plan for a known command and its text. */
 export function planFor(
   deps: CommandDeps,
@@ -122,6 +137,14 @@ export function planFor(
 ): CommandPlan {
   if (isSharedCommand(command)) return planSharedCommand(deps, command, text, openTasks);
   switch (command) {
+    case 'open':
+      return planOpen(openDeps(deps), text);
+    case 'today':
+    case 'tasks':
+    case 'people':
+    case 'search':
+    case 'trends':
+      return planPage(openDeps(deps), command, text);
     case 'settings': {
       const tab = settingsTabFor(text);
       if (tab === 'unknown') {

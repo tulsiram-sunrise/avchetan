@@ -1,4 +1,4 @@
-import { type CommandName, isCommandName } from './registry';
+import { BUILT_IN_ALIASES, type CommandName, isCommandName } from './registry';
 
 export const COMMAND_PREFIX = '/';
 
@@ -36,6 +36,8 @@ export function parseCommand(text: string, aliases: CommandAliases = {}): Parsed
   const word = (match?.[1] ?? '').toLowerCase();
   const rest = (match?.[2] ?? '').trim();
   if (isCommandName(word)) return { word, text: rest, input, command: word, viaAlias: false };
+  const builtIn = Object.hasOwn(BUILT_IN_ALIASES, word) ? BUILT_IN_ALIASES[word] : undefined;
+  if (builtIn) return { word, text: rest, input, command: builtIn, viaAlias: false };
   const aliased = Object.hasOwn(aliases, word) ? aliases[word] : undefined;
   if (aliased) return { word, text: rest, input, command: aliased, viaAlias: true };
   return { word, text: rest, input, command: null, viaAlias: false };

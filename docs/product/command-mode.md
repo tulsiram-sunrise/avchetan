@@ -21,7 +21,7 @@ The capture box is always one shortcut away, but doing anything other than loggi
 - Typing `/` switches the label from **Capture** to **Command** and shows the commands with one line of help each. The list narrows as you type, and Enter on a partly typed name completes it (`/br` → `/brief `).
 - The line under the box always says what Enter will do. Nothing changes until Enter.
 - An entry that should start with `/` is written with `//`; the first `/` is dropped and it is saved as usual.
-- Desktop only in this version. The phone keeps its buttons.
+- Desktop first. The phone has `/done`, `/undo`, `/open` and the short commands, without AI readings (tasks-routines-reminders.md §14).
 
 ## Commands
 
@@ -34,6 +34,8 @@ The capture box is always one shortcut away, but doing anything other than loggi
 | `/settings <tab>` | Opens the main window on Settings, or on a tab: its id (`ai`, `capture`, `voice`, `brief`, `privacy`, `hub`, `data`, `general`), the start of a word in its name, or `lock`, `sync`, `shortcut`, `commands`, `models` (added 2026-11-08) | No | Nothing to undo |
 | `/lock` | Locks Avchetan at once ([app lock](app-lock.md)); with the lock off, says how to turn it on (added 2026-11-08) | No | Nothing to undo |
 | `/unlock` | Unlocks with Windows Hello; says so when it's already unlocked or the lock is off (added 2026-11-08) | No | Nothing to undo |
+| `/open <page>` | Opens a page or a Settings tab by name from the page list shared by both apps (`packages/core/src/commands/pages.ts`): exact, the start of a word, or one typo (two in words of 8 letters or more), every typed word fitting; ties offer a pick (added 2026-12-25, [new look](new-look.md#3-open-any-page-from-the-capture-box)) | Only when several pages fit equally: pick one with ↑↓ | Nothing to undo |
+| `/today` (`/days`), `/tasks`, `/people`, `/trends`, `/search <words>` | Open that page; `/search` with the words (added 2026-12-25) | No | Nothing to undo |
 
 - **Matching for `/done`:** open tasks scored by shared words with the text (lowercased, common words left out), then how recently they were due. No match: "No open task matches 'foam'", nothing changes.
 - **Undo:** after a command that changed something, **Undo** shows for 10 seconds; `/undo` works any time until the capture box is restarted, for commands and for entries saved from the capture box (up to 20, newest first). Undo goes through the same repository writes, so it syncs like any edit.
@@ -51,7 +53,7 @@ The capture box is always one shortcut away, but doing anything other than loggi
 │  Enter to run, Esc to cancel                               │
 ```
 
-- **Always confirmed:** an AI reading runs only after a second Enter.
+- **Always confirmed:** an AI reading runs only after a second Enter. **Except opening a page** (decided 2026-12-25): a reading of `/open` or a short command runs on the first Enter, since it writes nothing (`opensPage` in the registry).
 - **What the AI sees:** the text after `/` and the list of commands with their help. Never your tasks or entries: finding the task stays on the PC.
 - **Which model:** with `analysis.mode = hub`, the hub's answers model through `POST /v2/command` ([server](../architecture/server.md)), which receives only the typed words and earlier confirmed readings; a hub without it gives `hub_outdated`. Otherwise this PC's answers model, else its organizing model ([AI models](../user-guide/ai-models.md)). With neither, offline, or with the hub out of reach, the box says so and shows the list of commands instead, with a help link.
 - **One small structured call** (`generateStructured`, schema `{ command, args } | { none: reason }`, prompt `prompts/command.v1.ts`), so small models manage it. A reading of "none" says "Couldn't read this as a command" with the list.

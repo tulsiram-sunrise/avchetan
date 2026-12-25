@@ -148,7 +148,7 @@ When you're offline with a cloud model, Avchetan shows a short count from your P
 
 ## Run a command
 
-Start with `/` to act instead of log: `/done foam roll` marks a task done, `/brief` makes today's brief, `/sync` syncs, `/undo` takes back the last entry you saved or the last command, `/settings` opens Settings, and `/lock` and `/unlock` work the [app lock](app-lock.md). See [Commands in the capture box](commands.md).
+Start with `/` to act instead of log: `/done foam roll` marks a task done, `/brief` makes today's brief, `/sync` syncs, `/undo` takes back the last entry you saved or the last command, `/settings` opens Settings, `/open trends` (or `/today`, `/tasks`, `/people`, `/search`, `/trends`) opens a page, and `/lock` and `/unlock` work the [app lock](app-lock.md). See [Commands in the capture box](commands.md).
 
 ## See what was organized
 

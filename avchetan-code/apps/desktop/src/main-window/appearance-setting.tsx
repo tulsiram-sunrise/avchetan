@@ -1,41 +1,17 @@
 import { shownTheme } from '@avchetan/core';
 import {
-  type ColorMode,
   defaultLayout,
   LAYOUT_IDS,
   type LayoutId,
-  paletteFor,
-  THEME_IDS,
   THEMES,
   type ThemeId,
   toAppError,
 } from '@avchetan/shared';
 import { HelpLink } from '../help-link';
-import { useAppearance, useColorScheme, useSaveDeviceAppearance } from '../queries/appearance';
+import { useAppearance, useSaveDeviceAppearance } from '../queries/appearance';
 import { useAction } from '../queries/organize';
+import { ModeRadios, ThemeRadios } from './appearance-choices';
 import { LAYOUT_LABELS } from './frame/navigation';
-
-const MODES: { value: ColorMode; label: string }[] = [
-  { value: 'system', label: 'System (follow Windows)' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-];
-
-/** Three dots of a theme's own colours: its page, its panels and its accent. */
-function Swatch({ id }: { id: ThemeId }) {
-  const palette = paletteFor(THEMES[id], useColorScheme());
-  return (
-    <span aria-hidden="true" className="flex gap-0.5">
-      {[palette.surface, palette.surfaceRaised, palette.accent].map((color) => (
-        <span
-          key={color}
-          className="size-3.5 rounded-full border border-line"
-          style={{ background: color }}
-        />
-      ))}
-    </span>
-  );
-}
 
 /** Settings → Appearance (docs/product/new-look.md §1). */
 export function AppearanceSetting() {
@@ -60,23 +36,7 @@ export function AppearanceSetting() {
             ? 'This PC keeps its own theme. Your other devices keep theirs.'
             : 'Your other devices change to the theme you pick here.'}
         </p>
-        {THEME_IDS.map((id) => (
-          <label key={id} className="flex items-center gap-3 text-sm">
-            <input
-              type="radio"
-              name="theme"
-              value={id}
-              checked={shown === id}
-              disabled={busy}
-              onChange={() => chooseTheme(id)}
-            />
-            <Swatch id={id} />
-            <span>
-              <span className="font-medium">{THEMES[id].name}</span>
-              <span className="text-ink-muted"> · {THEMES[id].tagline}</span>
-            </span>
-          </label>
-        ))}
+        <ThemeRadios shown={shown} disabled={busy} onChoose={chooseTheme} />
         <label className="flex items-center gap-2 pt-1 text-sm">
           <input
             type="checkbox"
@@ -111,19 +71,11 @@ export function AppearanceSetting() {
       <fieldset className="flex flex-col gap-2">
         <legend className="pb-2 font-medium">Light or dark</legend>
         <p className="text-sm text-ink-muted">This PC only.</p>
-        {MODES.map((mode) => (
-          <label key={mode.value} className="flex items-center gap-2 text-sm">
-            <input
-              type="radio"
-              name="color-mode"
-              value={mode.value}
-              checked={data?.mode === mode.value}
-              disabled={busy}
-              onChange={() => saveDevice.mutate({ mode: mode.value })}
-            />
-            {mode.label}
-          </label>
-        ))}
+        <ModeRadios
+          mode={data?.mode}
+          disabled={busy}
+          onChoose={(mode) => saveDevice.mutate({ mode })}
+        />
       </fieldset>
       {error ? (
         <p role="alert" className="text-sm text-danger">

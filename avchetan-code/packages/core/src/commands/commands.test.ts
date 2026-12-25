@@ -64,6 +64,12 @@ describe('rankCommands', () => {
       'settings',
       'lock',
       'unlock',
+      'open',
+      'today',
+      'tasks',
+      'people',
+      'search',
+      'trends',
     ]);
   });
 
