@@ -1,6 +1,6 @@
 # New look (v0.9.0 and v0.9.1)
 
-**Status:** v0.9.0 released 2026-12-25 ([v0.9.0](https://github.com/tulsiram-sunrise/avchetan/releases/tag/v0.9.0)); v0.9.1 to be planned in detail. Planned 2026-12-25 ([R42](../open-questions.md#resolved)), building on [R37](../open-questions.md#resolved), [R38](../open-questions.md#resolved) and [R39](../open-questions.md#resolved). Built in two releases: [v0.9.0](../roadmap.md#v090--new-look) (the look itself) and [v0.9.1](../roadmap.md#v091--your-own-colours-and-appearance-extras) (your own colours and the extras). Architecture: [ADR-0040](../decisions/0040-themes-as-tokens-and-synced-preferences.md).
+**Status:** complete. v0.9.0 released 2026-12-25 ([v0.9.0](https://github.com/tulsiram-sunrise/avchetan/releases/tag/v0.9.0)); v0.9.1 released 2026-12-26 ([v0.9.1](https://github.com/tulsiram-sunrise/avchetan/releases/tag/v0.9.1)). Planned 2026-12-25 ([R42](../open-questions.md#resolved)), building on [R37](../open-questions.md#resolved), [R38](../open-questions.md#resolved) and [R39](../open-questions.md#resolved). Built in two releases: [v0.9.0](../roadmap.md#v090--new-look) (the look itself) and [v0.9.1](../roadmap.md#v091--your-own-colours-and-appearance-extras) (your own colours and the extras). Architecture: [ADR-0040](../decisions/0040-themes-as-tokens-and-synced-preferences.md).
 
 ## Why
 
