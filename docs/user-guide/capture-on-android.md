@@ -39,15 +39,15 @@ From another app (a browser, a chat, notes), tap **Share** and pick **Avchetan**
 
 ## Add the widget
 
-The **Quick capture** widget puts a *What's on your mind?* bar on your home screen. Tap it, type, tap **Save**, and you're back on the home screen. The widget never shows your entries.
+The **Quick capture** widget puts a card on your home screen: today's date, a line such as *6 entries · 1 task still due*, and a *What's on your mind?* bar. Tap the bar, type, tap **Save**, and you're back on the home screen. The widget shows only those two counts, never what you wrote; with the [app lock](app-lock.md) on, it shows the date alone.
 
 1. Touch and hold an empty part of your home screen, then tap **Widgets**.
 2. Find **Avchetan** and drag **Quick capture** to your home screen (on some phones, tap it and then **Add**).
-3. To make it narrower or wider, touch and hold it, then drag its edges.
+3. To change its size, touch and hold it, then drag its edges. Made one row high, it is the bar alone. A widget you added before v0.9.1 stays one row until you make it taller.
 
-Tapping the bar opens the same box as **+**, with the keyboard up. Tapping the widget's mic opens it already listening ([Voice](voice.md#on-the-phone)). **Back** keeps your text for next time and also returns to the home screen.
+Tapping the date opens Today. Tapping the bar opens the same box as **+**, with the keyboard up. Tapping the widget's mic opens it already listening ([Voice](voice.md#on-the-phone)). **Back** keeps your text for next time and also returns to the home screen.
 
-The bar takes the colours of your theme and its light or dark, and changes when you change them in **More → Appearance**. Until you have opened Avchetan once it uses the wallpaper's colours (Android 12 and later) or Classic's.
+The widget takes the colours of your theme and its light or dark, and changes when you change them in **More → Appearance**. Until you have opened Avchetan once it uses the wallpaper's colours (Android 12 and later) or Classic's. The line changes after each entry or sync while Avchetan runs, and the date and line move on by themselves just after midnight.
 
 ![The Quick capture bar on the phone's home screen](images/capture-on-android-widget.png)
 

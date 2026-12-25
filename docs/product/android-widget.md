@@ -1,6 +1,6 @@
 # Android widget
 
-A bar on the phone's home screen that opens the capture box in one tap. After **Save** you are back on the home screen. It is the fourth item of [Phase 6](../roadmap.md#phase-6--advancements-a-ambient-intelligence-); the microphone button is Phase 7.
+A card on the phone's home screen with today's date and line (since v0.9.1) and a bar that opens the capture box in one tap. After **Save** you are back on the home screen. It is the fourth item of [Phase 6](../roadmap.md#phase-6--advancements-a-ambient-intelligence-); the microphone button is Phase 7.
 
 ## Why
 
@@ -8,18 +8,25 @@ On the PC the capture box is one shortcut away. On the phone, writing something 
 
 ## What it looks like
 
+Since v0.9.1 (chosen 2026-12-25 from four designs, [new look §6](new-look.md#6-v091-your-own-colours-and-the-extras)):
+
 ```
 ┌────────────────────────────────────┐
-│ ◉  What's on your mind?          + │
+│ Friday, 25 December                │  ← tap: Today
+│ 6 entries · 1 task still due       │
+│ ╭────────────────────────────────╮ │
+│ │ ✎  What's on your mind?   (mic)│ │  ← tap: capture box; mic: listening
+│ ╰────────────────────────────────╯ │
 └────────────────────────────────────┘
-        ↓ tap anywhere on it
   Capture box, keyboard up  →  Save  →  back on the home screen
 ```
 
-- One bar with the app icon, the words *What's on your mind?* and a **+**. The whole bar is one tap target. Since Phase 7 the **+** is a mic that opens the box already listening; since v0.9.1 it is drawn from the app's icon set (`capture_widget_mic.xml`, the same shape as `mic` in `packages/shared/src/appearance/icons.ts`) and takes the theme's accent, where it was the 🎤 emoji.
-- **Size:** 4 × 1 cells when added, can be made narrower (down to 2 × 1) or wider. One row only.
-- **Colours:** the theme's (v0.9.0): the app hands the raised panel and muted text colours of the theme shown, light and dark, to the widget (`modules/widget-look`), which keeps them; with **System** Android 12+ switches between them with its dark theme. Before the app has run, Classic's colours, or the wallpaper's on Android 12 and later. The 🎤 is an emoji and keeps its own colours.
-- **Shows nothing of yours.** No entries, counts or tasks on the home screen, so there is nothing to refresh and nothing to read over your shoulder.
+- **The card** (4 × 2 cells when added): the date, and below it today's line, *6 entries · 1 task still due* ("still due" counts as Today's summary row: due that day, not done). Its top opens Today. Under it, the write bar: the pen, *What's on your mind?* and the mic in an accent circle. The bar opens the capture box; the mic opens it already listening. Pen and mic are drawn from the app's icon set (`capture_widget_pen.xml`, `capture_widget_mic.xml`, the same shapes as in `packages/shared/src/appearance/icons.ts`); before v0.9.1 the mic was the 🎤 emoji and the bar had the app icon.
+- **Short:** made one row high (under 100 dp), it is the bar alone, as before v0.9.1; a widget added before the update stays one row until you make it taller.
+- **Size:** can be made narrower or wider, and from one row to taller.
+- **Colours:** the theme's (v0.9.0): the app hands the theme's colours, light and dark, to the widget (`modules/widget-look`): the raised panel behind, the inset colour for the bar, text for the date, muted text for the line, hint and pen, the accent circle and the mic in its label colour. With **System** Android 12+ switches between them with its dark theme. Before the app has run, Classic's colours, or the wallpaper's on Android 12 and later.
+- **What of yours it shows (since v0.9.1):** two counts, never what you wrote: how many entries today and how many tasks are still due. **With the app lock on, the card shows the date alone**, so nothing is on the home screen to read over your shoulder. Before v0.9.1 it showed nothing of yours.
+- **Keeping it current:** while the app runs, a capture, a sync or a new day changes the line (`src/queries/widget-today.ts`). The app also keeps the next day's line (no entries yet, that day's tasks due), and the widget wakes just after midnight with an inexact alarm (it draws when the phone is next awake), so the date and line move on without the app.
 - Listed in the phone's widget picker as **Avchetan · Quick capture**, with a preview image.
 
 ## What happens when you tap it
@@ -34,7 +41,7 @@ Entries saved from the widget have `source = mobile_widget` (already in the [dat
 
 ## How it's built
 
-- **A small native widget, no new dependency.** A config plugin (`apps/mobile/plugins/capture-widget.js`) adds to the generated `android/` project: an `AppWidgetProvider` in Kotlin (`CaptureWidgetProvider`, about 30 lines), its layout and `appwidget-provider` XML, a background drawable with night and Android 12 variants, the strings, and the `<receiver>` in the manifest. `android/` stays generated and uncommitted ([mobile](../architecture/mobile.md#build--run)).
+- **A small native widget, no new dependency.** A config plugin (`apps/mobile/plugins/capture-widget.js`) adds to the generated `android/` project: an `AppWidgetProvider` in Kotlin (`CaptureWidgetProvider`; since v0.9.1 written by `plugins/capture-widget-parts/provider.js`, with the layouts and drawings in `resources.js`), its two layouts (card and bar) and `appwidget-provider` XML, background and icon drawables, colours with night and Android 12 variants, the strings, and the `<receiver>` in the manifest. `android/` stays generated and uncommitted ([mobile](../architecture/mobile.md#build--run)).
 - **The tap** is a `PendingIntent` that opens `avchetan://capture?from=widget` in this app. No JavaScript runs for the widget itself, and no work happens until you tap it.
 - **The capture screen** (`app/capture.tsx`) reads `from=widget`: it saves with `source = mobile_widget`, and after **Save** or **Back** sends the app to the background instead of going back inside the app (Android's own Back behaviour on the root screen). The capture service takes the source as an argument.
 - **After a force stop** Android cancels the widget's tap action and doesn't ask the widget to update again, so the tap does nothing. The app refreshes the widget each time it starts (`CaptureWidgetProvider.refresh`, called from `MainApplication.onCreate` by the same plugin), so opening the app once fixes it; the guide says so.

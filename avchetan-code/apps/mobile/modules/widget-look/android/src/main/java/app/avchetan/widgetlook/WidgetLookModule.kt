@@ -9,25 +9,38 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
- * The home-screen widget's colours from the theme shown (docs/product/new-look.md §5): the app
- * keeps them where the widget's provider (plugins/capture-widget.js) reads them, then asks it to
- * draw again. Only colours and the light-or-dark choice are kept; nothing the user wrote.
+ * The home-screen widget's colours from the theme shown (docs/product/new-look.md §5) and today's
+ * line (*6 entries · 1 task still due*, docs/product/android-widget.md): the app keeps them where
+ * the widget's provider (plugins/capture-widget-parts/provider.js) reads them, then asks it to
+ * draw again. Counts only, never what the user wrote; with the app lock on, no line at all.
  */
 class WidgetLookModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("WidgetLook")
 
-    /** `look` holds light_/dark_ background, hint and accent as #RRGGBB, and the mode. */
+    /** `look` holds light_/dark_ for each of ROLES as #RRGGBB, and the mode. */
     Function("setLook") { look: Map<String, String> ->
       val context = appContext.reactContext ?: return@Function
       val editor = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
       for (scheme in listOf("light", "dark")) {
-        for (role in listOf("background", "hint", "accent")) {
+        for (role in ROLES) {
           val key = "${scheme}_$role"
           editor.putInt(key, Color.parseColor(look[key] ?: return@Function))
         }
       }
       editor.putString("mode", look["mode"] ?: "system").apply()
+      redraw(context)
+    }
+
+    /** `today`: today_date, today_text, next_date, next_text, today_zone; empty clears them. */
+    Function("setToday") { today: Map<String, String> ->
+      val context = appContext.reactContext ?: return@Function
+      val editor = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
+      for (key in TODAY_KEYS) {
+        val value = today[key]
+        if (value == null) editor.remove(key) else editor.putString(key, value)
+      }
+      editor.apply()
       redraw(context)
     }
   }
@@ -46,5 +59,7 @@ class WidgetLookModule : Module() {
 
   companion object {
     const val PREFERENCES = "avchetan_widget_look"
+    val ROLES = listOf("background", "inset", "ink", "hint", "accent", "onAccent")
+    val TODAY_KEYS = listOf("today_date", "today_text", "next_date", "next_text", "today_zone")
   }
 }

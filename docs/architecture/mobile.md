@@ -57,11 +57,12 @@ An edit replaces the raw log with a new one, so the entry screen moves to the ne
 - QR scan via `expo-camera`, or the same code pasted as text; the device makes its key pair (private key → secure store); URLs → `sync.serverUrls` (tried in order, LAN first, then Tailscale).
 - Settings show which URL is in use, last sync, and hub status (`/v2/status`).
 
-## Android home-screen widget (Phase 6–7)
+## Android home-screen widget (Phase 6–7, v0.9.1)
 
 - A small native widget added by our own config plugin (`plugins/capture-widget.js`): a Kotlin `AppWidgetProvider`, its layout and XML; no widget library and no JavaScript for the widget ([android-widget](../product/android-widget.md)).
 - Phase 6: a *What's on your mind?* bar → deep link `avchetan://capture?from=widget` (source `mobile_widget`); **Save** sends the app to the background.
 - Phase 7: a mic button opens the capture screen already listening (`avchetan://capture?from=widget&voice=1`, Android's on-device recognizer); the text lands in the box for review, source `mobile_voice` ([voice-capture](../product/voice-capture.md)).
+- v0.9.1: a 4×2 card with the date and today's line (counts only; none with the app lock on) above the bar, the bar alone when one row high. The app keeps the line, and the next day's, in the widget module's SharedPreferences (`modules/widget-look`, `setToday`, from `src/queries/widget-today.ts`); the provider wakes just after midnight with an inexact `AlarmManager` alarm. Its top opens `avchetan://` (Today).
 
 ## Ollama on mobile
 
