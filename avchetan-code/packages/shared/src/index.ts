@@ -21,6 +21,24 @@ export {
 } from './app-lock';
 export { contrastRatio, flatten } from './appearance/contrast';
 export { ICON_PATHS, type IconName } from './appearance/icons';
+export {
+  isEmptyPalette,
+  makeDarkFromLight,
+  OWN_COLOUR_ROLES,
+  type OwnColourRole,
+  type OwnColours,
+  type OwnPalette,
+  ownColoursSchema,
+  ownPaletteFor,
+  ownPaletteSchema,
+  withOwnColours,
+} from './appearance/own-colours';
+export {
+  hardToRead,
+  type OwnRole,
+  type Readability,
+  readability,
+} from './appearance/readability';
 export type {
   ColorMode,
   FontId,

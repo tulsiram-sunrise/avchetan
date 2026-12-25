@@ -113,6 +113,16 @@ export {
   shownTheme,
   THEME_PREFERENCE,
 } from './appearance/appearance';
+export {
+  COLOURS_PREFERENCE,
+  type Colours,
+  type DeviceColours,
+  loadColours,
+  saveDeviceColours,
+  shownColours,
+  shownPalette,
+  withThemeColours,
+} from './appearance/colours';
 export { buildCaptureInput } from './capture';
 export {
   ASK_PREFIX,

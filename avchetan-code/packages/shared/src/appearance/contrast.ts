@@ -2,7 +2,7 @@
  * WCAG 2.x contrast (docs/product/new-look.md §5). See-through colours (Mica's `rgba()` panels)
  * are laid over what sits behind them before measuring, as the eye sees them.
  */
-type Rgb = { r: number; g: number; b: number };
+export type Rgb = { r: number; g: number; b: number };
 type Rgba = Rgb & { a: number };
 
 function parse(color: string): Rgba {
