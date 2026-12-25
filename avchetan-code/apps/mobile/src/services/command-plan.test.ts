@@ -134,4 +134,10 @@ describe('/open and the short commands on the phone', () => {
     });
     expect(await plan('/settings')).toMatchObject({ kind: 'error', code: 'command_no_match' });
   });
+
+  it('open a page when an unknown command word names one', async () => {
+    expect(await plan('/screen time')).toMatchObject({ kind: 'run', label: 'Open Screen time' });
+    await run('/screen time');
+    expect(opened).toHaveBeenCalledWith('screen-time', '');
+  });
 });

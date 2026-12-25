@@ -267,6 +267,11 @@ describe('text that is no command', () => {
       input: 'finish the plumber thing',
     });
   });
+
+  it('opens a page when its words name one', async () => {
+    await run('/setting appearance');
+    expect(deps.openSettings).toHaveBeenCalledWith('appearance');
+  });
 });
 
 describe('/open and the short commands on the PC', () => {

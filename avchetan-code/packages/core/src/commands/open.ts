@@ -70,6 +70,15 @@ export function planOpen(deps: OpenDeps, text: string): CommandPlan {
   };
 }
 
+/**
+ * A command word that is none, such as `/setting appearance`: when every word fits a page's
+ * name, it is that page, as `/open` would find it. Null when they don't, so the words go on to
+ * the AI (PC) or a "Not a command" (phone).
+ */
+export function planPageWords(deps: OpenDeps, input: string): CommandPlan | null {
+  return rankPlaces(input, deps.places).length > 0 ? planOpen(deps, input) : null;
+}
+
 /** A short command such as `/trends`: that page at once; `/search` takes words to look for. */
 export function planPage(deps: OpenDeps, page: PageId, text: string): CommandPlan {
   const place = deps.places.find((each) => each.id === page);

@@ -9,6 +9,7 @@ import {
   type ParsedCommand,
   planOpen,
   planPage,
+  planPageWords,
   planSharedCommand,
   type SharedCommandDeps,
   type UndoStack,
@@ -199,7 +200,8 @@ export function planCommand(
 ): CommandPlan {
   if (parsed.command) return planFor(deps, parsed.command, parsed.text, openTasks);
   if (!parsed.input) return { kind: 'hint', text: 'Type a command' };
-  return { kind: 'ask_ai', input: parsed.input };
+  // `/setting appearance`: words that name a page open it; anything else is for the AI.
+  return planPageWords(openDeps(deps), parsed.input) ?? { kind: 'ask_ai', input: parsed.input };
 }
 
 /** Runs a confirmed AI reading's plan, then learns from it. */
