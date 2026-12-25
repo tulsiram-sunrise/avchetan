@@ -52,11 +52,15 @@ One menu structure for all four layouts, **Classic included** (decided 2026-12-2
 
 - **`/open <page>`**: typo-tolerant, with suggestions as you type, over every page and every Settings tab: `/open trends`, `/open settings screen time`, `/open apperance`. On the PC it opens the main window there; on the phone it navigates.
 - **Short commands** for the most used pages: `/today` (and `/days`, the old page name), `/tasks`, `/people`, `/search`, `/trends`. `/settings <tab>` and `/find <words>` stay as they are.
-- **In plain words through the AI**: an unknown command such as `/show me my tasks` already goes to the model, limited to the registry's names (`device/read-command.ts`); `open` joins those names with the same page list. Opening a page writes nothing, so it opens **without the confirmation** other commands read by the AI need (my change to the registry's *always confirmed* rule, to be agreed on Day 7). Text without a `/` is still always a capture.
+- **In plain words through the AI**: an unknown command such as `/show me my tasks` already goes to the model, limited to the registry's names (`device/read-command.ts`); `open` joins those names with the same page list. Opening a page writes nothing, so it opens **without the confirmation** other commands read by the AI need (a change to the registry's *always confirmed* rule, agreed 2026-12-25). Text without a `/` is still always a capture.
+
+- **Built on Day 7:** the page list is `packages/core/src/commands/pages.ts` (each page's name, other names such as *days* for Today, and which apps have it), with one matcher (`rankPlaces`: the same word, its start, or a typo or two in longer words; every typed word must fit) and one plan (`commands/open.ts`). The PC adds its Settings tabs (`services/open-places.ts`), the phone the screens under More → Settings, and the Ctrl+K palette ranks with the same matcher. While the words fit several pages equally, the line under the box lists them to pick, as `/done` does with tasks. On the phone `/open` and the short commands navigate (a capture opened from the widget then stays in the app); the phone still asks no AI to read an unknown command, as before. Review and Categories, which the phone lacks, say they are on the PC.
 
 ## 4. New installs choose a look
 
 Setup gets a short **Choose a look** step (decided 2026-12-25) on both apps: the six themes as small previews and System / Light / Dark, with **Classic already selected**, so Next keeps it. Updating keeps Classic and shows nothing new in setup.
+
+- **Built on Day 7:** the step is the theme and light-or-dark choices from Appearance, shared with it (`appearance-choices.tsx` on both apps), as the first screen of setup; a pick shows at once and the theme syncs.
 
 ## 5. Built so it stays right
 
@@ -84,7 +88,7 @@ v0.9.0, one PR per day, each merged before the next starts and tried in the demo
 4. ✅ 2026-12-25. **The PC's themes on the pages:** Today's presentations, column width, summary row, shapes and shadows; the dock follows the theme; real Mica; the Playwright screenshot tests in CI.
 5. ✅ 2026-12-25. **The phone's Appearance and tab bars:** tokens, fonts (`expo-font`), Settings → Appearance, theme sync, the four tab bars and the regrouped More, the Screen time page.
 6. ✅ 2026-12-25. **The phone's themes on the pages:** Today's presentations and the rest, the widget follows the theme, the no-fixed-colours test, the emulator screenshots.
-7. **`/open`, short commands and Choose a look:** the page list shared by both apps, typo-tolerant matching and suggestions, plain words through the AI; the setup step on both apps.
+7. ✅ 2026-12-25. **`/open`, short commands and Choose a look:** the page list shared by both apps, typo-tolerant matching and suggestions, plain words through the AI; the setup step on both apps.
 8. **Accessibility, the user guide and a review:** a new *Appearance* page, screenshots retaken where the menus changed, *Updating to v0.9.0* (the hub first: an older hub holds the theme until updated, as in [R40](../open-questions.md#resolved)), screen-reader names for every new control.
 9. **Test build and release.**
 

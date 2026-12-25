@@ -7,6 +7,7 @@ import { BackHandler, Pressable, View } from 'react-native';
 import { useCapture } from '../src/queries/entries';
 import { captureSource } from '../src/services/capture';
 import { phoneCommandDeps } from '../src/services/commands';
+import { takeOpenedPage } from '../src/services/open-places';
 import { useServices } from '../src/services-context';
 import { useDraft } from '../src/stores/draft';
 import { usePalette } from '../src/theme/theme';
@@ -62,7 +63,10 @@ export default function CaptureScreen() {
   // which leaves the app running with the tabs as they were.
   useEffect(() => {
     if (!backToCaller) return;
-    return () => BackHandler.exitApp();
+    // A command that opened a page stays in the app.
+    return () => {
+      if (!takeOpenedPage()) BackHandler.exitApp();
+    };
   }, [backToCaller]);
 
   const startRef = useRef(dictation.start);

@@ -40,6 +40,7 @@ beforeEach(async () => {
     },
     openSettings: vi.fn(async () => {}),
     openSearch: vi.fn(async () => {}),
+    openPage: vi.fn(async () => {}),
   };
   lockStatus = { configured: true, enabled: true, locked: false };
 });
@@ -265,5 +266,20 @@ describe('text that is no command', () => {
       kind: 'ask_ai',
       input: 'finish the plumber thing',
     });
+  });
+});
+
+describe('/open and the short commands on the PC', () => {
+  it('opens a page, a Settings tab, or Search with the words', async () => {
+    await run('/open trnds');
+    expect(deps.openPage).toHaveBeenCalledWith('trends');
+    await run('/open settings hub');
+    expect(deps.openSettings).toHaveBeenCalledWith('hub');
+    await run('/open lock');
+    expect(deps.openSettings).toHaveBeenCalledWith('privacy');
+    await run('/days');
+    expect(deps.openPage).toHaveBeenCalledWith('timeline');
+    await run('/search plumber');
+    expect(deps.openSearch).toHaveBeenCalledWith('plumber');
   });
 });

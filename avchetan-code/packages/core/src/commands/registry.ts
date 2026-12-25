@@ -44,7 +44,32 @@ export const COMMANDS = {
     help: 'Unlock Avchetan with Windows Hello',
     takesText: false,
   },
+  // Commands that only open a page (new-look.md §3): an AI reading of one runs at once.
+  open: {
+    usage: '/open <page>',
+    help: 'Open a page or a Settings tab by name: today, tasks, trends, settings appearance…',
+    takesText: true,
+    opens: true,
+  },
+  today: { usage: '/today', help: 'Open Today', takesText: false, opens: true },
+  tasks: { usage: '/tasks', help: 'Open Tasks', takesText: false, opens: true },
+  people: { usage: '/people', help: 'Open People', takesText: false, opens: true },
+  search: {
+    usage: '/search <words>',
+    help: 'Open Search, with words to look for',
+    takesText: true,
+    opens: true,
+  },
+  trends: { usage: '/trends', help: 'Open Trends', takesText: false, opens: true },
 } as const;
+
+/** Names that mean a command without being learned: `/days`, the old name of Today. */
+export const BUILT_IN_ALIASES: Readonly<Record<string, CommandName>> = { days: 'today' };
+
+/** A command that only opens a page: it writes nothing, so an AI reading of it needs no second Enter. */
+export function opensPage(name: CommandName): boolean {
+  return 'opens' in COMMANDS[name];
+}
 
 /** Commands that work while the app is locked: they show nothing written before (app-lock.md). */
 export const LOCK_FREE_COMMANDS: ReadonlySet<CommandName> = new Set(['lock', 'unlock', 'settings']);

@@ -8,6 +8,7 @@ import { prepareRecoveryKey } from '../services/recovery-key';
 import { useServices } from '../services-context';
 import { AiModelsSetting } from './ai-models-setting';
 import { useAppLockSetting, useChangeAppLock, useHelloAvailable } from './app-lock-setting';
+import { ChooseLook } from './choose-look';
 import { HUB_STATUS_KEY, HubSetting } from './hub-setting';
 import { SyncSetting } from './sync-setting';
 import { ActionError, QuietButton } from './ui';
@@ -79,6 +80,7 @@ function Step(props: { title: string; intro: string; children: ReactNode }) {
 export function SetupPage(props: { onDone: () => void }) {
   const { store, platform } = useServices();
   const [mode, setMode] = useState<SetupMode | null>(null);
+  const [looked, setLooked] = useState(false);
   const ollama = useQuery({
     queryKey: ['ollama', 'models'],
     queryFn: () => listOllamaModels(platform.fetch),
@@ -130,6 +132,7 @@ export function SetupPage(props: { onDone: () => void }) {
     </div>
   );
 
+  if (!looked) return <ChooseLook onNext={() => setLooked(true)} />;
   if (mode === 'standalone') {
     return (
       <Step

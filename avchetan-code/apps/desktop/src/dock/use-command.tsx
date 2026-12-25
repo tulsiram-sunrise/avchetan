@@ -7,6 +7,7 @@ import {
   createUndoStack,
   isCommand,
   loadCommandLearning,
+  opensPage,
   parseCommand,
   rankCommands,
   readCommand,
@@ -20,6 +21,7 @@ import { useOpenTasks } from '../queries/organize';
 import { commandDeps, confirmReading, planCommand, planFor } from '../services/commands';
 import { useServices } from '../services-context';
 import { DOCK_LIST_ID, dockRowId } from './dock-list';
+import { PlanLine } from './plan-line';
 
 const log = createLogger('commands');
 
@@ -133,7 +135,10 @@ export function useCommand(
       if (current.current !== askedOn) return;
       const next = planFor(deps, read.command, read.text, openTasks.data ?? []);
       if (next.kind === 'error') setError({ code: next.code, message: next.message });
-      else setReading({ input, reading: read, plan: next });
+      // Opening a page writes nothing: it opens without the second Enter (new-look.md §3).
+      else if (next.kind === 'run' && opensPage(read.command)) {
+        await execute(next.run, { input, reading: read, plan: next });
+      } else setReading({ input, reading: read, plan: next });
     } catch (thrown) {
       const { code, message } = toAppError(thrown);
       setError({ code, message });
@@ -281,38 +286,4 @@ export function useCommand(
     panel,
     busy: busy !== null,
   };
-}
-
-function PlanLine({ plan, choice }: { plan: CommandPlan; choice: number }) {
-  switch (plan.kind) {
-    case 'hint':
-      return <p className="text-ink-muted">{plan.text}</p>;
-    case 'run':
-      return (
-        <p className="text-ink">
-          {plan.label} <span className="text-ink-muted">· Enter</span>
-        </p>
-      );
-    case 'choose':
-      return (
-        <div>
-          <p className="text-ink-muted">{plan.label}</p>
-          <ul>
-            {plan.options.map((option, index) => (
-              <li
-                key={option.key}
-                className={index === choice ? 'font-medium text-accent' : 'text-ink'}
-              >
-                {index === choice ? '› ' : '  '}
-                {option.label}
-              </li>
-            ))}
-          </ul>
-        </div>
-      );
-    case 'ask_ai':
-      return <p className="text-ink-muted">Not a command. Enter asks the AI to read it as one</p>;
-    case 'error':
-      return <p className="text-ink-muted">{plan.message}</p>;
-  }
 }

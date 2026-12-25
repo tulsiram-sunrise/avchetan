@@ -9,6 +9,7 @@ import { useConnection } from '../src/queries/sync';
 import { unlockMessage, useAppLock } from '../src/services/app-lock';
 import { finishSetup, type SetupMode } from '../src/services/first-run';
 import { useServices } from '../src/services-context';
+import { ChooseLook } from '../src/ui/choose-look';
 import { Button, Failure } from '../src/ui/parts';
 import { Text } from '../src/ui/text';
 
@@ -59,6 +60,7 @@ export default function SetupScreen() {
   const { store } = useServices();
   const connection = useConnection();
   const [mode, setMode] = useState<SetupMode | null>(null);
+  const [looked, setLooked] = useState(false);
   const saveExtraction = useSaveExtractionMode();
   const saveAnalysis = useSaveAnalysisMode();
   const finish = useMutation({
@@ -83,6 +85,8 @@ export default function SetupScreen() {
         router.replace(next);
       },
     });
+
+  if (!looked) return <ChooseLook onNext={() => setLooked(true)} />;
 
   if (mode === 'connect') {
     return (

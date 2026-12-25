@@ -1,5 +1,6 @@
 import {
   createUndoStack,
+  PAGES,
   parseCommand,
   rememberCapture,
   type SharedCommandDeps,
@@ -11,6 +12,8 @@ import { phoneSuggestions, planPhoneCommand } from './command-plan';
 
 let store: ClientStore;
 let deps: SharedCommandDeps;
+const opened = vi.fn(async (_id: string, _text: string) => {});
+const open = { platform: 'phone' as const, places: PAGES, open: opened };
 
 beforeEach(async () => {
   ({ store } = await openTestStore());
@@ -30,7 +33,7 @@ beforeEach(async () => {
 async function plan(text: string) {
   const parsed = parseCommand(text);
   if (!parsed) throw new Error('not a command');
-  return planPhoneCommand(deps, parsed, await store.queries.openTasks(store.db));
+  return planPhoneCommand(deps, open, parsed, await store.queries.openTasks(store.db));
 }
 
 async function run(text: string) {
@@ -42,8 +45,17 @@ async function run(text: string) {
 const addTask = (title: string) => store.write((tx) => store.repos.tasks.create(tx, { title }));
 
 describe('the phone’s commands', () => {
-  it('suggests only /done and /undo', () => {
-    expect(phoneSuggestions('')).toEqual(['done', 'undo']);
+  it('suggests only the commands the phone runs', () => {
+    expect(phoneSuggestions('')).toEqual([
+      'done',
+      'undo',
+      'open',
+      'today',
+      'tasks',
+      'people',
+      'search',
+      'trends',
+    ]);
     expect(phoneSuggestions('dn')).toEqual(['done']);
     expect(phoneSuggestions('ulk')).toEqual([]);
   });
@@ -51,7 +63,7 @@ describe('the phone’s commands', () => {
   it('says what it can do for a bare /', async () => {
     expect(await plan('/')).toEqual({
       kind: 'hint',
-      text: 'On the phone: /done and words from a task, or /undo',
+      text: 'On the phone: /done and words from a task, /undo, or /open and a page',
     });
   });
 
@@ -95,14 +107,31 @@ describe('the phone’s commands', () => {
   it.each([
     [
       '/sync',
-      '/sync is on the PC only for now. On the phone: /done and words from a task, or /undo',
+      '/sync is on the PC only for now. On the phone: /done and words from a task, /undo, or /open and a page',
     ],
-    ['/fly away', 'Not a command. On the phone: /done and words from a task, or /undo'],
-  ])('keeps to its two commands: %s', async (text, message) => {
+    [
+      '/fly away',
+      'Not a command. On the phone: /done and words from a task, /undo, or /open and a page',
+    ],
+  ])('keeps to its own commands: %s', async (text, message) => {
     expect(await plan(text)).toMatchObject({ kind: 'error', message });
   });
 
   it('asks you to tap a command that fits a part of a word', async () => {
     expect(await plan('/und')).toEqual({ kind: 'hint', text: 'Tap a command' });
+  });
+});
+
+describe('/open and the short commands on the phone', () => {
+  it('open the page, and say which pages are on the PC only', async () => {
+    await run('/open routnes');
+    expect(opened).toHaveBeenCalledWith('routines', '');
+    await run('/search plumber');
+    expect(opened).toHaveBeenCalledWith('search', 'plumber');
+    expect(await plan('/open review')).toMatchObject({
+      kind: 'error',
+      message: 'Review is on the PC only for now',
+    });
+    expect(await plan('/settings')).toMatchObject({ kind: 'error', code: 'command_no_match' });
   });
 });

@@ -1,14 +1,17 @@
-import { type CommandOutcome, type CommandPlan, parseCommand } from '@avchetan/core';
+import { type CommandOutcome, type CommandPlan, type OpenDeps, parseCommand } from '@avchetan/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { View } from 'react-native';
 import { useAppLock } from '../services/app-lock';
 import { phoneSuggestions, planPhoneCommand } from '../services/command-plan';
 import { phoneCommandDeps } from '../services/commands';
+import { openPlace, PHONE_PLACES } from '../services/open-places';
 import { useServices } from '../services-context';
 import { useUnlock } from './lock-screen';
 import { Button, Failure } from './parts';
 import { Text } from './text';
+
+const PHONE_OPEN: OpenDeps = { platform: 'phone', places: PHONE_PLACES, open: openPlace };
 
 /**
  * The capture box while the text starts with `/` (§14 of tasks-routines-reminders.md): what the
@@ -50,7 +53,7 @@ export function CommandPanel(props: {
 
   const parsed = parseCommand(text);
   if (!parsed || !openTasks.data) return null;
-  const plan: CommandPlan = planPhoneCommand(deps, parsed, openTasks.data);
+  const plan: CommandPlan = planPhoneCommand(deps, PHONE_OPEN, parsed, openTasks.data);
   const suggestions = parsed.command ? [] : phoneSuggestions(parsed.word);
 
   return (
@@ -63,6 +66,11 @@ export function CommandPanel(props: {
     </View>
   );
 }
+
+const CHOOSE_TEXT = {
+  task: { intro: 'Several tasks match. Tap the one you did', verb: 'Done:' },
+  page: { intro: 'Several pages fit. Tap the one to open', verb: 'Open' },
+} as const;
 
 function PlanView(props: {
   plan: CommandPlan;
@@ -84,11 +92,11 @@ function PlanView(props: {
     case 'choose':
       return (
         <View className="gap-2">
-          <Text className="text-sm text-inkMuted">Several tasks match. Tap the one you did</Text>
+          <Text className="text-sm text-inkMuted">{CHOOSE_TEXT[plan.pick].intro}</Text>
           {plan.options.map((option) => (
             <Button
               key={option.key}
-              label={`Done: ${option.label}`}
+              label={`${CHOOSE_TEXT[plan.pick].verb} ${option.label}`}
               disabled={busy}
               onPress={() => onRun(option.run)}
             />

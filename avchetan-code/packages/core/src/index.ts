@@ -147,6 +147,16 @@ export {
   saveCommandLearn,
 } from './commands/learning';
 export { matchOpenTask, type TaskMatch } from './commands/match';
+export { type OpenDeps, planOpen, planPage } from './commands/open';
+export {
+  type AppPlatformName,
+  editDistance,
+  PAGES,
+  type PageId,
+  type Place,
+  placeWords,
+  rankPlaces,
+} from './commands/pages';
 export {
   type CommandAliases,
   captureText,
@@ -156,11 +166,13 @@ export {
 } from './commands/parse';
 export { rankCommands } from './commands/rank';
 export {
+  BUILT_IN_ALIASES,
   COMMAND_NAMES,
   COMMANDS,
   type CommandName,
   isCommandName,
   LOCK_FREE_COMMANDS,
+  opensPage,
 } from './commands/registry';
 export { createUndoStack, MAX_UNDO, type UndoEntry, type UndoStack } from './commands/undo';
 export {

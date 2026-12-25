@@ -13,9 +13,11 @@ export type CommandPlan =
   /** Enter does nothing yet; the line says why. */
   | { kind: 'hint'; text: string }
   | { kind: 'run'; label: string; run: () => Promise<CommandOutcome> }
-  /** Several tasks match equally: ↑↓ picks, Enter runs the picked one. */
+  /** Several tasks or pages fit equally: ↑↓ picks, Enter runs the picked one. */
   | {
       kind: 'choose';
+      /** What the options are: tasks to mark done, or pages to open. */
+      pick: 'task' | 'page';
       label: string;
       /** `key`: the task's ID, as two tasks can share a title. */
       options: { key: string; label: string; run: () => Promise<CommandOutcome> }[];
@@ -147,6 +149,7 @@ export function planSharedCommand(
       }
       return {
         kind: 'choose',
+        pick: 'task',
         label: 'Several tasks match. ↑↓ to pick, Enter to mark it done',
         options: match.tasks.map((task) => ({
           key: task.id,
