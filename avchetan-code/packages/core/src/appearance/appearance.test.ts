@@ -54,6 +54,13 @@ describe('appearance', () => {
     expect(shownLayout(appearance, 'pc')).toBe('grouped-sidebar');
   });
 
+  it('starts Comfortable and keeps Compact for this device', async () => {
+    const { store } = await setup();
+    expect((await loadAppearance(store)).density).toBe('comfortable');
+    await saveDeviceAppearance(store, { density: 'compact' });
+    expect((await loadAppearance(store)).density).toBe('compact');
+  });
+
   it('refuses a theme that does not exist', async () => {
     const { context } = await setup();
     await expect(

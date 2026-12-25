@@ -31,6 +31,7 @@
   --font-numbers: system-ui, "Segoe UI", sans-serif;
   --radius-panel: 14px;
   --radius-lg: 8px;
+  --spacing: 0.25rem;
   --spacing-panel: 16px;
   --shadow-panel: none;
 }

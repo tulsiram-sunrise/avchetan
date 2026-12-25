@@ -5,12 +5,16 @@ import { TAB_BAR_LABELS } from '../../src/navigation/tab-bars';
 import { useAppearance, useSaveDeviceAppearance } from '../../src/queries/appearance';
 import { useAction } from '../../src/queries/entries';
 import { usePalette } from '../../src/theme/theme';
-import { Choice, ModeChoices, ThemeChoices } from '../../src/ui/appearance-choices';
+import { Choice, DensityChoices, ModeChoices, ThemeChoices } from '../../src/ui/appearance-choices';
 import { ColoursSection } from '../../src/ui/appearance-colours';
+import { AppearanceSample } from '../../src/ui/appearance-sample';
 import { Failure, SectionTitle } from '../../src/ui/parts';
 import { Text } from '../../src/ui/text';
 
-/** More → Appearance (docs/product/new-look.md §1, §6): theme (synced), tabs, light or dark, colours. */
+/**
+ * More → Appearance (docs/product/new-look.md §1, §6): a sample day, then theme (synced), tabs,
+ * light or dark, density and colours.
+ */
 export default function AppearanceScreen() {
   const appearance = useAppearance();
   const saveDevice = useSaveDeviceAppearance();
@@ -26,6 +30,7 @@ export default function AppearanceScreen() {
 
   return (
     <ScrollView className="flex-1 bg-surface" contentContainerClassName="pb-12">
+      <AppearanceSample />
       <SectionTitle title="Theme" />
       <Text className="px-4 pb-2 text-sm text-inkMuted">
         {ownHere
@@ -64,6 +69,16 @@ export default function AppearanceScreen() {
         mode={data?.mode}
         disabled={busy}
         onChoose={(mode) => saveDevice.mutate({ mode })}
+      />
+
+      <SectionTitle title="Density" />
+      <Text className="px-4 pb-2 text-sm text-inkMuted">
+        How close together rows and cards sit. This phone only.
+      </Text>
+      <DensityChoices
+        density={data?.density}
+        disabled={busy}
+        onChoose={(density) => saveDevice.mutate({ density })}
       />
       <ColoursSection />
       <View className="p-4">

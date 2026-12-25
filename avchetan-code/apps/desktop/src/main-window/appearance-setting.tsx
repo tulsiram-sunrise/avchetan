@@ -10,8 +10,9 @@ import {
 import { HelpLink } from '../help-link';
 import { useAppearance, useSaveDeviceAppearance } from '../queries/appearance';
 import { useAction } from '../queries/organize';
-import { ModeRadios, ThemeRadios } from './appearance-choices';
+import { DensityRadios, ModeRadios, ThemeRadios } from './appearance-choices';
 import { ColoursSetting } from './appearance-colours';
+import { AppearanceSample } from './appearance-sample';
 import { LAYOUT_LABELS } from './frame/navigation';
 
 /** Settings → Appearance (docs/product/new-look.md §1). */
@@ -30,6 +31,7 @@ export function AppearanceSetting() {
 
   return (
     <>
+      <AppearanceSample />
       <fieldset className="flex flex-col gap-2">
         <legend className="pb-2 font-medium">Theme</legend>
         <p className="text-sm text-ink-muted">
@@ -76,6 +78,17 @@ export function AppearanceSetting() {
           mode={data?.mode}
           disabled={busy}
           onChoose={(mode) => saveDevice.mutate({ mode })}
+        />
+      </fieldset>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="pb-2 font-medium">Density</legend>
+        <p className="text-sm text-ink-muted">
+          How close together rows and cards sit. This PC only.
+        </p>
+        <DensityRadios
+          density={data?.density}
+          disabled={busy}
+          onChoose={(density) => saveDevice.mutate({ density })}
         />
       </fieldset>
       <ColoursSetting />

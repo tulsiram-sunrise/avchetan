@@ -1,5 +1,7 @@
 import {
   type ColorScheme,
+  type Density,
+  densityScale,
   type FontId,
   fontFor,
   type Palette,
@@ -56,11 +58,16 @@ function listed(
   ]);
 }
 
-/** `palette` is the theme's with your own colours in it (core's `shownPalette`), when there are any. */
+/**
+ * `palette` is the theme's with your own colours in it (core's `shownPalette`), when there are any.
+ * Compact (`density`) shrinks Tailwind's spacing step, which every padding and gap is made of,
+ * and the panels' padding.
+ */
 export function themeVariables(
   theme: Theme,
   scheme: ColorScheme,
   palette: Palette = paletteFor(theme, scheme),
+  density: Density = 'comfortable',
 ): Record<string, string> {
   const text = fontFor(theme.fonts.text, 'pc');
   const heading = fontFor(theme.fonts.heading, 'pc');
@@ -74,7 +81,7 @@ export function themeVariables(
     ['--font-text', FONT_STACKS[text]],
     ['--font-heading', HEADING_STACKS[heading] ?? FONT_STACKS[heading]],
     ['--font-numbers', FONT_STACKS[numbers]],
-    ...shapeVariables(theme),
+    ...shapeVariables(theme, densityScale(density)),
   ]);
 }
 
@@ -82,11 +89,12 @@ export function themeVariables(
  * Corners, padding, borders and shadows. `--radius-lg` is Tailwind's `rounded-lg`, which every
  * button, field and small card uses, so it carries the theme's control corner.
  */
-function shapeVariables({ shape }: Theme): [string, string][] {
+function shapeVariables({ shape }: Theme, scale: number): [string, string][] {
   return [
     ['--radius-panel', `${shape.radius}px`],
     ['--radius-lg', `${shape.radiusControl}px`],
-    ['--spacing-panel', `${shape.padding}px`],
+    ['--spacing', `${0.25 * scale}rem`],
+    ['--spacing-panel', `${Math.round(shape.padding * scale)}px`],
     ['--panel-border', shape.border ? '1px' : '0px'],
     [
       '--shadow-panel',
@@ -101,10 +109,12 @@ export function applyTheme(
   theme: Theme,
   scheme: ColorScheme,
   palette?: Palette,
+  density: Density = 'comfortable',
 ): void {
-  for (const [name, value] of Object.entries(themeVariables(theme, scheme, palette))) {
+  for (const [name, value] of Object.entries(themeVariables(theme, scheme, palette, density))) {
     root.style.setProperty(name, value);
   }
   root.style.colorScheme = scheme;
   root.dataset.theme = theme.id;
+  root.dataset.density = density;
 }

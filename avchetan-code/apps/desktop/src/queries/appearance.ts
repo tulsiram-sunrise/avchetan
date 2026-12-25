@@ -8,7 +8,13 @@ import {
   shownScheme,
   shownTheme,
 } from '@avchetan/core';
-import { type ColorScheme, createLogger, type Palette, type Theme } from '@avchetan/shared';
+import {
+  type ColorScheme,
+  createLogger,
+  type Density,
+  type Palette,
+  type Theme,
+} from '@avchetan/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { emitAppEvent } from '../native/events';
@@ -48,6 +54,8 @@ export type ShownTheme = {
   scheme: ColorScheme;
   /** The theme's colours with your own in it (docs/product/new-look.md §6). */
   palette: Palette | undefined;
+  /** Compact or Comfortable, this PC only. */
+  density: Density;
 };
 
 /** The theme, light or dark and colours this window shows; Classic in light until the first read. */
@@ -63,7 +71,7 @@ export function useShownTheme(): ShownTheme {
     const scheme = shownScheme(appearance?.mode ?? 'system', system);
     const palette =
       theme && appearance ? shownPalette(theme, scheme, appearance, accent) : undefined;
-    return { theme, scheme, palette };
+    return { theme, scheme, palette, density: appearance?.density ?? 'comfortable' };
   }, [appearance, system, accent]);
 }
 

@@ -1,8 +1,15 @@
-import { type ColorMode, paletteFor, THEME_IDS, THEMES, type ThemeId } from '@avchetan/shared';
+import {
+  type ColorMode,
+  type Density,
+  paletteFor,
+  THEME_IDS,
+  THEMES,
+  type ThemeId,
+} from '@avchetan/shared';
 import { useColorScheme } from '../queries/appearance';
 
 /**
- * The theme and light-or-dark radios, in Settings → Appearance and in setup's Choose a look
+ * The theme, light-or-dark and density radios, in Settings → Appearance and in setup's Choose a look
  * (docs/product/new-look.md §1, §4).
  */
 
@@ -10,6 +17,11 @@ const MODES: { value: ColorMode; label: string }[] = [
   { value: 'system', label: 'System (follow Windows)' },
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
+];
+
+const DENSITY_LABELS: { value: Density; label: string }[] = [
+  { value: 'comfortable', label: 'Comfortable' },
+  { value: 'compact', label: 'Compact' },
 ];
 
 /** Three dots of a theme's own colours: its page, its panels and its accent. */
@@ -68,6 +80,26 @@ export function ModeRadios(props: {
         onChange={() => props.onChoose(mode.value)}
       />
       {mode.label}
+    </label>
+  ));
+}
+
+export function DensityRadios(props: {
+  density: Density | undefined;
+  disabled: boolean;
+  onChoose: (density: Density) => void;
+}) {
+  return DENSITY_LABELS.map((density) => (
+    <label key={density.value} className="flex items-center gap-2 text-sm">
+      <input
+        type="radio"
+        name="density"
+        value={density.value}
+        checked={props.density === density.value}
+        disabled={props.disabled}
+        onChange={() => props.onChoose(density.value)}
+      />
+      {density.label}
     </label>
   ));
 }

@@ -10,7 +10,9 @@ import {
   type ColorScheme,
   colorModeSchema,
   DEFAULT_THEME,
+  type Density,
   defaultLayout,
+  densitySchema,
   type LayoutId,
   layoutIdSchema,
   type Theme,
@@ -35,12 +37,15 @@ export type DeviceAppearance = {
   /** A layout picked here, or null for the theme's own. */
   layout: LayoutId | null;
   mode: ColorMode;
+  /** Compact or Comfortable (new-look.md §6): this device only. */
+  density: Density;
 };
 
 export const DEFAULT_DEVICE_APPEARANCE: DeviceAppearance = {
   ownTheme: null,
   layout: null,
   mode: 'system',
+  density: 'comfortable',
 };
 
 /**
@@ -54,10 +59,12 @@ const STORED_SETTINGS = defineSettingGroup<{
   ownTheme: ThemeId | typeof FOLLOW;
   layout: LayoutId | typeof THEMES_OWN;
   mode: ColorMode;
+  density: Density;
 }>({
   ownTheme: defineSetting('appearance.own_theme', themeIdSchema.or(z.literal(FOLLOW)), FOLLOW),
   layout: defineSetting('appearance.layout', layoutIdSchema.or(z.literal(THEMES_OWN)), THEMES_OWN),
   mode: defineSetting('appearance.mode', colorModeSchema, DEFAULT_DEVICE_APPEARANCE.mode),
+  density: defineSetting('appearance.density', densitySchema, DEFAULT_DEVICE_APPEARANCE.density),
 });
 
 async function loadDevice(store: ClientStore): Promise<DeviceAppearance> {
@@ -66,6 +73,7 @@ async function loadDevice(store: ClientStore): Promise<DeviceAppearance> {
     ownTheme: stored.ownTheme === FOLLOW ? null : stored.ownTheme,
     layout: stored.layout === THEMES_OWN ? null : stored.layout,
     mode: stored.mode,
+    density: stored.density,
   };
 }
 
@@ -89,6 +97,7 @@ export async function saveDeviceAppearance(
   if (changes.ownTheme !== undefined) stored.ownTheme = changes.ownTheme ?? FOLLOW;
   if (changes.layout !== undefined) stored.layout = changes.layout ?? THEMES_OWN;
   if (changes.mode !== undefined) stored.mode = changes.mode;
+  if (changes.density !== undefined) stored.density = changes.density;
   await store.write((tx) => STORED_SETTINGS.save(tx, stored, store.clock.now()));
 }
 

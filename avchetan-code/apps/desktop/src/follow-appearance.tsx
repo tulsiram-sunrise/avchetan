@@ -18,6 +18,7 @@ export async function applyStoredAppearance(services: AppServices): Promise<void
     theme,
     scheme,
     shownPalette(theme, scheme, appearance, accent?.[scheme]),
+    appearance.density,
   );
 }
 
@@ -27,9 +28,9 @@ export async function applyStoredAppearance(services: AppServices): Promise<void
  * dark, or Windows' accent changing while this PC follows it.
  */
 export function FollowAppearance() {
-  const { theme, scheme, palette } = useShownTheme();
+  const { theme, scheme, palette, density } = useShownTheme();
   useEffect(() => {
-    if (theme) applyTheme(document.documentElement, theme, scheme, palette);
-  }, [theme, scheme, palette]);
+    if (theme) applyTheme(document.documentElement, theme, scheme, palette, density);
+  }, [theme, scheme, palette, density]);
   return null;
 }

@@ -1,6 +1,7 @@
 import {
   type ColorScheme,
   DEFAULT_THEME,
+  type Density,
   fontFor,
   type Palette,
   paletteFor,
@@ -14,7 +15,7 @@ import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import { useColorScheme, View } from 'react-native';
 import { type FontRole, familyFor, navigationFonts } from './fonts';
 import { paletteVariables } from './palette-variables';
-import { shapeVariables } from './shape';
+import { shapeVariables, spacingVariables } from './shape';
 
 /**
  * The theme this phone shows (docs/product/new-look.md §5, ADR-0040): its colours as NativeWind
@@ -23,7 +24,7 @@ import { shapeVariables } from './shape';
 
 export type { Palette };
 
-type Shown = { theme: Theme; scheme: ColorScheme; palette: Palette };
+type Shown = { theme: Theme; scheme: ColorScheme; palette: Palette; density: Density };
 
 /** Android's light or dark, for the screens before the database is open. */
 export function useSystemScheme(): ColorScheme {
@@ -37,7 +38,12 @@ function useShown(): Shown {
   const system = useSystemScheme();
   const fallback = useMemo(() => {
     const theme = THEMES[DEFAULT_THEME];
-    return { theme, scheme: system, palette: paletteFor(theme, system) };
+    return {
+      theme,
+      scheme: system,
+      palette: paletteFor(theme, system),
+      density: 'comfortable' as const,
+    };
   }, [system]);
   return shown ?? fallback;
 }
@@ -55,6 +61,11 @@ export function useTheme(): Theme {
   return useShown().theme;
 }
 
+/** Compact or Comfortable, this phone only (docs/product/new-look.md §6). */
+export function useDensity(): Density {
+  return useShown().density;
+}
+
 /** The font family for a role in the theme shown; undefined for Android's own font. */
 export function useFontFamily(role: FontRole): string | undefined {
   const theme = useShown().theme;
@@ -67,12 +78,15 @@ export function AppTheme(props: {
   scheme: ColorScheme;
   /** The theme's colours with your own in them; the theme's own when left out. */
   palette?: Palette;
+  /** Comfortable when left out. */
+  density?: Density;
   children: ReactNode;
 }) {
   const { theme, scheme } = props;
+  const density = props.density ?? 'comfortable';
   const shown = useMemo(
-    () => ({ theme, scheme, palette: props.palette ?? paletteFor(theme, scheme) }),
-    [theme, scheme, props.palette],
+    () => ({ theme, scheme, palette: props.palette ?? paletteFor(theme, scheme), density }),
+    [theme, scheme, props.palette, density],
   );
   const { palette } = shown;
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -89,8 +103,13 @@ export function AppTheme(props: {
     },
   };
   const style = useMemo(
-    () => vars({ ...paletteVariables(palette), ...shapeVariables(theme) }),
-    [palette, theme],
+    () =>
+      vars({
+        ...paletteVariables(palette),
+        ...shapeVariables(theme),
+        ...spacingVariables(density),
+      }),
+    [palette, theme, density],
   );
 
   return (

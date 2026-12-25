@@ -23,6 +23,17 @@ describe('themeVariables', () => {
     expect(vars['--color-tile-1']).toBe(THEMES.calm.light.surfaceRaised);
     expect(themeVariables(THEMES.bento, 'light')['--color-tile-1']).toBe('#D9F99D');
   });
+
+  it('keeps the spacing the themes were drawn with, and tightens it in Compact', () => {
+    const comfortable = themeVariables(THEMES.classic, 'light');
+    expect(comfortable['--spacing']).toBe('0.25rem');
+    expect(comfortable['--spacing-panel']).toBe(`${THEMES.classic.shape.padding}px`);
+    const compact = themeVariables(THEMES.classic, 'light', undefined, 'compact');
+    expect(compact['--spacing']).toBe('0.2rem');
+    expect(Number.parseInt(compact['--spacing-panel'] ?? '', 10)).toBeLessThan(
+      THEMES.classic.shape.padding,
+    );
+  });
 });
 
 describe('applyTheme', () => {
@@ -32,5 +43,6 @@ describe('applyTheme', () => {
     expect(root.style.getPropertyValue('--color-accent')).toBe(THEMES.focus.dark.accent);
     expect(root.style.colorScheme).toBe('dark');
     expect(root.dataset.theme).toBe('focus');
+    expect(root.dataset.density).toBe('comfortable');
   });
 });
