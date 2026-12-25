@@ -158,7 +158,7 @@ export {
   saveCommandLearn,
 } from './commands/learning';
 export { matchOpenTask, type TaskMatch } from './commands/match';
-export { type OpenDeps, planOpen, planPage } from './commands/open';
+export { type OpenDeps, planOpen, planPage, planPageWords } from './commands/open';
 export {
   type AppPlatformName,
   editDistance,

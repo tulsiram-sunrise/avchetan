@@ -5,6 +5,7 @@ import {
   type ParsedCommand,
   planOpen,
   planPage,
+  planPageWords,
   planSharedCommand,
   rankCommands,
   type SharedCommandDeps,
@@ -58,7 +59,12 @@ export function planPhoneCommand(
     };
   }
   if (!parsed.word) return { kind: 'hint', text: PHONE_LIST };
+  // `/setting appearance`: words that name a page open it. A lone part of a word is still a
+  // command being typed, so its chips come first.
+  const page = planPageWords(open, parsed.input);
+  if (page && parsed.text) return page;
   if (phoneSuggestions(parsed.word).length > 0) return { kind: 'hint', text: 'Tap a command' };
+  if (page) return page;
   // The PC asks the AI to read an unknown command; the phone keeps to its own (§14).
   return { kind: 'error', code: 'command_no_match', message: `Not a command. ${PHONE_LIST}` };
 }

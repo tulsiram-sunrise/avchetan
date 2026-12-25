@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { planOpen, planPage } from './open';
+import { planOpen, planPage, planPageWords } from './open';
 import { editDistance, PAGES, type Place, rankPlaces } from './pages';
 import { parseCommand } from './parse';
 import { opensPage } from './registry';
@@ -88,5 +88,20 @@ describe('the short commands', () => {
       expect(opensPage(name)).toBe(true);
     for (const name of ['done', 'undo', 'settings', 'lock'] as const)
       expect(opensPage(name)).toBe(false);
+  });
+});
+
+describe('planPageWords', () => {
+  it('opens the page an unknown command word names, as /open would', async () => {
+    const d = deps();
+    const plan = planPageWords(d, 'setting appearance');
+    expect(plan).toMatchObject({ kind: 'run', label: 'Open Settings · Appearance' });
+    if (plan?.kind === 'run') await plan.run();
+    expect(d.open).toHaveBeenCalledWith('settings:appearance', '');
+  });
+
+  it('leaves words that are not all page names to the AI', () => {
+    expect(planPageWords(deps(), 'finish the plumber thing')).toBeNull();
+    expect(planPageWords(deps(), 'remind me tomorrow at six')).toBeNull();
   });
 });

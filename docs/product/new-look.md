@@ -124,6 +124,13 @@ v0.9.1, one PR per day as before, the user's three first (decided 2026-12-25, [R
 8. ✅ 2026-12-25. **Reduce motion and high contrast, the guide and a review:** *Updating to v0.9.1* (a v0.9.0 hub already syncs the colours: they use the same preferences table; a device still on v0.9.0 ignores them), screen-reader names for every new control, screenshots. *Built:* on the PC one rule in `styles.css` stops every transition and animation while Windows' animation effects are off (the dock's opening already checked); in high contrast Windows' colours draw everything, the title bar goes back to Windows' (`follow-material.tsx` sends no colours), colour samples keep their colour (`forced-color-adjust: none` on inline backgrounds) and the page or row you picked gets Windows' highlight as an outline, its accent fill being gone. On the phone `src/theme/motion.ts` (`useReduceMotion`, Android's *Remove animations*) turns off the day's follow during a swipe (it changes on lift), the pick sheet's fade, screen and capture-sheet transitions and the scroll to an entry; Reanimated's own springs already followed the setting. Every new control already had a name (`pnpm a11y:check`). Two guide pictures retaken: the widget card and the capture box's drawn mic. The review found nothing to block: no colour or content in logs, synced colours checked one by one, the hex box and Windows' picker take only `#rrggbb`, and the widget stores counts only (the date alone with the app lock). Tried: high contrast emulated in the demo copy, Remove animations on the emulator.
 9. **Test build and release.**
 
+**From test build 1** (2026-12-26; four things the user noticed, all fixed before the release, two PRs):
+
+- ✅ **The day swipe** felt like a nudge and a jump: the whole day now follows the finger and slides away while the next one slides in from the other side (`slideTargets`, 180 ms each way); too short, it slides back. With animations off it changes on lift, as before.
+- ✅ **A command word that is no command** (`/setting appearance`) now first tries the page names, as `/open` would (`planPageWords` in core, every word must fit); otherwise the PC asks the AI and the phone says *Not a command*, as before.
+- **The sample while changing colours:** a small strip of it stays at the top once the card has scrolled away.
+- **A clearer capture box:** a new **Glass** step under See-through.
+
 ## Not planned
 
 - More than four layouts, theme files to share, dark mode on a schedule (R39).
