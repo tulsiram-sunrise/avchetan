@@ -106,7 +106,7 @@ fn set_caption<R: Runtime>(main: &WebviewWindow<R>, background: u32, text: u32) 
 
 /// `#rrggbb` as Windows' COLORREF (`0x00bbggrr`).
 #[cfg_attr(not(windows), allow(dead_code))]
-fn colorref(hex: &str) -> Option<u32> {
+pub(crate) fn colorref(hex: &str) -> Option<u32> {
     let digits = hex.strip_prefix('#').filter(|digits| digits.len() == 6)?;
     let rgb = u32::from_str_radix(digits, 16).ok()?;
     Some(((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 0xFF))

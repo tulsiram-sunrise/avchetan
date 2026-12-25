@@ -11,6 +11,7 @@ import { HelpLink } from '../help-link';
 import { useAppearance, useSaveDeviceAppearance } from '../queries/appearance';
 import { useAction } from '../queries/organize';
 import { ModeRadios, ThemeRadios } from './appearance-choices';
+import { ColoursSetting } from './appearance-colours';
 import { LAYOUT_LABELS } from './frame/navigation';
 
 /** Settings → Appearance (docs/product/new-look.md §1). */
@@ -77,6 +78,7 @@ export function AppearanceSetting() {
           onChoose={(mode) => saveDevice.mutate({ mode })}
         />
       </fieldset>
+      <ColoursSetting />
       {error ? (
         <p role="alert" className="text-sm text-danger">
           Couldn't save this setting. Try again. <HelpLink code={toAppError(error).code} />

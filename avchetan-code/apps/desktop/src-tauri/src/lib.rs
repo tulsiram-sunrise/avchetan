@@ -18,6 +18,7 @@ mod mdns;
 mod notify;
 mod screen_time;
 mod session;
+mod system_colour;
 mod text_scale;
 mod tray;
 mod voice;
@@ -180,6 +181,8 @@ pub fn run() {
             notify::brief_notify,
             notify::reminder_notify,
             text_scale::text_scale,
+            system_colour::system_accent,
+            system_colour::colour_pick,
             voice::voice_start,
             voice::voice_stop,
             voice::voice_cancel,

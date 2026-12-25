@@ -179,6 +179,8 @@ const WRITES: Record<string, Write> = {
 
   'categories.create': (s, tx) => s.repos.categories.create(tx, { name: 'Music', origin: 'user' }),
   'categories.rename': (s, tx, f) => s.repos.categories.rename(tx, f.userCategory.id, 'Pastimes'),
+  'categories.setColor': (s, tx, f) =>
+    s.repos.categories.setColor(tx, f.userCategory.id, '#2f6f4f'),
   'categories.markReviewed': (s, tx, f) => s.repos.categories.markReviewed(tx, f.userCategory.id),
   'categories.archive': (s, tx, f) => s.repos.categories.archive(tx, f.userCategory.id),
   'categories.merge': (s, tx, f) => s.repos.categories.merge(tx, f.userCategory.id, f.category.id),

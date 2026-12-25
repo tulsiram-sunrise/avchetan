@@ -56,8 +56,12 @@ function listed(
   ]);
 }
 
-export function themeVariables(theme: Theme, scheme: ColorScheme): Record<string, string> {
-  const palette = paletteFor(theme, scheme);
+/** `palette` is the theme's with your own colours in it (core's `shownPalette`), when there are any. */
+export function themeVariables(
+  theme: Theme,
+  scheme: ColorScheme,
+  palette: Palette = paletteFor(theme, scheme),
+): Record<string, string> {
   const text = fontFor(theme.fonts.text, 'pc');
   const heading = fontFor(theme.fonts.heading, 'pc');
   const numbers = fontFor(theme.fonts.numbers, 'pc');
@@ -92,8 +96,13 @@ function shapeVariables({ shape }: Theme): [string, string][] {
 }
 
 /** Puts a theme on the page: its variables, and light or dark for scrollbars and controls. */
-export function applyTheme(root: HTMLElement, theme: Theme, scheme: ColorScheme): void {
-  for (const [name, value] of Object.entries(themeVariables(theme, scheme))) {
+export function applyTheme(
+  root: HTMLElement,
+  theme: Theme,
+  scheme: ColorScheme,
+  palette?: Palette,
+): void {
+  for (const [name, value] of Object.entries(themeVariables(theme, scheme, palette))) {
     root.style.setProperty(name, value);
   }
   root.style.colorScheme = scheme;

@@ -16,6 +16,10 @@ const hotkeyStatusSchema = z.object({
 });
 export type HotkeyStatus = z.infer<typeof hotkeyStatusSchema>;
 
+/** Windows' accent in its text shades for light and dark (src-tauri/src/system_colour.rs). */
+const systemAccentSchema = z.object({ light: z.string(), dark: z.string() }).nullable();
+export type SystemAccent = z.infer<typeof systemAccentSchema>;
+
 /** Window, tray and hotkey commands (src-tauri/src/windows.rs, tray.rs, hotkey.rs). */
 export function createShell(invoke: Invoke) {
   return {
@@ -47,6 +51,11 @@ export function createShell(invoke: Invoke) {
       callNative(invoke, 'log_set_detailed', { detailed }, z.null()),
     /** Windows' Text size as a factor, 1 to 2.25 (src-tauri/src/text_scale.rs). */
     textScale: () => callNative(invoke, 'text_scale', {}, z.number()),
+    /** Windows' accent colour, or null when Windows doesn't say (src-tauri/src/system_colour.rs). */
+    systemAccent: () => callNative(invoke, 'system_accent', {}, systemAccentSchema),
+    /** Windows' colour picker over this window; the `#rrggbb` chosen, or null for Cancel. */
+    pickColour: (initial: string) =>
+      callNative(invoke, 'colour_pick', { initial }, z.string().nullable()),
     setTrayPending: (count: number) => callNative(invoke, 'tray_set_pending', { count }, z.null()),
     /**
      * The tray's pause item (window context and screen time) and **Forget the last hour**:

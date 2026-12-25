@@ -83,6 +83,17 @@ export const WRITE_ACTIONS = {
   'category.rename': action(nameArgs, ({ store }, { id, name }) =>
     store.write((tx) => store.repos.categories.rename(tx, id, name)),
   ),
+  /** The Categories page's colour (new-look.md §6); null for the built-in one. */
+  'category.setColor': action(
+    idArgs.extend({
+      color: z
+        .string()
+        .regex(/^#[0-9a-f]{6}$/i)
+        .nullable(),
+    }),
+    ({ store }, { id, color }) =>
+      store.write((tx) => store.repos.categories.setColor(tx, id, color)),
+  ),
   'category.keep': action(idArgs, ({ store }, { id }) =>
     store.write((tx) => store.repos.categories.markReviewed(tx, id)),
   ),

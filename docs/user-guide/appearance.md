@@ -64,6 +64,20 @@ The phone has a tab bar for each layout, in **More → Appearance → Tabs**, fo
 
 **System** follows Windows' (or Android's) light or dark mode; **Light** and **Dark** keep one. This choice is for this device only.
 
+## Your own colours
+
+*Since v0.9.1, on the PC* (the phone gets the same in the next update). Under **Settings → Appearance → Colours** you change the colours of the theme you're on: **Accent**, **Background**, **Panels**, **Text**, **Muted text** and the three **Chart** colours. **Light** and **Dark** at the top choose which you're changing, so a theme can have your colours in both.
+
+- Each colour has the theme's own first, then eleven that suit it. Type a code such as `#2f6f4f` in the box, or press **More…** for Windows' own colour picker. The app changes as you pick.
+- The colours that go with yours follow by themselves: boxes inside panels, lines, a selected row and the text on accent buttons.
+- If a colour makes something hard to read, a line under it says what (*Muted text is hard to read on panels*). It warns but doesn't stop you.
+- **Make dark from light** (on **Dark**) fills the dark colours from your light ones, as a start you can change.
+- **Reset to default** gives the theme its own colours again, light and dark.
+- Your colours go to your other devices, like the theme. **Use different colours on this PC** keeps this PC's own.
+- **Follow Windows' accent colour** uses the accent you chose in Windows (Settings → Personalization → Colors) on this PC only, and changes when you change it there.
+
+**A category's colour** (the dots under the days in the calendar) is set on the **Categories** page: press the coloured dot before its name. The first swatch is the built-in colour again. It goes to your other devices with the category.
+
 ## The fonts
 
 Calm, Focus, Journal and Bento use fonts that come with Avchetan (Inter, JetBrains Mono, Literata and Space Grotesk, under the SIL Open Font Licence), so the PC and the phone look the same. Mica uses Windows' own font on the PC and Inter on the phone. Classic uses your system's font.

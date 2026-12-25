@@ -1,7 +1,50 @@
 import type { Category } from '@avchetan/db/sqlite';
+import { CATEGORY_PALETTE, categoryColor } from '@avchetan/shared';
 import { useState } from 'react';
+import { useColorScheme } from '../queries/appearance';
 import { useAction, useActiveCategories, useCategoryUsage } from '../queries/organize';
+import { ColourField } from './colour-field';
 import { ActionError, EditableText, fieldClass, MergeSelect, panelClass, QuietButton } from './ui';
+
+/** The dot before a category's name; it opens its colour below the line. */
+function ColourDot(props: { category: Category; open: boolean; onToggle: () => void }) {
+  const scheme = useColorScheme();
+  return (
+    <button
+      type="button"
+      aria-label={`${props.category.name}'s colour`}
+      aria-expanded={props.open}
+      title="Colour"
+      onClick={props.onToggle}
+      className="size-4 shrink-0 rounded-full border border-line"
+      style={{ background: categoryColor(props.category, scheme) }}
+    />
+  );
+}
+
+/**
+ * A category's colour (docs/product/new-look.md §6), as the calendar's dots show it on both apps.
+ * One colour for light and dark; the built-in one again with the first swatch.
+ */
+function CategoryColour({ category }: { category: Category }) {
+  const scheme = useColorScheme();
+  const setColor = useAction('category.setColor');
+  const builtIn = categoryColor({ slug: category.slug }, scheme);
+  return (
+    <div className="pt-1">
+      <ColourField
+        label={`${category.name}'s colour`}
+        defaultName="built in"
+        defaultColour={builtIn}
+        chosen={category.color ?? undefined}
+        swatches={CATEGORY_PALETTE.map((swatch) => swatch[scheme]).filter((c) => c !== builtIn)}
+        disabled={setColor.isPending}
+        onChange={(color) => setColor.mutate({ id: category.id, color })}
+      />
+      <ActionError errors={[setColor.error]} />
+    </div>
+  );
+}
 
 function CategoryLine(props: { category: Category; others: Category[]; uses: number }) {
   const { category, others, uses } = props;
@@ -9,11 +52,17 @@ function CategoryLine(props: { category: Category; others: Category[]; uses: num
   const keep = useAction('category.keep');
   const merge = useAction('category.merge');
   const archive = useAction('category.archive');
+  const [colourOpen, setColourOpen] = useState(false);
 
   return (
     <li className="flex flex-col gap-1 px-4 py-2.5 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-2">
+          <ColourDot
+            category={category}
+            open={colourOpen}
+            onToggle={() => setColourOpen(!colourOpen)}
+          />
           <EditableText
             value={category.name}
             label="category name"
@@ -39,6 +88,7 @@ function CategoryLine(props: { category: Category; others: Category[]; uses: num
           </>
         )}
       </div>
+      {colourOpen ? <CategoryColour category={category} /> : null}
       {category.description ? (
         <p className="text-xs text-ink-muted">{category.description}</p>
       ) : null}
