@@ -1,32 +1,34 @@
 import { type ColorMode, flatten, type Palette, paletteFor, type Theme } from '@avchetan/shared';
-import type { WidgetLook } from '../../modules/widget-look';
+import type { WidgetLook, WidgetRole } from '../../modules/widget-look';
 
 /**
  * The home-screen widget in the theme's colours (docs/product/new-look.md §5): the raised panel
- * colour behind, muted text for the hint and the accent for the microphone, in light and dark;
- * with System, Android picks between them as it switches.
+ * behind, the inset colour for the write bar, text for the date, muted text for the line, hint
+ * and pen, the accent circle with the mic in its label colour; in light and dark. With System,
+ * Android picks between them as it switches.
  */
 export function widgetLook(theme: Theme, mode: ColorMode): WidgetLook {
   const light = colours(paletteFor(theme, 'light'));
   const dark = colours(paletteFor(theme, 'dark'));
-  return {
-    light_background: light.background,
-    light_hint: light.hint,
-    light_accent: light.accent,
-    dark_background: dark.background,
-    dark_hint: dark.hint,
-    dark_accent: dark.accent,
-    mode,
-  };
+  const look: Partial<WidgetLook> = { mode };
+  for (const role of Object.keys(light) as WidgetRole[]) {
+    look[`light_${role}`] = light[role];
+    look[`dark_${role}`] = dark[role];
+  }
+  return look as WidgetLook;
 }
 
 /** Solid colours: the widget has no page under it, so Mica's see-through panel is laid on its page colour. */
-function colours(palette: Palette) {
+function colours(palette: Palette): Record<WidgetRole, string> {
   const background = hex(flatten(palette.surfaceRaised, palette.surface));
+  const accent = hex(flatten(palette.accent, background));
   return {
     background,
+    inset: hex(flatten(palette.surfaceSubtle, background)),
+    ink: hex(flatten(palette.ink, background)),
     hint: hex(flatten(palette.inkMuted, background)),
-    accent: hex(flatten(palette.accent, background)),
+    accent,
+    onAccent: hex(flatten(palette.onAccent, accent)),
   };
 }
 
