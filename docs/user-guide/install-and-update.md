@@ -53,6 +53,13 @@ Avchetan doesn't check for updates by itself yet. To hear about new versions, op
 
 Update every device that syncs together to the same version. Your version is shown in **Settings → General → About** on Windows and at the bottom of **More** on Android (from v0.9.0, the last tab: **More**, **All** or **Library**).
 
+### Updating to v0.9.1
+
+Nothing needs pairing again, and everything looks as before until you change it: Comfortable spacing and your theme's own colours. New in [Appearance](appearance.md): your own colours, Compact spacing and a sample day; on Android the Quick capture widget becomes a card with today's numbers (make it two rows tall to see them), and you can swipe sideways on Today to change the day. Update in this order:
+
+1. **The hub first**, if it runs in Docker or on your cloud server (pull the new image or deploy again). A hub on the PC's desktop app updates with it. A hub on v0.9.0 already syncs your colours. A hub on v0.8.1 or older holds them back, as it does the theme: the device keeps them and sends them once the hub is updated.
+2. **Then each device.** A device still on v0.9.0 keeps syncing and shows the theme's own colours until you update it; a category's colour shows there already.
+
 ### Updating to v0.9.0
 
 Nothing needs pairing again, and the pages look as before: you start on the **Classic** theme. Some names and places change at once: **Days** is now **Today** on both, the PC's menu has a search box at the top and a new order (Today, Tasks, Routines, People, Review, Trends, Screen time, Projects, Tags, Categories), and Screen time has its own page. Pick a new look in [Appearance](appearance.md). Update in this order:

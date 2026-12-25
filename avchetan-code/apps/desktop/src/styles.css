@@ -127,3 +127,37 @@ html[data-theme="mica"]:not([data-material="mica"]) body:not(.dock) {
     radial-gradient(ellipse at 95% 100%, var(--color-glow-2), transparent 50%), var(--color-surface);
   background-attachment: fixed;
 }
+
+/*
+ * Windows' Animation effects off (docs/product/new-look.md §6): nothing fades, slides or glows
+ * in. There's no switch in Avchetan; the dock's opening checks the same setting.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Windows high contrast (forced colours): Windows' colours draw everything and the theme steps
+ * aside (Mica turns off, the title bar goes back to Windows'). Two things would be lost with it.
+ */
+@media (forced-colors: active) {
+  /* A colour sample (a swatch, a theme's dots, a category's dot) is the colour it names. */
+  [style*="background"] {
+    forced-color-adjust: none;
+  }
+
+  /* The page you're on and the row you picked lose their accent fill: Windows' highlight marks them. */
+  [aria-current="page"],
+  [aria-selected="true"],
+  [aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

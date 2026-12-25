@@ -10,18 +10,18 @@ const log = createLogger('appearance');
  * Windows 11's Mica behind the main window while Mica is the theme, and otherwise a title bar in
  * the theme's colours (docs/product/new-look.md §1, ADR-0040). Windows 10, high contrast and
  * transparency effects turned off (battery saver turns them off) keep the page's own drawn glow:
- * `data-material` on `<html>` tells the stylesheet.
+ * `data-material` on `<html>` tells the stylesheet. In high contrast the title bar is Windows'
+ * own too (an empty colour is Windows' choice).
  */
 export function FollowMaterial() {
   const { theme, scheme, palette } = useShownTheme();
   const { platform } = useServices();
-  const plainWanted = useMediaQuery(
-    '(prefers-reduced-transparency: reduce), (forced-colors: active)',
-  );
-  const wanted = theme?.material === 'mica' && !plainWanted;
+  const highContrast = useMediaQuery('(forced-colors: active)');
+  const lessTransparency = useMediaQuery('(prefers-reduced-transparency: reduce)');
+  const wanted = theme?.material === 'mica' && !highContrast && !lessTransparency;
   const ready = theme !== undefined;
-  const background = palette?.surface ?? '';
-  const text = palette?.ink ?? '';
+  const background = highContrast ? '' : (palette?.surface ?? '');
+  const text = highContrast ? '' : (palette?.ink ?? '');
   useEffect(() => {
     if (!ready) return;
     let current = true;
