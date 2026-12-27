@@ -13,6 +13,7 @@ import { AppIcon } from '../../src/ui/app-icon';
 import { Button, Failure } from '../../src/ui/parts';
 import { PickSheet } from '../../src/ui/pick-sheet';
 import { UsageAccessOff } from '../../src/ui/screen-time-offer';
+import { ScreenWidgetSetting } from '../../src/ui/screen-widget-setting';
 import { Text } from '../../src/ui/text';
 
 /** More → Screen time settings (docs/product/phone-screen-time.md §4). */
@@ -45,6 +46,7 @@ export default function ScreenTimeSettingsScreen() {
         </Text>
       ) : null}
       <IgnoredApps />
+      <ScreenWidgetSetting />
       <Failure error={phone.error ?? change.error} />
     </ScrollView>
   );

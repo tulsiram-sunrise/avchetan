@@ -11,17 +11,10 @@ const CARD_MIN_HEIGHT = 100;
 function providerSource({ packageName, scheme }) {
   return `package ${packageName}.widget
 
-import android.app.AlarmManager
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
-import android.content.SharedPreferences
-import android.content.res.Configuration
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.View
@@ -54,7 +47,7 @@ class ${PROVIDER} : AppWidgetProvider() {
 
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
     for (id in ids) draw(context, manager, id)
-    wakeAtMidnight(context, ids)
+    wakeAtMidnight(context, ${PROVIDER}::class.java, ids, zone(context))
   }
 
   override fun onAppWidgetOptionsChanged(
@@ -63,39 +56,26 @@ class ${PROVIDER} : AppWidgetProvider() {
     draw(context, manager, id)
   }
 
-  private fun kept(context: Context): SharedPreferences =
-    context.getSharedPreferences("avchetan_widget_look", Context.MODE_PRIVATE)
-
-  private fun link(context: Context, code: Int, url: String): PendingIntent {
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-      .setPackage(context.packageName)
-      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    // Each link its own request code, or Android would reuse one PendingIntent for all.
-    return PendingIntent.getActivity(
-      context, code, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
-  }
-
   private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
     val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
     val card = height == 0 || height >= CARD_MIN_HEIGHT
     val views = RemoteViews(
       context.packageName, if (card) R.layout.capture_widget else R.layout.capture_widget_small,
     )
-    views.setOnClickPendingIntent(R.id.capture_widget_bar, link(context, 0, "${scheme}://capture?from=widget"))
+    views.setOnClickPendingIntent(R.id.capture_widget_bar, widgetLink(context, 0, "${scheme}://capture?from=widget"))
     views.setOnClickPendingIntent(
-      R.id.capture_widget_voice, link(context, 1, "${scheme}://capture?from=widget&voice=1"),
+      R.id.capture_widget_voice, widgetLink(context, 1, "${scheme}://capture?from=widget&voice=1"),
     )
     if (card) {
-      views.setOnClickPendingIntent(R.id.capture_widget_today, link(context, 2, "${scheme}://"))
+      views.setOnClickPendingIntent(R.id.capture_widget_today, widgetLink(context, 2, "${scheme}://"))
       showToday(context, views)
     }
-    applyLook(context, views)
+    applyLook(context, views, targets())
     manager.updateAppWidget(id, views)
   }
 
   private fun zone(context: Context): TimeZone =
-    kept(context).getString("today_zone", null)?.let { TimeZone.getTimeZone(it) } ?: TimeZone.getDefault()
+    keptForWidgets(context).getString("today_zone", null)?.let { TimeZone.getTimeZone(it) } ?: TimeZone.getDefault()
 
   /**
    * The date, and the line the app kept for it: today's, or the next day's once midnight has
@@ -110,7 +90,7 @@ class ${PROVIDER} : AppWidgetProvider() {
     val dayFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     dayFormat.timeZone = zone
     val day = dayFormat.format(now)
-    val kept = kept(context)
+    val kept = keptForWidgets(context)
     val text = when (day) {
       kept.getString("today_date", null) -> kept.getString("today_text", null)
       kept.getString("next_date", null) -> kept.getString("next_text", null)
@@ -124,60 +104,16 @@ class ${PROVIDER} : AppWidgetProvider() {
     }
   }
 
-  /** Draws again just after midnight, so the date and line move on without the app. */
-  private fun wakeAtMidnight(context: Context, ids: IntArray) {
-    val next = Calendar.getInstance(zone(context)).apply {
-      add(Calendar.DAY_OF_YEAR, 1)
-      set(Calendar.HOUR_OF_DAY, 0)
-      set(Calendar.MINUTE, 0)
-      set(Calendar.SECOND, 5)
-      set(Calendar.MILLISECOND, 0)
-    }
-    val intent = Intent(context, ${PROVIDER}::class.java)
-      .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
-      .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-    val pending = PendingIntent.getBroadcast(
-      context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
-    // Inexact, and not waking the phone: it draws when the phone is next awake after midnight.
-    (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager)
-      .set(AlarmManager.RTC, next.timeInMillis, pending)
-  }
-
-  /**
-   * The theme's colours, kept by the app (modules/widget-look). A colour never kept keeps the
-   * one in res/values. With System on Android 12+, the widget switches with Android's dark theme.
-   */
-  private fun applyLook(context: Context, views: RemoteViews) {
-    val look = kept(context)
-    val mode = look.getString("mode", null) ?: return
-    val targets = listOf(
-      Triple(R.id.capture_widget_shape, "setColorFilter", "background"),
-      Triple(R.id.capture_widget_bar_shape, "setColorFilter", "inset"),
-      Triple(R.id.capture_widget_date, "setTextColor", "ink"),
-      Triple(R.id.capture_widget_counts, "setTextColor", "hint"),
-      Triple(R.id.capture_widget_hint, "setTextColor", "hint"),
-      Triple(R.id.capture_widget_pen, "setColorFilter", "hint"),
-      Triple(R.id.capture_widget_voice_circle, "setColorFilter", "accent"),
-      Triple(R.id.capture_widget_mic, "setColorFilter", "onAccent"),
-    )
-    val night = when (mode) {
-      "dark" -> true
-      "light" -> false
-      else -> (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-        Configuration.UI_MODE_NIGHT_YES
-    }
-    for ((id, method, role) in targets) {
-      if (!look.contains("light_" + role)) continue
-      val light = look.getInt("light_" + role, 0)
-      val dark = look.getInt("dark_" + role, 0)
-      if (mode == "system" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        views.setColorInt(id, method, light, dark)
-      } else {
-        views.setInt(id, method, if (night) dark else light)
-      }
-    }
-  }
+  private fun targets(): List<Triple<Int, String, String>> = listOf(
+    Triple(R.id.capture_widget_shape, "setColorFilter", "background"),
+    Triple(R.id.capture_widget_bar_shape, "setColorFilter", "inset"),
+    Triple(R.id.capture_widget_date, "setTextColor", "ink"),
+    Triple(R.id.capture_widget_counts, "setTextColor", "hint"),
+    Triple(R.id.capture_widget_hint, "setTextColor", "hint"),
+    Triple(R.id.capture_widget_pen, "setColorFilter", "hint"),
+    Triple(R.id.capture_widget_voice_circle, "setColorFilter", "accent"),
+    Triple(R.id.capture_widget_mic, "setColorFilter", "onAccent"),
+  )
 }
 `;
 }

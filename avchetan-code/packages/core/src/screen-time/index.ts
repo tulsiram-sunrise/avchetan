@@ -119,6 +119,7 @@ export {
   SUGGEST_DAYS,
 } from './suggestions';
 export { contextNameOf, MAX_CONTEXT_NAME, NAMED_APP_GROUPS } from './title-names';
+export { type ScreenTopApp, topScreenApps } from './top-apps';
 export {
   ANDROID_OWN_SCREENS,
   PHONE_PASSWORD_MANAGERS,

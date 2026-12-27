@@ -18,6 +18,7 @@ describe('widgetLook', () => {
     expect(look.dark_accent).toBe(THEMES.bento.dark.accent.toLowerCase());
     expect(look.dark_onAccent).toBe(THEMES.bento.dark.onAccent.toLowerCase());
     expect(look.light_ink).toBe(THEMES.bento.light.ink.toLowerCase());
+    expect(look.light_chart2).toBe(THEMES.bento.light.chart[1]?.toLowerCase());
     expect(look.mode).toBe('dark');
   });
 });

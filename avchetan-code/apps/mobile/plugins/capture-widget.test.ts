@@ -19,6 +19,7 @@ describe('capture widget plugin', () => {
 
     expect(Object.keys(files).sort()).toEqual([
       'java/app/avchetan/widget/CaptureWidgetProvider.kt',
+      'java/app/avchetan/widget/WidgetSupport.kt',
       'res/drawable/capture_widget_background.xml',
       'res/drawable/capture_widget_bar_background.xml',
       'res/drawable/capture_widget_circle.xml',
@@ -36,7 +37,16 @@ describe('capture widget plugin', () => {
     expect(provider).toContain('package app.avchetan.widget');
     expect(provider).toContain('import app.avchetan.R');
     expect(provider).toContain('"avchetan://capture?from=widget"');
-    for (const name of ['background', 'inset', 'ink', 'hint', 'accent', 'on_accent']) {
+    for (const name of [
+      'background',
+      'inset',
+      'ink',
+      'hint',
+      'accent',
+      'on_accent',
+      'chart1',
+      'chart2',
+    ]) {
       for (const values of ['values', 'values-night', 'values-v31', 'values-night-v31']) {
         expect(files[`res/${values}/capture_widget.xml`]).toContain(`capture_widget_${name}"`);
       }
@@ -92,6 +102,8 @@ describe('the widget in the theme', () => {
         hint: palette.inkMuted,
         accent: palette.accent,
         onAccent: palette.onAccent,
+        chart1: palette.chart[0],
+        chart2: palette.chart[1],
       });
     }
   });
@@ -99,10 +111,11 @@ describe('the widget in the theme', () => {
   it('reads the colours the app keeps for it, skipping any it never kept', () => {
     const files: Record<string, string> = widgetFiles(app);
     const provider = files['java/app/avchetan/widget/CaptureWidgetProvider.kt'];
+    const support = files['java/app/avchetan/widget/WidgetSupport.kt'];
     // The name modules/widget-look/…/WidgetLookModule.kt writes to.
-    expect(provider).toContain('getSharedPreferences("avchetan_widget_look"');
-    expect(provider).toContain('setColorInt(id, method, light, dark)');
-    expect(provider).toContain('if (!look.contains("light_" + role)) continue');
+    expect(support).toContain('getSharedPreferences("avchetan_widget_look"');
+    expect(support).toContain('setColorInt(id, method, light, dark)');
+    expect(support).toContain('if (!look.contains("light_" + role)) continue');
     const coloured = [
       'capture_widget_shape',
       'capture_widget_bar_shape',
@@ -136,17 +149,20 @@ describe('the widget in the theme', () => {
       expect(small).toContain(`@+id/${id}`);
     }
     expect(provider).toContain('"avchetan://capture?from=widget&voice=1"');
-    expect(provider).toContain('link(context, 2, "avchetan://")');
+    expect(provider).toContain('widgetLink(context, 2, "avchetan://")');
     expect(files['res/xml/capture_widget_info.xml']).toContain('android:targetCellHeight="2"');
   });
 
   it("shows today's line or, after midnight, the next day's; otherwise the date alone", () => {
-    const provider = widgetFiles(app)['java/app/avchetan/widget/CaptureWidgetProvider.kt'];
+    const files: Record<string, string> = widgetFiles(app);
+    const provider = files['java/app/avchetan/widget/CaptureWidgetProvider.kt'];
     for (const key of ['today_date', 'today_text', 'next_date', 'next_text', 'today_zone']) {
       expect(provider).toContain(`"${key}"`);
     }
     expect(provider).toContain('setViewVisibility(R.id.capture_widget_counts, View.GONE)');
-    expect(provider).toContain('.set(AlarmManager.RTC, next.timeInMillis, pending)');
+    expect(files['java/app/avchetan/widget/WidgetSupport.kt']).toContain(
+      '.set(AlarmManager.RTC, next.timeInMillis, pending)',
+    );
   });
 
   it('draws the mic of the icon set, coloured by the accent, not an emoji', () => {

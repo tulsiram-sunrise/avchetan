@@ -53,6 +53,8 @@ The widget takes the colours of your theme, your own colours and its light or da
 
 If tapping the widget does nothing (for example after you used **Force stop** on Avchetan in the phone's settings), open Avchetan once. The widget works again after that.
 
+There is a second widget with today's screen time: [The Screen time widget](screen-time.md#the-screen-time-widget).
+
 ## Look back by day
 
 **Today** shows one day at a time: its [daily brief](daily-brief.md) in the evening (until then, how many entries and totals such as *Workout 45 min*), the tasks due or done that day, and the entries.

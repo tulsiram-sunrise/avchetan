@@ -32,6 +32,8 @@ function colours(palette: Palette): Record<WidgetRole, string> {
     hint: hex(flatten(palette.inkMuted, background)),
     accent,
     onAccent: hex(flatten(palette.onAccent, accent)),
+    chart1: hex(flatten(palette.chart[0] ?? palette.accent, background)),
+    chart2: hex(flatten(palette.chart[1] ?? palette.accent, background)),
   };
 }
 

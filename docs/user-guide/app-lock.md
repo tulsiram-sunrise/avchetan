@@ -31,6 +31,8 @@ If the switch can't be turned on, the device has no lock to use:
 
 Notifications never contain what you wrote. They only say things like *Your daily brief is ready*, and tapping one asks you to unlock first.
 
+**The Screen time widget (phone):** while the app lock is on, it hides your screen time. **More → Screen time settings** can show the total, or the total and your top apps, instead ([The Screen time widget](screen-time.md#the-screen-time-widget)).
+
 **Hide in recent apps (phone):** while the lock is on, Android's recent-apps screen shows a blank card for Avchetan. This also blocks screenshots and screen recording of Avchetan. Turn **Hide in recent apps** off under **More → App lock** if you need screenshots.
 
 ## Turn it off

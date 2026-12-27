@@ -57,9 +57,10 @@ Screen time today is the PC's only. The phone is where a lot of the day's screen
 As decided in R32 and R33, made like the Quick capture widget ([Android widget](android-widget.md)), no new dependency:
 
 - **Large (4×2):** today's total in large type, a bar for each hour, and the top 5 apps from the phone and the PCs, each with its icon and time.
-- **Small (2×2 or 4×1):** the total and the top 3 apps.
-- **With the app lock on**, a setting in More → Screen time decides what it shows while locked: **Hide it** (the default, *Locked: tap to open*), **Total only**, or **Top 5 apps**. Without the app lock it always shows the top apps.
-- **Refreshes** when the app reads the phone's time, after a sync, and at midnight, as the capture card does. Tapping it opens Screen time.
+- **Small (2×2 or 4×1):** the total and the top 3 apps. One row high has no room for names: each app is its icon with its time (a screen reader still says the name).
+- **One widget, not two:** *Avchetan · Screen time* in the phone's widget picker, 4×2 when added; dragging its edges changes it to the small form.
+- **With the app lock on**, a setting in More → Screen time decides what it shows while locked: **Hide it** (the default, *Locked: tap to open*), **Total only**, or **Top 5 apps**. Without the app lock it always shows the top apps. The choice counts for as long as the app lock is *turned on*, not only once it has locked itself: the home screen shows only while Avchetan is closed, and nothing runs then to change the widget when the minute is up. The Quick capture widget works the same way.
+- **Refreshes** when the app reads the phone's time, after a sync, and at midnight, as the capture card does. Tapping it opens Screen time. After midnight it says *Nothing yet today* until the app has read the new day.
 
 ## 7. "New version available"
 
@@ -74,6 +75,7 @@ As decided in R32 and R33, made like the Quick capture widget ([Android widget](
 - The phone keeps the app, its label and the minutes, never what was on screen; Android gives nothing more.
 - Icons are pictures of apps you have installed: they sync like app names do, and only to your own devices and hub.
 - The update check sends an ordinary request to GitHub with no data about you; turn it off in Settings.
+- The widget's day is kept in the app's private storage, outside the database, because Android draws the widget without the app. It holds only what the widget may show: with the app lock on and *Hide it*, no time and no app.
 - Logs keep counts and durations only (rule 11).
 
 ## Plan
@@ -85,7 +87,7 @@ v0.10.0, one PR per day, merged before the next (decided 2026-12-26, [R45](../op
 3. ✅ (2026-12-27) **The phone's time on the card and in projects:** both parts and the stacked bars on both apps, app rules, Assign and follow for phone apps, the brief's line; the Today card and More → Screen time.
 4. ✅ (2026-12-27) **The PC's icons:** taking each program's icon from its file while the collector records it, as a 48 px PNG (Rust; encoded with the `png` crate Tauri already brings, simpler and safer than calling Windows' encoder).
 5. ✅ (2026-12-27) **Icons everywhere:** the card, the settings lists and the suggestions on both apps, with the first-letter fallback.
-6. **The Screen time widget:** both sizes, the lock setting, refreshing.
+6. ✅ (2026-12-27) **The Screen time widget:** both sizes, the lock setting, refreshing.
 7. **"New version available":** the daily check on both apps, the line on Today, setup's switch and the setting.
 8. **The guide, privacy and a review:** *Updating to v0.10.0* (the hub first: a new synced table), the Screen time guide's phone part, the privacy page, screen-reader names, screenshots.
 9. **Test build and release.**
