@@ -46,12 +46,14 @@ After the first install, Android checks this for you: it refuses to install an u
 
 ## Update
 
-Avchetan doesn't check for updates by itself yet. To hear about new versions, open the project on GitHub, click **Watch → Custom**, tick **Releases**, and click **Apply**.
+*Since v0.10.0*, Avchetan asks GitHub once a day whether there is a newer version. If there is, a line at the top of **Today** says so, for example *Avchetan 0.10.1 is out*: **Download** opens its page on GitHub, **How to update** opens this page, and **Not now** hides the line until the next version. **Settings → General → About** on Windows and **More → About** on Android say it too, and have the switch **Check for new versions**, which is on until you turn it off. Avchetan never downloads or installs anything by itself, and the check [sends nothing about you](privacy.md#what-leaves-your-device-and-only-if-you-set-it-up). If a check fails, for example because you are offline, it tries again the next day.
+
+To install a new version:
 
 - **Windows:** quit Avchetan (right-click its icon in the taskbar's notification area → **Quit Avchetan**), download the new installer and run it. Your entries and settings stay.
 - **Android:** download the new APK and open it. Android installs it over the old one, and your entries and settings stay.
 
-Update every device that syncs together to the same version. Your version is shown in **Settings → General → About** on Windows and at the bottom of **More** on Android (from v0.9.0, the last tab: **More**, **All** or **Library**).
+Update every device that syncs together to the same version. Your version is shown in **Settings → General → About** on Windows and at the bottom of **More** and in **More → About** on Android (from v0.9.0, the last tab: **More**, **All** or **Library**).
 
 ### Updating to v0.9.1
 

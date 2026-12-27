@@ -21,6 +21,7 @@ const SETTINGS_SCREENS: readonly (Place & { href: Href })[] = [
   ['data', 'Your data', ['export', 'backup']],
   ['check', 'Setup check', []],
   ['time-zone', 'Time zone', []],
+  ['about', 'About', ['version', 'update']],
 ].map(([id, label, words]) => ({
   id: `settings:${id}`,
   name: `Settings · ${label}`,

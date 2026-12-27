@@ -36,7 +36,7 @@ app/
   setup.tsx              first-run choice: pair with a hub, or a model on this phone
   recovery-key.tsx
   settings/              ai-models, sync, pair, brief, reminders, voice, time-zone, private-tags,
-                         learned, app-lock, data, check, log
+                         learned, app-lock, data, check, log, about
 ```
 
 A floating capture button sits on every tab except Ask, which has its own input. Capture sheet: multiline input, Save, mic button (Phase 7).

@@ -2,7 +2,6 @@
   "shrinkOnly": {
     "apps/desktop/src-tauri/src/app_lock.rs": 441,
     "apps/desktop/src-tauri/src/commands/db.rs": 412,
-    "apps/desktop/src-tauri/src/commands/http.rs": 311,
     "apps/desktop/src-tauri/src/hotkey.rs": 334,
     "apps/desktop/src-tauri/src/windows.rs": 314,
     "apps/desktop/src/dock/capture-input.tsx": 365,

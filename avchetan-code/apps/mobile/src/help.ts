@@ -16,6 +16,11 @@ export function openGuidePage(page: string): Promise<void> {
   return Linking.openURL(`${GUIDE_URL}/${page}`);
 }
 
+/** Any other address, such as a release's page on GitHub. */
+export function openLink(url: string): Promise<void> {
+  return Linking.openURL(url);
+}
+
 export function openReportProblem(): Promise<void> {
   return Linking.openURL(REPORT_PROBLEM_URL);
 }

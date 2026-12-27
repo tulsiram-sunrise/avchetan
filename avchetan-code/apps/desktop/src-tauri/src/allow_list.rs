@@ -63,6 +63,15 @@ pub fn reached_before_saved(path: &str) -> bool {
     matches!(path, "/v2/health" | "/v2/pair")
 }
 
+/// The daily check for a new version: this one address, read only, and nothing else on that host,
+/// where anyone can post. Keep in step with packages/core/src/updates/new-version.ts.
+const LATEST_RELEASE: &str =
+    "https://api.github.com/repos/tulsiram-sunrise/avchetan/releases/latest";
+
+pub fn is_update_check(method: &str, url: &Url) -> bool {
+    method == "GET" && url.as_str() == LATEST_RELEASE
+}
+
 /// At most this many addresses are allowed for now at once.
 const FOR_NOW_MAX: usize = 2;
 
@@ -297,6 +306,18 @@ mod tests {
         assert!(reached_before_saved("/v2/pair"));
         assert!(!reached_before_saved("/v2/sync/pull"));
         assert!(!reached_before_saved("/v1/chat/completions"));
+    }
+
+    #[test]
+    fn allows_only_the_update_check_on_github() {
+        let check = |method: &str, url: &str| {
+            is_update_check(method, &Url::parse(url).expect("a valid address"))
+        };
+        assert!(check("GET", LATEST_RELEASE));
+        assert!(!check("POST", LATEST_RELEASE));
+        assert!(!check("GET", &format!("{LATEST_RELEASE}?q=made-up")));
+        assert!(!check("GET", "https://api.github.com/gists"));
+        assert!(!allows(&Sources::default(), LATEST_RELEASE));
     }
 
     #[test]

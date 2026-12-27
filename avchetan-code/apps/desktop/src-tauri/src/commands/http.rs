@@ -11,7 +11,6 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use reqwest::redirect::Policy;
 use reqwest::{Method, Url};
 use rusqlite::{Connection, OptionalExtension};
@@ -20,10 +19,11 @@ use serde_json::Value as Json;
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, Manager, Runtime, State, Webview};
 
-use crate::allow_list::{allowed_origins, reached_before_saved, ForNow, Origin, Sources};
+use crate::allow_list::{self, allowed_origins, reached_before_saved, ForNow, Origin, Sources};
 use crate::commands::db::DbState;
 use crate::commands::hub::HubState;
 use crate::error::{CommandError, CommandResult};
+use crate::request_headers::headers_of;
 
 /// The header that carries a request's method, address and headers; the body travels raw.
 const META_HEADER: &str = "x-avchetan-fetch";
@@ -31,9 +31,6 @@ const MAX_REDIRECTS: usize = 5;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 /// Silence this long ends a reply. Long enough for Ollama to load a model before its first word.
 const READ_TIMEOUT: Duration = Duration::from_secs(300);
-/// Headers the request itself decides. No `Origin`: Ollama refuses the app's
-/// (`http://tauri.localhost`) with 403.
-const DROPPED_HEADERS: [&str; 4] = ["origin", "host", "content-length", "connection"];
 
 #[derive(Default)]
 pub struct HttpState {
@@ -158,22 +155,6 @@ async fn current_origins<R: Runtime>(app: &AppHandle<R>) -> CommandResult<Arc<Ha
     Ok(Arc::new(origins))
 }
 
-fn headers_of(pairs: Vec<(String, String)>) -> HeaderMap {
-    let mut headers = HeaderMap::new();
-    for (name, value) in pairs {
-        if DROPPED_HEADERS.contains(&name.to_ascii_lowercase().as_str()) {
-            continue;
-        }
-        if let (Ok(name), Ok(value)) = (
-            HeaderName::from_bytes(name.as_bytes()),
-            HeaderValue::from_str(&value),
-        ) {
-            headers.append(name, value);
-        }
-    }
-    headers
-}
-
 fn client(origins: Arc<HashSet<Origin>>) -> CommandResult<reqwest::Client> {
     let policy = Policy::custom(move |attempt| {
         if attempt.previous().len() >= MAX_REDIRECTS {
@@ -239,13 +220,14 @@ pub async fn http_fetch<R: Runtime>(
         locked(&app.state::<HttpState>().for_now).allow(origin.clone(), Instant::now());
     }
     let origins = current_origins(&app).await?;
-    if !origins.contains(&origin) {
+    let update_check = allow_list::is_update_check(&meta.method, &url);
+    if !origins.contains(&origin) && !update_check {
         return Err(not_allowed(Some(&origin)));
     }
     let method = Method::from_bytes(meta.method.as_bytes()).map_err(|_| invalid("bad method"))?;
     let mut outgoing = client(origins)?
         .request(method, url)
-        .headers(headers_of(meta.headers));
+        .headers(headers_of(meta.headers, update_check));
     if !body.is_empty() {
         outgoing = outgoing.body(body);
     }
@@ -342,18 +324,6 @@ mod tests {
             assert!(origins.contains(&Origin::parse(url).unwrap()), "{url}");
         }
         assert!(!origins.contains(&Origin::parse("https://api.openai.com").unwrap()));
-    }
-
-    #[test]
-    fn leaves_out_headers_the_request_decides() {
-        let headers = headers_of(vec![
-            ("Origin".into(), "http://tauri.localhost".into()),
-            ("content-type".into(), "application/json".into()),
-            ("Host".into(), "elsewhere.example".into()),
-        ]);
-
-        assert_eq!(headers.len(), 1);
-        assert_eq!(headers["content-type"], "application/json");
     }
 
     #[test]

@@ -2,6 +2,7 @@ import { listOllamaModels } from '@avchetan/core';
 import { createLogger, toAppError } from '@avchetan/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
+import { UPDATES_KEY } from '../queries/new-version';
 import { recoveryStateQuery } from '../queries/recovery-key';
 import { finishSetup, type SetupMode } from '../services/first-run';
 import { prepareRecoveryKey } from '../services/recovery-key';
@@ -10,6 +11,7 @@ import { AiModelsSetting } from './ai-models-setting';
 import { useAppLockSetting, useChangeAppLock, useHelloAvailable } from './app-lock-setting';
 import { ChooseLook } from './choose-look';
 import { HUB_STATUS_KEY, HubSetting } from './hub-setting';
+import { NewVersionSwitch } from './new-version';
 import { SyncSetting } from './sync-setting';
 import { ActionError, QuietButton } from './ui';
 
@@ -109,6 +111,8 @@ export function SetupPage(props: { onDone: () => void }) {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: recoveryStateQuery });
+      // Setup is done, so the day's check for a new version may run.
+      await queryClient.invalidateQueries({ queryKey: UPDATES_KEY });
       props.onDone();
     },
   });
@@ -122,6 +126,7 @@ export function SetupPage(props: { onDone: () => void }) {
         </p>
       ) : null}
       <LockOffer />
+      <NewVersionSwitch />
       <div className="flex gap-2">
         <QuietButton onClick={() => setMode(null)}>Back</QuietButton>
         <QuietButton disabled={finish.isPending} onClick={() => finish.mutate(mode)}>

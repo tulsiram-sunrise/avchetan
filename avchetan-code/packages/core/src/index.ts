@@ -490,6 +490,14 @@ export {
 } from './search/filters';
 export { TASK_GROUP_TITLES } from './tasks/task-groups';
 export {
+  checkForNewVersion,
+  hideNewVersion,
+  loadNewVersion,
+  NEW_VERSION_CHECK_SETTING,
+  type NewVersion,
+  setNewVersionCheck,
+} from './updates/new-version';
+export {
   DEFAULT_VOICE_SETTINGS,
   insertDictation,
   loadVoiceSettings,
