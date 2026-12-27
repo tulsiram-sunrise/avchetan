@@ -1,6 +1,6 @@
 # The phone's screen time, app icons and update notices (v0.10.0)
 
-**Status:** complete, released 2026-12-27 ([v0.10.0](https://github.com/tulsiram-sunrise/avchetan/releases/tag/v0.10.0)). Planned in detail 2026-12-26 ([R45](../open-questions.md#resolved)), building on [R31](../open-questions.md#resolved)–[R34](../open-questions.md#resolved). Roadmap: [v0.10.0](../roadmap.md#v0100--the-phones-screen-time). The rest of the old v0.10.0 (goals, unlogged time in the brief, help with browser time, folding old hours, Find my PC over Bluetooth) is [v0.10.1](../roadmap.md#v0101--screen-time-goals-and-find-my-pc), planned in detail after this ships. Architecture: [ADR-0041](../decisions/0041-app-icons-synced-table.md) (app icons); screen time itself is [ADR-0038](../decisions/0038-screen-time-hourly-buckets.md) and the [v0.8.0 spec](screen-time.md).
+**Status:** complete, released 2026-12-27 ([v0.10.0](https://github.com/tulsiram-sunrise/avchetan/releases/tag/v0.10.0)). Planned in detail 2026-12-26 ([R45](../open-questions.md#resolved)), building on [R31](../open-questions.md#resolved)–[R34](../open-questions.md#resolved). Roadmap: [v0.10.0](../roadmap.md#v0100--the-phones-screen-time). The rest of the old v0.10.0 (goals, unlogged time in the brief, help with browser time, folding old hours, Find my PC over Bluetooth) is [v0.10.1 and v0.10.2](screen-time-goals.md). Architecture: [ADR-0041](../decisions/0041-app-icons-synced-table.md) (app icons); screen time itself is [ADR-0038](../decisions/0038-screen-time-hourly-buckets.md) and the [v0.8.0 spec](screen-time.md).
 
 ## Why
 
@@ -95,4 +95,4 @@ v0.10.0, one PR per day, merged before the next (decided 2026-12-26, [R45](../op
 
 ## Not in v0.10.0
 
-Goals and soft limits, unlogged time in the brief, help with browser time, folding old hours into days, and Find my PC over Bluetooth: [v0.10.1](../roadmap.md#v0101--screen-time-goals-and-find-my-pc). Screen time on an iPhone (Avchetan is Android only).
+Goals and soft limits, unlogged time in the brief, help with browser time, folding old hours into days, and Find my PC over Bluetooth: [v0.10.1 and v0.10.2](screen-time-goals.md). Screen time on an iPhone (Avchetan is Android only).

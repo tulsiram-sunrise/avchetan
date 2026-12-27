@@ -44,7 +44,7 @@ Since v0.6.0 ([ADR-0035](../decisions/0035-protocol-2-encrypted-envelope.md)) th
 | brief runner (`brief/hub-brief.ts`) | 5 min | On the server device: if past the brief time + `BRIEF_GRACE_MINUTES` (30) in the most recently seen device's time zone, that day has entries and no daily brief exists, make it ([daily brief](../product/daily-brief.md), Phase 6) |
 | backups | daily | An age-encrypted backup to `BACKUP_DIR`, the newest 7 kept (`backups/snapshots.ts`, `startServerBackups`; PGlite snapshots or a `pg_dump`) |
 
-Tombstones are never purged yet: a purge must wait until every device has pulled past them (`devices.last_pull_cursor`), and no worker does that so far. The server device writes through the sync API like any device. All writes to synced tables go through `withSyncWrite` (advisory lock + `server_seq` assignment).
+Tombstones are never purged yet: a purge must wait until every device has pulled past them (`devices.last_pull_cursor`), and no worker does that so far ([ADR-0043](../decisions/0043-folding-and-purging-screen-time.md) plans one for screen time, in v0.10.2). The server device writes through the sync API like any device. All writes to synced tables go through `withSyncWrite` (advisory lock + `server_seq` assignment).
 
 ## Configuration (env, Zod-validated at boot; process exits on invalid config)
 

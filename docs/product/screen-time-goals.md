@@ -1,0 +1,143 @@
+# Screen time goals, unlogged time, browser help, Find my PC, and folding old hours (v0.10.1, v0.10.2)
+
+**Status:** planned in detail 2026-12-27 ([R46](../open-questions.md#resolved)), building on [R34](../open-questions.md#resolved) and [R45](../open-questions.md#resolved). Roadmap: [v0.10.1](../roadmap.md#v0101--screen-time-goals-and-find-my-pc) and [v0.10.2](../roadmap.md#v0102--folding-old-screen-time). Architecture: [ADR-0042](../decisions/0042-screen-goals-synced-table.md) (goals), [ADR-0043](../decisions/0043-folding-and-purging-screen-time.md) (folding and the purge). Screen time itself: [v0.8.0](screen-time.md), [v0.8.1](screen-time-projects.md), [v0.10.0](phone-screen-time.md).
+
+## Why
+
+Screen time now covers the PC and the phone, but it only looks back. You can't say what you want from it, the brief doesn't notice hours of work you never wrote down, and browser time mostly stays under *No project*. Separately, a phone on an office or hotel network can lose the PC when its address changes. And hourly rows pile up for years when only daily totals matter.
+
+## What's in it
+
+| Release | What |
+|---|---|
+| v0.10.1 | [Goals and soft limits](#1-goals-and-soft-limits), [unlogged time in the brief](#2-unlogged-time-in-the-brief), [help with browser time](#3-help-with-browser-time), [Find my PC over Bluetooth](#4-find-my-pc-over-bluetooth) |
+| v0.10.2 | [The purge of old deleted screen time](#5-the-purge-v0102) and [folding old hours into days](#6-folding-old-hours-into-days-v0102) |
+
+## 1. Goals and soft limits
+
+*YouTube at most 30 min a day*, *Engineering at least 3 h*, *All screens at most 6 h*. Nothing is ever blocked.
+
+- **About** an **app**, a **project**, or the **total** (all screens, only the phone, or only the PC).
+- **At most** or **at least**, a number of minutes, for a calendar day. A goal counts **every day**; there are no weekdays and no weekly goals.
+- **An app goal** made for a PC program also counts the phone's app of the same name (*Slack*), as [app rules do](phone-screen-time.md#3-projects-for-phone-apps). A site inside a browser can't be a goal: *YouTube* counts the phone's app, not a browser tab, and the form says so.
+- **Where it is set:** **Settings → Screen time → Goals** (PC) and **More → Screen time → Goals** (phone), and **Set a goal** on an app or project on the card. Goals sync.
+- **Each goal has three switches:** on the card (on), on the widget (on), and a notification (off).
+
+**On the card**, today only, as past days had other goals: *YouTube 24 of 30 min*, *Engineering 1 h 10 min of 3 h*. A passed limit reads *4 min over*, a reached goal *reached*; words and a mark, never colour alone. An at-least goal that isn't reached is shown as progress, never as missed, because goals run on weekends too.
+
+**On the widget**, the wide form gives up to two goals the place of the last app rows; the small forms show only a total goal (*4 h 10 min of 6 h*). While the app lock hides things, goals follow the widget's setting: *Hide it* shows none, *Total only* shows only total goals.
+
+**The notification** comes once a day per goal, when an at-most goal is passed (*YouTube: 34 min today, over your 30*) or an at-least goal is reached (*Engineering: 3 h today, goal reached*).
+- It is shown by the device whose own newly recorded time took the total past the number. If both devices add time before they sync, both can show it.
+- It is not instant: the PC checks each time it saves (every 15 minutes by default) and the phone each time it reads its usage (about every 15 minutes in the background, later when Android delays it).
+- With the app lock on, it names nothing: *A screen time goal was passed*.
+- The phone asks for permission to notify when the first goal's switch is turned on.
+
+**When its subject goes:** ignoring an app deletes its goals; an archived or deleted project's goals are hidden and come back with it.
+
+## 2. Unlogged time in the brief
+
+In the brief card, under **On screen**:
+
+```
+Engineering: 4 h on screen, 1 h logged
+  10:05–11:40  1 h 35 min   [Log]
+  14:10–15:20  1 h 10 min   [Log]
+```
+
+- **A project is listed** when it has at least 30 minutes more on screen (PCs and phone) than logged that day. *Logged* adds the `duration_min` of that day's activities in the project.
+- **Its focus blocks that aren't logged yet** each get **Log**, the same write as on the card (`screen.logFocusBlock`). Phone time and short visits have no block, so they count in the line but have no button.
+- **Drawn live from the device's own data**, like the brief's rolled-over tasks. It isn't part of the saved brief and no model sees it, so it updates as you log, also in briefs the hub made, and it needs no new prompt version.
+- Blocks without a project stay on the Screen time card. Work written down without a duration can't be compared, and the guide says so.
+
+## 3. Help with browser time
+
+Today's suggestion offers to link the whole browser to one project, which is rarely right. For a PC browser (Brave, Chrome, Edge, Firefox and the others in `BROWSER_APPS`) with more than 2 hours and no project in 7 days, it offers a word instead:
+
+> *You spent 3 h 20 min in Edge with no project in the last 7 days, 1 h 40 min of it on GitHub. Link GitHub to a project?*
+
+- **A built-in list of work sites** (`packages/core/src/screen-time/work-sites.ts`): GitHub, GitLab, Bitbucket, Jira, Confluence, Linear, Notion, Trello, Asana, Figma, Miro, Google Docs, Sheets and Slides, Stack Overflow. Nothing personal is on it: no mail, chat, video, bank or health sites.
+- **Titles are still never stored.** While a browser session is being counted, its title is checked in memory against the list. Only the site's name and its minutes per day are kept, **on this PC only**, for 7 days (device setting `screen.site_time`). They don't sync, no model sees them, and they aren't in the export.
+- **Link** makes the site's name a [recognition word](screen-time-projects.md#2-projects-recognise-themselves-decided-2026-12-24) of the project you pick, so it works in every browser. You can type a narrower word first (*avchetan* instead of *GitHub*), which is better when a site serves several projects.
+- **No listed site with 30 minutes or more:** the suggestion asks *Which word in the tab titles means a project?*
+- **It counts from now on.** Past hours can't be moved, because they don't know their site; the dialog says so.
+- **Deleting** a day, a range, everything or the last hour deletes these minutes too, and so does turning screen time off. **Settings → Screen time → Suggest projects for browser time** turns it off (on by default while screen time is on).
+
+## 4. Find my PC over Bluetooth
+
+For networks where the phone can't find the PC by itself: saved and learned addresses failed, and the network blocks discovery (mDNS). The PC sends its address over Bluetooth Low Energy and the phone listens once.
+
+**It only gives the address.** The phone and PC must still be able to reach each other. When the Wi-Fi keeps devices apart, or they are on different networks, the phone says *Found your PC, but this network doesn't let your phone reach it*, with the ways out: the same Wi-Fi, a hotspot, or [Tailscale](../user-guide/remote-access-tailscale.md).
+
+**On the PC that runs the hub:** **Hub & sync → Let my phone find this PC over Bluetooth**, off by default, shown only when Windows says the Bluetooth adapter can advertise. When on, the PC broadcasts for **5 minutes**:
+- after Avchetan starts,
+- after the PC gets a new network address,
+- when you click **Show this PC to my phone**.
+
+It is never a permanent beacon. The outline's *after a failed sync* is gone, because the hub can't know that a phone failed to reach it.
+
+**On the phone** (Android 12 and newer): **Find my PC nearby** on the Sync screen, also offered when the hub can't be reached. It listens for 10 seconds and stops; nothing scans in the background. *Nearby devices* is asked on the first press and declared as not used for location. Older Android versions would need the location permission, so there the button isn't shown. Finding nothing says: *On the PC, click Show this PC to my phone, then try again.*
+
+**What is broadcast** (15 bytes of manufacturer data, fitting a classic 31-byte advertisement):
+
+| Bytes | What |
+|---|---|
+| 1 | Format version |
+| 8 | A tag that changes every 15 minutes: the start of an HMAC of the time window, keyed from the hub's public key, which only paired devices have |
+| 4 + 2 | The PC's local IPv4 address and the hub's port |
+
+- The phone ignores tags that aren't its hub's (it tries the time window before and after too, for clocks that differ).
+- The address is used only after the hub proves its key there ([ADR-0035](../decisions/0035-protocol-2-encrypted-envelope.md)), by the same path as an address found by mDNS (`usableLearned`, `findServer`), and is then remembered. An impostor gets nothing.
+- Someone nearby can see a local address and port, which reveal nothing outside that network.
+
+**Built with** Windows' `BluetoothLEAdvertisementPublisher` (the `windows` crate already in the tree, more features turned on) and a small local Expo module, `apps/mobile/modules/hub-nearby`, over Android's own scanner. No Bluetooth library is added.
+
+## 5. The purge (v0.10.2)
+
+A deleted row stays as a blanked marker so the deletion reaches every device, and today it stays for good. Folding deletes about ten rows for each one it writes, so without a purge it would make the database bigger. Details in [ADR-0043](../decisions/0043-folding-and-purging-screen-time.md).
+
+- **Only screen time** (`screen_buckets`, `focus_blocks`). Deleted entries, tasks and everything else keep their markers.
+- **The hub removes a marker** once it is 30 days old **and** every paired device has pulled past it. Devices then remove their own copy.
+- **A device that doesn't sync holds the purge back**, for as long as it takes. After 90 days the Devices list says *Hasn't synced for 90 days. Remove it if you no longer use it.*; removing it lets the purge go on.
+- **Standalone** has nobody to wait for, so the 30 days are enough.
+
+## 6. Folding old hours into days (v0.10.2)
+
+- **After 90 days**, the device that recorded a day replaces its hourly rows by one row per app, project and name, in a new synced table `screen_days`. About a tenth of the rows.
+- **Late time keeps two numbers**, the evening (from 23:00) and the early morning (until 04:00). One number wouldn't do: a night's late time is one day's evening plus the next day's morning.
+- **What stays the same:** totals, apps, projects, names, late time, trends, patterns, a project's total, focus blocks.
+- **What goes:** the hour bars. An older day's card says *Hours are kept for 90 days*.
+- **A PC or phone no longer in use** never folds its own days; they stay hourly and correct.
+- The oldest screen time is from December 2026, so the first folding happens in March 2027.
+
+## Privacy
+
+- Goals name apps and projects and sync like the ignored apps do, only to your own devices and hub. No model sees them.
+- Site names are kept on the PC for 7 days with their minutes; never a title, an address or a site outside the list.
+- Bluetooth is off until you turn it on, on the PC and the phone separately.
+- Logs keep counts and durations only (rule 11).
+
+## Plan
+
+One PR per step, merged before the next.
+
+**v0.10.1**
+1. **ADR-0042 and the `screen_goals` table:** both dialects, a migration each, the repository, sync, export, the parity test; a goal's progress worked out in core, with tests (the phone's app of the same name, totals per device, archived projects).
+2. **Goals on both apps:** the settings list and form, **Set a goal** on the card, progress on the card.
+3. **Goals on the widget and as notifications:** the lock setting, once a day per goal, the device that passed it, permission.
+4. **Unlogged time in the brief** on both apps.
+5. **Browser help:** the site list, minutes per site, the new suggestion, the switch, deleting.
+6. **The PC's broadcast:** the payload in `packages/sync` with tests, Windows' publisher, the switch and the button.
+7. **The phone's search:** the `hub-nearby` module, the button, permission, the messages. Tried with the real PC and phone.
+8. **The guide, privacy and a review:** Screen time, Daily brief, Pair your phone, Privacy, Troubleshooting, *Updating to v0.10.1* (the hub first: a new synced table), screen-reader names, pictures.
+9. **Test build and release.**
+
+**v0.10.2**
+1. **ADR-0043, the purge on the hub:** the worker, what the pull reports, the Devices list's line; property tests with several devices.
+2. **The purge on devices:** clearing their own markers, Standalone, and a removed device that pairs again.
+3. **Folding:** the `screen_days` table, folding a few days at a time, every reader of old days, the card's line.
+4. **The guide, a review, test build and release**, tried on a copy of a real database with made-up dates.
+
+## Not in these releases
+
+Weekday or weekly goals; blocking an app; a warning before a limit is passed; goals for late screen time or for a website; goals in the brief, the weekly review, Ask or trends; one-tap logging of time outside focus blocks; pairing by holding the phone near the PC; purging other deleted rows.
