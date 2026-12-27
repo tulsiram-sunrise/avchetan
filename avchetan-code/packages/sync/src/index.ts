@@ -23,10 +23,12 @@ export { hubModelRows, hubOrganizingRows } from './hub-check-rows';
 export { createHubClient } from './hub-client';
 export { requestHubCommand } from './hub-command';
 export {
+  findHubNearby,
   hubBroadcasts,
   NEARBY_BYTES,
   NEARBY_COMPANY_ID,
   NEARBY_VERSION,
+  type NearbyFind,
   nearbyPayload,
   readNearby,
 } from './nearby';

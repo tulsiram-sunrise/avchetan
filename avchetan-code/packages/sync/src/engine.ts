@@ -20,6 +20,7 @@ import {
   learnedDue,
   loadLearned,
   saveLearned,
+  tryFound,
   usableLearned,
 } from './find-server';
 import type { DeviceCredentials, HealthResponse } from './protocol';
@@ -232,26 +233,13 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     credentials: DeviceCredentials,
   ): Promise<FoundServer | null> {
     if (!deps.discover) return null;
-    let found: string[];
     try {
-      found = usableLearned(await deps.discover(), urls);
+      const found = usableLearned(await deps.discover(), urls);
+      return await tryFound({ store, fetch }, credentials, found, urls);
     } catch (error) {
       log.debug('could not look for the hub on this network', { code: toAppError(error).code });
       return null;
     }
-    if (found.length === 0) return null;
-    const result = await findServer({
-      fetch,
-      saved: [],
-      learned: found,
-      expected: credentials.serverId,
-      hubPublicKey: credentials.hubPublicKey,
-    });
-    if (!result || typeof result === 'string') return null;
-    const known = (await loadLearned(store))?.urls ?? [];
-    await saveLearned(store, usableLearned([result.baseUrl, ...known], urls));
-    log.info('found the hub on this network');
-    return result;
   }
 
   async function run(): Promise<LoopRunResult> {

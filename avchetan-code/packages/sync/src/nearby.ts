@@ -1,10 +1,16 @@
 import type { ClientStore } from '@avchetan/db/sqlite';
-import { type HttpFetch, ipv4Parts, isPrivateNetwork, type SecretStore } from '@avchetan/shared';
+import {
+  type HttpFetch,
+  ipv4Parts,
+  isPrivateNetwork,
+  type SecretStore,
+  SyncError,
+} from '@avchetan/shared';
 import { hmac } from '@noble/hashes/hmac.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { concatBytes, utf8ToBytes } from '@noble/hashes/utils.js';
-import { loadCredentials } from './config';
-import { connectHub } from './find-server';
+import { loadCredentials, loadServerUrls } from './config';
+import { connectHub, tryFound, usableLearned } from './find-server';
 
 /**
  * What the PC says over Bluetooth so a phone finds it (docs/product/screen-time-goals.md §4):
@@ -43,18 +49,27 @@ export function nearbyPayload(options: {
   return Uint8Array.from([NEARBY_VERSION, ...tag, ...parts, port >> 8, port & 255]);
 }
 
-/**
- * The address in a broadcast from this phone's hub, as a URL; `null` for anything else. The time
- * window before and after are tried too, for clocks that differ and a window that just ended.
- */
+/** Clocks differ, and a window may have just ended: the one before and after count too. */
+function windowsAround(nowMs: number): number[] {
+  const window = Math.floor(nowMs / WINDOW_MS);
+  return [window, window - 1, window + 1];
+}
+
+/** How this phone's hub's broadcasts can start now, so the phone listens for nothing else. */
+export function nearbyPrefixes(hubPublicKey: Uint8Array, nowMs: number): Uint8Array[] {
+  return windowsAround(nowMs).map((window) =>
+    Uint8Array.from([NEARBY_VERSION, ...tagFor(hubPublicKey, window)]),
+  );
+}
+
+/** The address in a broadcast from this phone's hub, as a URL; `null` for anything else. */
 export function readNearby(
   data: Uint8Array,
   { hubPublicKey, nowMs }: { hubPublicKey: Uint8Array; nowMs: number },
 ): string | null {
   if (data.length !== NEARBY_BYTES || data[0] !== NEARBY_VERSION) return null;
-  const window = Math.floor(nowMs / WINDOW_MS);
-  const isTag = (tag: Uint8Array) => tag.every((byte, index) => byte === data[1 + index]);
-  if (![window, window - 1, window + 1].some((at) => isTag(tagFor(hubPublicKey, at)))) return null;
+  const starts = (prefix: Uint8Array) => prefix.every((byte, index) => byte === data[index]);
+  if (!nearbyPrefixes(hubPublicKey, nowMs).some(starts)) return null;
   const address = data.slice(1 + TAG_BYTES, 5 + TAG_BYTES).join('.');
   const port = new DataView(data.buffer, data.byteOffset).getUint16(5 + TAG_BYTES);
   return port > 0 && isPrivateNetwork(address) ? `http://${address}:${port}` : null;
@@ -85,4 +100,42 @@ export async function hubBroadcasts(deps: {
     payloads.push(payload);
   }
   return { addresses, payloads };
+}
+
+/**
+ * How a search ended. `unreachable`: the PC was heard, but no address it gave leads to the hub.
+ * `untrusted`: this phone syncs over Tailscale only, and the person hasn't said it may use an
+ * address on a home network (docs/conventions/security-and-privacy.md#transport).
+ */
+export type NearbyFind =
+  | { state: 'found' | 'nothing' | 'unreachable' }
+  | { state: 'untrusted'; url: string };
+
+/** One search by a phone: `listen` hears broadcasts that start with one of the prefixes. */
+export async function findHubNearby(
+  deps: { store: ClientStore; fetch: HttpFetch; secrets: Pick<SecretStore, 'get'> },
+  listen: (prefixes: Uint8Array[]) => Promise<Uint8Array[]>,
+): Promise<NearbyFind> {
+  const { store } = deps;
+  const saved = await loadServerUrls(store);
+  const credentials = await loadCredentials(store, deps.secrets);
+  if (saved.length === 0 || !credentials) {
+    throw new SyncError('not_configured', 'Set up Sync first, so this device can reach your hub');
+  }
+  const { hubPublicKey } = credentials;
+  const heard = await listen(nearbyPrefixes(hubPublicKey, Date.parse(store.clock.now())));
+  const nowMs = Date.parse(store.clock.now());
+  const urls = new Set<string>();
+  for (const data of heard) {
+    const url = readNearby(data, { hubPublicKey, nowMs });
+    if (url) urls.add(url);
+  }
+  const [first] = urls;
+  if (!first) return { state: 'nothing' };
+  // A saved address is worth another try: the hub may have just started.
+  const usable = [...urls].filter((url) => saved.includes(url));
+  usable.push(...usableLearned([...urls], saved));
+  if (usable.length === 0) return { state: 'untrusted', url: first };
+  const found = await tryFound(deps, credentials, usable, saved);
+  return { state: found ? 'found' : 'unreachable' };
 }
