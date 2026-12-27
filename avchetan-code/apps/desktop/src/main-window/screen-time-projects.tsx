@@ -1,12 +1,17 @@
 import {
   displayAppName,
+  goalOn,
+  goalRuleText,
   type ScreenCardApp,
   type ScreenProjectTime,
   screenDurationText,
 } from '@avchetan/core';
 import { useState } from 'react';
+import { useScreenGoals } from '../queries/days';
 import { useAction } from '../queries/organize';
 import { AppIcon } from './app-icon';
+import { GoalForm } from './screen-goal-form';
+import { ProjectGoal } from './screen-goals';
 import { AssignApp } from './screen-time-assign';
 import { ActionError, dangerSmallClass, QuietButton } from './ui';
 
@@ -75,19 +80,26 @@ export function ProjectRow(props: {
               </ul>
             </li>
           ) : null}
+          {project.projectId ? (
+            <li>
+              <ProjectGoal projectId={project.projectId} name={name} today={props.today} />
+            </li>
+          ) : null}
         </ul>
       ) : null}
     </li>
   );
 }
 
-type AppStep = 'idle' | 'ignoring' | 'assigning';
+type AppStep = 'idle' | 'goal' | 'ignoring' | 'assigning';
 
 function AppRow(props: { app: ScreenCardApp; unassigned: boolean; today: string }) {
   const { app } = props;
   const name = displayAppName(app.app, app.appName);
   const [step, setStep] = useState<AppStep>('idle');
-  const ignore = useAction('screen.ignoreApp');
+  const goals = useScreenGoals(props.today);
+  const about = { subject: 'app', app: app.app, appName: app.appName } as const;
+  const goal = goalOn(goals.data ?? [], about);
   return (
     <li className="flex flex-col gap-1 text-sm">
       <div className="flex items-center gap-2">
@@ -104,48 +116,28 @@ function AppRow(props: { app: ScreenCardApp; unassigned: boolean; today: string 
                 Assign to project
               </QuietButton>
             ) : null}
+            <QuietButton
+              label={`${goal ? 'Change the' : 'Set a'} goal for ${name}`}
+              disabled={!goals.isSuccess}
+              onClick={() => setStep('goal')}
+            >
+              {goal ? 'Change goal' : 'Set a goal'}
+            </QuietButton>
             <QuietButton label={`Ignore ${name}`} onClick={() => setStep('ignoring')}>
               Ignore app
             </QuietButton>
           </>
         ) : null}
       </div>
-      {app.names.length > 0 ? (
-        // Folders, solutions and design files from the title (ADR-0039).
-        <p className="ml-2 truncate text-xs text-ink-muted">
-          {app.names
-            .slice(0, 5)
-            .map(({ name: each, activeSec }) => `${each} ${screenDurationText(activeSec)}`)
-            .join(' · ')}
-          {app.names.length > 5 ? ' · …' : ''}
-        </p>
+      <AppNames names={app.names} />
+      {goal && step !== 'goal' ? (
+        <p className="ml-2 text-xs text-ink-muted">Goal: {goalRuleText(goal).toLowerCase()}</p>
+      ) : null}
+      {step === 'goal' ? (
+        <GoalForm about={{ goal: about, name }} current={goal} onDone={() => setStep('idle')} />
       ) : null}
       {step === 'ignoring' ? (
-        <div className="flex flex-col gap-2">
-          <p>
-            Ignore {name}? Avchetan stops counting it, and its past screen time is deleted on all
-            your devices. You can take it off the list in Settings → Screen time.
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className={dangerSmallClass}
-              disabled={ignore.isPending}
-              onClick={() =>
-                ignore.mutate(
-                  { app: app.app, appName: app.appName },
-                  { onSuccess: () => setStep('idle') },
-                )
-              }
-            >
-              {ignore.isPending ? 'Ignoring…' : 'Ignore and delete'}
-            </button>
-            <QuietButton focusOnShow disabled={ignore.isPending} onClick={() => setStep('idle')}>
-              Cancel
-            </QuietButton>
-          </div>
-          <ActionError errors={[ignore.error]} />
-        </div>
+        <IgnoreApp app={app} name={name} onDone={() => setStep('idle')} />
       ) : null}
       {step === 'assigning' ? (
         <AssignApp
@@ -156,5 +148,49 @@ function AppRow(props: { app: ScreenCardApp; unassigned: boolean; today: string 
         />
       ) : null}
     </li>
+  );
+}
+
+/** Folders, solutions and design files from the title (ADR-0039). */
+function AppNames({ names }: Pick<ScreenCardApp, 'names'>) {
+  if (names.length === 0) return null;
+  return (
+    <p className="ml-2 truncate text-xs text-ink-muted">
+      {names
+        .slice(0, 5)
+        .map(({ name: each, activeSec }) => `${each} ${screenDurationText(activeSec)}`)
+        .join(' · ')}
+      {names.length > 5 ? ' · …' : ''}
+    </p>
+  );
+}
+
+/** **Ignore app** asks first: it deletes the app's past time and its goals. */
+function IgnoreApp(props: { app: ScreenCardApp; name: string; onDone: () => void }) {
+  const { app, name, onDone } = props;
+  const ignore = useAction('screen.ignoreApp');
+  return (
+    <div className="flex flex-col gap-2">
+      <p>
+        Ignore {name}? Avchetan stops counting it, and its past screen time and goals are deleted on
+        all your devices. You can take it off the list in Settings → Screen time.
+      </p>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className={dangerSmallClass}
+          disabled={ignore.isPending}
+          onClick={() =>
+            ignore.mutate({ app: app.app, appName: app.appName }, { onSuccess: onDone })
+          }
+        >
+          {ignore.isPending ? 'Ignoring…' : 'Ignore and delete'}
+        </button>
+        <QuietButton focusOnShow disabled={ignore.isPending} onClick={onDone}>
+          Cancel
+        </QuietButton>
+      </div>
+      <ActionError errors={[ignore.error]} />
+    </div>
   );
 }

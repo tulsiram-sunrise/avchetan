@@ -4,9 +4,11 @@ import {
   dayEntriesQuery,
   dayScreenTimeQuery,
   dayTasksQuery,
+  goalAppsQuery,
   monthDotsQuery,
   resolvedCategoriesQuery,
   ruleSuggestionsQuery,
+  screenGoalsQuery,
   unassignedScreenTimeQuery,
 } from '@avchetan/core';
 import {
@@ -128,6 +130,18 @@ export function useDayCoverage(day: string, today: string, enabled: boolean) {
 export function useDayScreenTime(day: string) {
   const { store } = useServices();
   return useQuery(dayScreenTimeQuery(store, day));
+}
+
+/** Every screen time goal with its progress on `day` (screen-time-goals.md §1). */
+export function useScreenGoals(day: string) {
+  const { store } = useServices();
+  return useQuery(screenGoalsQuery(store, day));
+}
+
+/** The apps a goal can be about, read while the form asks for one. */
+export function useGoalApps(today: string, enabled: boolean) {
+  const { store } = useServices();
+  return useQuery({ ...goalAppsQuery(store, today), enabled });
 }
 
 /** For *Also give the last 7 days…?*: the app's unassigned time before the current hour. */

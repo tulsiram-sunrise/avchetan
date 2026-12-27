@@ -6,12 +6,20 @@ import {
 } from '@avchetan/db';
 import type { ScreenBucket, ScreenGoal } from '@avchetan/db/sqlite';
 import type { LocalDate } from '@avchetan/shared';
+import { displayAppName } from '../context/window-context';
 import { appRuleCovers, isPhoneApp } from './phone-apps';
 
 /**
  * How far a day is with each goal (ADR-0042, docs/product/screen-time-goals.md §1), worked out
  * from the day's buckets for the card, the widget and the notification. Never stored.
  */
+
+/** What a total goal counts, as both apps name it. */
+export const GOAL_DEVICE_LABELS: Record<ScreenGoalDevices, string> = {
+  all: 'All screens',
+  pc: 'The PC',
+  phone: 'The phone',
+};
 
 /**
  * - `within`: an at-most goal's time isn't over its minutes; exactly on them still is within.
@@ -23,8 +31,8 @@ export type ScreenGoalState = 'within' | 'passed' | 'under_way' | 'reached';
 
 export type ScreenGoalProgress = {
   goal: ScreenGoal;
-  /** The app's or project's name; null for a total. */
-  name: string | null;
+  /** The app's or project's name, or whose total it is. */
+  name: string;
   devices: ScreenGoalDevices;
   direction: ScreenGoalDirection;
   activeSec: number;
@@ -33,7 +41,7 @@ export type ScreenGoalProgress = {
 };
 
 type Counted = Pick<ScreenBucket, 'loggedDate' | 'app' | 'appName' | 'projectId' | 'activeSec'>;
-type Subject = { name: string | null; counts: (bucket: Counted) => boolean };
+type Subject = { name: string; counts: (bucket: Counted) => boolean };
 
 const isOneOf = <T extends string>(values: readonly T[], value: string): value is T =>
   (values as readonly string[]).includes(value);
@@ -47,7 +55,7 @@ function subjectOf(goal: ScreenGoal, projects: ReadonlyMap<string, string>): Sub
       if (!app) return null;
       const rule = { appPattern: app, titlePattern: null };
       return {
-        name: appName ?? app,
+        name: displayAppName(app, appName ?? app),
         counts: (bucket) => appRuleCovers(rule, bucket.app, bucket.appName),
       };
     }
@@ -59,7 +67,7 @@ function subjectOf(goal: ScreenGoal, projects: ReadonlyMap<string, string>): Sub
     }
     case 'total':
       return {
-        name: null,
+        name: GOAL_DEVICE_LABELS[goal.devices],
         counts: (bucket) =>
           goal.devices === 'all' || isPhoneApp(bucket.app) === (goal.devices === 'phone'),
       };

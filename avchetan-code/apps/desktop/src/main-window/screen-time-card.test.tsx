@@ -122,10 +122,67 @@ describe('ScreenTimeCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ignore Figma' }));
 
     expect(run).not.toHaveBeenCalled();
-    expect(screen.getByText(/past screen time is deleted on all your devices/)).toBeTruthy();
+    expect(
+      screen.getByText(/past screen time and goals are deleted on all your devices/),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Ignore and delete' }));
     await waitFor(() =>
       expect(run).toHaveBeenCalledWith('screen.ignoreApp', { app: 'Figma.exe', appName: 'Figma' }),
+    );
+  });
+
+  it('shows today’s goals without opening the card, not on another day or when turned off', async () => {
+    const { store } = await openTestStore();
+    const goal = { subject: 'total', direction: 'at_most', minutes: 30 } as const;
+    await store.write(async (tx) => {
+      await store.repos.screenTime.addTime(tx, [part(), part({ loggedDate: '2026-12-17' })]);
+      await store.repos.screenGoals.save(tx, { ...goal, devices: 'all' });
+      await store.repos.screenGoals.save(tx, { ...goal, devices: 'pc', onCard: false });
+    });
+    renderCard(store);
+    const goals = await screen.findByRole('list', { name: 'Goals' });
+    expect(goals.textContent).toBe('!All screens50 of 30 min, 20 min over');
+    cleanup();
+
+    renderCard(store, '2026-12-17');
+    await screen.findByRole('button', { name: /Screen time ·/ });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole('list', { name: 'Goals' })).toBeNull();
+  });
+
+  it('sets a goal from an app’s line, and changes the one it has', async () => {
+    const { store } = await openTestStore();
+    await store.write((tx) => store.repos.screenTime.addTime(tx, [part()]));
+    const open = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: /Screen time ·/ }));
+      fireEvent.click(screen.getByRole('button', { name: /No project,/ }));
+    };
+    const run = renderCard(store);
+    await open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Set a goal for Figma' }));
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'hours' }), { target: { value: '0' } });
+    const saveButton = screen.getByRole('button', { name: 'Save goal' }) as HTMLButtonElement;
+    expect(saveButton.disabled).toBe(true);
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'minutes' }), {
+      target: { value: '45' },
+    });
+    fireEvent.click(saveButton);
+    const about = { subject: 'app', app: 'Figma.exe', appName: 'Figma' } as const;
+    const goal = { ...about, direction: 'at_most', minutes: 45 } as const;
+    await waitFor(() => expect(run).toHaveBeenCalledWith('screen.saveGoal', { goal }));
+    cleanup();
+
+    const { id } = await store.write((tx) => store.repos.screenGoals.save(tx, goal));
+    const again = renderCard(store);
+    await open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Change the goal for Figma' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'At least' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save goal' }));
+    await waitFor(() =>
+      expect(again).toHaveBeenCalledWith('screen.saveGoal', {
+        goal: { ...goal, direction: 'at_least' },
+        replaces: id,
+      }),
     );
   });
 

@@ -20,6 +20,7 @@ const DATA_TABLES = [
   'screen_buckets',
   'focus_blocks',
   'screen_ignored_apps',
+  'screen_goals',
 ];
 
 /** Other windows refetch; the tray shows the new pending count. */
