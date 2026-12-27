@@ -9,6 +9,7 @@ import { hubModels, hubOllamaModels, turnOffHub, turnOnHub } from '../services/h
 import { useServices } from '../services-context';
 import { HubBackups } from './hub-backups';
 import { HubChecklist } from './hub-checklist';
+import { HubNearby } from './hub-nearby';
 import { HubPort } from './hub-port';
 import { ActionError, fieldClass, QuietButton } from './ui';
 
@@ -112,6 +113,7 @@ export function HubSetting() {
           running={current.phase === 'running'}
         />
       ) : null}
+      <HubNearby running={phase === 'running'} />
 
       {current && !on ? (
         <>

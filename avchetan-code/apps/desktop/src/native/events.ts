@@ -46,6 +46,8 @@ const eventSchemas = {
   'screen:save': z.null(),
   /** Rust (tray) → dock: Forget the last hour of screen time. */
   'screen:forget': z.null(),
+  /** Rust → all: Windows' network changed (src-tauri/src/nearby.rs). */
+  'network:changed': z.null(),
   /** Any window → all: these tables changed; refetch queries keyed by them. */
   'logs:changed': z.object({ tables: z.array(z.string()) }),
   /**

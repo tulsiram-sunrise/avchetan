@@ -23,6 +23,14 @@ export { hubModelRows, hubOrganizingRows } from './hub-check-rows';
 export { createHubClient } from './hub-client';
 export { requestHubCommand } from './hub-command';
 export {
+  hubBroadcasts,
+  NEARBY_BYTES,
+  NEARBY_COMPANY_ID,
+  NEARBY_VERSION,
+  nearbyPayload,
+  readNearby,
+} from './nearby';
+export {
   buildPairingLink,
   checkRecoveryKeyWithHub,
   loadPairingLink,

@@ -164,6 +164,8 @@ impl HubState {
 
     /// Closes the hub's stdin so it shuts down cleanly, then waits; kills it only if it hangs.
     pub fn stop(&self) {
+        // Phones aren't told of a hub that isn't there.
+        crate::nearby::stop();
         let (child, stdin) = {
             let mut inner = self.lock();
             inner.generation += 1;

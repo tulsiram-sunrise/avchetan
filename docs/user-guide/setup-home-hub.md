@@ -49,8 +49,21 @@ Optional: **Turn on the app lock** above **Finish** locks Avchetan with Windows 
 
 - **PC off or asleep?** The phone keeps working and saves everything. It syncs as soon as it can reach the PC again.
 - **Away from home?** Set up [Tailscale](remote-access-tailscale.md) (free) to sync from anywhere.
+- **The phone can't find the PC on an office or hotel network?** Turn on [Let my phone find this PC over Bluetooth](#let-your-phone-find-the-pc-over-bluetooth).
 - **Backups** of the hub run every night automatically ([details](backup-and-restore.md)).
 - **Mixing in cloud AI:** you can still use a paid AI provider for some tasks ([AI models](ai-models.md)).
+
+## Let your phone find the PC over Bluetooth
+
+From v0.10.1. Some networks, such as offices and hotels, stop your phone from finding the PC when its address changes. The PC can then tell your phone its address over Bluetooth:
+
+1. On the PC, turn on Bluetooth in Windows' settings.
+2. In Avchetan, open **Settings → Hub & sync** and, under **Home Hub on this PC**, tick **Let my phone find this PC over Bluetooth**. It's off to start with, and shown while the hub runs, on PCs whose Bluetooth can broadcast.
+3. The PC now shows itself for **5 minutes**, and again each time Avchetan starts or the PC gets a new address. Click **Show this PC to my phone** to do it at any other time.
+
+It sends only the PC's local address and a code that changes every 15 minutes, never entries or keys. Your phone uses the address only after your hub proves there that it is yours.
+
+Bluetooth only gives the address. The phone and the PC must still be able to reach each other: if the Wi-Fi keeps devices apart, connect the PC to your phone's hotspot, or use [Tailscale](remote-access-tailscale.md).
 
 ## Search by meaning
 
