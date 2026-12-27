@@ -91,7 +91,7 @@ v0.10.0, one PR per day, merged before the next (decided 2026-12-26, [R45](../op
 6. ✅ (2026-12-27) **The Screen time widget:** both sizes, the lock setting, refreshing.
 7. ✅ (2026-12-27) **"New version available":** the daily check on both apps, the line on Today, setup's switch and the setting.
 8. ✅ (2026-12-27) **The guide, privacy and a review:** *Updating to v0.10.0* (the hub first: a new synced table), the Screen time guide's phone part, the privacy page, screen-reader names, screenshots. The review found and fixed: time used while Usage access was off was read once it came back; saving a setting as `null` failed; the card had no help for Android's *Restricted setting* (grey switch); Ask's answer about one app didn't say which part was the phone's.
-9. **Test build and release.**
+9. ✅ (2026-12-27) **Test build and release** (version 0.10.0; test build 1 is Release run 52083224560, tried on the PC and the phone).
 
 ## Not in v0.10.0
 
