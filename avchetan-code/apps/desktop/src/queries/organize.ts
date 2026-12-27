@@ -126,6 +126,14 @@ export function useProjects() {
   });
 }
 
+export function useArchivedProjects() {
+  const { store } = useServices();
+  return useQuery({
+    queryKey: ['projects', 'archived'],
+    queryFn: () => store.repos.projects.listArchived(store.db),
+  });
+}
+
 /** Tags marked private (Settings → Private tags), for the capture box's mode badge. */
 export function usePrivateTagPaths() {
   const { store } = useServices();

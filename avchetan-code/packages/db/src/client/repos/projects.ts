@@ -1,5 +1,5 @@
 import { derivedId, slugify, ValidationError } from '@avchetan/shared';
-import { and, asc, eq, isNull, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, ne } from 'drizzle-orm';
 import { projects } from '../../schema/sqlite/tables';
 import type { ClientDb, Tx } from '../database';
 import {
@@ -37,7 +37,19 @@ export function projectsRepo(deps: RepoDeps) {
         .orderBy(asc(projects.name));
     },
 
-    /** Returns the existing project with the same slug, or creates one (ID derived from slug). */
+    /** What was archived, last archived first, so it can be restored. */
+    listArchived(db: ClientDb): Promise<Project[]> {
+      return db
+        .select()
+        .from(projects)
+        .where(and(live(projects), isNotNull(projects.archivedAt)))
+        .orderBy(desc(projects.archivedAt), asc(projects.name));
+    },
+
+    /**
+     * Returns the existing project with the same slug, restored if it was archived, or creates
+     * one (ID derived from slug).
+     */
     async create(
       tx: Tx,
       input: { name: string; description?: string | null; color?: string | null },
@@ -47,6 +59,12 @@ export function projectsRepo(deps: RepoDeps) {
       if (!slug) throw new ValidationError('invalid_name', 'Project name is empty');
 
       const existing = await findBySlug(tx, slug);
+      if (existing?.archivedAt) {
+        return updateSynced(tx, deps, projects, existing.id, {
+          archivedAt: null,
+          description: input.description ?? existing.description,
+        });
+      }
       if (existing) return existing;
 
       const values = {
@@ -79,6 +97,8 @@ export function projectsRepo(deps: RepoDeps) {
 
     archive: (tx: Tx, id: string) =>
       updateSynced(tx, deps, projects, id, { archivedAt: deps.clock.now() }),
+
+    restore: (tx: Tx, id: string) => updateSynced(tx, deps, projects, id, { archivedAt: null }),
 
     async softDelete(tx: Tx, id: string): Promise<void> {
       await softDeleteSynced(tx, deps, projects, [id]);

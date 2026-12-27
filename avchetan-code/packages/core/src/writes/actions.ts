@@ -138,6 +138,9 @@ export const WRITE_ACTIONS = {
   'project.archive': action(idArgs, ({ store }, { id }) =>
     store.write((tx) => store.repos.projects.archive(tx, id)),
   ),
+  'project.restore': action(idArgs, ({ store }, { id }) =>
+    store.write((tx) => store.repos.projects.restore(tx, id)),
+  ),
   ...PROJECT_WORD_ACTIONS,
 
   // Window context rules (docs/product/window-context.md#rules).
