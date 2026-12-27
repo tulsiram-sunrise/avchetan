@@ -15,6 +15,7 @@ mod export_zip;
 mod hotkey;
 mod main_look;
 mod mdns;
+mod nearby;
 mod notify;
 mod request_headers;
 mod screen_time;
@@ -111,6 +112,7 @@ pub fn run() {
             app.manage(app_lock::LockState::default());
             app_lock::watch_session(app.handle());
             screen_time::init(app.handle());
+            nearby::watch_network(app.handle());
             app.manage(hotkey::HotkeyState::default());
             app.manage(hotkey::HoldState::default());
             hotkey::register_default(app.handle());
@@ -159,6 +161,9 @@ pub fn run() {
             commands::network::hub_network_status,
             commands::network::hub_network_allow,
             commands::network::network_settings_open,
+            nearby::nearby_status,
+            nearby::nearby_show,
+            nearby::nearby_stop,
             commands::secrets::secret_get,
             commands::secrets::secret_set,
             commands::secrets::secret_delete,

@@ -391,6 +391,12 @@ To open an encrypted export, see [Open an encrypted export](backup-and-restore.m
 ## tailscale
 **"Tailscale isn't connected."** This is optional. Tailscale isn't installed, or it's switched off or signed out on this PC (the Tailscale icon by the clock shows which). To sync with your phone away from home, follow [Use your phone away from home](remote-access-tailscale.md).
 
+## bluetooth_failed
+**"Bluetooth is off on this PC. Turn it on, then try again", "This PC's Bluetooth can't show it to phones" or "Windows couldn't show this PC over Bluetooth."** Turn on Bluetooth in Windows' settings (**Bluetooth & devices**), then click **Show this PC to my phone** again. If it still fails, turn Bluetooth off and on once. Some older or USB Bluetooth adapters can't broadcast at all; use [Tailscale](remote-access-tailscale.md) on that PC instead. Details: [Let your phone find the PC over Bluetooth](setup-home-hub.md#let-your-phone-find-the-pc-over-bluetooth).
+
+## no_local_address
+**"This PC isn't on a local network, so there is no address to show."** Connect the PC to the same Wi-Fi as your phone, or to your phone's hotspot, then click **Show this PC to my phone** again.
+
 ## database_url_invalid
 **Cloud server log: "DATABASE_URL is not a valid address."** Usually the database password contains `#`, `/`, `?` or `%`, which break the address. Reset the database password to one with only letters and numbers, build the line again ([Setup: Cloud server](setup-cloud.md#part-1--the-database-supabase), Part 1, step 4), and paste it into `DATABASE_URL`. Also check that it starts with `postgresql://`, has no spaces, and that `[YOUR-PASSWORD]` was replaced including the square brackets.
 

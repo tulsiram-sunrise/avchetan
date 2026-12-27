@@ -14,6 +14,7 @@ import { createNativeFetch, type RawInvoke } from '../native/http';
 import { createHub, type Hub } from '../native/hub';
 import type { Invoke } from '../native/ipc';
 import { createLock, type Lock } from '../native/lock';
+import { createNearby, type Nearby } from '../native/nearby';
 import { createHubNetwork, type HubNetworkControl } from '../native/network';
 import { createScreenTime, type ScreenTime } from '../native/screen-time';
 import { TauriSecretStore } from '../native/secrets';
@@ -44,6 +45,8 @@ export type Platform = {
   /** The Home Hub this app can run (ADR-0024). */
   hub: Hub;
   hubNetwork: HubNetworkControl;
+  /** Shows this PC to phones over Bluetooth (screen-time-goals.md §4). */
+  nearby: Nearby;
   /** Microphone, offline Whisper and speech models (voice-capture.md). */
   voice: Voice;
   /** The app lock and Windows Hello (app-lock.md). */
@@ -69,6 +72,7 @@ export function createTauriPlatform(call: Invoke = invoke): Platform {
     files: createDataFiles(call),
     hub: createHub(call),
     hubNetwork: createHubNetwork(call),
+    nearby: createNearby(call),
     voice: createVoice(call),
     lock: createLock(call),
     screenTime: createScreenTime(call),

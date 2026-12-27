@@ -72,7 +72,7 @@ For networks where the phone can't find the PC by itself: saved and learned addr
 
 **It only gives the address.** The phone and PC must still be able to reach each other. When the Wi-Fi keeps devices apart, or they are on different networks, the phone says *Found your PC, but this network doesn't let your phone reach it*, with the ways out: the same Wi-Fi, a hotspot, or [Tailscale](../user-guide/remote-access-tailscale.md).
 
-**On the PC that runs the hub:** **Hub & sync → Let my phone find this PC over Bluetooth**, off by default, shown only when Windows says the Bluetooth adapter can advertise. When on, the PC broadcasts for **5 minutes**:
+**On the PC that runs the hub:** **Hub & sync → Let my phone find this PC over Bluetooth**, off by default, shown only when Windows says the Bluetooth adapter can advertise. When on, the PC broadcasts for **5 minutes** (Rust ends it by itself, also when the hub stops):
 - after Avchetan starts,
 - after the PC gets a new network address,
 - when you click **Show this PC to my phone**.
@@ -86,9 +86,12 @@ It is never a permanent beacon. The outline's *after a failed sync* is gone, bec
 | Bytes | What |
 |---|---|
 | 1 | Format version |
-| 8 | A tag that changes every 15 minutes: the start of an HMAC of the time window, keyed from the hub's public key, which only paired devices have |
+| 8 | A tag that changes every 15 minutes: the start of an HMAC of the time window, keyed from the hub's public key, which paired devices hold |
 | 4 + 2 | The PC's local IPv4 address and the hub's port |
 
+- A PC on Wi-Fi and a cable has more than one address; each gets its own broadcast at the same time, up to three. The addresses are the ones the hub tells its devices (virtual adapters left out), only private ones, and never Tailscale's.
+- The company ID is `0xFFFF`, for data of no registered company.
+- The tag is for picking out the right hub, not proof: someone already on the PC's network can ask the hub for its public key and copy the tag.
 - The phone ignores tags that aren't its hub's (it tries the time window before and after too, for clocks that differ).
 - The address is used only after the hub proves its key there ([ADR-0035](../decisions/0035-protocol-2-encrypted-envelope.md)), by the same path as an address found by mDNS (`usableLearned`, `findServer`), and is then remembered. An impostor gets nothing.
 - Someone nearby can see a local address and port, which reveal nothing outside that network.
@@ -130,7 +133,7 @@ One PR per step, merged before the next.
 3. ✅ (2026-12-27) **Goals on the widget and as notifications:** the three switches in the list of goals, the widget's lines and the app lock setting (`screen-widget-goals.ts`), the notification once a day per goal on each device you use (`takeGoalNotices`), Android's permission.
 4. ✅ (2026-12-27) **Unlogged time in the brief** on both apps (`unloggedTimeQuery` in core, `brief-on-screen.tsx` in each app).
 5. ✅ (2026-12-27) **Browser help:** the site list (`work-sites.ts`), minutes per site (`site-time.ts`), the new suggestion (`browser-suggestions.ts`), the switch, deleting.
-6. **The PC's broadcast:** the payload in `packages/sync` with tests, Windows' publisher, the switch and the button.
+6. ✅ (2026-12-27) **The PC's broadcast:** the payload (`packages/sync/src/nearby.ts`), Windows' publisher (`nearby.rs`), the switch and the button (`hub-nearby.tsx`).
 7. **The phone's search:** the `hub-nearby` module, the button, permission, the messages. Tried with the real PC and phone.
 8. **The guide, privacy and a review:** Screen time, Daily brief, Pair your phone, Privacy, Troubleshooting, *Updating to v0.10.1* (the hub first: a new synced table), screen-reader names, pictures.
 9. **Test build and release.**

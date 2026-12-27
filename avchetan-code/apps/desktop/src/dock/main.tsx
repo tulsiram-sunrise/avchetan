@@ -15,6 +15,7 @@ import { announce } from '../services/extraction';
 import { needsSetup } from '../services/first-run';
 import { applySnapHotkey, DEFAULT_HOTKEY, savedHotkey } from '../services/hotkey';
 import { pairOwnHubIfNeeded } from '../services/hub';
+import { startNearby } from '../services/nearby';
 import { startRecoveryKey } from '../services/recovery-key';
 import { createReminderChecker, startReminders } from '../services/reminders';
 import { startScreenTime } from '../services/screen-time';
@@ -88,7 +89,7 @@ void bootstrap(
       .catch(failed('could not look for older entries to organize again'));
     services.sync.start();
     // A PC that synced with its own hub before v0.6.0 pairs with it now (security spec §3).
-    const { hub, secrets, fetch } = services.platform;
+    const { hub, secrets, fetch, nearby } = services.platform;
     pairOwnHubIfNeeded({ hub, secrets, fetch, store: services.store })
       .then((paired) => {
         if (paired) void services.sync.syncNow();
@@ -114,6 +115,14 @@ void bootstrap(
           },
         );
       });
+    // Shows this PC to phones over Bluetooth, if that is on (screen-time-goals.md §4).
+    const showing = startNearby(
+      { hub, secrets, fetch, nearby, store: services.store },
+      services.platform.scheduler,
+    );
+    onAppEvent('network:changed', showing.networkChanged).catch(
+      failed('could not subscribe to network changes'),
+    );
     services.brief.start();
     // A brief the hub made arrives by sync; tell the person once.
     services.platform.scheduler.every(60_000, () => {

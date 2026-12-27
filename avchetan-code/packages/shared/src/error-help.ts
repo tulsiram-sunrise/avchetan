@@ -185,6 +185,13 @@ export const ERROR_HELP = {
   firewall_declined: at('firewall_declined', 'Windows wasn’t allowed to add the firewall rule'),
   firewall_failed: at('firewall_failed', 'Adding the firewall rule failed'),
   tailscale: at('tailscale'),
+  bluetooth_off: at('bluetooth_failed', 'Bluetooth is off on this PC. Turn it on, then try again'),
+  bluetooth_unavailable: at('bluetooth_failed', 'This PC’s Bluetooth can’t show it to phones'),
+  bluetooth_failed: at('bluetooth_failed', 'Windows couldn’t show this PC over Bluetooth'),
+  no_local_address: at(
+    'no_local_address',
+    'This PC isn’t on a local network, so there is no address to show',
+  ),
 
   // Sync, as this device sees it.
   server_unreachable: at('server_unreachable', 'Can’t reach your hub or server'),

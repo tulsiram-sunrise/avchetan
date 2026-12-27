@@ -54,6 +54,7 @@ db_crypt/         SQLCipher keys and the one-time conversion of a plain database
 allow_list.rs     the addresses the PC may reach (below)
 backup_crypto.rs, export_zip.rs   encrypted backups and export ZIPs
 mdns.rs           the hub announced on the home network
+nearby.rs         the PC shown to phones over Bluetooth, 5 minutes at a time
 detailed_log.rs, text_scale.rs    the detailed log switch, Windows' text size
 commands/
   db.rs           db_open / db_run / db_values / db_batch / db_rollback, db_unlock, db_start_fresh  (rusqlite, one connection per window, ADR-0019)
