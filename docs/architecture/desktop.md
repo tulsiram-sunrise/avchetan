@@ -45,7 +45,7 @@ hotkey.rs         global shortcuts: dock + clipboard snap (hotkey_status, hotkey
 tray.rs           tray icon + menu (tray_set_pending, tray_set_context)
 context.rs        the window in front when the shortcut fires, recent apps (previous_window_context, context_recent_apps)
 clipboard.rs      read_clipboard_text: text only, cut to 4 KB, skips private-marked content (clipboard snap); private copies
-notify.rs         reminders and the brief's notification (reminder_notify, brief_notify)
+notify.rs         reminders, goals and the brief's notification (reminder_notify, goal_notify, brief_notify)
 app_lock.rs       app lock state for both windows, Windows Hello, lock on session lock/sleep (lock_status, lock_configure, lock_available, lock_unlock)
 session.rs        one hidden window's thread for Windows' events: lock, unlock, sleep, wake, a new window in front (SetWinEventHook); app lock and screen time subscribe
 screen_time/      screen time's collector, sessions in memory only (screen_configure, screen_take_sessions, screen_ack_sessions, screen_app_icons, screen_forget, screen_status)  (v0.8.0)

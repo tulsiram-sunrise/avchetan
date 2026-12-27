@@ -1,4 +1,4 @@
-import { type ClientStore, defineSetting } from '@avchetan/db/sqlite';
+import { type ClientStore, defineSetting, type ScreenTimeAdd } from '@avchetan/db/sqlite';
 import { createLogger, type TimeZone } from '@avchetan/shared';
 import { z } from 'zod';
 import { saveAppIcons } from './icons';
@@ -59,6 +59,8 @@ export const PHONE_NEVER_APPS_SETTING = defineSetting(
 export type UsageReadResult = {
   status: 'read' | 'off' | 'no_access';
   buckets: number;
+  /** The time just written, for the goals it counts toward. Never logged (rule 11). */
+  added: ScreenTimeAdd[];
 };
 
 const eventsSchema = z.array(usageEventSchema);
@@ -85,14 +87,14 @@ export function createUsageRecorder({ store, usage, timeZone, nowMs }: UsageReco
 
   async function read(final = false): Promise<UsageReadResult> {
     const settings = await loadScreenTimeSettings(store);
-    if (!settings.enabled) return { status: 'off', buckets: 0 };
+    if (!settings.enabled) return { status: 'off', buckets: 0, added: [] };
     if (!usage.hasAccess()) {
       // Android keeps its events meanwhile. With no start, the first read once access is back
       // begins at that moment, so the time it was off is never read.
       if ((await READ_UNTIL.load(store.db)) !== null) {
         await store.write((tx) => READ_UNTIL.save(tx, null, store.clock.now()));
       }
-      return { status: 'no_access', buckets: 0 };
+      return { status: 'no_access', buckets: 0, added: [] };
     }
 
     const startedMs = Date.now();
@@ -134,7 +136,7 @@ export function createUsageRecorder({ store, usage, timeZone, nowMs }: UsageReco
       durationMs: Date.now() - startedMs,
     });
     await saveAppIcons(store, result.buckets, usage.icons);
-    return { status: 'read', buckets: result.buckets.length };
+    return { status: 'read', buckets: result.buckets.length, added: result.buckets };
   }
 
   /**

@@ -97,7 +97,7 @@ TaskManager.defineTask(TASK_NAME, async () => {
   try {
     const services = await getAppServices();
     // Android keeps its usage events about a week, so this can't wait for the app to be opened.
-    await readScreenUsage(services.usage);
+    await readScreenUsage(services);
     await updateScreenWidget(services.store);
     const plan = await planRun(services);
     if (!plan.sync && !plan.organize) return BackgroundTask.BackgroundTaskResult.Success;

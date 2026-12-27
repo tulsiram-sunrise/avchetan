@@ -25,13 +25,15 @@ Screen time now covers the PC and the phone, but it only looks back. You can't s
 
 **On the card**, today only, as past days had other goals: *YouTube 24 of 30 min*, *Engineering 1 h 10 min of 3 h*. A passed limit reads *34 of 30 min, 4 min over*, a reached goal *reached*; words and a mark, never colour alone. An at-least goal that isn't reached is shown as progress, never as missed, because goals run on weekends too.
 
-**On the widget**, the wide form gives up to two goals the place of the last app rows; the small forms show only a total goal (*4 h 10 min of 6 h*). While the app lock hides things, goals follow the widget's setting: *Hide it* shows none, *Total only* shows only total goals.
+**On the widget**, the wide form gives up to two goals the place of the last app rows; the small forms show only a total goal (*4 h 10 min of 6 h*). While the app lock hides things, goals follow the widget's setting: *Hide it* shows none, *Total only* shows only total goals. The wide form takes the first two goals of the list; the small ones the goal for all screens, or else the first total goal (*Phone 24 of 30 min*).
 
 **The notification** comes once a day per goal, when an at-most goal is passed (*YouTube: 34 min today, over your 30*) or an at-least goal is reached (*Engineering: 3 h today, goal reached*).
-- It is shown by the device whose own newly recorded time took the total past the number. If both devices add time before they sync, both can show it.
+- Each device you use tells you, once: a device notifies when its own newly recorded time counts toward a goal that is now passed or reached. So nothing is missed when synced time took the total past the number, a goal that counts both devices can notify once on the PC and once on the phone, and one about a phone app notifies only on the phone. (Decided while building, 2026-12-27; the plan had only the device whose time crossed the number.)
 - It is not instant: the PC checks each time it saves (every 15 minutes by default) and the phone each time it reads its usage (about every 15 minutes in the background, later when Android delays it).
-- With the app lock on, it names nothing: *A screen time goal was passed*.
-- The phone asks for permission to notify when the first goal's switch is turned on.
+- With the app lock turned on, it names nothing: *A screen time goal was passed*.
+- Clicking or tapping it opens Screen time.
+- The phone asks for permission to notify when a goal's switch is turned on there; refused, the switch stays off. When it was turned on on the PC, the phone's list of goals offers **Allow notifications**.
+- It doesn't depend on **Ring for reminders on this device**.
 
 **When its subject goes:** ignoring an app deletes its goals; an archived or deleted project's goals are hidden and come back with it.
 
@@ -124,7 +126,7 @@ One PR per step, merged before the next.
 **v0.10.1**
 1. ✅ (2026-12-27) **ADR-0042 and the `screen_goals` table:** both dialects, a migration each, the repository, sync, export, the parity test; a goal's progress worked out in core, with tests (the phone's app of the same name, totals per device, archived projects).
 2. ✅ (2026-12-27) **Goals on both apps:** the settings list and form, **Set a goal** on the card, progress on the card (shown while it is closed too). The list has the card's switch; the widget's and the notification's come with Step 3.
-3. **Goals on the widget and as notifications:** the lock setting, once a day per goal, the device that passed it, permission.
+3. ✅ (2026-12-27) **Goals on the widget and as notifications:** the three switches in the list of goals, the widget's lines and the app lock setting (`screen-widget-goals.ts`), the notification once a day per goal on each device you use (`takeGoalNotices`), Android's permission.
 4. **Unlogged time in the brief** on both apps.
 5. **Browser help:** the site list, minutes per site, the new suggestion, the switch, deleting.
 6. **The PC's broadcast:** the payload in `packages/sync` with tests, Windows' publisher, the switch and the button.

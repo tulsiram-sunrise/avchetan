@@ -1,4 +1,4 @@
-import { appIconsQuery, dayScreenTimeQuery } from '@avchetan/core';
+import { appIconsQuery, dayScreenTimeQuery, screenGoalsQuery } from '@avchetan/core';
 import type { ClientStore } from '@avchetan/db/sqlite';
 import { createLogger, localDate, toAppError } from '@avchetan/shared';
 import { setWidgetScreenTime } from '../../modules/widget-look';
@@ -13,11 +13,12 @@ async function readAndShow(store: ClientStore): Promise<void> {
   const day = localDate(store.clock.now(), zone);
   const lock = await loadAppLock(store);
   const show = lock.enabled ? await WIDGET_WHILE_LOCKED_SETTING.load(store.db) : 'apps';
-  const [data, icons] = await Promise.all([
+  const [data, icons, goals] = await Promise.all([
     dayScreenTimeQuery(store, day).queryFn(),
     appIconsQuery(store).queryFn(),
+    screenGoalsQuery(store, day).queryFn(),
   ]);
-  setWidgetScreenTime(screenWidget({ day, zone, show, data, icons }));
+  setWidgetScreenTime(screenWidget({ day, zone, show, data, icons, goals }));
 }
 
 let last: Promise<void> = Promise.resolve();

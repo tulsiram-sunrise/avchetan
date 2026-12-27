@@ -25,7 +25,7 @@ R34 decided goals such as *YouTube at most 30 min a day* and *Engineering at lea
 - **The derived ID** means two devices making the same goal write the same row and the last change wins. Changing a goal's subject makes a new one.
 - **Progress is computed** by one function in `packages/core/src/screen-time/` from the day's buckets, for the card, the widget and the notification. Nothing about it is stored or synced.
 - **An app goal covers apps as an app rule does** (`appRuleCovers`): a PC program's goal also counts the phone's app of the same name.
-- **Notified today** is a device setting (`screen.goals_notified`: goal ID and date). The device whose own new time took the total past the number notifies.
+- **Notified today** is a device setting (`screen.goals_notified`: goal ID and date). A device notifies when its own new time counts toward a goal that is passed or reached, once a day per goal on that device. It marks the goal in one transaction before showing the notification (`takeGoalNotices`).
 - **A subject, device or direction this version doesn't know** (from a newer device) syncs on unchanged and isn't shown.
 
 ## Alternatives considered
@@ -36,5 +36,5 @@ R34 decided goals such as *YouTube at most 30 min a day* and *Engineering at lea
 
 ## Consequences
 - **Update order: the hub first.** An older hub refuses the table and the goals wait on the device (R40).
-- Two notifications for one goal are possible when both devices record time before syncing.
+- A goal that counts both devices can notify twice in a day, once on the PC and once on the phone. Only the device that crossed the number notifying (the first plan) would tell nobody when a sync did it, for example 20 minutes on each device toward a 30-minute limit.
 - *Ignore app* also deletes that app's goals, in the same transaction.

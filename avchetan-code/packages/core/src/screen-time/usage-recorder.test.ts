@@ -48,10 +48,10 @@ describe('phone usage recorder', () => {
     const { phone, recorder, saved, at } = await setup();
     phone.events = [front('com.slack', 0), off(10), front('com.slack', 25), off(30)];
     at(20);
-    expect(await recorder.read()).toEqual({ status: 'off', buckets: 0 });
+    expect(await recorder.read()).toMatchObject({ status: 'off', buckets: 0 });
     await recorder.setEnabled(true);
     at(40);
-    expect(await recorder.read()).toEqual({ status: 'read', buckets: 1 });
+    expect(await recorder.read()).toMatchObject({ status: 'read', buckets: 1 });
     expect(await saved()).toEqual([['Slack', 5]]);
   });
 
@@ -96,7 +96,7 @@ describe('phone usage recorder', () => {
     phone.events = [front('com.slack', 5), off(10)];
     phone.access = false;
     at(20);
-    expect(await recorder.read()).toEqual({ status: 'no_access', buckets: 0 });
+    expect(await recorder.read()).toMatchObject({ status: 'no_access', buckets: 0 });
     // Used again after that check, and only then allowed.
     phone.events.push(front('com.slack', 25), off(28));
     phone.access = true;

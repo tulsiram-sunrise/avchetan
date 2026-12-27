@@ -35,6 +35,12 @@ export type WidgetApp = {
   colour: string;
 };
 
+/** `goals` for the wide form; `totalGoal`, about the total, for the small ones. */
+type WidgetGoals = { goals: WidgetGoal[]; totalGoal: WidgetGoal | null };
+
+/** A goal in words: its line on the widget, and what a screen reader says instead. */
+export type WidgetGoal = { name: string; time: string; said: string };
+
 /**
  * Today's screen time for its widget, as much as may show: only which day it is when hidden, the
  * total alone, or all of it. `total` is null before the day's first minute; `hours` are each
@@ -42,14 +48,15 @@ export type WidgetApp = {
  */
 export type WidgetScreenTime = { day: string; zone: string } & (
   | { show: 'hide' }
-  | { show: 'total' | 'apps'; total: string | null }
-  | {
+  | { show: 'total' | 'apps'; total: null }
+  | ({ show: 'total'; total: string } & WidgetGoals)
+  | ({
       show: 'apps';
       total: string;
       split: string | null;
       hours: [pc: number, phone: number][];
       apps: WidgetApp[];
-    }
+    } & WidgetGoals)
 );
 
 /**

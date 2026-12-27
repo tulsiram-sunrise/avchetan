@@ -29,7 +29,7 @@ If the switch can't be turned on, the device has no lock to use:
 | Writing an entry: the PC's capture box (typing, voice, window context, clipboard snap) and its commands `/lock`, `/unlock` and `/settings`; the phone's widget and **+ Write something** | Today, Tasks, People, Ask, Review, an entry's page, Settings and the hub pages |
 | Organizing, sync, the daily brief and backups, in the background | `?` questions and `/` commands in the PC's capture box: press Enter and Windows Hello asks |
 
-Notifications never contain what you wrote. They only say things like *Your daily brief is ready*, and tapping one asks you to unlock first.
+Notifications never contain what you wrote. They only say things like *Your daily brief is ready*, and tapping one asks you to unlock first. A [screen time goal's](screen-time.md#be-told-when-you-pass-or-reach-a-goal) names no app or project while the lock is on.
 
 **The Screen time widget (phone):** while the app lock is on, it hides your screen time. **More → Screen time settings** can show the total, or the total and your top apps, instead ([The Screen time widget](screen-time.md#the-screen-time-widget)).
 

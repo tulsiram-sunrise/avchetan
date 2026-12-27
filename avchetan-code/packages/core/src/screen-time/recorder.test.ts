@@ -73,7 +73,12 @@ describe('screen recorder', () => {
       timeZone: () => 'UTC',
     });
 
-    expect(await recorder.save(true)).toEqual({ sessions: 2, held: 0, buckets: 2, focusBlocks: 1 });
+    expect(await recorder.save(true)).toMatchObject({
+      sessions: 2,
+      held: 0,
+      buckets: 2,
+      focusBlocks: 1,
+    });
     expect(collector.calls.acks).toEqual([2]);
 
     const buckets = await store.repos.screenTime.listBuckets(store.db, '2026-12-18', '2026-12-18');

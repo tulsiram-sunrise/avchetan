@@ -69,3 +69,24 @@ const aboutKey = (about: ScreenGoalAbout) =>
 /** The oldest goal about exactly this, for **Change goal** on the card. */
 export const goalOn = (goals: readonly ScreenGoalProgress[], about: ScreenGoalAbout) =>
   goals.find((each) => aboutKey(goalAbout(each)) === aboutKey(about));
+
+/** Where a goal shows (its three switches), as both apps' lists of goals name them. */
+export const GOAL_SWITCHES = [
+  {
+    field: 'onCard',
+    label: 'On the card',
+    about: (name) => `Show the goal for ${name} on the card`,
+  },
+  {
+    field: 'onWidget',
+    label: 'On the phone’s widget',
+    about: (name) => `Show the goal for ${name} on the phone’s widget`,
+  },
+  { field: 'notify', label: 'Notify me', about: (name) => `Notify me about the goal for ${name}` },
+] as const satisfies readonly {
+  field: 'onCard' | 'onWidget' | 'notify';
+  label: string;
+  about: (name: string) => string;
+}[];
+
+export type GoalSwitch = (typeof GOAL_SWITCHES)[number]['field'];

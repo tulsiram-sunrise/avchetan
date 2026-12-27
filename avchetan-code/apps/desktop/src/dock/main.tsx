@@ -152,6 +152,7 @@ void bootstrap(
           failed('could not announce screen time'),
         );
       },
+      notifyGoal: services.platform.shell.notifyGoal,
     });
     void screenTime.refresh();
     onAppEvent('screen:save', () => void screenTime.save()).catch(

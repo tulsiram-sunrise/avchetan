@@ -1,6 +1,8 @@
 // The Screen time widget's layouts, size and words, written into android/ by
 // plugins/screen-time-widget.js. Its colours and rounded panel are the Quick capture widget's.
 
+const { MAX_GOALS } = require('./goals');
+const { preview, previewBars } = require('./preview');
 const { MAX_APPS } = require('./provider');
 
 const xml = (body) => `<?xml version="1.0" encoding="utf-8"?>\n${body.trim()}\n`;
@@ -48,6 +50,30 @@ const appLine = (n) => `
 </LinearLayout>`;
 
 const appLines = (count) => Array.from({ length: count }, (_, n) => appLine(n + 1)).join('');
+
+/** A goal's name and how far it is, in an app's place; read out as one sentence. */
+const goalLine = (n) => `
+<LinearLayout
+    android:id="@+id/screen_widget_goal_${n}"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:visibility="gone">${text(`goal_name_${n}`, {
+      size: 13,
+      color: 'ink',
+      width: '0dp',
+      extra: 'android:importantForAccessibility="no" android:layout_weight="1"',
+    })}${text(`goal_time_${n}`, {
+      size: 12,
+      color: 'hint',
+      width: 'wrap_content',
+      extra: 'android:importantForAccessibility="no" android:layout_marginStart="6dp"',
+    })}
+</LinearLayout>`;
+
+const goalLines = Array.from({ length: MAX_GOALS }, (_, n) => goalLine(n + 1)).join('');
 
 /** One row high: an icon over its time. */
 const appColumn = (n) => `
@@ -143,7 +169,7 @@ const wide = () =>
     android:layout_height="match_parent"
     android:layout_marginStart="14dp"
     android:layout_weight="1.15"
-    android:orientation="vertical">${appLines(MAX_APPS)}
+    android:orientation="vertical">${appLines(MAX_APPS)}${goalLines}
 </LinearLayout>
 </LinearLayout>`,
   );
@@ -154,7 +180,7 @@ const narrow = () =>
     `
 <LinearLayout CONTENT
     android:gravity="center_vertical"
-    android:orientation="vertical">${caption('caption')}${total(20)}
+    android:orientation="vertical">${caption('caption')}${total(20)}${text('total_goal', { size: 12, color: 'hint', extra: 'android:visibility="gone"' })}
 <LinearLayout
     android:id="@+id/screen_widget_apps"
     android:layout_width="match_parent"
@@ -188,72 +214,11 @@ const row = () =>
 </LinearLayout>`,
   );
 
-/**
- * The widget picker's picture: the wide form with a made-up day, in the widget's own colours.
- */
-function preview() {
-  const sample = [
-    ['Browser', '1 h 40 min'],
-    ['Notes', '1 h 5 min'],
-    ['Music', '50 min'],
-    ['Calendar', '25 min'],
-    ['Maps', '10 min'],
-  ];
-  const put = (layout, id, attributes) => {
-    const start = `android:id="@+id/screen_widget_${id}"`;
-    if (!layout.includes(start)) throw new Error(`screen-time-widget: no ${id} to preview`);
-    return layout.replace(start, `${start}\n    ${attributes}`);
-  };
-  let layout = wide()
-    .replaceAll('android:visibility="gone"', '')
-    .replace('android:text="@string/screen_widget_no_data"', '');
-  layout = put(layout, 'empty', 'android:visibility="gone"');
-  layout = put(layout, 'total', 'android:text="4 h 10 min"');
-  layout = put(layout, 'split', 'android:text="PC 2 h 45 min\\nPhone 1 h 25 min"');
-  layout = put(layout, 'bars_pc', 'android:src="@drawable/screen_widget_preview_bars"');
-  sample.forEach(([name, time], index) => {
-    const n = index + 1;
-    layout = put(layout, `name_${n}`, `android:text="${name}"`);
-    layout = put(layout, `time_${n}`, `android:text="${time}"`);
-    layout = put(
-      layout,
-      `icon_${n}`,
-      'android:src="@drawable/capture_widget_circle"\n    android:tint="@color/capture_widget_chart2"',
-    );
-  });
-  return layout;
-}
-
-/** The preview's bars: hour and height out of 48. */
-const PREVIEW_BARS = [
-  [8, 14],
-  [9, 40],
-  [10, 48],
-  [11, 26],
-  [13, 34],
-  [14, 42],
-  [15, 18],
-  [18, 12],
-  [20, 24],
-];
-
-const previewBars = () =>
-  xml(`
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="144dp"
-    android:height="48dp"
-    android:viewportWidth="144"
-    android:viewportHeight="48">
-  <path
-      android:fillColor="#FFFFFFFF"
-      android:pathData="${PREVIEW_BARS.map(([hour, high]) => `M${hour * 6},${48 - high}h5v${high}h-5z`).join('')}" />
-</vector>`);
-
 /** Every resource file, keyed by its path under `android/app/src/main/`. */
 function resourceFiles() {
   return {
     'res/layout/screen_widget_wide.xml': wide(),
-    'res/layout/screen_widget_preview.xml': preview(),
+    'res/layout/screen_widget_preview.xml': preview(wide()),
     'res/drawable/screen_widget_preview_bars.xml': previewBars(),
     'res/layout/screen_widget_narrow.xml': narrow(),
     'res/layout/screen_widget_row.xml': row(),

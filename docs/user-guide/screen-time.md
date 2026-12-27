@@ -45,12 +45,13 @@ A widget for your home screen (from v0.10.0): today's total, a bar for each hour
 1. Touch and hold an empty part of your home screen, then tap **Widgets**.
 2. Find **Avchetan** and drag **Screen time** to your home screen (on some phones, tap it and then **Add**).
 3. To change its size, touch and hold it, then drag its edges. Two columns wide, it shows the total and the top 3 apps; one row high, the total and the top 3 apps' icons.
+4. Set a [goal](#goals) and it shows there too (from v0.10.1): the first two goals in the widget's full size, or how far your total is in the smaller sizes.
 
 ![The Screen time widget on the home screen: today's total, the PC's and the phone's part, a bar for each hour and the top 5 apps](images/screen-time-widget.png)
 
 Tapping it opens Screen time. It changes when Avchetan reads the phone's time or syncs, so it can be a little behind, and starts again at midnight.
 
-**With the [app lock](app-lock.md) on**, it says *Locked: tap to open*, because anyone can see your home screen. To show more, open **More → Screen time settings** and choose **Total only** or **Top 5 apps** under **Screen time widget**. The choice counts for as long as the app lock is turned on, even just after you unlocked Avchetan.
+**With the [app lock](app-lock.md) on**, it says *Locked: tap to open*, because anyone can see your home screen. To show more, open **More → Screen time settings** and choose **Total only** or **Top 5 apps** under **Screen time widget**. With **Total only**, goals about an app or a project stay hidden too. The choice counts for as long as the app lock is turned on, even just after you unlocked Avchetan.
 
 If the widget says *Open Avchetan to see today*, or tapping it does nothing (for example after **Force stop**), open Avchetan once.
 
@@ -121,8 +122,21 @@ Or start from the Screen time card: open a project, then **Set a goal for** the 
 - **On all your devices:** goals sync, and count the time from your PCs and your phone once it has synced.
 - **An app on both:** a goal for a PC app also counts the phone's app of the same name. A goal for the phone's app counts only the phone.
 - **Websites can't have a goal.** *YouTube* means the phone's app, not a browser tab.
-- **To change or remove one,** choose **Change** in the list, or **Change goal** on the card. Turn off **On the card** to keep a goal without showing it there.
+- **To change or remove one,** choose **Change** in the list, or **Change goal** on the card.
+- **Where it shows:** each goal in the list has three switches: **On the card**, **On the phone's widget** (both on to begin with) and **Notify me** (off).
 - **If its project is archived,** the goal is hidden and comes back with the project. Ignoring an app deletes its goals.
+
+### Be told when you pass or reach a goal
+
+1. In the list of goals, turn on **Notify me** for the goal.
+2. On the phone, allow notifications if Android asks. If you turned it on on the PC, open the list on the phone once and tap **Allow notifications**.
+
+You then get *YouTube: 34 min today, over your 30 min* or *Engineering: 3 h today, goal reached*, at most once a day for each goal on each device. Clicking it opens Screen time.
+
+- **Which device tells you:** the one you're using, when its own time counts toward the goal. A goal that counts both your PC and your phone can tell you once on each; a goal for a phone app only on the phone.
+- **It isn't instant.** The PC looks each time it saves (every 15 minutes, or what you chose under **Save every**), the phone about every 15 minutes, or later when Android delays it.
+- **With the [app lock](app-lock.md) on,** it names nothing: *A screen time goal was passed*.
+- **Nothing comes on the phone?** Open Android's **Settings → Apps → Avchetan → Notifications** and turn them on.
 
 If your devices sync, update the PC that runs the hub first: an older hub doesn't know goals, so they wait on your device until it is updated.
 
