@@ -24,6 +24,7 @@ import { reminderDay, scheduleBriefReminder } from '../src/services/brief-remind
 import { choreEveningDay } from '../src/services/chore-evening';
 import { watchAppState } from '../src/services/foreground';
 import { scheduleNotifications } from '../src/services/notifications';
+import { readScreenUsage } from '../src/services/screen-usage';
 import { draftWithShared } from '../src/services/share';
 import { isTaskReminder } from '../src/services/task-reminders';
 import { ServicesProvider } from '../src/services-context';
@@ -233,6 +234,7 @@ export default function RootLayout() {
           void scheduleBriefReminder(services.store);
           void scheduleNotifications(services.store);
           void registerBackgroundWork();
+          void readScreenUsage(services.usage);
           stopWatching = watchAppState(AppState, {
             onActive: () => {
               appReturned(Date.now());
@@ -240,7 +242,8 @@ export default function RootLayout() {
               // Android may have stopped timers, and the background task may have changed rows.
               refreshAll();
               void services.extraction.wake();
-              void services.sync.syncNow();
+              // The new screen time goes with this sync.
+              void readScreenUsage(services.usage).then(() => services.sync.syncNow());
               void services.brief.wake();
               void scheduleBriefReminder(services.store);
               void scheduleNotifications(services.store);

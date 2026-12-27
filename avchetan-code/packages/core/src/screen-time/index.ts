@@ -107,6 +107,7 @@ export {
 export { contextNameOf, MAX_CONTEXT_NAME, NAMED_APP_GROUPS } from './title-names';
 export {
   ANDROID_OWN_SCREENS,
+  PHONE_PASSWORD_MANAGERS,
   readUsage,
   USAGE_KEPT_MS,
   type UsageEvent,
@@ -117,3 +118,12 @@ export {
   usageEventSchema,
   usageStateSchema,
 } from './usage';
+export {
+  createUsageRecorder,
+  PHONE_NEVER_APPS_SETTING,
+  USAGE_GAP_SETTING,
+  type UsagePort,
+  type UsageReadResult,
+  type UsageRecorder,
+  type UsageRecorderDeps,
+} from './usage-recorder';

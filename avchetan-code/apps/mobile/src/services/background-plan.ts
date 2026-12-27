@@ -1,8 +1,18 @@
 /** With nothing to send, the background task pulls other devices' changes at most this often. */
 export const BACKGROUND_PULL_EVERY_MS = 60 * 60_000;
 
+/**
+ * The phone's screen time adds rows in almost every run. They go with the hourly pull or the next
+ * real change: a sync for them alone would keep the phone awake every 15 minutes.
+ */
+const CAN_WAIT: readonly string[] = ['screen_buckets', 'app_icons'];
+
+export function isWorthSyncingFor(change: { tableName: string }): boolean {
+  return !CAN_WAIT.includes(change.tableName);
+}
+
 export type BackgroundState = {
-  /** Changes waiting in the outbox. */
+  /** Changes waiting in the outbox that are worth a sync (`isWorthSyncingFor`). */
   toSend: number;
   /** This device's entries that could be organized now. */
   toOrganize: number;
