@@ -295,6 +295,21 @@ export const appIcons = sqliteTable('app_icons', {
   contentHash: text('content_hash').notNull(),
 });
 
+/** Screen time goals and soft limits, for each calendar day (ADR-0042). */
+export const screenGoals = sqliteTable('screen_goals', {
+  ...syncColumns(),
+  subject: text('subject', { enum: E.SCREEN_GOAL_SUBJECTS }).notNull(),
+  app: text('app'),
+  appName: text('app_name'),
+  projectId: text('project_id'),
+  devices: text('devices', { enum: E.SCREEN_GOAL_DEVICES }).notNull(),
+  direction: text('direction', { enum: E.SCREEN_GOAL_DIRECTIONS }).notNull(),
+  minutes: integer('minutes').notNull(),
+  onCard: bool('on_card').notNull().default(true),
+  onWidget: bool('on_widget').notNull().default(true),
+  notify: bool('notify').notNull().default(false),
+});
+
 // ----------------------------------------------------------- client-local tables
 
 export const syncOutbox = sqliteTable(

@@ -18,6 +18,13 @@ import { definePreference } from './preferences';
 
 const TODAY = '2026-10-26';
 const TEST_PREFERENCE = definePreference('test.theme', z.string(), 'classic');
+const TEST_GOAL = {
+  subject: 'app',
+  app: 'Code.exe',
+  appName: 'Visual Studio Code',
+  direction: 'at_most',
+  minutes: 60,
+} as const;
 const UTC = 'UTC';
 const scope = { includePrivate: true };
 
@@ -124,7 +131,9 @@ async function fixtures(store: Store) {
     if (!bucket) throw new Error('no screen bucket');
     const appIcon = await store.repos.appIcons.save(tx, 'Code.exe', testIconPng('a'));
     if (!appIcon) throw new Error('no app icon');
+    const goal = await store.repos.screenGoals.save(tx, TEST_GOAL);
     return {
+      goal,
       appIcon,
       bucket,
       focusBlock,
@@ -300,6 +309,12 @@ const WRITES: Record<string, Write> = {
   'appIcons.save (new)': (s, tx) => s.repos.appIcons.save(tx, 'com.slack', testIconPng('b')),
   'appIcons.save (changed)': (s, tx) => s.repos.appIcons.save(tx, 'code.exe', testIconPng('b')),
   'appIcons.deleteAll': (s, tx) => s.repos.appIcons.deleteAll(tx),
+  'screenGoals.save (new)': (s, tx) =>
+    s.repos.screenGoals.save(tx, { ...TEST_GOAL, direction: 'at_least' }),
+  'screenGoals.save (changed)': (s, tx) =>
+    s.repos.screenGoals.save(tx, { ...TEST_GOAL, minutes: 90 }),
+  'screenGoals.remove': (s, tx, f) => s.repos.screenGoals.remove(tx, f.goal.id),
+  'screenGoals.removeApp': (s, tx) => s.repos.screenGoals.removeApp(tx, 'CODE.EXE'),
   'screenTime.unignoreApp': (s, tx) => s.repos.screenTime.unignoreApp(tx, 'SPOTIFY.EXE'),
   'screenTime.setFocusBlockActivity': (s, tx, f) =>
     s.repos.screenTime.setFocusBlockActivity(tx, f.focusBlock.id, f.activity.id),
@@ -488,6 +503,11 @@ const READS: Record<string, DeletedCase> = {
     remove: (s, tx) => s.repos.appIcons.deleteAll(tx),
     read: (s) => s.repos.appIcons.list(s.db),
     id: (f) => f.appIcon.id,
+  },
+  'screenGoals.list': {
+    remove: (s, tx, f) => s.repos.screenGoals.remove(tx, f.goal.id),
+    read: (s) => s.repos.screenGoals.list(s.db),
+    id: (f) => f.goal.id,
   },
   'screenTime.unassigned': {
     remove: (s, tx) => s.repos.screenTime.deleteApp(tx, 'Code.exe'),

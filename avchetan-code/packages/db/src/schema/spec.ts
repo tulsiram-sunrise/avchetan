@@ -259,6 +259,26 @@ export const TABLES = {
     png: req('text'),
     content_hash: req('text'),
   }),
+  /**
+   * What you want from your screen time, for each calendar day (ADR-0042). Progress is worked out
+   * from the day's buckets, never stored. ID = derivedId('screen_goal', subject, app in lower
+   * case or project_id or devices, direction).
+   */
+  screen_goals: synced({
+    subject: req('text', E.SCREEN_GOAL_SUBJECTS),
+    /** For `app`: as screen time names it (`Code.exe`, `com.slack`), and what it is called. */
+    app: opt('text'),
+    app_name: opt('text'),
+    /** For `project`. */
+    project_id: opt('uuid'),
+    devices: req('text', E.SCREEN_GOAL_DEVICES),
+    direction: req('text', E.SCREEN_GOAL_DIRECTIONS),
+    /** 1 to 1,440. */
+    minutes: req('int'),
+    on_card: flag(true),
+    on_widget: flag(true),
+    notify: flag(false),
+  }),
 
   sync_outbox: {
     scope: 'local',

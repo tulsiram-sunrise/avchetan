@@ -44,6 +44,7 @@ export {
   type FollowState,
   followProjects,
 } from './follow';
+export { type ScreenGoalProgress, type ScreenGoalState, screenGoalProgress } from './goals';
 export {
   bucketsFrom,
   type HourPiece,

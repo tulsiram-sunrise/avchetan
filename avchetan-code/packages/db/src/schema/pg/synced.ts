@@ -19,6 +19,7 @@ export const PG_SYNCED_TABLES = {
   screen_ignored_apps: S.screenIgnoredApps,
   preferences: S.preferences,
   app_icons: S.appIcons,
+  screen_goals: S.screenGoals,
 } as const;
 
 export type PgSyncedTableName = keyof typeof PG_SYNCED_TABLES;

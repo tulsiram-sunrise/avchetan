@@ -50,10 +50,11 @@ export const SCREEN_ACTIONS = {
         return activity;
       }),
   ),
-  /** **Ignore app**: the PC stops recording it, and its past time goes on every device. */
+  /** **Ignore app**: it is no longer recorded; its past time and goals go on every device. */
   'screen.ignoreApp': action(screenAppArgs, ({ store }, { app, appName }) =>
     store.write(async (tx) => {
       await store.repos.screenTime.ignoreApp(tx, app, appName);
+      await store.repos.screenGoals.removeApp(tx, app);
       return store.repos.screenTime.deleteApp(tx, app);
     }),
   ),
