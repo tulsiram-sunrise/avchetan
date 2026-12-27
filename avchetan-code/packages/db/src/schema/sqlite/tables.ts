@@ -287,6 +287,14 @@ export const preferences = sqliteTable('preferences', {
   value: text('value', { mode: 'json' }).$type<unknown>().notNull(),
 });
 
+/** Each app's icon, saved by a device that has the app (ADR-0041). */
+export const appIcons = sqliteTable('app_icons', {
+  ...syncColumns(),
+  app: text('app').notNull(),
+  png: text('png').notNull(),
+  contentHash: text('content_hash').notNull(),
+});
+
 // ----------------------------------------------------------- client-local tables
 
 export const syncOutbox = sqliteTable(

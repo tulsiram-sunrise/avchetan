@@ -105,3 +105,15 @@ export {
   SUGGEST_DAYS,
 } from './suggestions';
 export { contextNameOf, MAX_CONTEXT_NAME, NAMED_APP_GROUPS } from './title-names';
+export {
+  ANDROID_OWN_SCREENS,
+  readUsage,
+  USAGE_KEPT_MS,
+  type UsageEvent,
+  type UsageGap,
+  type UsageOptions,
+  type UsageRead,
+  type UsageState,
+  usageEventSchema,
+  usageStateSchema,
+} from './usage';

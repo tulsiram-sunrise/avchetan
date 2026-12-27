@@ -1,5 +1,5 @@
 import type { FocusBlock, ScreenBucket } from '@avchetan/db/sqlite';
-import { openTestStore } from '@avchetan/db/testing';
+import { openTestStore, testIconPng } from '@avchetan/db/testing';
 import { describe, expect, it } from 'vitest';
 import { dayScreenTimeQuery, unassignedScreenTimeQuery } from '../queries/screen-time';
 import { runWrite, type WriteContext } from '../writes/actions';
@@ -242,6 +242,8 @@ describe('the Screen time card’s writes', () => {
     await store.write((tx) =>
       store.repos.screenTime.addTime(tx, [on('2026-12-10'), on('2026-12-12'), on('2026-12-15')]),
     );
+    await store.write((tx) => store.repos.appIcons.save(tx, 'Code.exe', testIconPng('a')));
+    const icons = async () => (await store.repos.appIcons.list(store.db)).length;
     const left = async () =>
       (await store.repos.screenTime.listBuckets(store.db, '2026-01-01', '2026-12-31')).map(
         (bucket) => bucket.loggedDate,
@@ -252,8 +254,10 @@ describe('the Screen time card’s writes', () => {
     ).rejects.toThrow();
     await runWrite(context, 'screen.deleteRange', { from: '2026-12-11', to: '2026-12-15' });
     expect(await left()).toEqual(['2026-12-10']);
+    expect(await icons()).toBe(1);
     await runWrite(context, 'screen.deleteRange', { everything: true });
     expect(await left()).toEqual([]);
+    expect(await icons()).toBe(0);
   });
 
   it('deletes one day’s screen time', async () => {

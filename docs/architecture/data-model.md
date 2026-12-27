@@ -236,6 +236,17 @@ ID = `derivedId('screen_bucket', device_id, logged_date, hour, app in lower case
 ### `preferences` (v0.9.0)
 `key`, `value` (JSON, at most 4,096 characters). Choices that follow you to every device ([ADR-0040](../decisions/0040-themes-as-tokens-and-synced-preferences.md)); v0.9.0 has `appearance.theme`. ID = `derivedId('preference', key)`, so every device writes the same row and the last change wins. Sync checks only the key's form and the size; each key's own schema reads the value, so a value from a newer device passes on and reads as the default here.
 
+### `app_icons` (v0.10.0)
+Each app's icon, so every device can draw every app ([ADR-0041](../decisions/0041-app-icons-synced-table.md)).
+
+| Column | Type | Notes |
+|---|---|---|
+| `app` | text | As screen time names it: `Code.exe`, or an Android package name (`com.slack`) |
+| `png` | text | Base64 PNG, 48 × 48 px, at most 8 KB, checked by the repository and in sync |
+| `content_hash` | text | `derivedId('app_icon_png', png)`, so an unchanged icon isn't written again |
+
+ID = `derivedId('app_icon', app in lower case)`. A device saves the icons of its own apps, and replaces an icon only if it was the one that saved it, so two PCs with different versions of a program don't take turns. Deleting all screen time (*Everything*) deletes the icons too; a deleted row keeps no app, picture or hash, and the icon is saved again when the app is next recorded.
+
 ## Client-local tables
 
 | Table | Columns | Purpose |

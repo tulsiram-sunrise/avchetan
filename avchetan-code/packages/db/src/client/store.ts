@@ -33,6 +33,7 @@ import {
 import * as people from './people';
 import * as queries from './queries';
 import { activitiesRepo } from './repos/activities';
+import { appIconsRepo } from './repos/app-icons';
 import { categoriesRepo } from './repos/categories';
 import { contextRulesRepo } from './repos/context-rules';
 import { entitiesRepo } from './repos/entities';
@@ -120,6 +121,7 @@ export async function openClientStore(options: OpenClientStoreOptions) {
     routines: routinesRepo(deps),
     screenTime: screenTimeRepo(deps),
     preferences: preferencesRepo(deps),
+    appIcons: appIconsRepo(deps),
     conflicts: conflictsRepo(deps, rawLogs),
   };
   const repos = { ...baseRepos, extraction: extractionRepo(deps, baseRepos) };

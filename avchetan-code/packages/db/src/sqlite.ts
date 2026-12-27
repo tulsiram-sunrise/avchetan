@@ -100,6 +100,7 @@ export type {
 export * as queries from './client/queries';
 export { LIST_PAGE, TASK_GROUPS } from './client/queries';
 export type { Activity, ActivityEdit, NewActivity } from './client/repos/activities';
+export { type AppIcon, appIconId } from './client/repos/app-icons';
 export {
   type Category,
   SEED_CATEGORIES,
