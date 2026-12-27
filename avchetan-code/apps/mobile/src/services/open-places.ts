@@ -13,6 +13,7 @@ const SETTINGS_SCREENS: readonly (Place & { href: Href })[] = [
   ['ai-models', 'AI models', ['ai', 'models']],
   ['voice', 'Voice', []],
   ['brief', 'Daily brief', []],
+  ['screen-time', 'Screen time', ['usage', 'ignored']],
   ['learned', 'What Avchetan learned', []],
   ['app-lock', 'App lock', ['lock']],
   ['private-tags', 'Private tags', ['private']],

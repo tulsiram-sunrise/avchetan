@@ -20,13 +20,9 @@ export {
 } from './day';
 export {
   hasScreenTime,
-  isPlainScreenQuestion,
-  knownScreenApps,
-  type ScreenQuestion,
   type ScreenTotals,
-  screenAnswer,
+  screenAppLabel,
   screenFactsText,
-  screenQuestionOf,
   screenToolOutput,
   screenTotals,
 } from './facts';
@@ -58,6 +54,14 @@ export {
   screenDayOf,
   splitIntoHours,
 } from './hours';
+export { appRuleCovers, isPhoneApp, PHONE_FOLLOW_APPS, phoneRules } from './phone-apps';
+export {
+  isPlainScreenQuestion,
+  knownScreenApps,
+  type ScreenQuestion,
+  screenAnswer,
+  screenQuestionOf,
+} from './questions';
 export {
   type CollectorPort,
   createScreenRecorder,
@@ -95,6 +99,15 @@ export {
   screenScheduleSchema,
 } from './settings';
 export {
+  type DeviceSplit,
+  deviceSplitText,
+  hourBarTop,
+  onScreenText,
+  type ScreenHour,
+  screenHoursText,
+  screenHourText,
+} from './split';
+export {
   HIDDEN_SUGGESTIONS_SETTING,
   hideRuleSuggestion,
   ruleSuggestions,
@@ -118,6 +131,7 @@ export {
   usageEventSchema,
   usageStateSchema,
 } from './usage';
+export { usageGapText } from './usage-gap';
 export {
   createUsageRecorder,
   PHONE_NEVER_APPS_SETTING,

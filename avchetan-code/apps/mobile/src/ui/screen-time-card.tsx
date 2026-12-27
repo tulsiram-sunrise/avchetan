@@ -1,37 +1,43 @@
 import {
   type DayScreenTime,
+  deviceSplitText,
   displayAppName,
   focusTimesText,
-  type ScreenCardApp,
   type ScreenFocusBlock,
-  type ScreenProjectTime,
   screenDurationText,
 } from '@avchetan/core';
-
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useProjectList } from '../queries/collections';
 import { useDayScreenTime } from '../queries/days';
 import { useAction } from '../queries/entries';
+import { usePhoneGapText } from '../queries/screen-time';
 import { appTimeZone } from '../services/time-zone';
 import { usePalette } from '../theme/theme';
 import { Button, Failure } from './parts';
-import { AssignApp, RuleSuggestion } from './screen-time-assign';
+import { RuleSuggestion } from './screen-time-assign';
+import { ScreenTimeHours } from './screen-time-hours';
+import { ProjectRow } from './screen-time-projects';
 import { Text } from './text';
 
 /**
- * The PC's screen time on this day, synced (docs/product/screen-time.md#4-the-screen-time-card):
- * the same card as on the PC, collapsed. No card on a day without screen time; the phone records
- * none itself until v0.8.x, so it never offers to turn it on.
+ * The day's screen time from the PCs and this phone (docs/product/screen-time.md#4-the-screen-
+ * time-card, phone-screen-time.md §2): the same card as on the PC, collapsed. No card on a day
+ * without screen time, but a day the phone has a hole in says so.
  */
 export function ScreenTimeCard(props: { day: string; today: string; defaultOpen?: boolean }) {
   const { day, today } = props;
   const palette = usePalette();
   const screen = useDayScreenTime(day);
   const [open, setOpen] = useState(props.defaultOpen ?? false);
+  const gap = usePhoneGapText(day);
   const data = screen.data;
-  if (!data || (data.totalSec === 0 && data.focusBlocks.length === 0)) return null;
+  if (!data) return null;
+  if (data.totalSec === 0 && data.focusBlocks.length === 0) {
+    return gap ? <Text className="px-4 pt-4 text-sm text-inkMuted">{gap}</Text> : null;
+  }
+  const split = deviceSplitText(data.devices);
   return (
     <View>
       <Pressable
@@ -45,6 +51,8 @@ export function ScreenTimeCard(props: { day: string; today: string; defaultOpen?
         </Text>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={palette.inkMuted} />
       </Pressable>
+      {split ? <Text className="px-4 pb-1 text-sm text-inkMuted">{split}</Text> : null}
+      {gap ? <Text className="px-4 pb-1 text-sm text-inkMuted">{gap}</Text> : null}
       {day === today ? <RuleSuggestion today={today} /> : null}
       {open ? <Details day={day} today={today} data={data} /> : null}
     </View>
@@ -61,6 +69,7 @@ function Details(props: { day: string; today: string; data: DayScreenTime }) {
   const largest = Math.max(1, ...data.projects.map((project) => project.activeSec));
   return (
     <View className="gap-2 px-4">
+      <ScreenTimeHours hours={data.hours} devices={data.devices} />
       {data.projects.map((project) => (
         <ProjectRow
           key={project.projectId ?? 'none'}
@@ -89,133 +98,6 @@ function Details(props: { day: string; today: string; data: DayScreenTime }) {
         </Text>
       ) : null}
       <DeleteDay day={props.day} />
-    </View>
-  );
-}
-
-function ProjectRow(props: {
-  project: ScreenProjectTime;
-  name: string;
-  share: number;
-  today: string;
-}) {
-  const { project, name } = props;
-  const [open, setOpen] = useState(false);
-  return (
-    <View className="gap-1">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${name}, ${screenDurationText(project.activeSec)}`}
-        accessibilityHint="Shows its apps"
-        className="flex-row items-center gap-3 py-1"
-        onPress={() => setOpen(!open)}
-      >
-        <Text className="w-28 text-sm text-ink" numberOfLines={1}>
-          {name}
-        </Text>
-        <View className="h-2 flex-1 rounded bg-line">
-          <View
-            className="h-2 rounded bg-accent"
-            style={{ width: `${Math.round(props.share * 100)}%` }}
-          />
-        </View>
-        <Text className="w-20 text-right text-sm text-ink">
-          {screenDurationText(project.activeSec)}
-        </Text>
-      </Pressable>
-      {open
-        ? project.apps.map((app) => (
-            <AppRow
-              key={app.app.toLowerCase()}
-              app={app}
-              unassigned={project.projectId === null}
-              today={props.today}
-            />
-          ))
-        : null}
-    </View>
-  );
-}
-
-type AppStep = 'idle' | 'menu' | 'ignoring' | 'assigning';
-
-function AppRow(props: { app: ScreenCardApp; unassigned: boolean; today: string }) {
-  const { app } = props;
-  const name = displayAppName(app.app, app.appName);
-  const [step, setStep] = useState<AppStep>('idle');
-  const ignore = useAction('screen.ignoreApp');
-  return (
-    <View className="ml-4 gap-2">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${name}, ${screenDurationText(app.activeSec)}`}
-        accessibilityHint="Shows what you can do with this app"
-        className="flex-row items-center gap-2 py-1"
-        onPress={() => setStep(step === 'idle' ? 'menu' : 'idle')}
-      >
-        <Text className="flex-1 text-sm text-ink" numberOfLines={1}>
-          {name}
-        </Text>
-        <Text className="text-sm text-inkMuted">{screenDurationText(app.activeSec)}</Text>
-      </Pressable>
-      {app.names.length > 0 ? (
-        // Folders, solutions and design files from the title (ADR-0039).
-        <Text className="ml-2 text-xs text-inkMuted" numberOfLines={2}>
-          {app.names
-            .slice(0, 5)
-            .map(({ name: each, activeSec }) => `${each} ${screenDurationText(activeSec)}`)
-            .join(' · ')}
-          {app.names.length > 5 ? ' · …' : ''}
-        </Text>
-      ) : null}
-      {step === 'menu' ? (
-        <View className="flex-row flex-wrap gap-2">
-          {props.unassigned ? (
-            <Button
-              label="Assign to project"
-              accessibilityLabel={`Assign ${name} to a project`}
-              onPress={() => setStep('assigning')}
-            />
-          ) : null}
-          <Button
-            label="Ignore app"
-            accessibilityLabel={`Ignore ${name}`}
-            onPress={() => setStep('ignoring')}
-          />
-        </View>
-      ) : null}
-      {step === 'ignoring' ? (
-        <View className="gap-2">
-          <Text className="text-sm text-ink">
-            Ignore {name}? Avchetan stops counting it, and its past screen time is deleted on all
-            your devices. You can take it off the list in the PC’s Settings → Screen time.
-          </Text>
-          <View className="flex-row gap-2">
-            <Button
-              primary
-              label={ignore.isPending ? 'Ignoring…' : 'Ignore and delete'}
-              disabled={ignore.isPending}
-              onPress={() =>
-                ignore.mutate(
-                  { app: app.app, appName: app.appName },
-                  { onSuccess: () => setStep('idle') },
-                )
-              }
-            />
-            <Button label="Cancel" onPress={() => setStep('idle')} />
-          </View>
-          <Failure error={ignore.error} />
-        </View>
-      ) : null}
-      {step === 'assigning' ? (
-        <AssignApp
-          app={app}
-          names={app.names.map(({ name: each }) => each)}
-          today={props.today}
-          onDone={() => setStep('idle')}
-        />
-      ) : null}
     </View>
   );
 }

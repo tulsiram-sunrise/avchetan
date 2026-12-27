@@ -151,8 +151,8 @@ export function taskTools(context: ToolContext) {
     }),
     screen_time: tool({
       description:
-        'Screen time on the PC for a period: minutes on screen, by project, focus blocks and ' +
-        'minutes after 23:00 each night. Counted by the app, not written by the person.',
+        'Screen time on the PC and the phone for a period: minutes on screen, by project, ' +
+        'focus blocks and minutes after 23:00 each night. Counted by the app, not written by the person.',
       inputSchema: z.object({
         from: z.string().describe('YYYY-MM-DD'),
         to: z.string().describe('YYYY-MM-DD'),

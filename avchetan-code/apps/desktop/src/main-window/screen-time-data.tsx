@@ -4,9 +4,7 @@ import { useId, useState } from 'react';
 import { useToday } from '../queries/days';
 import { useAction } from '../queries/organize';
 import { useServices } from '../services-context';
-import { ActionError, fieldClass, QuietButton } from './ui';
-
-const dangerClass = 'rounded-lg bg-danger px-3 py-1 text-xs text-on-danger disabled:opacity-50';
+import { ActionError, dangerSmallClass, fieldClass, QuietButton } from './ui';
 
 /**
  * Settings → Screen time → **Ignored apps**: the synced list **Ignore app** on the card adds to
@@ -127,13 +125,13 @@ export function DeleteScreenTime() {
       </label>
       {backwards ? <p className="text-danger">The first day is after the last.</p> : null}
       <p>
-        This deletes the screen time on all your devices, from every PC. Activities you logged from
-        focus blocks stay. It can’t be undone.
+        This deletes the screen time on all your devices, from every PC and the phone. Activities
+        you logged from focus blocks stay. It can’t be undone.
       </p>
       <div className="flex gap-2">
         <button
           type="button"
-          className={dangerClass}
+          className={dangerSmallClass}
           disabled={remove.isPending || backwards || (range === 'dates' && (!from || !to))}
           onClick={() =>
             remove.mutate(range === 'everything' ? { everything: true } : { from, to }, {

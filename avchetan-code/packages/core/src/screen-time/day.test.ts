@@ -51,6 +51,31 @@ describe('summarizeScreenDay', () => {
     ]);
   });
 
+  it('keeps the PCs’ and the phone’s time apart, by hour and in the app list', () => {
+    const summary = summarizeScreenDay(
+      DAY,
+      [
+        bucket({ activeSec: 1200 }),
+        bucket({ hour: 9, app: 'com.slack', appName: 'Slack', activeSec: 3000 }),
+        bucket({ hour: 14, app: 'com.maps', appName: 'Maps', activeSec: 600 }),
+        bucket({ loggedDate: '2026-12-19', hour: 1, app: 'com.maps', activeSec: 900 }),
+      ],
+      [],
+      new Set(),
+    );
+    expect(summary.devices).toEqual({ pcSec: 1200, phoneSec: 3600 });
+    expect(summary.totalSec).toBe(4800);
+    expect(summary.hours).toHaveLength(24);
+    expect(summary.hours[9]).toEqual({ hour: 9, pcSec: 1200, phoneSec: 3000 });
+    expect(summary.hours[1]).toEqual({ hour: 1, pcSec: 0, phoneSec: 0 });
+    // The PCs' apps first, though the phone's Slack has more time.
+    expect(summary.projects[0]?.apps.map((app) => [app.appName, app.onPhone])).toEqual([
+      ['Visual Studio Code', false],
+      ['Slack', true],
+      ['Maps', true],
+    ]);
+  });
+
   it('counts the night from 23:00 to 04:00 the next morning as late, only this day in totals', () => {
     const summary = summarizeScreenDay(
       DAY,

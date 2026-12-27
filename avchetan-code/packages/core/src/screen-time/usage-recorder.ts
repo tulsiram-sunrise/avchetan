@@ -2,6 +2,7 @@ import { appIconPngSchema } from '@avchetan/db';
 import { type ClientStore, defineSetting } from '@avchetan/db/sqlite';
 import { createLogger, type TimeZone } from '@avchetan/shared';
 import { z } from 'zod';
+import { PHONE_FOLLOW_APPS } from './phone-apps';
 import { loadScreenTimeSettings, saveScreenTimeSettings } from './settings';
 import {
   PHONE_PASSWORD_MANAGERS,
@@ -93,9 +94,9 @@ export function createUsageRecorder({ store, usage, timeZone, nowMs }: UsageReco
     });
   }
 
-  async function read(): Promise<UsageReadResult> {
-    const { enabled } = await loadScreenTimeSettings(store);
-    if (!enabled) return { status: 'off', buckets: 0 };
+  async function read(final = false): Promise<UsageReadResult> {
+    const settings = await loadScreenTimeSettings(store);
+    if (!settings.enabled) return { status: 'off', buckets: 0 };
     if (!usage.hasAccess()) return { status: 'no_access', buckets: 0 };
 
     const startedMs = Date.now();
@@ -117,6 +118,12 @@ export function createUsageRecorder({ store, usage, timeZone, nowMs }: UsageReco
       ignoredApps: ignored.map((row) => row.app),
       rules,
       labels,
+      follow: {
+        apps: PHONE_FOLLOW_APPS,
+        maxMs: settings.followMin * 60_000,
+        gapMs: settings.followMin * 60_000,
+      },
+      final,
     });
     await store.write(async (tx) => {
       const now = store.clock.now();
@@ -143,7 +150,7 @@ export function createUsageRecorder({ store, usage, timeZone, nowMs }: UsageReco
    */
   async function setEnabled(enabled: boolean): Promise<void> {
     // What was used until now, while it was still on.
-    if (!enabled) await read().catch(() => log.warn('could not read the last screen time'));
+    if (!enabled) await read(true).catch(() => log.warn('could not read the last screen time'));
     // Before the switch: once it is on, a read must find where to start.
     else {
       const start = { readUntilMs: nowMs(), front: null };
@@ -153,7 +160,7 @@ export function createUsageRecorder({ store, usage, timeZone, nowMs }: UsageReco
   }
 
   return {
-    read: () => serial(read),
+    read: () => serial(() => read()),
     setEnabled: (enabled: boolean) => serial(() => setEnabled(enabled)),
   };
 }

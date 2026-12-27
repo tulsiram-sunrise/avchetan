@@ -40,6 +40,7 @@ import { DownloadBanner } from '../../src/ui/download-banner';
 import { SectionTitle } from '../../src/ui/parts';
 import { RecoveryKeyBanner } from '../../src/ui/recovery-key';
 import { ScreenTimeCard } from '../../src/ui/screen-time-card';
+import { ScreenTimeOffer } from '../../src/ui/screen-time-offer';
 import { SummaryRow } from '../../src/ui/summary-row';
 import { SyncWarningBanner } from '../../src/ui/sync-warning-banner';
 import { TaskRow } from '../../src/ui/task-row';
@@ -219,6 +220,7 @@ function DayContent(props: { day: string; today: string; entryInView: string | n
       ) : null}
       <DayCoverageCard day={day} today={today} />
       <ChoreCard day={day} />
+      {day === today ? <ScreenTimeOffer /> : null}
       {day <= today ? <ScreenTimeCard day={day} today={today} /> : null}
       {overdue.length > 0 ? <OverdueTasks rows={overdue} /> : null}
       {groups.map((group) => (

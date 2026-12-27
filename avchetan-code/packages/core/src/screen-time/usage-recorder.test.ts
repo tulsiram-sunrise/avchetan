@@ -59,10 +59,11 @@ describe('phone usage recorder', () => {
     const { store, phone, recorder, saved, at } = await setup();
     await recorder.setEnabled(true);
     phone.events = [front('com.slack', 1), off(21)];
-    at(11);
+    // Longer than a visit that waits to follow a project (10 min).
+    at(12);
     // Asked twice at once, as the background task and opening the app can.
     await Promise.all([recorder.read(), recorder.read()]);
-    expect(await saved()).toEqual([['Slack', 10]]);
+    expect(await saved()).toEqual([['Slack', 11]]);
     at(30);
     await recorder.read();
     await recorder.read();

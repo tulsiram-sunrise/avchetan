@@ -75,6 +75,24 @@ describe('ScreenTimeCard', () => {
     );
   });
 
+  it('shows the PC’s and the phone’s part, by hour and in the app list', async () => {
+    const { store } = await openTestStore();
+    await store.write((tx) =>
+      store.repos.screenTime.addTime(tx, [
+        part(),
+        { ...part({ app: 'com.slack' }), appName: 'Slack', activeSec: 1800 },
+      ]),
+    );
+    renderCard(store);
+    fireEvent.click(await screen.findByRole('button', { name: /Screen time · 1 h 20 min/ }));
+    expect(screen.getByText('PC 50 min · Phone 30 min')).toBeTruthy();
+    expect(screen.getByRole('img', { name: /09:00–10:00: PC 50 min · Phone 30 min/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /No project, 1 h 20 min/ }));
+    const phone = screen.getByRole('list', { name: 'Phone apps in No project' });
+    expect(phone.textContent).toContain('Slack');
+    expect(phone.textContent).not.toContain('Figma');
+  });
+
   it('asks before ignoring an app', async () => {
     const { store } = await openTestStore();
     await store.write((tx) => store.repos.screenTime.addTime(tx, [part()]));

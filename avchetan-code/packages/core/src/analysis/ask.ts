@@ -6,15 +6,13 @@ import { buildSystem, FINAL_STEP_NOTE } from '../prompts/analysis.v2';
 import type { ModelConfig } from '../providers/config';
 import { modelTimeoutError, toLlmError } from '../providers/errors';
 import { PROVIDER_ADAPTERS } from '../providers/registry';
+import { hasScreenTime, screenToolOutput, screenTotals } from '../screen-time/facts';
 import {
-  hasScreenTime,
   isPlainScreenQuestion,
   knownScreenApps,
   screenAnswer,
   screenQuestionOf,
-  screenToolOutput,
-  screenTotals,
-} from '../screen-time/facts';
+} from '../screen-time/questions';
 import { type Gathered, gatherEntries, gatherLookups, type Lookup } from './gather';
 import {
   type CategoryName,
