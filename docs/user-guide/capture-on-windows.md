@@ -165,7 +165,7 @@ Open Avchetan (tray icon → **Open Avchetan**). The menu has **Today**, **Plan*
 - **Screen time:** a day's [screen time](screen-time.md), opened; ← and → or the date go back through earlier days.
 - **Categories:** rename, merge or archive them. The AI adds a category, marked **New**, only when nothing fits; press **Keep** or merge it into another.
 - **Tags:** merge or recolor them, or click one to open [its page](#tag-and-project-pages), where you can rename or nest it (`health/knee`). Tags also show under each entry on **Today**; click one to open its page.
-- **Projects:** list what you're working on. Entries are linked to a project only if it's listed here. Click a project to open [its page](#tag-and-project-pages), where you can rename it.
+- **Projects:** list what you're working on. Entries are linked to a project only if it's listed here. Click a project to open [its page](#tag-and-project-pages), where you can rename it. **Archive** puts away one you're done with; **Undo** at the bottom of the window takes it back for 10 seconds. Later, open **Archived** under the list and click **Restore** (from v0.10.1), or add a project with the same name. Its entries, screen time, goals and words are kept.
 
 ![The main window's Today page: the week pinned at the top with coloured dots under each date, the month and year above it, and today's summary, overdue, due and done tasks, and entries](images/capture-on-windows-today.png)
 

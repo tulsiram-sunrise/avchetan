@@ -200,6 +200,10 @@ const WRITES: Record<string, Write> = {
 
   'projects.create': (s, tx) => s.repos.projects.create(tx, { name: 'Kitchen' }),
   'projects.rename': (s, tx, f) => s.repos.projects.rename(tx, f.project.id, 'Backyard'),
+  'projects.restore': async (s, tx, f) => {
+    await s.repos.projects.archive(tx, f.project.id);
+    return s.repos.projects.restore(tx, f.project.id);
+  },
   'projects.softDelete': (s, tx, f) => s.repos.projects.softDelete(tx, f.project.id),
 
   'tags.ensurePath': (s, tx) => s.repos.tags.ensurePath(tx, 'reading/novels'),

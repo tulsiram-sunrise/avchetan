@@ -1,13 +1,15 @@
 import type { Project } from '@avchetan/db/sqlite';
 import { useState } from 'react';
-import { useAction, useProjects } from '../queries/organize';
+import { useAction, useArchivedProjects, useProjects } from '../queries/organize';
 import { CollectionPage } from './collection-page';
 import { RecognitionWordsField } from './recognition-words-field';
 import { ActionError, EditableText, fieldClass, panelClass, QuietButton } from './ui';
+import { useUndo } from './undo-bar';
 
 function ProjectLine(props: { project: Project; onOpen: () => void }) {
   const { project } = props;
   const archive = useAction('project.archive');
+  const undo = useUndo();
   return (
     <li className="flex flex-col gap-1 px-4 py-2.5 text-sm">
       <div className="flex items-center gap-2">
@@ -23,10 +25,52 @@ function ProjectLine(props: { project: Project; onOpen: () => void }) {
             <p className="text-xs text-ink-muted">{project.description}</p>
           ) : null}
         </div>
-        <QuietButton onClick={() => archive.mutate({ id: project.id })}>Archive</QuietButton>
+        <QuietButton
+          label={`Archive ${project.name}`}
+          onClick={() =>
+            undo.later({
+              key: project.id,
+              message: `Archived ${project.name}`,
+              commit: async () => void (await archive.mutateAsync({ id: project.id })),
+            })
+          }
+        >
+          Archive
+        </QuietButton>
       </div>
-      <ActionError errors={[archive.error]} />
     </li>
+  );
+}
+
+/** What was archived, closed to begin with, each with **Restore**. */
+function ArchivedProjects() {
+  const archived = useArchivedProjects();
+  const restore = useAction('project.restore');
+  const rows = archived.data ?? [];
+  if (rows.length === 0) return <ActionError errors={[archived.error]} />;
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer text-ink-muted">Archived ({rows.length})</summary>
+      <p className="my-2 text-ink-muted">
+        The AI doesn't link new entries to these. They keep what they have, and their words and
+        rules for screen time still count.
+      </p>
+      <ul className={panelClass}>
+        {rows.map((project) => (
+          <li key={project.id} className="flex items-center gap-2 px-4 py-2.5">
+            <span className="min-w-0 flex-1">{project.name}</span>
+            <QuietButton
+              label={`Restore ${project.name}`}
+              disabled={restore.isPending}
+              onClick={() => restore.mutate({ id: project.id })}
+            >
+              Restore
+            </QuietButton>
+          </li>
+        ))}
+      </ul>
+      <ActionError errors={[restore.error]} />
+    </details>
   );
 }
 
@@ -41,7 +85,9 @@ export function ProjectsPage(props: {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [openId, setOpenId] = useState<string | null>(props.requestedProject ?? null);
+  const undo = useUndo();
   const all = projects.data ?? [];
+  const shown = all.filter((project) => !undo.isHidden(project.id));
 
   if (openId) {
     return (
@@ -62,9 +108,9 @@ export function ProjectsPage(props: {
         Entries are linked to a project only if it's listed here. The description helps the AI
         recognize it. Click a project to see its entries, totals and tasks, and to rename it.
       </p>
-      {all.length > 0 ? (
+      {shown.length > 0 ? (
         <ul className={panelClass}>
-          {all.map((project) => (
+          {shown.map((project) => (
             <ProjectLine key={project.id} project={project} onOpen={() => setOpenId(project.id)} />
           ))}
         </ul>
@@ -107,6 +153,7 @@ export function ProjectsPage(props: {
         </button>
       </form>
       <ActionError errors={[create.error]} />
+      <ArchivedProjects />
     </div>
   );
 }

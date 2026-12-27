@@ -509,7 +509,7 @@ Days (one PR each, merged before the next): 1 ADR-0041, the `app_icons` table, t
 
 ## v0.10.1 — Screen time goals and Find my PC
 
-Moved out of v0.10.0 on 2026-12-26 ([R45](open-questions.md#resolved)) so the phone's screen time shipped first. **Planned in detail 2026-12-27** ([R46](open-questions.md#resolved); spec [screen time goals](product/screen-time-goals.md), [ADR-0042](decisions/0042-screen-goals-synced-table.md)); nine steps, one PR each.
+Moved out of v0.10.0 on 2026-12-26 ([R45](open-questions.md#resolved)) so the phone's screen time shipped first. **Planned in detail 2026-12-27** ([R46](open-questions.md#resolved); spec [screen time goals](product/screen-time-goals.md), [ADR-0042](decisions/0042-screen-goals-synced-table.md)); nine steps, one PR each, all ✅ 2026-12-27 (version 0.10.1).
 
 - **Goals and soft limits** for an app, a project or the total (all screens, the phone or the PC): *YouTube at most 30 min a day*, *Engineering at least 3 h*. Every day. Each goal chooses where it shows: the card and the widget (on), and a notification when it is passed or reached (off; once a day per goal on each device you use). Nothing is ever blocked.
 - **Unlogged time in the daily brief:** *Engineering: 4 h on screen, 1 h logged*, with that project's unlogged focus blocks, each with a one-tap **Log**. Drawn live on the device, so it isn't part of the saved brief.

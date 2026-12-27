@@ -73,6 +73,39 @@ describe('categories', () => {
 });
 
 describe('projects', () => {
+  it('lists an archived project apart, and restores it', async () => {
+    const { store } = await openTestStore();
+    const { projects } = store.repos;
+    const names = async () => ({
+      active: (await projects.listActive(store.db)).map((project) => project.name),
+      archived: (await projects.listArchived(store.db)).map((project) => project.name),
+    });
+    const { id } = await store.write((tx) => projects.create(tx, { name: 'Garden' }));
+    await store.write((tx) => projects.archive(tx, id));
+    expect(await names()).toEqual({ active: [], archived: ['Garden'] });
+
+    await store.write((tx) => projects.restore(tx, id));
+    expect(await names()).toEqual({ active: ['Garden'], archived: [] });
+  });
+
+  it('brings an archived project back when its name is added again', async () => {
+    const { store } = await openTestStore();
+    const { projects } = store.repos;
+    const first = await store.write((tx) =>
+      projects.create(tx, { name: 'Garden', description: 'Beds and pots' }),
+    );
+    await store.write((tx) => projects.archive(tx, first.id));
+
+    const again = await store.write((tx) => projects.create(tx, { name: 'garden' }));
+
+    expect(again).toMatchObject({
+      id: first.id,
+      name: 'Garden',
+      description: 'Beds and pots',
+      archivedAt: null,
+    });
+  });
+
   it('derives IDs from the slug so offline creations on two devices converge', async () => {
     const a = await openTestStore();
     const b = await openTestStore({ newId: () => crypto.randomUUID() });

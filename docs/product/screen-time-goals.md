@@ -134,9 +134,9 @@ One PR per step, merged before the next.
 4. ✅ (2026-12-27) **Unlogged time in the brief** on both apps (`unloggedTimeQuery` in core, `brief-on-screen.tsx` in each app).
 5. ✅ (2026-12-27) **Browser help:** the site list (`work-sites.ts`), minutes per site (`site-time.ts`), the new suggestion (`browser-suggestions.ts`), the switch, deleting.
 6. ✅ (2026-12-27) **The PC's broadcast:** the payload (`packages/sync/src/nearby.ts`), Windows' publisher (`nearby.rs`), the switch and the button (`hub-nearby.tsx`).
-7. ✅ (2026-12-27) **The phone's search:** the `hub-nearby` module, the button (`find-my-pc.tsx`), permission, the messages. Tried on the emulator with a simulated broadcast; still to try with the real PC and phone, before the release.
+7. ✅ (2026-12-27) **The phone's search:** the `hub-nearby` module, the button (`find-my-pc.tsx`), permission, the messages. Tried on the emulator with a simulated broadcast, and with a real PC and phone in Step 9.
 8. ✅ (2026-12-27) **The guide, privacy and a review:** Screen time, Daily brief, Pair your phone, Privacy, Troubleshooting, *Updating to v0.10.1* (the hub first: a new synced table), screen-reader names, pictures. The review found three things, all fixed: Edge writes *GitHub and 3 more pages* in a title when a window has more tabs, which hid the site; and task and chore notifications showed names with the app lock on, against [its spec](app-lock.md). And pairing during the phone's setup opened setup a second time, from its first page (since v0.6.0).
-9. **Test build and release.**
+9. ✅ (2026-12-27) **Test build and release** (version 0.10.1; test build 1 is Release run 52140254947, tried on the PC and the phone: Bluetooth, a goal and its notification, a reminder with the app lock on, linking a browser). It showed that an archived project had no way back: the PC now has **Undo** after **Archive**, and an **Archived** list with **Restore**.
 
 **v0.10.2**
 1. **ADR-0043, the purge on the hub:** the worker, what the pull reports, the Devices list's line; property tests with several devices.
