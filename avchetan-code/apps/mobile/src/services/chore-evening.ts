@@ -15,6 +15,7 @@ import {
 } from '@avchetan/shared';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import { loadAppLock } from './app-lock';
 import { loadPhoneRing } from './task-reminders';
 import { appTimeZone } from './time-zone';
 
@@ -70,8 +71,9 @@ export async function scheduleChoreEvening(store: ClientStore): Promise<void> {
     const now = store.clock.now();
     const today = localDate(now, timeZone);
     const id = `${ID_PREFIX}${today}`;
-    const [ring, settings, days, permission] = await Promise.all([
+    const [ring, lock, settings, days, permission] = await Promise.all([
       loadPhoneRing(store),
+      loadAppLock(store),
       loadChoreEveningSettings(store),
       store.repos.routines.daysOn(store.db, today),
       Notifications.getPermissionsAsync(),
@@ -79,7 +81,14 @@ export async function scheduleChoreEvening(store: ClientStore): Promise<void> {
     // Only a phone that rings for reminders sends it (§4).
     const notice =
       ring && permission.granted
-        ? planChoreEvening({ today, now, timeZone, settings, open: openChores(days) })
+        ? planChoreEvening({
+            today,
+            now,
+            timeZone,
+            settings,
+            open: openChores(days),
+            hideNames: lock.enabled,
+          })
         : null;
     if (!notice) {
       await Notifications.cancelScheduledNotificationAsync(id);

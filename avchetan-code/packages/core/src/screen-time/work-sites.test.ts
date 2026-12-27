@@ -5,6 +5,8 @@ describe('workSiteOf', () => {
   it.each([
     ['Pull request #5 · acme/shop · GitHub - Google Chrome', 'GitHub'],
     ['Budget 2027 - Google Sheets - Personal - Microsoft\u200b Edge', 'Google Sheets'],
+    ['acme/shop · GitHub and 3 more pages - Personal - Microsoft\u200b Edge', 'GitHub'],
+    ['Plan - Google Docs and 1 more page - Work - Microsoft\u200b Edge', 'Google Docs'],
     ['[SHOP-12] Fix the cart - Jira — Mozilla Firefox', 'Jira'],
     ['Team notes | Notion', 'Notion'],
     ['Jira import fails · Issue #3 · GitHub - Brave', 'GitHub'],

@@ -1,6 +1,8 @@
 import { saveRingSetting } from '@avchetan/core';
 import { openTestStore } from '@avchetan/db/testing';
+import { DEFAULT_APP_LOCK } from '@avchetan/shared';
 import { describe, expect, it } from 'vitest';
+import { saveAppLock } from './app-lock';
 import { createReminderChecker } from './reminders';
 
 const START = '2026-11-20T09:00:00.000Z';
@@ -52,6 +54,15 @@ describe('PC reminders (§7)', () => {
     // The app starts again: what was shown stays shown.
     const again = createReminderChecker({ store, notify: async (title) => void shown.push(title) });
     expect(await again.check()).toBe(0);
+  });
+
+  it('names no task while the app lock is on', async () => {
+    const { store, shown, remind, checker, advance } = await setup();
+    await saveAppLock(store, { ...DEFAULT_APP_LOCK, enabled: true });
+    await remind('Call the dentist', '2026-11-20T09:01:00.000Z');
+    advance(2 * MINUTE);
+    expect(await checker().check()).toBe(1);
+    expect(shown).toEqual(['Reminder: a task']);
   });
 
   it('skips a done task', async () => {

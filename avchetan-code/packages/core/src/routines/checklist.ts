@@ -85,7 +85,8 @@ const NAMED_IN_BODY = 3;
 
 /**
  * Whether today's evening notification is wanted, and what it says: only when it's on, the time
- * is still ahead and some chore is unticked. One notification for all of them, never one each.
+ * is still ahead and some chore is unticked. One notification for all of them, never one each. With
+ * the app lock on (`hideNames`) it only counts them.
  */
 export function planChoreEvening(input: {
   today: LocalDate;
@@ -93,6 +94,7 @@ export function planChoreEvening(input: {
   timeZone: TimeZone;
   settings: ChoreEveningSettings;
   open: readonly RoutineOnDay[];
+  hideNames: boolean;
 }): ChoreEveningNotice | null {
   const { settings, open } = input;
   if (!settings.enabled || open.length === 0) return null;
@@ -101,9 +103,10 @@ export function planChoreEvening(input: {
   const titles = open.map((row) => row.routine.title);
   const named = titles.slice(0, NAMED_IN_BODY).join(', ');
   const more = titles.length - NAMED_IN_BODY;
+  const names = input.hideNames ? '' : `${more > 0 ? `${named} and ${more} more` : named}. `;
   return {
     at,
     title: titles.length === 1 ? '1 chore left today' : `${titles.length} chores left today`,
-    body: `${more > 0 ? `${named} and ${more} more` : named}. Tap to tick ${titles.length === 1 ? 'it' : 'them'} off.`,
+    body: `${names}Tap to tick ${titles.length === 1 ? 'it' : 'them'} off.`,
   };
 }

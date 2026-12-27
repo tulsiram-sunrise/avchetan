@@ -46,19 +46,23 @@ export type ReminderRow = {
 
 export type ReminderNotice = { taskId: string; at: UtcInstant; title: string; body: string };
 
-/** What a reminder says. A private task's title is never shown. */
-export function reminderNotice(row: ReminderRow): ReminderNotice | null {
+/**
+ * What a reminder says. A private task's title is never shown, and no task's while the app lock
+ * is on (`hideNames`): anyone can read a notification without unlocking.
+ */
+export function reminderNotice(row: ReminderRow, hideNames: boolean): ReminderNotice | null {
   if (!row.task.remindAt) return null;
+  const title = row.private ? 'Reminder: a private task' : row.task.title;
   return {
     taskId: row.task.id,
     at: row.task.remindAt as UtcInstant,
-    title: row.private ? 'Reminder: a private task' : row.task.title,
+    title: hideNames ? 'Reminder: a task' : title,
     body: 'Tap to open it in Tasks.',
   };
 }
 
-export function planReminders(rows: readonly ReminderRow[]): ReminderNotice[] {
-  return rows.map(reminderNotice).filter((notice) => notice !== null);
+export function planReminders(rows: readonly ReminderRow[], hideNames: boolean): ReminderNotice[] {
+  return rows.map((row) => reminderNotice(row, hideNames)).filter((notice) => notice !== null);
 }
 
 /**
@@ -68,12 +72,12 @@ export function planReminders(rows: readonly ReminderRow[]): ReminderNotice[] {
 export function dueReminders(
   rows: readonly ReminderRow[],
   now: UtcInstant,
-  lateLimitMs = PC_LATE_LIMIT_MS,
+  hideNames: boolean,
 ): ReminderNotice[] {
   const nowMs = Date.parse(now);
-  return planReminders(rows).filter((notice) => {
+  return planReminders(rows, hideNames).filter((notice) => {
     const at = Date.parse(notice.at);
-    return at <= nowMs && nowMs - at <= lateLimitMs;
+    return at <= nowMs && nowMs - at <= PC_LATE_LIMIT_MS;
   });
 }
 

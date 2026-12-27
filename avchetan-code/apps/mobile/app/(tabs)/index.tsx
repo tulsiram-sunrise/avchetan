@@ -94,9 +94,12 @@ function useFirstRun() {
     queryFn: () => needsSetup(store),
   });
   const recovery = useRecoveryState();
+  // Apart from the key's: pairing during setup settles the key, which must not open setup again.
   useEffect(() => {
     if (first.data) router.push('/setup');
-    else if (first.data === false && recovery.data === 'show_once') router.push('/recovery-key');
+  }, [first.data]);
+  useEffect(() => {
+    if (first.data === false && recovery.data === 'show_once') router.push('/recovery-key');
   }, [first.data, recovery.data]);
 }
 

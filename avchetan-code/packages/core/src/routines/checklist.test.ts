@@ -67,11 +67,17 @@ describe('instantAt', () => {
 describe('planChoreEvening', () => {
   const morning = '2026-11-20T04:00:00.000Z';
   const open = [row('Water plants', 'confirm', 'open')];
+  const base = {
+    today: TODAY,
+    now: morning,
+    timeZone: ZONE,
+    settings: ON,
+    open,
+    hideNames: false,
+  };
 
   it('plans one notification at the evening time', () => {
-    expect(
-      planChoreEvening({ today: TODAY, now: morning, timeZone: ZONE, settings: ON, open }),
-    ).toEqual({
+    expect(planChoreEvening(base)).toEqual({
       at: '2026-11-20T14:30:00.000Z',
       title: '1 chore left today',
       body: 'Water plants. Tap to tick it off.',
@@ -80,19 +86,18 @@ describe('planChoreEvening', () => {
 
   it('names three chores and counts the rest', () => {
     const five = ['A', 'B', 'C', 'D', 'E'].map((title) => row(title, 'confirm', 'open'));
-    const notice = planChoreEvening({
-      today: TODAY,
-      now: morning,
-      timeZone: ZONE,
-      settings: ON,
-      open: five,
-    });
+    const notice = planChoreEvening({ ...base, open: five });
     expect(notice?.title).toBe('5 chores left today');
     expect(notice?.body).toBe('A, B, C and 2 more. Tap to tick them off.');
   });
 
+  it('only counts them while the app lock is on', () => {
+    const notice = planChoreEvening({ ...base, hideNames: true });
+    expect(notice?.title).toBe('1 chore left today');
+    expect(notice?.body).toBe('Tap to tick it off.');
+  });
+
   it('plans nothing when off, all ticked, or the time has passed', () => {
-    const base = { today: TODAY, now: morning, timeZone: ZONE, settings: ON, open };
     expect(planChoreEvening({ ...base, settings: { ...ON, enabled: false } })).toBeNull();
     expect(planChoreEvening({ ...base, open: [] })).toBeNull();
     expect(planChoreEvening({ ...base, now: '2026-11-20T14:30:00.000Z' })).toBeNull();

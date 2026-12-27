@@ -28,6 +28,9 @@ const SITES: ReadonlyMap<string, string> = new Map(
 /** Incognito, InPrivate and Firefox's private windows say so in their titles. */
 const PRIVATE_WINDOW = /\b(?:incognito|inprivate|private browsing)\b/i;
 
+/** Edge counts the window's other tabs after the page's title. */
+const MORE_PAGES = / and \d+ more pages?$/i;
+
 /**
  * The listed site a browser title names, as a part of its own (`Pull request #5 · GitHub - Google
  * Chrome`), so *Linear algebra* isn't Linear. The last one wins: sites put their name at the end.
@@ -37,7 +40,7 @@ export function workSiteOf(title: string): string | null {
   if (PRIVATE_WINDOW.test(title)) return null;
   const parts = title.split(/\s+[-–—|·•]\s+/);
   for (const part of parts.reverse()) {
-    const site = SITES.get(part.trim().toLowerCase());
+    const site = SITES.get(part.trim().replace(MORE_PAGES, '').toLowerCase());
     if (site) return site;
   }
   return null;

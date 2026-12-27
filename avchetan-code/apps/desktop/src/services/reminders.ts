@@ -9,6 +9,7 @@ import {
   type UtcInstant,
 } from '@avchetan/shared';
 import { z } from 'zod';
+import { loadAppLock } from './app-lock';
 
 const log = createLogger('reminders');
 
@@ -52,7 +53,8 @@ export function createReminderChecker(deps: {
       }
       const after = since > earliest ? since : earliest;
       const rows = await store.repos.tasks.reminders(store.db, after, 50);
-      const due = dueReminders(rows, now).slice(-MOST_AT_ONCE);
+      const { enabled: hideNames } = await loadAppLock(store);
+      const due = dueReminders(rows, now, hideNames).slice(-MOST_AT_ONCE);
       since = now;
       if (due.length === 0) return 0;
       for (const notice of due) {
