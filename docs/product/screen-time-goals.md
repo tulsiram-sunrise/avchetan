@@ -1,6 +1,6 @@
 # Screen time goals, unlogged time, browser help, Find my PC, and folding old hours (v0.10.1, v0.10.2)
 
-**Status:** planned in detail 2026-12-27 ([R46](../open-questions.md#resolved)), building on [R34](../open-questions.md#resolved) and [R45](../open-questions.md#resolved). Roadmap: [v0.10.1](../roadmap.md#v0101--screen-time-goals-and-find-my-pc) and [v0.10.2](../roadmap.md#v0102--folding-old-screen-time). Architecture: [ADR-0042](../decisions/0042-screen-goals-synced-table.md) (goals), [ADR-0043](../decisions/0043-folding-and-purging-screen-time.md) (folding and the purge). Screen time itself: [v0.8.0](screen-time.md), [v0.8.1](screen-time-projects.md), [v0.10.0](phone-screen-time.md).
+**Status:** v0.10.1 (§1–4) complete, released 2026-12-28 ([v0.10.1](https://github.com/tulsiram-sunrise/avchetan/releases/tag/v0.10.1)); v0.10.2 (§5–6) is next. Planned in detail 2026-12-27 ([R46](../open-questions.md#resolved)), building on [R34](../open-questions.md#resolved) and [R45](../open-questions.md#resolved). Roadmap: [v0.10.1](../roadmap.md#v0101--screen-time-goals-and-find-my-pc) and [v0.10.2](../roadmap.md#v0102--folding-old-screen-time). Architecture: [ADR-0042](../decisions/0042-screen-goals-synced-table.md) (goals), [ADR-0043](../decisions/0043-folding-and-purging-screen-time.md) (folding and the purge). Screen time itself: [v0.8.0](screen-time.md), [v0.8.1](screen-time-projects.md), [v0.10.0](phone-screen-time.md).
 
 ## Why
 
