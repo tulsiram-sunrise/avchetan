@@ -1,6 +1,6 @@
 # Screen time
 
-Avchetan can count how long each app is in front on your PC, hour by hour and by project, and notice the stretches you spend focused on one thing. It is **off until you turn it on**.
+Avchetan can count how long each app is in front on your PC and your phone, hour by hour and by project, and notice the stretches you spend focused on one thing. It is **off until you turn it on**.
 
 ## What is kept, and what isn't
 
@@ -21,9 +21,23 @@ Any time later:
 
 Untick it to stop. What was already recorded stays until you delete it.
 
+## On the phone
+
+The phone can count its own screen time too (from v0.10.0). **Today** on the phone asks once: *See your phone's screen time too?* Tap **Turn on**, or **Not now** to hide it for good. Any time later:
+
+1. Open **More → Screen time settings**.
+2. Turn on **Count this phone's screen time**.
+3. If it says *Usage access is off*, tap **Open settings**, turn it on for **Avchetan**, and go back.
+
+- **What it counts:** how long each app is open, from the moment you turn it on. Android tells Avchetan only which app was open, never what was in it. Watching a video counts.
+- **Never counted:** the home screen, Android's own screens, Avchetan itself and password managers.
+- **When it shows:** each time you open Avchetan, and now and then in the background. Android keeps about a week of this, so if Avchetan doesn't run for longer, the card says *The phone didn't record from 2 March to 9 March*.
+- **Ignored apps** on the same screen is the list all your devices share. **Ignore an app…** adds one of the phone's apps, even before you use it; **Take off** counts it again from then on.
+- **Projects:** a rule for a program on the PC also covers the phone's app of the same name, so *Slack → Engineering* counts Slack on both. For any other app, use **Assign to project** on the card. A short visit (up to 10 minutes) to a browser, files, notes, Teams or Slack counts for the project of the app you were in just before.
+
 ## The settings
 
-All in **Settings → Screen time**:
+All in **Settings → Screen time** on the PC:
 
 - **When it records:** **Always**, or **Only these hours**: tick the days and set a start and an end, for example Monday to Friday from 09:00 to 19:00. An end earlier than the start runs past midnight (22:00 to 02:00). Outside these hours nothing is recorded, not even kept in memory.
 - **Count me as away after:** 1, 3 (the default), 5 or 10 minutes without keyboard or mouse. While you're away nothing counts, and the time counts only up to your last keypress or mouse move, not up to when Avchetan noticed.
@@ -39,7 +53,7 @@ These work whether or not this PC records:
 
 - **Ignored apps:** the apps you chose **Ignore app** for, the same list on every device. **Take off** counts the app again from now on; the time deleted when you ignored it doesn't come back.
 - **Suggestions:** apps, or folders in an editor, with more than 2 hours and no project in the last 7 days, each with **Link** and **Not this app** (or **Not this name**) ([Link an app to a project](#link-an-app-to-a-project)).
-- **Delete screen time…:** choose **These days** (from one date to another) or **Everything**, then **Delete**. It deletes the screen time on all your devices, from every PC. Activities you logged from focus blocks stay.
+- **Delete screen time…:** choose **These days** (from one date to another) or **Everything**, then **Delete**. It deletes the screen time on all your devices, from every PC and the phone. Activities you logged from focus blocks stay.
 
 ## Pause it, or forget the last hour
 
@@ -50,9 +64,10 @@ Right-click the tray icon:
 
 ## The Screen time card on Today
 
-Each day on **Today** on the PC and the phone has a **Screen time** card with the day's total from all your PCs, on the PC and on your phone (the phone shows the PC's time once it has synced; it doesn't count its own). Click or tap it to open it. On the PC, **Insights → Screen time** (on the phone **More → Screen time**, or **Insights** in the grouped tabs) shows the same card already open, with ← and → (and the date, on the PC) to go back through earlier days:
+Each day on **Today** on the PC and the phone has a **Screen time** card with the day's total from all your PCs and your phone; each device shows the others' time once it has synced. With both, a line under the total gives each part: *PC 4 h 40 min · Phone 1 h 30 min*. The total adds them, so an hour spent on both at once counts twice. Click or tap it to open it. On the PC, **Insights → Screen time** (on the phone **More → Screen time**, or **Insights** in the grouped tabs) shows the same card already open, with ← and → (and the date, on the PC) to go back through earlier days:
 
-- **Projects first**, each with a bar, then **No project** with its first apps in brackets. Click a line to see its apps and their minutes. Under an editor, an IDE or a design tool, the line also lists its [names](#the-settings) with their minutes, for example *avchetan 2 h 10 min · client-site 40 min*.
+- **A bar for each hour**, the PC's time at the bottom and the phone's on top. Point at an hour (tap it on the phone) to read its minutes.
+- **Projects first**, each with a bar, then **No project** with its first apps in brackets. Click a line to see its apps and their minutes, the phone's under **Phone**. Under an editor, an IDE or a design tool, the line also lists its [names](#the-settings) with their minutes, for example *avchetan 2 h 10 min · client-site 40 min*.
 - **Focus:** each focus block with its times, its project (or its app) and how long it was. **Log as activity** makes a normal activity from it, such as *Focused on Engineering, 10:05–11:40*, with its minutes, in the project's usual category (or **Work**). No AI is used. The block then says **Logged ✓**. If you delete that activity, the block shows **Log as activity** again.
 - **Late:** the time on screen from 23:00 to 04:00 the next morning.
 - **Delete this day's screen time** asks first, then deletes the day's screen time on all your devices. Activities you logged from focus blocks stay.
@@ -67,7 +82,7 @@ A day with no screen time has no card. If screen time is off, today on the PC sh
 
 ## In the brief, the weekly review and Ask
 
-- **Daily brief:** an **On screen** line with the day's total, projects, focus blocks and time after 23:00 ([Daily brief](daily-brief.md)).
+- **Daily brief:** an **On screen** line with the day's total (and the PC's and the phone's part, when both counted), projects, focus blocks and time after 23:00 ([Daily brief](daily-brief.md)).
 - **Your week:** the week's time on screen in the first lines, and a bullet with the week by project, focus blocks and each night after 23:00.
 - **Ask:** Avchetan answers these itself, without the AI: *How much screen time did I have today?* (or yesterday, this week, last month…), *How long was I in Visual Studio Code this week?* (the app's name as Avchetan shows it), *How long on Engineering last week?*. Other questions about a day or a period get its screen time among the facts the AI reads.
 
@@ -75,7 +90,7 @@ A day with no screen time has no card. If screen time is off, today on the PC sh
 
 ## Trends, patterns and project pages
 
-- **Trends:** pick **screen time** or **screen time after 23:00** as the number ([Trends](capture-on-windows.md#trends)). Each bar adds up the minutes from every PC. Time after midnight counts for the evening before, the same as on the card. Click a day's bar to open that day on **Today**, where its apps are.
+- **Trends:** pick **screen time** or **screen time after 23:00** as the number ([Trends](capture-on-windows.md#trends)). Each bar adds up the minutes from every PC and the phone. Time after midnight counts for the evening before, the same as on the card. Click a day's bar to open that day on **Today**, where its apps are.
 - **Patterns:** the weekly review can find screen time going with how you felt, for example *45 min or more on screen after 23:00 the night before* on days you wrote low energy, *6 h or more on screen*, or *2 focus blocks or more*. As with any pattern, it needs at least 3 days, and it compares only days that have screen time.
 - **Project pages:** a project shows its screen time beside its logged time: *screen time: 6 h this month · 40 h in all*.
 
@@ -87,7 +102,7 @@ When an app has more than 2 hours with no project in the last 7 days, today's Sc
 - **Not this app** or **Not this name** stops asking about it on this device.
 - A name one of your projects already recognises isn't suggested.
 
-The card shows one suggestion at a time; on the PC, **Settings → Screen time → Suggestions** lists them all. The phone's card asks too, about the PC's screen time.
+The card shows one suggestion at a time; on the PC, **Settings → Screen time → Suggestions** lists them all. The phone's card asks too.
 
 ## Why some numbers look the way they do
 

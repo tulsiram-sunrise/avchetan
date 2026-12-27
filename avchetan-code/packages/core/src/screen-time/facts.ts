@@ -2,9 +2,11 @@ import type { ClientStore } from '@avchetan/db/sqlite';
 import { addDays, type LocalDate } from '@avchetan/shared';
 import { displayAppName } from '../context/window-context';
 import type { ScreenAppTime } from './day';
-import { screenDurationText } from './day';
+import { screenDurationText } from './duration';
 import { LATE_FROM_HOUR, NIGHT_ENDS_HOUR } from './hours';
+import { isPhoneApp } from './phone-apps';
 import { appKey } from './sessions';
+import { addToSplit, type DeviceSplit, onScreenText } from './split';
 
 /**
  * Screen time for the brief, the weekly review and Ask (docs/product/screen-time.md#6-in-the-
@@ -17,6 +19,8 @@ export type ScreenTotals = {
   from: LocalDate;
   to: LocalDate;
   totalSec: number;
+  /** The same total, the PCs' and the phone's part. */
+  devices: DeviceSplit;
   /** Projects by time, most first, then *No project*. */
   projects: { projectId: string | null; name: string; activeSec: number }[];
   /** Apps by time, most first. */
@@ -62,6 +66,7 @@ export async function screenTotals(
   const projects = new Map<string | null, number>();
   const apps = new Map<string, ScreenAppTime>();
   const late = new Map<LocalDate, number>();
+  const devices: DeviceSplit = { pcSec: 0, phoneSec: 0 };
   let totalSec = 0;
   for (const bucket of buckets) {
     const night = (
@@ -76,6 +81,7 @@ export async function screenTotals(
     }
     if (bucket.loggedDate > to) continue;
     totalSec += bucket.activeSec;
+    addToSplit(devices, bucket);
     projects.set(bucket.projectId, (projects.get(bucket.projectId) ?? 0) + bucket.activeSec);
     const key = appKey(bucket.app);
     const app = apps.get(key) ?? { app: bucket.app, appName: bucket.appName, activeSec: 0 };
@@ -102,6 +108,7 @@ export async function screenTotals(
     from,
     to,
     totalSec,
+    devices,
     projects: named.sort((a, b) =>
       a.projectId === null ? 1 : b.projectId === null ? -1 : byTime(a, b),
     ),
@@ -120,6 +127,10 @@ export async function screenTotals(
 export const hasScreenTime = (totals: ScreenTotals) =>
   totals.totalSec > 0 || totals.focus.count > 0;
 
+/** An app's name, saying when it is the phone's: *Slack (phone)*. */
+export const screenAppLabel = (app: ScreenAppTime) =>
+  `${displayAppName(app.app, app.appName)}${isPhoneApp(app.app) ? ' (phone)' : ''}`;
+
 const minutes = (seconds: number) => Math.round(seconds / 60);
 
 /** The longest focus block's subject a model may read: the project, or the app only on this PC. */
@@ -129,12 +140,13 @@ function longestFor(totals: ScreenTotals, apps: boolean): string | null {
 
 /**
  * One line of facts: *5 h 10 min on screen; Engineering 2 h 10 min, No project 3 h; 2 focus
- * blocks (longest 1 h 35 min, Engineering); 40 min after 23:00*. App names only with `apps`.
+ * blocks (longest 1 h 35 min, Engineering); 40 min after 23:00*. With the phone's time too it
+ * starts *6 h 10 min on screens: PC 4 h 40 min, phone 1 h 30 min*. App names only with `apps`.
  * Null when the period has no screen time.
  */
 export function screenFactsText(totals: ScreenTotals, options: { apps: boolean }): string | null {
   if (!hasScreenTime(totals)) return null;
-  const parts = [`${screenDurationText(totals.totalSec)} on screen`];
+  const parts = [onScreenText(totals.totalSec, totals.devices)];
   if (totals.projects.length > 0) {
     parts.push(
       totals.projects
@@ -146,9 +158,7 @@ export function screenFactsText(totals: ScreenTotals, options: { apps: boolean }
     parts.push(
       `apps: ${totals.apps
         .slice(0, MAX_APPS_SHOWN)
-        .map(
-          (app) => `${displayAppName(app.app, app.appName)} ${screenDurationText(app.activeSec)}`,
-        )
+        .map((app) => `${screenAppLabel(app)} ${screenDurationText(app.activeSec)}`)
         .join(', ')}`,
     );
   }
@@ -169,6 +179,8 @@ export function screenToolOutput(totals: ScreenTotals, options: { apps: boolean 
     from: totals.from,
     to: totals.to,
     totalMin: minutes(totals.totalSec),
+    pcMin: minutes(totals.devices.pcSec),
+    phoneMin: minutes(totals.devices.phoneSec),
     byProject: totals.projects.map((project) => ({
       project: project.name,
       min: minutes(project.activeSec),
@@ -176,7 +188,7 @@ export function screenToolOutput(totals: ScreenTotals, options: { apps: boolean 
     ...(options.apps
       ? {
           byApp: totals.apps.slice(0, 10).map((app) => ({
-            app: displayAppName(app.app, app.appName),
+            app: screenAppLabel(app),
             min: minutes(app.activeSec),
           })),
         }
@@ -190,144 +202,6 @@ export function screenToolOutput(totals: ScreenTotals, options: { apps: boolean 
       night: night.night,
       minAfter23: minutes(night.activeSec),
     })),
-    note: 'Counted by the app from screen time on the PC, not written by the person.',
+    note: 'Counted by the app from screen time on the PC and the phone, not written by the person.',
   };
-}
-
-/** What a screen-time question asks about. */
-export type ScreenQuestion =
-  | { kind: 'total' }
-  | { kind: 'app'; app: string; name: string }
-  | { kind: 'project'; projectId: string; name: string };
-
-/** "screen time", "on screen", "on my PC". */
-const SCREEN_WORDS =
-  /\bscreen[\s-]?time\b|\bon (?:the |my )?screen\b|\bon (?:the |my )?(?:pc|computer|laptop)\b/;
-/** "how long", "how much time": asks a duration. */
-const DURATION_WORDS = /\bhow (?:long|much time)\b/;
-
-const words = (text: string) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-
-/** Whether `name`'s words appear together in `text`'s words. */
-function names(text: string, name: string): boolean {
-  const wanted = words(name.toLowerCase());
-  if (wanted.length === 0 || wanted.join('').length < 3) return false;
-  const have = words(text);
-  return have.some((_, start) => wanted.every((word, offset) => have[start + offset] === word));
-}
-
-/**
- * A question about screen time: *How much screen time today?*, *How long was I in VS Code this
- * week?*, *How long on Engineering last week?*. A project counts only with the duration words
- * and no other topic (`otherTopic`: "how long did I work…" is about logged work).
- */
-export function screenQuestionOf(
-  question: string,
-  known: {
-    apps: readonly { app: string; appName: string }[];
-    projects: readonly { id: string; name: string }[];
-    otherTopic: boolean;
-  },
-): ScreenQuestion | null {
-  const text = question.toLowerCase();
-  const screen = SCREEN_WORDS.test(text);
-  const duration = DURATION_WORDS.test(text);
-  if (duration || screen) {
-    for (const app of known.apps) {
-      // By the name it shows, not its file: "Code.exe" would catch every "code review".
-      const name = displayAppName(app.app, app.appName);
-      if (names(text, name)) return { kind: 'app', app: app.app, name };
-    }
-  }
-  if ((duration && !known.otherTopic) || screen) {
-    const project = known.projects.find((row) => names(text, row.name));
-    if (project) return { kind: 'project', projectId: project.id, name: project.name };
-  }
-  return screen ? { kind: 'total' } : null;
-}
-
-/** Words that only make it a question, so code's answer is the whole answer. */
-const ASKING_WORDS = new Set(
-  'how much many long time what whats was were is are did do does have has had i ive im me my the total so far till until now tell show in on at of spend spent spending use used using screen pc computer laptop front sat sit kitna kitni maine mera meri'.split(
-    ' ',
-  ),
-);
-
-/** Whether a screen question asks only the number, so code answers it with no model. */
-export function isPlainScreenQuestion(
-  question: string,
-  asked: ScreenQuestion,
-  periodWords: RegExp,
-): boolean {
-  let text = question.toLowerCase().replace(periodWords, ' ').replace(SCREEN_WORDS, ' ');
-  if (asked.kind !== 'total') {
-    for (const word of words(asked.name.toLowerCase())) text = text.replace(word, ' ');
-  }
-  return words(text.replace(/['’]/g, '')).every((word) => ASKING_WORDS.has(word));
-}
-
-/** Code's answer to a screen-time question: the period, then the numbers. */
-export function screenAnswer(
-  asked: ScreenQuestion,
-  period: { label: string; from: LocalDate; to: LocalDate },
-  totals: ScreenTotals,
-): string {
-  const range = period.from === period.to ? period.from : `${period.from} to ${period.to}`;
-  const when = `${period.label} (${range})`;
-  if (asked.kind === 'app') {
-    const app = totals.apps.find((row) => appKey(row.app) === appKey(asked.app));
-    return app
-      ? `${asked.name}, ${when}: ${screenDurationText(app.activeSec)} on screen.`
-      : `${asked.name}, ${when}: no screen time recorded.`;
-  }
-  if (asked.kind === 'project') {
-    const project = totals.projects.find((row) => row.projectId === asked.projectId);
-    return project
-      ? `${asked.name}, ${when}: ${screenDurationText(project.activeSec)} on screen.`
-      : `${asked.name}, ${when}: no screen time recorded.`;
-  }
-  if (!hasScreenTime(totals)) return `Screen time, ${when}: nothing recorded.`;
-  const lines = [`Screen time, ${when}: ${screenDurationText(totals.totalSec)} on screen.`];
-  if (totals.projects.length > 0) {
-    lines.push(
-      `By project: ${totals.projects
-        .map((project) => `${project.name} ${screenDurationText(project.activeSec)}`)
-        .join(', ')}.`,
-    );
-  }
-  if (totals.apps.length > 0) {
-    lines.push(
-      `Most used: ${totals.apps
-        .slice(0, 3)
-        .map(
-          (app) => `${displayAppName(app.app, app.appName)} ${screenDurationText(app.activeSec)}`,
-        )
-        .join(', ')}.`,
-    );
-  }
-  const { focus } = totals;
-  if (focus.count > 0) {
-    lines.push(
-      `${focus.count} ${focus.count === 1 ? 'focus block' : 'focus blocks'}, the longest ${screenDurationText(focus.longestSec)}.`,
-    );
-  }
-  if (totals.lateSec > 0) lines.push(`${screenDurationText(totals.lateSec)} after 23:00.`);
-  return lines.join(' ');
-}
-
-/** Apps with screen time from `from` to `to`, most used first, for spotting one in a question. */
-export async function knownScreenApps(
-  store: ClientStore,
-  from: LocalDate,
-  to: LocalDate,
-): Promise<ScreenAppTime[]> {
-  const buckets = await store.repos.screenTime.listBuckets(store.db, from, to);
-  const apps = new Map<string, ScreenAppTime>();
-  for (const bucket of buckets) {
-    const key = appKey(bucket.app);
-    const app = apps.get(key) ?? { app: bucket.app, appName: bucket.appName, activeSec: 0 };
-    app.activeSec += bucket.activeSec;
-    apps.set(key, app);
-  }
-  return [...apps.values()].sort(byTime);
 }

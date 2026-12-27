@@ -2,7 +2,9 @@ import type { ScreenTimeAdd } from '@avchetan/db/sqlite';
 import type { TimeZone } from '@avchetan/shared';
 import { z } from 'zod';
 import type { ContextRuleInput } from '../context/rules';
+import { EMPTY_FOLLOW_STATE, type FollowOptions, followProjects } from './follow';
 import { bucketsFrom } from './hours';
+import { phoneRules } from './phone-apps';
 import { prepareSessions, type ScreenSession } from './sessions';
 
 /**
@@ -33,6 +35,14 @@ export const usageStateSchema = z.object({
   readUntilMs: z.int(),
   /** The app in front at that moment; null for none, or one that isn't counted. */
   front: z.string().min(1).nullable(),
+  /** The project the visit before was for (follow.ts). */
+  follow: z
+    .object({
+      previousProject: z.string().nullable(),
+      visit: z.object({ app: z.string(), followed: z.boolean() }).nullable(),
+      endMs: z.int().exactOptional(),
+    })
+    .optional(),
 });
 export type UsageState = z.infer<typeof usageStateSchema>;
 
@@ -82,8 +92,12 @@ export type UsageOptions = {
   notCounted: readonly string[];
   /** The synced ignore list (`screen_ignored_apps`): never written. */
   ignoredApps: readonly string[];
-  /** Enabled rules, oldest first. Only app rules can match: the phone has no titles. */
+  /** Enabled rules, oldest first. Only app rules apply: the phone has no titles. */
   rules: readonly ContextRuleInput[];
+  /** Apps that follow your project, and for how long a visit; none when absent. */
+  follow?: FollowOptions;
+  /** The last read before it is turned off: a visit still going is judged now, not held. */
+  final?: boolean;
   /** Android's label for each package; one without a label shows its package name. */
   labels: Readonly<Record<string, string>>;
 };
@@ -93,7 +107,7 @@ export type UsageGap = { fromMs: number; toMs: number };
 export type UsageRead = {
   /** Only time since the last read, for `addTime`. */
   buckets: ScreenTimeAdd[];
-  /** Time Android no longer had events for (*The phone didn't record from 2 to 9 March*). */
+  /** Time Android no longer had events for (*The phone didn't record from 2 March to 9 March*). */
   gap: UsageGap | null;
   /** Saved with the buckets, in the same transaction, so no time is counted twice. */
   state: UsageState;
@@ -105,6 +119,8 @@ function gapSince(events: readonly UsageEvent[], fromMs: number, untilMs: number
   const toMs = Math.min(events[0]?.atMs ?? surelyKept, surelyKept);
   return toMs - fromMs >= MIN_GAP_MS ? { fromMs, toMs } : null;
 }
+
+const NO_FOLLOW: FollowOptions = { apps: [], maxMs: 0 };
 
 type Front = { app: string; sinceMs: number };
 
@@ -186,11 +202,23 @@ export function readUsage(
   const prepared = prepareSessions(sessions, {
     denyList: [],
     ignoredApps: [],
-    rules: options.rules,
+    rules: phoneRules(options.rules, options.labels),
   });
+  // An app still in front may go on: a short visit of one that follows is judged when it ends.
+  const followed = followProjects(
+    prepared,
+    state.follow ?? EMPTY_FOLLOW_STATE,
+    options.follow ?? NO_FOLLOW,
+    front === null || options.final === true,
+  );
+  // Android keeps the events, so the next read starts at the held visit and finds it whole.
+  const held = followed.held[0];
+  const next = held
+    ? { readUntilMs: held.startMs, front: held.continues ? front : null }
+    : { readUntilMs: untilMs, front };
   return {
-    buckets: bucketsFrom(prepared, timeZone),
+    buckets: bucketsFrom(followed.sessions, timeZone),
     gap,
-    state: { readUntilMs: untilMs, front },
+    state: { ...next, follow: followed.state },
   };
 }

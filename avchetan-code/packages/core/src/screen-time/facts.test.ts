@@ -1,14 +1,8 @@
 import { openTestStore } from '@avchetan/db/testing';
 import { describe, expect, it } from 'vitest';
 import { PERIOD_WORDS } from '../analysis/question-facts';
-import {
-  isPlainScreenQuestion,
-  type ScreenTotals,
-  screenAnswer,
-  screenFactsText,
-  screenQuestionOf,
-  screenTotals,
-} from './facts';
+import { type ScreenTotals, screenFactsText, screenTotals } from './facts';
+import { isPlainScreenQuestion, screenAnswer, screenQuestionOf } from './questions';
 
 const part = (over: { loggedDate?: string; hour?: number; app?: string; seconds?: number }) => ({
   loggedDate: over.loggedDate ?? '2026-12-15',
@@ -63,6 +57,7 @@ const totals: ScreenTotals = {
   from: '2026-12-15',
   to: '2026-12-15',
   totalSec: 18_600,
+  devices: { pcSec: 18_600, phoneSec: 0 },
   projects: [
     { projectId: 'p', name: 'Engineering', activeSec: 7800 },
     { projectId: null, name: 'No project', activeSec: 10_800 },
@@ -81,6 +76,20 @@ describe('screenFactsText', () => {
     expect(screenFactsText(totals, { apps: true })).toBe(
       '5 h 10 min on screen; Engineering 2 h 10 min, No project 3 h; apps: Figma 3 h; 2 focus blocks (longest 1 h 35 min, Figma); 40 min after 23:00',
     );
+  });
+
+  it('names the devices when the phone counted too, and says which app is the phone’s', () => {
+    const both = {
+      ...totals,
+      totalSec: 22_200,
+      devices: { pcSec: 16_800, phoneSec: 5400 },
+      apps: [...totals.apps, { app: 'com.slack', appName: 'Slack', activeSec: 5400 }],
+    };
+    expect(screenFactsText(both, { apps: true })).toMatch(
+      /^6 h 10 min on screens: PC 4 h 40 min, phone 1 h 30 min; Engineering .*Slack \(phone\) 1 h 30 min/,
+    );
+    const phoneOnly = { ...totals, totalSec: 5400, devices: { pcSec: 0, phoneSec: 5400 } };
+    expect(screenFactsText(phoneOnly, { apps: false })).toMatch(/^1 h 30 min on the phone; /);
   });
 
   it('is null for a period with no screen time', () => {
@@ -125,6 +134,25 @@ describe('screen questions', () => {
     expect(plain('How long was I in Visual Studio Code this week?')).toBe(true);
     expect(plain('was my screen time today more than usual?')).toBe(false);
     expect(plain('why so much screen time today?')).toBe(false);
+  });
+
+  it('takes the phone for a screen, but not a phone call', () => {
+    expect(of('how long was I on my phone today')).toEqual({ kind: 'total' });
+    expect(of('how long was I on my phone call with Kabir')).toBeNull();
+  });
+
+  it('adds the PC’s and the phone’s app of one name', () => {
+    const slack = {
+      ...totals,
+      apps: [
+        { app: 'slack.exe', appName: 'Slack', activeSec: 3600 },
+        { app: 'com.slack', appName: 'Slack', activeSec: 1800 },
+      ],
+    };
+    const period = { label: 'today', from: '2026-12-15', to: '2026-12-15' };
+    expect(screenAnswer({ kind: 'app', app: 'slack.exe', name: 'Slack' }, period, slack)).toBe(
+      'Slack, today (2026-12-15): 1 h 30 min on screen.',
+    );
   });
 
   it('says plainly when an app had no time', () => {

@@ -5,6 +5,8 @@ import { type ReactNode, useState } from 'react';
 import { HelpLink, SetupCheckLink } from '../help-link';
 
 export const panelClass = 'flex flex-col divide-y divide-line panel';
+export const dangerSmallClass =
+  'rounded-lg bg-danger px-3 py-1 text-xs text-on-danger disabled:opacity-50';
 export const fieldClass = 'rounded-lg border border-line bg-surface-raised px-2 py-1 text-sm';
 
 export function QuietButton(props: {

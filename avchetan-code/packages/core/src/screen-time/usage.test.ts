@@ -42,7 +42,7 @@ describe('readUsage', () => {
       switchCount: 1,
       maxStreakSec: 600,
     });
-    expect(read.state).toEqual({ readUntilMs: at(20), front: 'com.maps' });
+    expect(read.state).toMatchObject({ readUntilMs: at(20), front: 'com.maps' });
     expect(read.gap).toBeNull();
   });
 

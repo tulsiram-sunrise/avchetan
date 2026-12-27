@@ -193,7 +193,7 @@ export type WeekSummary = {
   tasksDone: number;
   promisesKept: number;
   changes: WeekChange[];
-  /** Seconds on screen that week, from every PC. */
+  /** Seconds on screen that week, from every PC and the phone. */
   screenSec: number;
 };
 

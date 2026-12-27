@@ -186,6 +186,10 @@ function AppRoutes({ startup }: { startup: Startup }) {
               <Stack.Screen name="settings/brief" options={{ title: 'Daily brief' }} />
               <Stack.Screen name="settings/reminders" options={{ title: 'Reminders' }} />
               <Stack.Screen name="settings/private-tags" options={{ title: 'Private tags' }} />
+              <Stack.Screen
+                name="settings/screen-time"
+                options={{ title: 'Screen time settings' }}
+              />
               <Stack.Screen name="settings/voice" options={{ title: 'Voice' }} />
               <Stack.Screen name="settings/app-lock" options={{ title: 'App lock' }} />
               <Stack.Screen name="settings/learned" options={{ title: 'What Avchetan learned' }} />

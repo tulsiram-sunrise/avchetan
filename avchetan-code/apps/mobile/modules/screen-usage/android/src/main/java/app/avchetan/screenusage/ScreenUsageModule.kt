@@ -44,6 +44,8 @@ class ScreenUsageModule : Module() {
     AsyncFunction("labels") { apps: List<String> -> context?.let { labels(it, apps) } }
 
     AsyncFunction("icons") { apps: List<String> -> context?.let { icons(it, apps) } }
+
+    AsyncFunction("launcherApps") { context?.let { launcherApps(it) } }
   }
 
   /** Android's *Usage access* page: Avchetan's own where the phone has one, or the list. */
@@ -65,6 +67,14 @@ class ScreenUsageModule : Module() {
 
   private fun icons(context: Context, apps: List<String>): Map<String, String> =
     forEachFound(apps) { app -> iconPng(context.packageManager.getApplicationIcon(app)) }
+
+  /** Every app with a launcher icon, by package, with its label. */
+  private fun launcherApps(context: Context): Map<String, String> {
+    val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+    val apps = context.packageManager.queryIntentActivities(launcher, 0)
+      .map { it.activityInfo.packageName }
+    return labels(context, apps.distinct())
+  }
 
   private fun hasAccess(context: Context): Boolean {
     val ops = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager

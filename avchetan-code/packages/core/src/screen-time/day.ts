@@ -1,8 +1,12 @@
 import type { FocusBlock, ScreenBucket } from '@avchetan/db/sqlite';
 import { addDays, type LocalDate, type TimeZone } from '@avchetan/shared';
-import { durationText } from '../normalize/day-summary';
+import { screenDurationText } from './duration';
 import { LATE_FROM_HOUR, NIGHT_ENDS_HOUR } from './hours';
+import { isPhoneApp } from './phone-apps';
 import { appKey } from './sessions';
+import { addToSplit, type DeviceSplit, type ScreenHour, screenHours } from './split';
+
+export { screenDurationText };
 
 /** One app's time on a day, all devices together. */
 export type ScreenAppTime = { app: string; appName: string; activeSec: number };
@@ -11,7 +15,11 @@ export type ScreenAppTime = { app: string; appName: string; activeSec: number };
 export type ScreenNameTime = { name: string; activeSec: number };
 
 /** An app on the card, with its names, most first (time without a name isn't listed). */
-export type ScreenCardApp = ScreenAppTime & { names: ScreenNameTime[] };
+export type ScreenCardApp = ScreenAppTime & {
+  names: ScreenNameTime[];
+  /** The phone's app; the card lists these under *Phone*, after the PCs'. */
+  onPhone: boolean;
+};
 
 /** A project's time on a day (`projectId` null is *No project*), with its apps, most first. */
 export type ScreenProjectTime = {
@@ -34,6 +42,9 @@ export type ScreenFocusBlock = {
 /** The Screen time card (docs/product/screen-time.md#4-the-screen-time-card). */
 export type DayScreenTime = {
   totalSec: number;
+  /** The same total, the PCs' and the phone's part. */
+  devices: DeviceSplit;
+  hours: ScreenHour[];
   /** Projects by time, most first, then *No project*. */
   projects: ScreenProjectTime[];
   focusBlocks: ScreenFocusBlock[];
@@ -61,6 +72,8 @@ export function summarizeScreenDay(
     string | null,
     { activeSec: number; apps: Map<string, ScreenAppTime & { names: Map<string, ScreenNameTime> }> }
   >();
+  const today = buckets.filter((bucket) => bucket.loggedDate === day);
+  const devices: DeviceSplit = { pcSec: 0, phoneSec: 0 };
   let totalSec = 0;
   let lateSec = 0;
   for (const bucket of buckets) {
@@ -70,6 +83,7 @@ export function summarizeScreenDay(
     if (tonight) lateSec += bucket.activeSec;
     if (bucket.loggedDate !== day) continue;
     totalSec += bucket.activeSec;
+    addToSplit(devices, bucket);
     const project = projects.get(bucket.projectId) ?? { activeSec: 0, apps: new Map() };
     projects.set(bucket.projectId, project);
     project.activeSec += bucket.activeSec;
@@ -94,12 +108,18 @@ export function summarizeScreenDay(
       projectId,
       activeSec,
       apps: [...apps.values()]
-        .map(({ names, ...app }) => ({ ...app, names: [...names.values()].sort(byTime) }))
-        .sort(byTime),
+        .map(({ names, ...app }) => ({
+          ...app,
+          names: [...names.values()].sort(byTime),
+          onPhone: isPhoneApp(app.app),
+        }))
+        .sort((a, b) => Number(a.onPhone) - Number(b.onPhone) || byTime(a, b)),
     }))
     .sort((a, b) => (a.projectId === null ? 1 : b.projectId === null ? -1 : byTime(a, b)));
   return {
     totalSec,
+    devices,
+    hours: screenHours(today),
     projects: ordered,
     focusBlocks: blocks
       .filter((block) => block.loggedDate === day)
@@ -114,11 +134,6 @@ export function summarizeScreenDay(
       })),
     lateSec,
   };
-}
-
-/** "45 min", "1 h 20 min"; under a minute is "under 1 min". */
-export function screenDurationText(seconds: number): string {
-  return seconds < 60 ? 'under 1 min' : durationText(Math.floor(seconds / 60));
 }
 
 const clockFormats = new Map<string, Intl.DateTimeFormat>();

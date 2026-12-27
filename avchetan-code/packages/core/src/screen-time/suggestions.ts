@@ -2,9 +2,9 @@ import { type ClientStore, defineSetting } from '@avchetan/db/sqlite';
 import { addDays, type LocalDate } from '@avchetan/shared';
 import { z } from 'zod';
 import { isRecognitionRule } from '../context/recognition-words';
-import { appMatches } from '../context/rules';
 import { displayAppName } from '../context/window-context';
 import { type ScreenAppTime, type ScreenNameTime, screenDurationText } from './day';
+import { appRuleCovers } from './phone-apps';
 import { appKey } from './sessions';
 
 /**
@@ -56,7 +56,7 @@ export async function ruleSuggestions(
     store.repos.projects.listActive(store.db),
   ]);
   const hiddenKeys = new Set(hidden);
-  const ruled = rules.filter((rule) => rule.projectId !== null && !rule.titlePattern);
+  const ruled = rules.filter((rule) => rule.projectId !== null);
   const words = rules
     .filter(isRecognitionRule)
     .map((rule) => rule.titlePattern?.trim().toLowerCase() ?? '');
@@ -94,7 +94,7 @@ export async function ruleSuggestions(
         project: match ? { id: match.id, name: match.name } : null,
       });
     }
-    const appRuled = ruled.some((rule) => appMatches(rule.appPattern, app.app));
+    const appRuled = ruled.some((rule) => appRuleCovers(rule, app.app, app.appName));
     if (rest > SUGGEST_AFTER_SEC && !hiddenKeys.has(key) && !appRuled) {
       out.push({ ...app, activeSec: rest, contextName: null, project: null });
     }

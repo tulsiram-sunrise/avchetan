@@ -298,6 +298,7 @@ describe('screenCandidate', () => {
     from: '2026-11-02',
     to: SUNDAY,
     totalSec: 45_000,
+    devices: { pcSec: 45_000, phoneSec: 0 },
     projects: [
       { projectId: 'p', name: 'Engineering', activeSec: 21_600 },
       { projectId: null, name: 'No project', activeSec: 23_400 },

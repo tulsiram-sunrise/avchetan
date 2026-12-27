@@ -9,7 +9,7 @@ A brief has two parts, like an answer in Ask. Under **You wrote** is what your d
 
 Under **It looks like** is the AI's own reading: one observation or suggestion for tomorrow. It's left out when nothing in the day suggests one. A brief made before v0.7.0 shows its last line there too.
 
-If you use [screen time](screen-time.md), **On screen** shows the day's screen time: the total, each project, focus blocks and time after 23:00. Avchetan writes this line itself, not the AI, and it never names an app. The AI may use it for its reading, for example linking late screen time with feeling tired.
+If you use [screen time](screen-time.md), **On screen** shows the day's screen time: the total (with the PC's and the phone's part when both counted), each project, focus blocks and time after 23:00. Avchetan writes this line itself, not the AI, and it never names an app. The AI may use it for its reading, for example linking late screen time with feeling tired.
 
 A task you cancelled or a chore you skipped was your choice, so it never shows as missed. Avchetan counts what was missed itself; the AI only writes the sentence.
 

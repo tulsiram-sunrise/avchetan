@@ -20,7 +20,7 @@ Screen time today is the PC's only. The phone is where a lot of the day's screen
 - **Android's usage events** (`UsageStatsManager.queryEvents`) through a new local Expo module, `apps/mobile/modules/screen-usage` (no new dependency). An app's time runs from when it comes to the front until another app does or the screen turns off. Watching a video counts: Android doesn't say whether you are touching the screen.
 - **Usage access** is a special permission you turn on by hand in Android's settings. The app explains it in a sentence and opens the right page (`Settings.ACTION_USAGE_ACCESS_SETTINGS`); coming back, it checks again.
 - **When it reads:** at the background task (as sync does) and each time the app is opened, from where it stopped (a device setting, `screen.phone_read_until`) to now. The current hour is read again each time, and a write adds only what is new, as the PC's writes do ([screen time §5](screen-time.md#5-data-model)).
-- **Android keeps about a week of events.** A phone that doesn't run Avchetan for longer leaves a gap; the card says *The phone didn't record from 2 to 9 March* instead of showing nothing as if nothing was used.
+- **Android keeps about a week of events.** A phone that doesn't run Avchetan for longer leaves a gap; the card says *The phone didn't record from 2 March to 9 March* instead of showing nothing as if nothing was used (on the phone's own card; the hole isn't synced).
 - **The same tables, the same rules:** `screen_buckets` rows with the phone's device ID; `app` is the package name (`com.slack`), `app_name` Android's label (*Slack*). No titles exist on the phone, so there are no context names (ADR-0039) and no focus blocks (those come from long unbroken PC work; the phone's day is many short visits).
 - **Not counted:** the home screen, Android's own screens (System UI, the lock screen, permission questions), and Avchetan itself. These are a built-in list, not rows in ignored apps, so they never show up anywhere. Keyboards need no entry: Android never reports one as the app in front.
 - **Password managers record nothing at all**, not even their name, as on the PC (decided 2026-12-27). The phone starts with its own list of them (1Password, Bitwarden, Dashlane, LastPass, KeePass apps, Proton Pass, Keeper, NordPass, Enpass, RoboForm, Samsung Pass), kept in the device setting `screen.phone_never_apps`.
@@ -30,19 +30,19 @@ Screen time today is the PC's only. The phone is where a lot of the day's screen
 ## 2. The card
 
 - **The day's total adds the devices** (R45): *6 h 10 min on screens: PC 4 h 40 min · Phone 1 h 30 min*. Time is kept per hour, so using both at once can't be taken out exactly; each part stays honest, and the total can be more than the hours you were awake.
-- **Hour bars stack** the PC and the phone in two shades of the chart colours.
+- **Hour bars stack** the PC and the phone in two shades of the chart colours, the PC always at the bottom, so the shade is never the only sign; pointing at an hour (tapping it on the phone) says its minutes. An app's own name tells the devices apart (`com.slack`, `slack.exe`), because hours carry no kind of device.
 - **Apps list** gains a *Phone* part under the PCs', each app with its icon, time and project.
 - The weekly review, Trends and the brief read the same rows, so they include the phone's time without changes; the brief's line names the devices (*on screens: PC 4 h, phone 1 h 30 min*).
 
 ## 3. Projects for phone apps
 
-- **App rules work on the phone** (R45): a rule *Slack → Engineering* gives the phone's Slack time to Engineering. Title and folder rules don't apply there (the phone has no titles).
+- **App rules work on the phone** (R45): a rule *Slack → Engineering* gives the phone's Slack time to Engineering. Title and folder rules don't apply there (the phone has no titles). A rule made on the PC names a program file (`slack.exe`), so it covers the phone's app whose label is the same name; a rule for the phone's app itself comes first. When the names differ (`msedge.exe`, *Edge*), use Assign to project.
 - **Assign to project** on the card works for phone apps, as for the PC's.
-- **Apps that follow your project** (v0.8.1) work on the phone the same way: a following app's visit takes the project of the phone's visit before it.
+- **Apps that follow your project** (v0.8.1) work on the phone the same way: a following app's visit takes the project of the phone's visit before it. The phone has its own fixed list (the usual browsers, file managers and notes, Teams and Slack; `PHONE_FOLLOW_APPS`) and follows only a visit that ended no longer ago than a short visit may last (10 minutes), because its visits can be hours apart. A short visit still going is counted at the next read.
 
 ## 4. Turning it on
 
-- **A card on Today, once** (R45), on a phone that has never turned it on: *See your phone's screen time too? It stays on your devices; Avchetan sees which app was open, never what was in it.* **Turn on** opens Usage access; **Not now** hides the card for good.
+- **A card on Today, once** (R45), on a phone that has never turned it on: *See your phone's screen time too? It stays on your devices; Avchetan sees which app was open, never what was in it.* **Turn on** opens Usage access, and coming back shows the settings screen, which says whether it worked; **Not now** hides the card for good.
 - **More → Screen time** (a new settings screen) holds the switch, the ignored apps (add from the phone's apps, remove), and the widget's lock setting (§6). Usage access turned off in Android shows *Usage access is off* with **Open settings**.
 - Not added to first-run setup, which stays short.
 
@@ -82,7 +82,7 @@ v0.10.0, one PR per day, merged before the next (decided 2026-12-26, [R45](../op
 
 1. ✅ (2026-12-27) **ADR-0041 and the `app_icons` table:** both dialects, a migration each, the repository and sync, the parity test; the core reader that turns usage events into hourly buckets (pure, with tests for the hour edges, screen off, ignored and built-in apps, the gap).
 2. ✅ (2026-12-27) **The phone's `screen-usage` module:** usage access check and the settings page, reading events, app labels and icons; reading at the background task and on opening, from `screen.phone_read_until`.
-3. **The phone's time on the card and in projects:** both parts and the stacked bars on both apps, app rules, Assign and follow for phone apps, the brief's line; the Today card and More → Screen time.
+3. ✅ (2026-12-27) **The phone's time on the card and in projects:** both parts and the stacked bars on both apps, app rules, Assign and follow for phone apps, the brief's line; the Today card and More → Screen time.
 4. **The PC's icons:** taking each program's icon from its file while the collector records it, as a 48 px PNG (Rust, no new crate if Windows' own encoder serves).
 5. **Icons everywhere:** the card, the settings lists and the suggestions on both apps, with the first-letter fallback.
 6. **The Screen time widget:** both sizes, the lock setting, refreshing.

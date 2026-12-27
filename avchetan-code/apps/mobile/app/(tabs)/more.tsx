@@ -36,7 +36,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { title: 'Trends', hint: 'Your numbers over weeks, months and a year.', href: '/trends' },
       {
         title: 'Screen time',
-        hint: 'Time in each app on your PC, day by day.',
+        hint: 'Time in each app on your PC and phone, day by day.',
         href: '/screen-time',
       },
     ],
@@ -71,6 +71,11 @@ const GROUPS: { title: string; items: Item[] }[] = [
         title: 'Daily brief',
         hint: "When it's made, and the evening reminder.",
         href: '/settings/brief',
+      },
+      {
+        title: 'Screen time settings',
+        hint: 'Count this phone’s screen time, and apps to ignore.',
+        href: '/settings/screen-time',
       },
       {
         title: 'What Avchetan learned',
