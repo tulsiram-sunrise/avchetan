@@ -141,7 +141,7 @@ describe('screen questions', () => {
     expect(of('how long was I on my phone call with Kabir')).toBeNull();
   });
 
-  it('adds the PC’s and the phone’s app of one name', () => {
+  it('adds the PC’s and the phone’s app of one name, saying each part', () => {
     const slack = {
       ...totals,
       apps: [
@@ -151,7 +151,11 @@ describe('screen questions', () => {
     };
     const period = { label: 'today', from: '2026-12-15', to: '2026-12-15' };
     expect(screenAnswer({ kind: 'app', app: 'slack.exe', name: 'Slack' }, period, slack)).toBe(
-      'Slack, today (2026-12-15): 1 h 30 min on screen.',
+      'Slack, today (2026-12-15): 1 h 30 min on screens: PC 1 h, phone 30 min.',
+    );
+    const phoneOnly = { ...totals, apps: slack.apps.slice(1) };
+    expect(screenAnswer({ kind: 'app', app: 'com.slack', name: 'Slack' }, period, phoneOnly)).toBe(
+      'Slack, today (2026-12-15): 30 min on the phone.',
     );
   });
 

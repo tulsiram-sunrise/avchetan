@@ -16,7 +16,7 @@ No terminal is needed: Avchetan runs the hub itself and walks you through the re
 3. Avchetan opens on **Choose a look**; pick one or click **Next**. Then, on **Welcome to Avchetan**, choose **Home Hub on this PC**. If you set Avchetan up before, open **Settings** (tray icon → **Preferences**) and find **Home Hub on this PC** instead.
 4. Under **AI models for the hub**, choose the set that fits your PC, for example **Ollama on your PC (no graphics card)**.
 
-![Home Hub on this PC, off, with its checklist, the AI models for the hub and the Turn on the hub button](images/setup-home-hub-turn-on.png)
+![Home Hub on this PC, off, with its checklist, the AI models for the hub, the Turn on the hub button and the Check for new versions box](images/setup-home-hub-turn-on.png)
 5. If you ran a hub before (from a terminal or Docker) and want to keep its entries, click **Use data from a hub I ran before…** and choose its `pglite-data` folder. Phones paired with it keep syncing.
 6. Click **Turn on the hub**. The first start takes about 15 seconds while it sets up its database; then it says **Running on port 8787**. If another program already uses that port, click **Use another port** ([hub_port_in_use](troubleshooting.md#hub_port_in_use)); **Port** under the status changes it later.
 7. Work down the checklist until every line has a ✓:
