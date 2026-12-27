@@ -182,6 +182,7 @@ pub fn run() {
             screen_time::screen_status,
             notify::brief_notify,
             notify::reminder_notify,
+            notify::goal_notify,
             text_scale::text_scale,
             system_colour::system_accent,
             system_colour::colour_pick,

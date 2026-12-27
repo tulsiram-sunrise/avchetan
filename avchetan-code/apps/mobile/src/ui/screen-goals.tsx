@@ -1,17 +1,16 @@
 import {
   goalAbout,
-  goalFields,
   goalOn,
   goalProgressText,
   goalRuleText,
   type ScreenGoalAbout,
 } from '@avchetan/core';
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { useScreenGoals, useToday } from '../queries/days';
-import { useAction } from '../queries/entries';
 import { Button, Failure } from './parts';
 import { GoalForm } from './screen-goal-form';
+import { GoalNoticesOff, GoalSwitches } from './screen-goal-switches';
 import { Text } from './text';
 
 /** Today's progress on the Screen time card, open or not (screen-time-goals.md §1). */
@@ -73,7 +72,6 @@ export function SetGoal(props: { about: ScreenGoalAbout; name: string; today: st
 /** More → Screen time settings → **Goals**: every goal, on every device. */
 export function GoalsSetting() {
   const goals = useScreenGoals(useToday());
-  const save = useAction('screen.saveGoal');
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   const close = () => setEditing(null);
   return (
@@ -84,7 +82,8 @@ export function GoalsSetting() {
         </Text>
         <Text className="text-sm text-inkMuted">
           For each day, on all your devices: an app, a project or your total, at most or at least.
-          Avchetan shows how far you are and never blocks anything.
+          Avchetan shows how far you are and never blocks anything. Notify me tells you once a day,
+          on each device you use, when you pass or reach one.
         </Text>
       </View>
       {(goals.data ?? []).map((each) =>
@@ -108,18 +107,11 @@ export function GoalsSetting() {
                 onPress={() => setEditing(each.goal.id)}
               />
             </View>
-            <View className="flex-row items-center justify-between">
-              <Text className="text-sm text-ink">On the card</Text>
-              <Switch
-                accessibilityLabel={`Show the goal for ${each.name} on the card`}
-                value={each.goal.onCard}
-                disabled={save.isPending}
-                onValueChange={(onCard) => save.mutate({ goal: { ...goalFields(each), onCard } })}
-              />
-            </View>
+            <GoalSwitches progress={each} />
           </View>
         ),
       )}
+      <GoalNoticesOff goals={goals.data ?? []} />
       {editing === 'new' ? (
         <GoalForm onDone={close} />
       ) : (
@@ -127,7 +119,7 @@ export function GoalsSetting() {
           <Button label="Add a goal…" onPress={() => setEditing('new')} />
         </View>
       )}
-      <Failure error={goals.error ?? save.error} />
+      <Failure error={goals.error} />
     </View>
   );
 }

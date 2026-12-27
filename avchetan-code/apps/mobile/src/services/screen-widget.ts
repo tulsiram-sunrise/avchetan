@@ -5,6 +5,7 @@ import {
   type DayScreenTime,
   deviceSplitText,
   hourBarTop,
+  type ScreenGoalProgress,
   screenDurationText,
   topScreenApps,
 } from '@avchetan/core';
@@ -12,6 +13,7 @@ import { defineSetting } from '@avchetan/db/sqlite';
 import type { LocalDate, TimeZone } from '@avchetan/shared';
 import { z } from 'zod';
 import type { WidgetScreenTime } from '../../modules/widget-look';
+import { widgetGoals } from './screen-widget-goals';
 
 /** What the Screen time widget shows with the app lock on (docs/product/phone-screen-time.md §6). */
 export const WIDGET_WHILE_LOCKED = ['hide', 'total', 'apps'] as const;
@@ -38,11 +40,14 @@ export function screenWidget(input: {
   show: WidgetWhileLocked;
   data: DayScreenTime;
   icons: AppIcons;
+  goals: readonly ScreenGoalProgress[];
 }): WidgetScreenTime {
   const { day, zone, show, data, icons } = input;
   if (show === 'hide') return { show, day, zone };
   const total = data.totalSec < MIN_TOTAL_SEC ? null : screenDurationText(data.totalSec);
-  if (show === 'total' || total === null) return { show, day, zone, total };
+  if (total === null) return { show, day, zone, total };
+  const goals = widgetGoals(input.goals, show);
+  if (show === 'total') return { show, day, zone, total, ...goals };
   const top = hourBarTop(data.hours);
   return {
     show,
@@ -57,5 +62,6 @@ export function screenWidget(input: {
       png: appIconOf(icons, app)?.slice(DATA_URI.length) ?? null,
       ...appLetter(app, name),
     })),
+    ...goals,
   };
 }

@@ -46,6 +46,8 @@ export {
 } from './follow';
 export {
   GOAL_DIRECTION_LABELS,
+  GOAL_SWITCHES,
+  type GoalSwitch,
   goalAbout,
   goalFields,
   goalMinutes,
@@ -54,6 +56,7 @@ export {
   goalRuleText,
   type ScreenGoalAbout,
 } from './goal-form';
+export { GOALS_NOTIFIED_SETTING, goalNoticeText, takeGoalNotices } from './goal-notices';
 export {
   GOAL_DEVICE_LABELS,
   type ScreenGoalProgress,

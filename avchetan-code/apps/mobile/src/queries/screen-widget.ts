@@ -6,7 +6,7 @@ import { WIDGET_WHILE_LOCKED_SETTING, type WidgetWhileLocked } from '../services
 import { appTimeZone } from '../services/time-zone';
 import { updateScreenWidget } from '../services/update-screen-widget';
 import { useServices } from '../services-context';
-import { useDayScreenTime, useToday } from './days';
+import { useDayScreenTime, useScreenGoals, useToday } from './days';
 
 const LOCKED_KEY = ['settings', WIDGET_WHILE_LOCKED_SETTING.key] as const;
 
@@ -29,8 +29,8 @@ export function useSetWidgetWhileLocked() {
 }
 
 /**
- * Keeps the Screen time widget up to date while the app runs: new time, a sync, a deleted day,
- * the app lock, its setting or a new day. The background run does the same without a screen.
+ * Keeps the Screen time widget up to date while the app runs: new time, a goal, a sync, a deleted
+ * day, the app lock, its setting or a new day. The background run does the same without a screen.
  */
 export function useScreenWidget(): void {
   const { store } = useServices();
@@ -38,10 +38,11 @@ export function useScreenWidget(): void {
   const zone = appTimeZone();
   const { data } = useDayScreenTime(today);
   const { data: icons } = useQuery(appIconsQuery(store));
+  const { data: goals } = useScreenGoals(today);
   const { data: whileLocked } = useWidgetWhileLocked();
   const lockOn = useAppLock((state) => state.settings.enabled);
   // biome-ignore lint/correctness/useExhaustiveDependencies: each of these changes what it shows
   useEffect(() => {
     void updateScreenWidget(store);
-  }, [store, today, zone, data, icons, whileLocked, lockOn]);
+  }, [store, today, zone, data, icons, goals, whileLocked, lockOn]);
 }

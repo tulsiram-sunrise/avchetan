@@ -1,10 +1,13 @@
 import {
+  GOAL_SWITCHES,
+  type GoalSwitch,
   goalAbout,
   goalFields,
   goalOn,
   goalProgressText,
   goalRuleText,
   type ScreenGoalAbout,
+  type ScreenGoalProgress,
 } from '@avchetan/core';
 import { useState } from 'react';
 import { useScreenGoals, useToday } from '../queries/days';
@@ -55,6 +58,27 @@ export function ProjectGoal(props: { projectId: string; name: string; today: str
   );
 }
 
+/** Where one goal shows: the card, the phone's widget and a notification. */
+function GoalSwitches(props: {
+  progress: ScreenGoalProgress;
+  disabled: boolean;
+  onChange: (change: Partial<Record<GoalSwitch, boolean>>) => void;
+}) {
+  const { goal, name } = props.progress;
+  return GOAL_SWITCHES.map(({ field, label, about }) => (
+    <label key={field} className="flex items-center gap-1">
+      <input
+        type="checkbox"
+        aria-label={about(name)}
+        checked={goal[field]}
+        disabled={props.disabled}
+        onChange={(event) => props.onChange({ [field]: event.target.checked })}
+      />
+      {label}
+    </label>
+  ));
+}
+
 /** Settings → Screen time → **Goals**: every goal, on every device. */
 export function GoalsSetting() {
   const goals = useScreenGoals(useToday());
@@ -67,7 +91,8 @@ export function GoalsSetting() {
       <h3 className="font-medium">Goals</h3>
       <p className="text-ink-muted">
         For each day, on all your devices: an app, a project or your total, at most or at least.
-        Avchetan shows how far you are and never blocks anything.
+        Avchetan shows how far you are and never blocks anything. Notify me tells you once a day, on
+        each device you use, when you pass or reach one.
       </p>
       {rows.length > 0 ? (
         <ul className="flex flex-col gap-2">
@@ -81,30 +106,25 @@ export function GoalsSetting() {
                 />
               </li>
             ) : (
-              <li key={each.goal.id} className="flex flex-wrap items-center gap-3">
-                <span className="flex-1">
-                  {each.name} <span className="text-ink-muted">{goalRuleText(each)}</span>
-                </span>
-                <label className="flex items-center gap-1">
-                  <input
-                    type="checkbox"
-                    aria-label={`Show the goal for ${each.name} on the card`}
-                    checked={each.goal.onCard}
+              <li key={each.goal.id}>
+                <div className="flex items-center gap-3">
+                  <span className="flex-1">
+                    {each.name} <span className="text-ink-muted">{goalRuleText(each)}</span>
+                  </span>
+                  <QuietButton
+                    label={`Change the goal for ${each.name}`}
+                    onClick={() => setEditing(each.goal.id)}
+                  >
+                    Change
+                  </QuietButton>
+                </div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  <GoalSwitches
+                    progress={each}
                     disabled={save.isPending}
-                    onChange={(event) =>
-                      save.mutate({
-                        goal: { ...goalFields(each), onCard: event.target.checked },
-                      })
-                    }
+                    onChange={(change) => save.mutate({ goal: { ...goalFields(each), ...change } })}
                   />
-                  On the card
-                </label>
-                <QuietButton
-                  label={`Change the goal for ${each.name}`}
-                  onClick={() => setEditing(each.goal.id)}
-                >
-                  Change
-                </QuietButton>
+                </div>
               </li>
             ),
           )}

@@ -24,7 +24,7 @@ export function ScreenWidgetSetting() {
       <Text className="text-sm text-inkMuted">
         {lockOn
           ? 'Your app lock is on, and anyone can see your home screen. Choose what the widget shows there.'
-          : 'Add it from your home screen’s widgets. It shows today’s total and top apps. With the app lock on, you can choose here what it shows.'}
+          : 'Add it from your home screen’s widgets. It shows today’s total, top apps and goals. With the app lock on, you can choose here what it shows.'}
       </Text>
       {lockOn
         ? WIDGET_WHILE_LOCKED.map((show) => (

@@ -76,7 +76,7 @@ server → shared, db, core, sync (the wire schemas, and the sync engine for its
 | `HttpFetch` (for LLM + sync) | fetch through Rust (avoids CORS; saved addresses only) | global `fetch` (`expo/fetch` for streaming) | Node fetch |
 | `NetworkMonitor` | `navigator.onLine` + periodic probe of sync server | `@react-native-community/netinfo` | always online |
 | `Scheduler` | JS timers in the dock webview (kept alive) | `expo-background-task` + foreground timers | in-process interval jobs |
-| Notifications (each app's own code, no shared interface) | Rust commands in `src-tauri/src/notify.rs` (`reminder_notify`, `brief_notify`) | `expo-notifications` | none |
+| Notifications (each app's own code, no shared interface) | Rust commands in `src-tauri/src/notify.rs` (`reminder_notify`, `goal_notify`, `brief_notify`) | `expo-notifications` | none |
 | Window context and clipboard | Rust reads them when the shortcut fires and sends them with `dock:shown`; core's `context/` filters them | none (text shared to the app arrives through the share intent) | none |
 
 ## Runtime responsibilities

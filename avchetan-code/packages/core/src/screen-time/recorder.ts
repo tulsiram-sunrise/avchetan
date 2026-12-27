@@ -1,4 +1,4 @@
-import type { ClientStore } from '@avchetan/db/sqlite';
+import type { ClientStore, ScreenTimeAdd } from '@avchetan/db/sqlite';
 import { createLogger, type TimeZone, type UtcInstant } from '@avchetan/shared';
 import { loadContextSettings } from '../context/settings';
 import {
@@ -40,6 +40,8 @@ export type SaveResult = {
   held: number;
   buckets: number;
   focusBlocks: number;
+  /** The time just written, for the goals it counts toward. Never logged (rule 11). */
+  added: ScreenTimeAdd[];
 };
 
 /**
@@ -73,7 +75,7 @@ export function createScreenRecorder(deps: ScreenRecorderDeps) {
     const fresh = taken.sessions.filter((session) => session.seq > writtenUpTo);
     if (fresh.length === 0) {
       if (taken.upTo > 0) await collector.ack(taken.upTo);
-      return { sessions: 0, held: 0, buckets: 0, focusBlocks: 0 };
+      return { sessions: 0, held: 0, buckets: 0, focusBlocks: 0, added: [] };
     }
     const [settings, context, rules, ignored] = await Promise.all([
       loadScreenTimeSettings(store),
@@ -117,15 +119,15 @@ export function createScreenRecorder(deps: ScreenRecorderDeps) {
     follow = followed.state;
     if (upTo > 0) await collector.ack(upTo);
     await saveAppIcons(store, buckets, collector.icons);
-    const result = {
+    const counts = {
       sessions: followed.sessions.length,
       held: followed.held.length,
       buckets: buckets.length,
       focusBlocks: found.blocks.length,
     };
     // Counts only: never an app, a title or a project (rule 11).
-    log.info('screen time saved', { ...result, durationMs: Date.now() - startedMs });
-    return result;
+    log.info('screen time saved', { ...counts, durationMs: Date.now() - startedMs });
+    return { ...counts, added: buckets };
   }
 
   async function configure(now: UtcInstant): Promise<CollectorConfig> {

@@ -32,6 +32,14 @@ describe('screen time widget plugin', () => {
     expect(layout('narrow')).not.toContain('screen_widget_bars');
   });
 
+  it('has two lines for goals when wide, one for the total when narrow, the caption in a row', () => {
+    const goals = (form: string) => layout(form).match(/@\+id\/screen_widget_goal_\d/g)?.length;
+    expect([goals('wide'), goals('narrow'), goals('row')]).toEqual([2, undefined, undefined]);
+    expect(layout('narrow')).toContain('screen_widget_total_goal');
+    // A launcher keeps the old view, so the caption has to be put back.
+    expect(provider).toContain('R.id.screen_widget_caption, text ?: label');
+  });
+
   it('shows a made-up day in the widget picker, each attribute once', () => {
     const preview = layout('preview');
     expect(preview).toContain('android:text="4 h 10 min"');

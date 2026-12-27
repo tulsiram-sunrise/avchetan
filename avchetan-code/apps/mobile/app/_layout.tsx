@@ -24,6 +24,7 @@ import { registerBackgroundWork } from '../src/services/background';
 import { reminderDay, scheduleBriefReminder } from '../src/services/brief-reminder';
 import { choreEveningDay } from '../src/services/chore-evening';
 import { watchAppState } from '../src/services/foreground';
+import { isGoalNotice } from '../src/services/goal-notices';
 import { scheduleNotifications } from '../src/services/notifications';
 import { readScreenUsage } from '../src/services/screen-usage';
 import { draftWithShared } from '../src/services/share';
@@ -66,13 +67,19 @@ Notifications.setNotificationHandler({
 
 /**
  * A tapped brief reminder opens Days on its day, which makes or fetches the brief; the chore
- * notification opens the day its checklist is on; a task reminder opens Tasks.
+ * notification opens the day its checklist is on; a task reminder opens Tasks, a goal
+ * Screen time.
  */
 function OpenTappedReminder() {
   const response = Notifications.useLastNotificationResponse();
   useEffect(() => {
-    if (isTaskReminder(response ?? null)) {
-      router.navigate('/tasks');
+    const page = isTaskReminder(response ?? null)
+      ? '/tasks'
+      : isGoalNotice(response ?? null)
+        ? '/screen-time'
+        : null;
+    if (page) {
+      router.navigate(page);
       void Notifications.clearLastNotificationResponseAsync();
       return;
     }
@@ -241,7 +248,7 @@ export default function RootLayout() {
           void scheduleBriefReminder(services.store);
           void scheduleNotifications(services.store);
           void registerBackgroundWork();
-          void readScreenUsage(services.usage);
+          void readScreenUsage(services);
           stopWatching = watchAppState(AppState, {
             onActive: () => {
               appReturned(Date.now());
@@ -250,7 +257,7 @@ export default function RootLayout() {
               refreshAll();
               void services.extraction.wake();
               // The new screen time goes with this sync.
-              void readScreenUsage(services.usage).then(() => services.sync.syncNow());
+              void readScreenUsage(services).then(() => services.sync.syncNow());
               void services.brief.wake();
               void scheduleBriefReminder(services.store);
               void scheduleNotifications(services.store);

@@ -3,16 +3,19 @@ import {
   createScreenRecorder,
   loadScreenTimeSettings,
   type ScreenTimeSettings,
+  takeGoalNotices,
 } from '@avchetan/core';
-import type { ClientStore } from '@avchetan/db/sqlite';
+import type { ClientStore, ScreenTimeAdd } from '@avchetan/db/sqlite';
 import {
   type Cancel,
   createLogger,
+  localDate,
   msUntilNextDay,
   type Scheduler,
   type TimeZone,
   toAppError,
 } from '@avchetan/shared';
+import { loadAppLock } from './app-lock';
 
 const log = createLogger('screen-time');
 
@@ -23,6 +26,8 @@ export type ScreenTimeDeps = {
   timeZone: () => TimeZone;
   /** Screen time was written: other windows look again. */
   announce: () => void;
+  /** Shows a goal's notification; clicking it opens Screen time. */
+  notifyGoal: (title: string) => Promise<unknown>;
 };
 
 /**
@@ -40,6 +45,18 @@ export function startScreenTime(deps: ScreenTimeDeps) {
   let saving: { every: number; cancel: Cancel } | null = null;
   let midnight: Cancel | null = null;
 
+  /** After a save: goals this PC's new time took part in passing or reaching (ADR-0042). */
+  async function tellGoals(added: readonly ScreenTimeAdd[]): Promise<void> {
+    try {
+      const today = localDate(store.clock.now(), deps.timeZone());
+      const { enabled } = await loadAppLock(store);
+      const titles = await takeGoalNotices(store, { added, today, hideNames: enabled });
+      for (const title of titles) await deps.notifyGoal(title);
+    } catch (error) {
+      log.warn('could not notify about a goal', { code: toAppError(error).code });
+    }
+  }
+
   /**
    * `final` (the default: lock, sleep, quit, a pause or a settings change) ends the stretch, so
    * a short visit to an app that follows your project is judged now; the timer and midnight pass
@@ -49,6 +66,7 @@ export function startScreenTime(deps: ScreenTimeDeps) {
     try {
       const saved = await recorder.save(final);
       if (saved.buckets > 0 || saved.focusBlocks > 0) deps.announce();
+      await tellGoals(saved.added);
     } catch (error) {
       // Held in the collector until the next save.
       log.warn('screen time not saved', { code: toAppError(error).code });
