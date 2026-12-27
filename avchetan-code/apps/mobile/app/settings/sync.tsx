@@ -9,6 +9,7 @@ import {
   useSyncNow,
   useSyncStatus,
 } from '../../src/queries/sync';
+import { FindMyPc } from '../../src/ui/find-my-pc';
 import { Button, Failure, Field, HelpLink, SetupCheckLink } from '../../src/ui/parts';
 import { Text } from '../../src/ui/text';
 
@@ -59,6 +60,7 @@ export default function SyncScreen() {
           stays on this phone.
         </Text>
         <SyncStatusLine />
+        <FindMyPc />
         <Button primary label="Scan pairing code" onPress={() => router.push('/settings/pair')} />
         {paired ? (
           <>

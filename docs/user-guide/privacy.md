@@ -36,6 +36,8 @@ API keys and each device's own sync key are stored in Windows' Credential Manage
 - **Deleting:** a day, a range or everything (and **Ignore app** for one app) deletes it on all your devices. The rows left behind keep no app and no minutes. **Forget the last hour** in the tray drops this PC's last hour.
 - Avchetan's log says how many hours and focus blocks were saved, never which apps.
 
+**Finding your PC over Bluetooth** (from v0.10.1, off until you turn it on on the PC): the PC sends its local address and a code that changes every 15 minutes, for 5 minutes at a time, never entries or keys. Someone nearby could read the address, which is of no use outside your network. The phone listens only when you tap **Find my PC nearby**, for at most 10 seconds, and only for your own hub. Android's *Nearby devices* permission is used for nothing else, and never for your location ([how it works](setup-home-hub.md#let-your-phone-find-the-pc-over-bluetooth)).
+
 ## Your data on your devices
 
 Your entries are stored on each device you use, and on your hub or server if you sync. You can [export everything or back it up](backup-and-restore.md) at any time, and [uninstalling](install-and-update.md#uninstall) explains how to remove it.

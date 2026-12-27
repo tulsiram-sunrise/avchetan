@@ -79,7 +79,7 @@ For networks where the phone can't find the PC by itself: saved and learned addr
 
 It is never a permanent beacon. The outline's *after a failed sync* is gone, because the hub can't know that a phone failed to reach it.
 
-**On the phone** (Android 12 and newer): **Find my PC nearby** on the Sync screen, also offered when the hub can't be reached. It listens for 10 seconds and stops; nothing scans in the background. *Nearby devices* is asked on the first press and declared as not used for location. Older Android versions would need the location permission, so there the button isn't shown. Finding nothing says: *On the PC, click Show this PC to my phone, then try again.*
+**On the phone** (Android 12 and newer): **Find my PC nearby** on the Sync screen, also offered when the hub can't be reached. It asks Android only for broadcasts that start with its own hub's version and tag, listens until it hears one and at most 10 seconds, and nothing scans in the background. It isn't shown for a hub reached only over `https://` (a cloud server is never nearby). *Nearby devices* is asked on the first press and declared as not used for location. Older Android versions would need the location permission, so there the button isn't shown. A phone that syncs over Tailscale only hasn't agreed to use a home network's address, so it says the address it found and how to add it. Finding nothing says: *On the PC, click Show this PC to my phone, then try again.*
 
 **What is broadcast** (15 bytes of manufacturer data, fitting a classic 31-byte advertisement):
 
@@ -134,7 +134,7 @@ One PR per step, merged before the next.
 4. ✅ (2026-12-27) **Unlogged time in the brief** on both apps (`unloggedTimeQuery` in core, `brief-on-screen.tsx` in each app).
 5. ✅ (2026-12-27) **Browser help:** the site list (`work-sites.ts`), minutes per site (`site-time.ts`), the new suggestion (`browser-suggestions.ts`), the switch, deleting.
 6. ✅ (2026-12-27) **The PC's broadcast:** the payload (`packages/sync/src/nearby.ts`), Windows' publisher (`nearby.rs`), the switch and the button (`hub-nearby.tsx`).
-7. **The phone's search:** the `hub-nearby` module, the button, permission, the messages. Tried with the real PC and phone.
+7. ✅ (2026-12-27) **The phone's search:** the `hub-nearby` module, the button (`find-my-pc.tsx`), permission, the messages. Tried on the emulator with a simulated broadcast; still to try with the real PC and phone, before the release.
 8. **The guide, privacy and a review:** Screen time, Daily brief, Pair your phone, Privacy, Troubleshooting, *Updating to v0.10.1* (the hub first: a new synced table), screen-reader names, pictures.
 9. **Test build and release.**
 

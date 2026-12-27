@@ -188,6 +188,21 @@ export const ERROR_HELP = {
   bluetooth_off: at('bluetooth_failed', 'Bluetooth is off on this PC. Turn it on, then try again'),
   bluetooth_unavailable: at('bluetooth_failed', 'This PC’s Bluetooth can’t show it to phones'),
   bluetooth_failed: at('bluetooth_failed', 'Windows couldn’t show this PC over Bluetooth'),
+  // Find my PC nearby, on the phone.
+  phone_bluetooth_off: at(
+    'nearby_search_failed',
+    'Bluetooth is off on this phone. Turn it on, then try again',
+  ),
+  nearby_not_allowed: at(
+    'nearby_search_failed',
+    'Android doesn’t let Avchetan look for nearby devices. Allow Nearby devices in the phone’s settings',
+  ),
+  nearby_search_failed: at(
+    'nearby_search_failed',
+    'The Bluetooth search failed. Wait half a minute, then try again',
+  ),
+  nearby_nothing_found: at('nearby_nothing_found'),
+  nearby_unreachable: at('nearby_unreachable'),
   no_local_address: at(
     'no_local_address',
     'This PC isn’t on a local network, so there is no address to show',

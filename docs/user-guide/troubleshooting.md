@@ -27,6 +27,7 @@ On a PC running v0.6.0 or v0.7.0, this can also start suddenly in the middle of 
 ## server_unreachable
 **"Can't reach your hub or server."**
 - Home Hub: is the PC on and is Avchetan's tray icon green? Is the phone on the same Wi-Fi (or Tailscale connected)? Is the Windows Wi-Fi network set as *Private*?
+- The PC has a new address on an office or hotel network: tap **Find my PC nearby** on the phone's Sync screen ([how it works](setup-home-hub.md#let-your-phone-find-the-pc-over-bluetooth)).
 - Cloud: open `https://<your-domain>/v2/health` in a browser.
 - **Today shows *Not synced with your hub since …*:** entries on this device have waited a day and no sync worked in that time. Fix the connection as above; the note clears itself after the next sync. Pull **Today** down on the phone, or click **Sync now** on the PC, to try straight away.
 
@@ -396,6 +397,17 @@ To open an encrypted export, see [Open an encrypted export](backup-and-restore.m
 
 ## no_local_address
 **"This PC isn't on a local network, so there is no address to show."** Connect the PC to the same Wi-Fi as your phone, or to your phone's hotspot, then click **Show this PC to my phone** again.
+
+## nearby_nothing_found
+**"No PC found."** (**Find my PC nearby** on the phone.) The PC shows itself for 5 minutes at a time: on the PC, open **Settings → Hub & sync**, tick **Let my phone find this PC over Bluetooth**, click **Show this PC to my phone**, and try again on the phone within 5 minutes. Keep the phone within a few metres of the PC, and check that both have the right time: a clock more than 15 minutes off hides the PC. If the switch isn't there, the hub is off or that PC's Bluetooth can't broadcast.
+
+## nearby_unreachable
+**"Found your PC, but this network doesn't let your phone reach it."** Bluetooth gave the PC's address, but the phone can't connect to it. Usually the phone and the PC are on different networks, or the Wi-Fi keeps devices apart, as guest, office and hotel networks often do. Connect both to the same Wi-Fi, connect the PC to your phone's hotspot, or use [Tailscale](remote-access-tailscale.md). On the PC, also check that the network is set as [Private](#network_public).
+
+## nearby_search_failed
+- **"Bluetooth is off on this phone. Turn it on, then try again."** Swipe down from the top of the screen and tap **Bluetooth**.
+- **"Android doesn't let Avchetan look for nearby devices. Allow Nearby devices in the phone's settings."** Tap **Open phone settings → Permissions → Nearby devices → Allow**. Avchetan uses it only for **Find my PC nearby**, never for your location.
+- **"The Bluetooth search failed. Wait half a minute, then try again."** Android limits how often an app may search. If it keeps failing, turn Bluetooth off and on.
 
 ## database_url_invalid
 **Cloud server log: "DATABASE_URL is not a valid address."** Usually the database password contains `#`, `/`, `?` or `%`, which break the address. Reset the database password to one with only letters and numbers, build the line again ([Setup: Cloud server](setup-cloud.md#part-1--the-database-supabase), Part 1, step 4), and paste it into `DATABASE_URL`. Also check that it starts with `postgresql://`, has no spaces, and that `[YOUR-PASSWORD]` was replaced including the square brackets.

@@ -11,7 +11,12 @@ import {
 import { z } from 'zod';
 import { type ApiClient, createApiClient, fetchHealth } from './api-client';
 import { loadCredentials, loadServerUrls } from './config';
-import { type HealthResponse, hubKeyProofMatches, newHealthChallenge } from './protocol';
+import {
+  type DeviceCredentials,
+  type HealthResponse,
+  hubKeyProofMatches,
+  newHealthChallenge,
+} from './protocol';
 
 const log = createLogger('sync');
 
@@ -161,6 +166,30 @@ function hostOf(url: string): string {
 export async function saveLearned(store: ClientStore, urls: readonly string[]): Promise<void> {
   const value: LearnedAddresses = { at: store.clock.now(), urls: [...urls] };
   await store.write((tx) => setSyncState(tx, 'learned_urls', JSON.stringify(value)));
+}
+
+/**
+ * Tries addresses the hub was just found at (mDNS, Bluetooth). One that proves itself is
+ * remembered with the learned addresses, so the next sync goes there without looking again.
+ */
+export async function tryFound(
+  { store, fetch }: { store: ClientStore; fetch: HttpFetch },
+  credentials: DeviceCredentials,
+  found: readonly string[],
+  saved: readonly string[],
+): Promise<FoundServer | null> {
+  const result = await findServer({
+    fetch,
+    saved: [],
+    learned: found,
+    expected: credentials.serverId,
+    hubPublicKey: credentials.hubPublicKey,
+  });
+  if (!result || typeof result === 'string') return null;
+  const known = (await loadLearned(store))?.urls ?? [];
+  await saveLearned(store, usableLearned([result.baseUrl, ...known], saved));
+  log.info('found the hub on this network');
+  return result;
 }
 
 /**

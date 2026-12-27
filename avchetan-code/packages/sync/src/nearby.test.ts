@@ -2,7 +2,15 @@ import { openTestStore } from '@avchetan/db/testing';
 import { MemorySecretStore } from '@avchetan/shared/testing';
 import { describe, expect, it } from 'vitest';
 import { saveConnection } from './config';
-import { hubBroadcasts, NEARBY_BYTES, nearbyPayload, readNearby } from './nearby';
+import { loadLearned } from './find-server';
+import {
+  findHubNearby,
+  hubBroadcasts,
+  NEARBY_BYTES,
+  nearbyPayload,
+  nearbyPrefixes,
+  readNearby,
+} from './nearby';
 import { newKeyPair } from './protocol';
 import { FakeHub, plainJson } from './testing';
 
@@ -122,5 +130,78 @@ describe('hubBroadcasts', () => {
       'http://192.168.1.20:8787',
       'http://10.0.0.5:8787',
     ]);
+  });
+});
+
+describe('findHubNearby', () => {
+  /** A phone that saved `saved`; the hub answers only at `answers`. */
+  async function phone(saved: string[], answers: string) {
+    const { store } = await openTestStore();
+    const secrets = new MemorySecretStore();
+    const server = new FakeHub('0192a000-0000-7000-8000-00000000aaaa');
+    await saveConnection(store, secrets, {
+      urls: saved,
+      trustLocalNetwork: true,
+      serverId: server.serverId,
+      hubPublicKey: server.hubPublicKey,
+      deviceSecretKey: newKeyPair().secretKey,
+    });
+    const asked: string[] = [];
+    const fetch = async (input: string | URL | Request) => {
+      const url = new URL(String(input));
+      asked.push(url.host);
+      if (url.host !== answers) throw new TypeError('Network request failed');
+      return plainJson(200, server.health(url));
+    };
+    const heardAt = (address: string, key = server.keyPair.publicKey) => {
+      const nowMs = Date.parse(store.clock.now());
+      return nearbyPayload({ hubPublicKey: key, address, port: 8787, nowMs }) as Uint8Array;
+    };
+    const find = (...heard: Uint8Array[]) =>
+      findHubNearby({ store, secrets, fetch }, async (prefixes) =>
+        // As Android's filter does.
+        heard.filter((data) => prefixes.some((p) => p.every((byte, i) => byte === data[i]))),
+      );
+    return { store, find, heardAt, asked };
+  }
+  const HOME = 'http://192.168.1.5:8787';
+
+  it('finds the hub at an address it heard, and remembers it', async () => {
+    const { store, find, heardAt } = await phone([HOME], '10.0.0.5:8787');
+    expect(await find(heardAt('172.16.3.3'), heardAt('10.0.0.5'))).toEqual({ state: 'found' });
+    expect((await loadLearned(store))?.urls).toEqual(['http://10.0.0.5:8787']);
+  });
+
+  it('says when the PC was heard but can’t be reached, and remembers nothing', async () => {
+    const { store, find, heardAt } = await phone([HOME], 'nowhere');
+    expect(await find(heardAt('10.0.0.5'))).toEqual({ state: 'unreachable' });
+    expect(await loadLearned(store)).toBeNull();
+  });
+
+  it('hears nothing of another hub, and asks no address', async () => {
+    const { find, heardAt, asked } = await phone([HOME], '10.0.0.5:8787');
+    expect(await find()).toEqual({ state: 'nothing' });
+    expect(await find(heardAt('10.0.0.5', newKeyPair().publicKey))).toEqual({ state: 'nothing' });
+    expect(asked).toEqual([]);
+  });
+
+  it('tries a saved address again', async () => {
+    const { find, heardAt } = await phone([HOME], '192.168.1.5:8787');
+    expect(await find(heardAt('192.168.1.5'))).toEqual({ state: 'found' });
+  });
+
+  it('asks before using a home address on a phone that only uses Tailscale', async () => {
+    const { find, heardAt, asked } = await phone(['http://100.95.1.2:8787'], '10.0.0.5:8787');
+    expect(await find(heardAt('10.0.0.5'))).toEqual({
+      state: 'untrusted',
+      url: 'http://10.0.0.5:8787',
+    });
+    expect(asked).toEqual([]);
+  });
+
+  it('listens for three time windows, by the first nine bytes', () => {
+    const prefixes = nearbyPrefixes(hubPublicKey, NOW);
+    expect(prefixes).toHaveLength(3);
+    expect(prefixes[0]).toEqual(made().slice(0, 9));
   });
 });

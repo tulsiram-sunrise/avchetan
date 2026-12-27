@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useSyncWarning } from '../queries/sync';
 import { appTimeZone } from '../services/time-zone';
 import { usePalette } from '../theme/theme';
+import { FindMyPc } from './find-my-pc';
 import { HelpLink } from './parts';
 import { Text } from './text';
 
@@ -27,6 +28,7 @@ export function SyncWarningBanner() {
       <Text className="text-sm text-inkMuted">
         {warning.data.fix} Pull down to try again. <HelpLink code={warning.data.helpCode} />
       </Text>
+      {warning.data.helpCode === 'server_unreachable' ? <FindMyPc /> : null}
     </View>
   );
 }
