@@ -59,11 +59,12 @@ Today's suggestion offers to link the whole browser to one project, which is rar
 > *You spent 3 h 20 min in Edge with no project in the last 7 days, 1 h 40 min of it on GitHub. Link GitHub to a project?*
 
 - **A built-in list of work sites** (`packages/core/src/screen-time/work-sites.ts`): GitHub, GitLab, Bitbucket, Jira, Confluence, Linear, Notion, Trello, Asana, Figma, Miro, Google Docs, Sheets and Slides, Stack Overflow. Nothing personal is on it: no mail, chat, video, bank or health sites.
-- **Titles are still never stored.** While a browser session is being counted, its title is checked in memory against the list. Only the site's name and its minutes per day are kept, **on this PC only**, for 7 days (device setting `screen.site_time`). They don't sync, no model sees them, and they aren't in the export.
+- **Titles are still never stored.** While a browser session is being counted, its title is checked in memory against the list. A site counts only as a part of the title on its own (*… · GitHub - Google Chrome*, not *Linear algebra*), and private windows are skipped. Only the site's name and its minutes per hour, for time with no project, are kept, **on this PC only**, for 7 days (device setting `screen.site_time`). They don't sync, no model sees them, and they aren't in the export.
 - **Link** makes the site's name a [recognition word](screen-time-projects.md#2-projects-recognise-themselves-decided-2026-12-24) of the project you pick, so it works in every browser. You can type a narrower word first (*avchetan* instead of *GitHub*), which is better when a site serves several projects.
 - **No listed site with 30 minutes or more:** the suggestion asks *Which word in the tab titles means a project?*
-- **It counts from now on.** Past hours can't be moved, because they don't know their site; the dialog says so.
-- **Deleting** a day, a range, everything or the last hour deletes these minutes too, and so does turning screen time off. **Settings → Screen time → Suggest projects for browser time** turns it off (on by default while screen time is on).
+- **It counts from now on.** Past hours can't be moved, because they don't know their site; the dialog says so. They also stop counting toward the next suggestion (device setting `screen.browser_linked`), so it doesn't ask again right after an answer.
+- **Only the PC asks.** The phone doesn't know the sites, so its card leaves PC browsers out.
+- **Deleting** a day, a range, everything or the last hour deletes these minutes too, and so does ignoring the browser or turning screen time off. Hours deleted on another device take theirs along at the next start or midnight. **Settings → Screen time → Suggest projects for browser time** turns it off (on by default while screen time is on).
 
 ## 4. Find my PC over Bluetooth
 
@@ -128,7 +129,7 @@ One PR per step, merged before the next.
 2. ✅ (2026-12-27) **Goals on both apps:** the settings list and form, **Set a goal** on the card, progress on the card (shown while it is closed too). The list has the card's switch; the widget's and the notification's come with Step 3.
 3. ✅ (2026-12-27) **Goals on the widget and as notifications:** the three switches in the list of goals, the widget's lines and the app lock setting (`screen-widget-goals.ts`), the notification once a day per goal on each device you use (`takeGoalNotices`), Android's permission.
 4. ✅ (2026-12-27) **Unlogged time in the brief** on both apps (`unloggedTimeQuery` in core, `brief-on-screen.tsx` in each app).
-5. **Browser help:** the site list, minutes per site, the new suggestion, the switch, deleting.
+5. ✅ (2026-12-27) **Browser help:** the site list (`work-sites.ts`), minutes per site (`site-time.ts`), the new suggestion (`browser-suggestions.ts`), the switch, deleting.
 6. **The PC's broadcast:** the payload in `packages/sync` with tests, Windows' publisher, the switch and the button.
 7. **The phone's search:** the `hub-nearby` module, the button, permission, the messages. Tried with the real PC and phone.
 8. **The guide, privacy and a review:** Screen time, Daily brief, Pair your phone, Privacy, Troubleshooting, *Updating to v0.10.1* (the hub first: a new synced table), screen-reader names, pictures.

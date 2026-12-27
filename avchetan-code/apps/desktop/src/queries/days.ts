@@ -162,5 +162,5 @@ export function useUnassignedScreenTime(
 /** Apps with over 2 hours and no project in the last 7 days, for *Link it to a project?* */
 export function useRuleSuggestions(today: string) {
   const { store } = useServices();
-  return useQuery(ruleSuggestionsQuery(store, today));
+  return useQuery(ruleSuggestionsQuery(store, today, { browsers: true }));
 }

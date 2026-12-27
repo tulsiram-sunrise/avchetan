@@ -1,5 +1,5 @@
 import type { ClientStore, Tx } from '@avchetan/db/sqlite';
-import { ValidationError } from '@avchetan/shared';
+import { localDateSchema, ValidationError } from '@avchetan/shared';
 import { z } from 'zod';
 import {
   checkRecognitionWords,
@@ -8,6 +8,7 @@ import {
   planRecognitionWords,
   recognitionWordsOf,
 } from '../context/recognition-words';
+import { BROWSER_LINKED_SETTING } from '../screen-time/browser-suggestions';
 import { action } from './define';
 
 /**
@@ -69,6 +70,29 @@ export const PROJECT_WORD_ACTIONS = {
         const rules = await store.repos.contextRules.list(tx);
         const words = recognitionWordsOf(rules, projectId);
         return saveWords(store, tx, projectId, [...words, contextName]);
+      }),
+  ),
+  /**
+   * A browser suggestion's **Link** (screen-time-goals.md §3): the word recognises the project from
+   * now on. The hours until now stay as they are, and stop asking.
+   */
+  'screen.linkBrowserWord': action(
+    z.object({
+      word: z.string().trim().min(1).max(MAX_RECOGNITION_WORD),
+      projectId: z.uuid(),
+      today: localDateSchema,
+      currentHour: z.int().min(0).max(23),
+    }),
+    ({ store }, { word, projectId, today, currentHour }) =>
+      store.write(async (tx) => {
+        const rules = await store.repos.contextRules.list(tx);
+        const plan = await saveWords(store, tx, projectId, [
+          ...recognitionWordsOf(rules, projectId),
+          word,
+        ]);
+        const linked = { loggedDate: today, hour: currentHour };
+        await BROWSER_LINKED_SETTING.save(tx, linked, store.clock.now());
+        return plan;
       }),
   ),
 };
