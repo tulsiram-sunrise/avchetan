@@ -103,6 +103,9 @@ export const WRITE_ACTIONS = {
   'category.archive': action(idArgs, ({ store }, { id }) =>
     store.write((tx) => store.repos.categories.archive(tx, id)),
   ),
+  'category.restore': action(idArgs, ({ store }, { id }) =>
+    store.write((tx) => store.repos.categories.restore(tx, id)),
+  ),
 
   'tag.move': action(idArgs.extend({ path: z.string() }), ({ store }, { id, path }) =>
     store.write((tx) => store.repos.tags.move(tx, id, path)),

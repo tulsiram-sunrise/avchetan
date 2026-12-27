@@ -2,9 +2,16 @@ import type { Category } from '@avchetan/db/sqlite';
 import { CATEGORY_PALETTE, categoryColor } from '@avchetan/shared';
 import { useState } from 'react';
 import { useColorScheme } from '../queries/appearance';
-import { useAction, useActiveCategories, useCategoryUsage } from '../queries/organize';
+import {
+  useAction,
+  useActiveCategories,
+  useArchivedCategories,
+  useCategoryUsage,
+} from '../queries/organize';
+import { ArchiveButton, ArchivedList } from './archived-list';
 import { ColourField } from './colour-field';
 import { ActionError, EditableText, fieldClass, MergeSelect, panelClass, QuietButton } from './ui';
+import { useUndo } from './undo-bar';
 
 /** The dot before a category's name; it opens its colour below the line. */
 function ColourDot(props: { category: Category; open: boolean; onToggle: () => void }) {
@@ -51,7 +58,6 @@ function CategoryLine(props: { category: Category; others: Category[]; uses: num
   const rename = useAction('category.rename');
   const keep = useAction('category.keep');
   const merge = useAction('category.merge');
-  const archive = useAction('category.archive');
   const [colourOpen, setColourOpen] = useState(false);
 
   return (
@@ -84,7 +90,7 @@ function CategoryLine(props: { category: Category; others: Category[]; uses: num
               options={others.map((other) => ({ id: other.id, label: other.name }))}
               onMerge={(intoId) => merge.mutate({ id: category.id, intoId })}
             />
-            <QuietButton onClick={() => archive.mutate({ id: category.id })}>Archive</QuietButton>
+            <ArchiveButton item={category} action="category.archive" />
           </>
         )}
       </div>
@@ -92,7 +98,7 @@ function CategoryLine(props: { category: Category; others: Category[]; uses: num
       {category.description ? (
         <p className="text-xs text-ink-muted">{category.description}</p>
       ) : null}
-      <ActionError errors={[rename.error, keep.error, merge.error, archive.error]} />
+      <ActionError errors={[rename.error, keep.error, merge.error]} />
     </li>
   );
 }
@@ -102,7 +108,9 @@ export function CategoriesPage() {
   const usage = useCategoryUsage();
   const create = useAction('category.create');
   const [name, setName] = useState('');
-  const all = categories.data ?? [];
+  const archived = useArchivedCategories();
+  const undo = useUndo();
+  const all = (categories.data ?? []).filter((category) => !undo.isHidden(category.id));
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
@@ -142,6 +150,11 @@ export function CategoriesPage() {
         </button>
       </form>
       <ActionError errors={[create.error]} />
+      <ArchivedList
+        archived={archived}
+        action="category.restore"
+        about="The AI isn't offered these for new entries. Entries already in them stay."
+      />
     </div>
   );
 }

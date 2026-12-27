@@ -524,6 +524,7 @@ Split from v0.10.1 on 2026-12-27 ([R46](open-questions.md#resolved)), because th
 
 - **The purge:** deleted screen time rows are removed for good 30 days after deletion, once every paired device has pulled the deletion. A device that hasn't synced holds it back, and the Devices list says so after 90 days.
 - **Folding:** after 90 days, an app's hours on a day become one row (about a tenth of the rows), keeping its late time as two numbers, evening and early morning. Older days show totals instead of hourly bars.
+- **Archived categories can come back** (added 2026-12-28): **Undo** and **Restore**, as projects got in v0.10.1.
 
 **Done when:** totals, late time and trends are the same before and after folding (property tests); deleted time never comes back, with several devices, a silent device and one that was removed and pairs again; the row count goes down on the hub and the devices.
 

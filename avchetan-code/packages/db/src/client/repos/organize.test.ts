@@ -55,6 +55,36 @@ describe('categories', () => {
     expect(fresh.slug).toBe('workout');
   });
 
+  it('restores an archived category: by hand, or when the user adds its name, never the AI', async () => {
+    const { store } = await openTestStore();
+    const { categories } = store.repos;
+    const add = (origin: 'user' | 'llm') =>
+      store.write((tx) => categories.create(tx, { name: 'Music', origin }));
+    const archivedNames = async () =>
+      (await categories.listArchived(store.db)).map((category) => category.name);
+    const { id } = await add('user');
+
+    await store.write((tx) => categories.archive(tx, id));
+    expect(await archivedNames()).toEqual(['Music']);
+    await store.write((tx) => categories.restore(tx, id));
+    expect(await archivedNames()).toEqual([]);
+
+    await store.write((tx) => categories.archive(tx, id));
+    expect((await add('llm')).archivedAt).not.toBeNull();
+    expect(await add('user')).toMatchObject({ id, archivedAt: null });
+  });
+
+  it('leaves a merged category out of the archived ones', async () => {
+    const { store } = await openTestStore();
+    const { categories } = store.repos;
+    await store.write(async (tx) => {
+      const { id } = await categories.create(tx, { name: 'Music', origin: 'user' });
+      await categories.archive(tx, id);
+      await categories.merge(tx, id, seedCategoryId('workout'));
+    });
+    expect(await categories.listArchived(store.db)).toEqual([]);
+  });
+
   it('protects required seeds', async () => {
     const { store } = await openTestStore();
     await expect(

@@ -1,6 +1,7 @@
 import type { Project } from '@avchetan/db/sqlite';
 import { useState } from 'react';
 import { useAction, useArchivedProjects, useProjects } from '../queries/organize';
+import { ArchiveButton, ArchivedList } from './archived-list';
 import { CollectionPage } from './collection-page';
 import { RecognitionWordsField } from './recognition-words-field';
 import { ActionError, EditableText, fieldClass, panelClass, QuietButton } from './ui';
@@ -8,8 +9,6 @@ import { useUndo } from './undo-bar';
 
 function ProjectLine(props: { project: Project; onOpen: () => void }) {
   const { project } = props;
-  const archive = useAction('project.archive');
-  const undo = useUndo();
   return (
     <li className="flex flex-col gap-1 px-4 py-2.5 text-sm">
       <div className="flex items-center gap-2">
@@ -25,52 +24,9 @@ function ProjectLine(props: { project: Project; onOpen: () => void }) {
             <p className="text-xs text-ink-muted">{project.description}</p>
           ) : null}
         </div>
-        <QuietButton
-          label={`Archive ${project.name}`}
-          onClick={() =>
-            undo.later({
-              key: project.id,
-              message: `Archived ${project.name}`,
-              commit: async () => void (await archive.mutateAsync({ id: project.id })),
-            })
-          }
-        >
-          Archive
-        </QuietButton>
+        <ArchiveButton item={project} action="project.archive" />
       </div>
     </li>
-  );
-}
-
-/** What was archived, closed to begin with, each with **Restore**. */
-function ArchivedProjects() {
-  const archived = useArchivedProjects();
-  const restore = useAction('project.restore');
-  const rows = archived.data ?? [];
-  if (rows.length === 0) return <ActionError errors={[archived.error]} />;
-  return (
-    <details className="text-sm">
-      <summary className="cursor-pointer text-ink-muted">Archived ({rows.length})</summary>
-      <p className="my-2 text-ink-muted">
-        The AI doesn't link new entries to these. They keep what they have, and their words and
-        rules for screen time still count.
-      </p>
-      <ul className={panelClass}>
-        {rows.map((project) => (
-          <li key={project.id} className="flex items-center gap-2 px-4 py-2.5">
-            <span className="min-w-0 flex-1">{project.name}</span>
-            <QuietButton
-              label={`Restore ${project.name}`}
-              disabled={restore.isPending}
-              onClick={() => restore.mutate({ id: project.id })}
-            >
-              Restore
-            </QuietButton>
-          </li>
-        ))}
-      </ul>
-      <ActionError errors={[restore.error]} />
-    </details>
   );
 }
 
@@ -81,6 +37,7 @@ export function ProjectsPage(props: {
   onOpenDay: (day: string) => void;
 }) {
   const projects = useProjects();
+  const archived = useArchivedProjects();
   const create = useAction('project.create');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -153,7 +110,11 @@ export function ProjectsPage(props: {
         </button>
       </form>
       <ActionError errors={[create.error]} />
-      <ArchivedProjects />
+      <ArchivedList
+        archived={archived}
+        action="project.restore"
+        about="The AI doesn't link new entries to these. They keep what they have, and their words and rules for screen time still count."
+      />
     </div>
   );
 }

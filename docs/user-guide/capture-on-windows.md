@@ -163,7 +163,7 @@ Open Avchetan (tray icon → **Open Avchetan**). The menu has **Today**, **Plan*
 - **People:** everyone your entries name, with what you owe them and what they owe you ([People and promises](people.md)).
 - **Review:** entries that couldn't be organized, and why. Press **Organize now** to try again.
 - **Screen time:** a day's [screen time](screen-time.md), opened; ← and → or the date go back through earlier days.
-- **Categories:** rename, merge or archive them. The AI adds a category, marked **New**, only when nothing fits; press **Keep** or merge it into another.
+- **Categories:** rename, merge or archive them. **Archive** has **Undo** for 10 seconds, and later **Restore** under **Archived** at the bottom of the page (from v0.10.2). Entries keep an archived category. The AI adds a category, marked **New**, only when nothing fits; press **Keep** or merge it into another.
 - **Tags:** merge or recolor them, or click one to open [its page](#tag-and-project-pages), where you can rename or nest it (`health/knee`). Tags also show under each entry on **Today**; click one to open its page.
 - **Projects:** list what you're working on. Entries are linked to a project only if it's listed here. Click a project to open [its page](#tag-and-project-pages), where you can rename it. **Archive** puts away one you're done with; **Undo** at the bottom of the window takes it back for 10 seconds. Later, open **Archived** under the list and click **Restore** (from v0.10.1), or add a project with the same name. Its entries, screen time, goals and words are kept.
 

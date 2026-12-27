@@ -138,7 +138,7 @@ One PR per step, merged before the next.
 8. ✅ (2026-12-27) **The guide, privacy and a review:** Screen time, Daily brief, Pair your phone, Privacy, Troubleshooting, *Updating to v0.10.1* (the hub first: a new synced table), screen-reader names, pictures. The review found three things, all fixed: Edge writes *GitHub and 3 more pages* in a title when a window has more tabs, which hid the site; and task and chore notifications showed names with the app lock on, against [its spec](app-lock.md). And pairing during the phone's setup opened setup a second time, from its first page (since v0.6.0).
 9. ✅ (2026-12-27) **Test build and release** (version 0.10.1; test build 1 is Release run 52140254947, tried on the PC and the phone: Bluetooth, a goal and its notification, a reminder with the app lock on, linking a browser). It showed that an archived project had no way back: the PC now has **Undo** after **Archive**, and an **Archived** list with **Restore**.
 
-**v0.10.2**
+**v0.10.2** (and, added 2026-12-28, a small PR first: **Undo** and **Restore** for archived categories, as projects got in v0.10.1)
 1. **ADR-0043, the purge on the hub:** the worker, what the pull reports, the Devices list's line; property tests with several devices.
 2. **The purge on devices:** clearing their own markers, Standalone, and a removed device that pairs again.
 3. **Folding:** the `screen_days` table, folding a few days at a time, every reader of old days, the card's line.
