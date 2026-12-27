@@ -1,0 +1,10 @@
+# Known vulnerabilities `cargo audit` accepts, each with its reason and when to remove it.
+# CI and the nightly audit read this file.
+[advisories]
+ignore = [
+  # zbus (D-Bus): a message with an unknown header field can cut a program off from the bus.
+  # Linux only: it isn't in the Windows app, the only desktop app released. The fix is zbus 6.9.0,
+  # and Tauri's opener and single-instance plugins (2.x) still need zbus 5. Added 2026-12-27; remove
+  # it when both plugins take zbus 6.
+  "RUSTSEC-2026-0724",
+]
