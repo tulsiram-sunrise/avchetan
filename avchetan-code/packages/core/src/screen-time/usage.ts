@@ -107,7 +107,7 @@ export type UsageGap = { fromMs: number; toMs: number };
 export type UsageRead = {
   /** Only time since the last read, for `addTime`. */
   buckets: ScreenTimeAdd[];
-  /** Time Android no longer had events for (*The phone didn't record from 2 to 9 March*). */
+  /** Time Android no longer had events for (*The phone didn't record from 2 March to 9 March*). */
   gap: UsageGap | null;
   /** Saved with the buckets, in the same transaction, so no time is counted twice. */
   state: UsageState;

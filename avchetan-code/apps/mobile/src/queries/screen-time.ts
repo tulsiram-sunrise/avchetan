@@ -53,7 +53,7 @@ export function useDismissScreenTimeOffer() {
   });
 }
 
-/** *The phone didn't record from 2 to 9 March*, on those days. */
+/** *The phone didn't record from 2 March to 9 March*, on those days. */
 export function usePhoneGapText(day: string): string | null {
   const { store } = useServices();
   const gap = useQuery({

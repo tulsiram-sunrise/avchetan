@@ -31,7 +31,7 @@ The phone can count its own screen time too (from v0.10.0). **Today** on the pho
 
 - **What it counts:** how long each app is open, from the moment you turn it on. Android tells Avchetan only which app was open, never what was in it. Watching a video counts.
 - **Never counted:** the home screen, Android's own screens, Avchetan itself and password managers.
-- **When it shows:** each time you open Avchetan, and now and then in the background. Android keeps about a week of this, so if Avchetan doesn't run for longer, the card says *The phone didn't record from 2 to 9 March*.
+- **When it shows:** each time you open Avchetan, and now and then in the background. Android keeps about a week of this, so if Avchetan doesn't run for longer, the card says *The phone didn't record from 2 March to 9 March*.
 - **Ignored apps** on the same screen is the list all your devices share. **Ignore an app…** adds one of the phone's apps, even before you use it; **Take off** counts it again from then on.
 - **Projects:** a rule for a program on the PC also covers the phone's app of the same name, so *Slack → Engineering* counts Slack on both. For any other app, use **Assign to project** on the card. A short visit (up to 10 minutes) to a browser, files, notes, Teams or Slack counts for the project of the app you were in just before.
 

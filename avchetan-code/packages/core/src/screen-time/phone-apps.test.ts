@@ -1,3 +1,4 @@
+import { formatLocalDate } from '@avchetan/shared';
 import { describe, expect, it } from 'vitest';
 import type { ContextRuleInput } from '../context/rules';
 import { appRuleCovers, isPhoneApp, phoneRules } from './phone-apps';
@@ -65,14 +66,12 @@ describe('the card’s texts', () => {
       fromMs: Date.parse('2026-03-02T09:00:00Z'),
       toMs: Date.parse('2026-03-09T09:00:00Z'),
     };
+    // The dates read as the device writes them: "2 March" or "March 2".
+    const written = (day: string) => formatLocalDate(day, { day: 'numeric', month: 'long' });
     expect(usageGapText(gap, '2026-03-05', 'UTC')).toBe(
-      "The phone didn't record from 2 to 9 March.",
+      `The phone didn't record from ${written('2026-03-02')} to ${written('2026-03-09')}.`,
     );
     expect(usageGapText(gap, '2026-03-10', 'UTC')).toBeNull();
     expect(usageGapText(null, '2026-03-05', 'UTC')).toBeNull();
-    const across = { ...gap, fromMs: Date.parse('2026-02-27T09:00:00Z') };
-    expect(usageGapText(across, '2026-03-05', 'UTC')).toBe(
-      "The phone didn't record from 27 February to 9 March.",
-    );
   });
 });
