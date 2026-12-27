@@ -15,6 +15,7 @@ import { useAction } from '../queries/entries';
 import { usePhoneGapText } from '../queries/screen-time';
 import { appTimeZone } from '../services/time-zone';
 import { usePalette } from '../theme/theme';
+import { AppIcon } from './app-icon';
 import { Button, Failure } from './parts';
 import { RuleSuggestion } from './screen-time-assign';
 import { ScreenTimeHours } from './screen-time-hours';
@@ -110,6 +111,9 @@ function FocusRow(props: { block: ScreenFocusBlock; subject: string }) {
   return (
     <View className="gap-1">
       <View className="flex-row items-center gap-2">
+        {block.app && !block.projectId ? (
+          <AppIcon app={block.app} name={displayAppName(block.app, block.app)} />
+        ) : null}
         <Text className="flex-1 text-sm text-ink">
           Focus: {times} {subject} {screenDurationText(block.activeSec)}
         </Text>

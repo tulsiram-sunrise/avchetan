@@ -6,6 +6,7 @@ import {
 } from '@avchetan/core';
 import { useState } from 'react';
 import { useAction } from '../queries/organize';
+import { AppIcon } from './app-icon';
 import { AssignApp } from './screen-time-assign';
 import { ActionError, dangerSmallClass, QuietButton } from './ui';
 
@@ -90,6 +91,7 @@ function AppRow(props: { app: ScreenCardApp; unassigned: boolean; today: string 
   return (
     <li className="flex flex-col gap-1 text-sm">
       <div className="flex items-center gap-2">
+        <AppIcon app={app.app} name={name} />
         <span className="flex-1 truncate">{name}</span>
         <span className="text-ink-muted">{screenDurationText(app.activeSec)}</span>
         {step === 'idle' ? (

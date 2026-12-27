@@ -1,3 +1,4 @@
+export { APP_LETTER_INK, appLetter } from './app-letter';
 export {
   isScreenTrendKey,
   SCREEN_TREND_KEYS,

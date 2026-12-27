@@ -63,15 +63,24 @@ export function usePhoneGapText(day: string): string | null {
   return usageGapText(gap.data ?? null, day, appTimeZone());
 }
 
+/**
+ * `png` is the icon from Android, for an app on this phone that was ignored before it was ever
+ * recorded. It is only shown, not saved: nothing new is kept about an ignored app.
+ */
 export function useIgnoredApps() {
   const { store } = useServices();
   return useQuery({
     queryKey: IGNORED_KEY,
-    queryFn: () => store.repos.screenTime.listIgnoredApps(store.db),
+    queryFn: async () => {
+      const rows = await store.repos.screenTime.listIgnoredApps(store.db);
+      const icons = await androidUsage.icons(rows.map((row) => row.app));
+      return rows.map((row) => ({ ...row, png: icons[row.app] }));
+    },
   });
 }
 
-export type PhoneApp = { app: string; appName: string };
+/** `png` is its icon from Android; the app may never have been recorded. */
+export type PhoneApp = { app: string; appName: string; png: string | undefined };
 
 /** The phone's apps that can be ignored: not the ones it never counts anyway, by name. */
 export function usePhoneApps(enabled: boolean) {
@@ -86,9 +95,10 @@ export function usePhoneApps(enabled: boolean) {
         PHONE_NEVER_APPS_SETTING.load(store.db),
       ]);
       const skipped = new Set([...notCounted, ...never]);
-      return Object.entries(apps)
-        .filter(([app]) => !skipped.has(app))
-        .map(([app, appName]) => ({ app, appName }))
+      const shown = Object.entries(apps).filter(([app]) => !skipped.has(app));
+      const icons = await androidUsage.icons(shown.map(([app]) => app));
+      return shown
+        .map(([app, appName]) => ({ app, appName, png: icons[app] }))
         .sort((a, b) => a.appName.localeCompare(b.appName));
     },
   });

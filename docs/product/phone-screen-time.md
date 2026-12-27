@@ -84,7 +84,7 @@ v0.10.0, one PR per day, merged before the next (decided 2026-12-26, [R45](../op
 2. ✅ (2026-12-27) **The phone's `screen-usage` module:** usage access check and the settings page, reading events, app labels and icons; reading at the background task and on opening, from `screen.phone_read_until`.
 3. ✅ (2026-12-27) **The phone's time on the card and in projects:** both parts and the stacked bars on both apps, app rules, Assign and follow for phone apps, the brief's line; the Today card and More → Screen time.
 4. ✅ (2026-12-27) **The PC's icons:** taking each program's icon from its file while the collector records it, as a 48 px PNG (Rust; encoded with the `png` crate Tauri already brings, simpler and safer than calling Windows' encoder).
-5. **Icons everywhere:** the card, the settings lists and the suggestions on both apps, with the first-letter fallback.
+5. ✅ (2026-12-27) **Icons everywhere:** the card, the settings lists and the suggestions on both apps, with the first-letter fallback.
 6. **The Screen time widget:** both sizes, the lock setting, refreshing.
 7. **"New version available":** the daily check on both apps, the line on Today, setup's switch and the setting.
 8. **The guide, privacy and a review:** *Updating to v0.10.0* (the hub first: a new synced table), the Screen time guide's phone part, the privacy page, screen-reader names, screenshots.
