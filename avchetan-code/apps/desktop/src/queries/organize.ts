@@ -70,6 +70,14 @@ export function useActiveCategories() {
   });
 }
 
+export function useArchivedCategories() {
+  const { store } = useServices();
+  return useQuery({
+    queryKey: ['categories', 'archived'],
+    queryFn: () => store.repos.categories.listArchived(store.db),
+  });
+}
+
 /** Category of any row, following merges. */
 export function useCategoryNames() {
   const { store } = useServices();

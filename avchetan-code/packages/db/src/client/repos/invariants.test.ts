@@ -195,6 +195,10 @@ const WRITES: Record<string, Write> = {
     s.repos.categories.setColor(tx, f.userCategory.id, '#2f6f4f'),
   'categories.markReviewed': (s, tx, f) => s.repos.categories.markReviewed(tx, f.userCategory.id),
   'categories.archive': (s, tx, f) => s.repos.categories.archive(tx, f.userCategory.id),
+  'categories.restore': async (s, tx, f) => {
+    await s.repos.categories.archive(tx, f.userCategory.id);
+    return s.repos.categories.restore(tx, f.userCategory.id);
+  },
   'categories.merge': (s, tx, f) => s.repos.categories.merge(tx, f.userCategory.id, f.category.id),
   'categories.softDelete': (s, tx, f) => s.repos.categories.softDelete(tx, f.userCategory.id),
 

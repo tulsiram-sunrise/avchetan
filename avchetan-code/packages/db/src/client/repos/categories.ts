@@ -1,5 +1,5 @@
 import { derivedId, slugify, ValidationError } from '@avchetan/shared';
-import { and, asc, eq, isNotNull, isNull, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, ne } from 'drizzle-orm';
 import type { CategoryOrigin } from '../../schema/enums';
 import { categories } from '../../schema/sqlite/tables';
 import type { ClientDb, Tx } from '../database';
@@ -95,6 +95,17 @@ export function categoriesRepo(deps: RepoDeps) {
         .orderBy(asc(categories.createdAt));
     },
 
+    /** What was archived, last archived first, so it can be restored. A merged one stays merged. */
+    listArchived(db: ClientDb): Promise<Category[]> {
+      return db
+        .select()
+        .from(categories)
+        .where(
+          and(live(categories), isNotNull(categories.archivedAt), isNull(categories.mergedIntoId)),
+        )
+        .orderBy(desc(categories.archivedAt), asc(categories.name));
+    },
+
     /** Slugs of merged categories with where they now point, so old names keep resolving. */
     async listMergedAliases(db: ClientDb): Promise<{ slug: string; id: string }[]> {
       const merged = await db
@@ -137,7 +148,8 @@ export function categoriesRepo(deps: RepoDeps) {
 
     /**
      * Returns the existing category with the same slug, or creates one. New IDs derive
-     * from the slug so the same category created offline on two devices converges.
+     * from the slug so the same category created offline on two devices converges. An archived
+     * one is restored when the user adds its name again; the AI never restores one.
      */
     async create(
       tx: Tx,
@@ -153,6 +165,9 @@ export function categoriesRepo(deps: RepoDeps) {
       if (!slug) throw new ValidationError('invalid_name', 'Category name is empty');
 
       const existing = await findBySlug(tx, slug);
+      if (existing?.archivedAt && !existing.mergedIntoId && input.origin === 'user') {
+        return updateSynced(tx, deps, categories, existing.id, { archivedAt: null });
+      }
       if (existing) return existing;
 
       const values = {
@@ -236,6 +251,8 @@ export function categoriesRepo(deps: RepoDeps) {
       }
       return updateSynced(tx, deps, categories, id, { archivedAt: deps.clock.now() });
     },
+
+    restore: (tx: Tx, id: string) => updateSynced(tx, deps, categories, id, { archivedAt: null }),
 
     async softDelete(tx: Tx, id: string): Promise<void> {
       const category = await getById(tx, categories, id);
