@@ -7,6 +7,7 @@ import {
   loadBriefSettings,
   rolledOverQuery,
   saveBriefSettings,
+  unloggedTimeQuery,
   weeklyReviewQuery,
   weekSummaryQuery,
 } from '@avchetan/core';
@@ -44,6 +45,11 @@ export function useBriefAvailable() {
     queryFn: async () =>
       (await loadAnalysisMode(store)) === 'hub' || (await loadAnalysisModel(store)) !== null,
   });
+}
+
+export function useUnloggedTime(day: string) {
+  const { store } = useServices();
+  return useQuery(unloggedTimeQuery(store, day));
 }
 
 /** Days being made right now, as the dock reports them. */

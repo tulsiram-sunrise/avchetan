@@ -7,6 +7,7 @@ import {
   loadBriefSettings,
   rolledOverQuery,
   saveBriefSettings,
+  unloggedTimeQuery,
   weeklyReviewQuery,
   weekSummaryQuery,
 } from '@avchetan/core';
@@ -36,6 +37,11 @@ export function useRolledOver(day: string) {
 export function useBriefFailure() {
   const { store } = useServices();
   return useQuery(briefFailureQuery(store));
+}
+
+export function useUnloggedTime(day: string) {
+  const { store } = useServices();
+  return useQuery(unloggedTimeQuery(store, day));
 }
 
 export function useBriefMaking(day: string): boolean {

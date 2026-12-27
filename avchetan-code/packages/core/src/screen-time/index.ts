@@ -140,6 +140,12 @@ export {
 export { contextNameOf, MAX_CONTEXT_NAME, NAMED_APP_GROUPS } from './title-names';
 export { type ScreenTopApp, topScreenApps } from './top-apps';
 export {
+  UNLOGGED_FROM_MIN,
+  type UnloggedProject,
+  unloggedProjects,
+  unloggedText,
+} from './unlogged';
+export {
   ANDROID_OWN_SCREENS,
   PHONE_PASSWORD_MANAGERS,
   readUsage,

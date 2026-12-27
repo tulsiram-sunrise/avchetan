@@ -7,7 +7,7 @@ import {
 } from '@avchetan/core';
 import { formatLocalDate } from '@avchetan/shared';
 import { requestBrief, useBriefMaking, useWeeklyReview, useWeekSummary } from '../queries/brief';
-import { PART_HEADING } from './daily-brief';
+import { PART_HEADING } from './brief-on-screen';
 import { QuietButton } from './ui';
 
 const short = (day: string) => formatLocalDate(day, { day: 'numeric', month: 'short' });

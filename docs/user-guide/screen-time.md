@@ -142,7 +142,7 @@ If your devices sync, update the PC that runs the hub first: an older hub doesn'
 
 ## In the brief, the weekly review and Ask
 
-- **Daily brief:** an **On screen** line with the day's total (and the PC's and the phone's part, when both counted), projects, focus blocks and time after 23:00 ([Daily brief](daily-brief.md)).
+- **Daily brief:** an **On screen** line with the day's total (and the PC's and the phone's part, when both counted), projects, focus blocks and time after 23:00 ([Daily brief](daily-brief.md)). From v0.10.1, projects with time you didn't log show under it, with **Log** for their focus blocks.
 - **Your week:** the week's time on screen in the first lines, and a bullet with the week by project, focus blocks and each night after 23:00.
 - **Ask:** Avchetan answers these itself, without the AI: *How much screen time did I have today?* (or yesterday, this week, last month…), *How long was I in Visual Studio Code this week?* (the app's name as Avchetan shows it), *How long on Engineering last week?*. Other questions about a day or a period get its screen time among the facts the AI reads.
 
