@@ -167,18 +167,24 @@ mod win {
 
     pub fn screen_context_of(hwnd: HWND, own_pid: u32) -> Option<WindowContext> {
         let pid = countable_pid(hwnd, own_pid)?;
-        Some(describe(hwnd, pid).unwrap_or_else(|| WindowContext {
-            app: super::UNKNOWN_APP.to_owned(),
-            app_name: super::UNKNOWN_APP_NAME.to_owned(),
-            window_title: window_title(hwnd),
-        }))
+        let Some((context, path)) = describe(hwnd, pid) else {
+            return Some(WindowContext {
+                app: super::UNKNOWN_APP.to_owned(),
+                app_name: super::UNKNOWN_APP_NAME.to_owned(),
+                window_title: window_title(hwnd),
+            });
+        };
+        // For its icon, asked for when its time is written.
+        crate::screen_time::icons::remember(&context.app, &path);
+        Some(context)
     }
 
     pub fn context_of(hwnd: HWND, own_pid: u32) -> Option<WindowContext> {
-        describe(hwnd, countable_pid(hwnd, own_pid)?)
+        describe(hwnd, countable_pid(hwnd, own_pid)?).map(|(context, _)| context)
     }
 
-    fn describe(hwnd: HWND, pid: u32) -> Option<WindowContext> {
+    /// The window's program and title, and where the program's file is.
+    fn describe(hwnd: HWND, pid: u32) -> Option<(WindowContext, String)> {
         let path = process_path(pid)?;
         let app = Path::new(&path).file_name()?.to_string_lossy().into_owned();
         // Store apps often have no readable description: `Notepad` for Notepad.exe.
@@ -187,11 +193,12 @@ mod win {
                 .file_stem()
                 .map_or_else(|| app.clone(), |stem| stem.to_string_lossy().into_owned())
         });
-        Some(WindowContext {
+        let context = WindowContext {
             app,
             app_name,
             window_title: window_title(hwnd),
-        })
+        };
+        Some((context, path))
     }
 
     fn class_name(hwnd: HWND) -> String {

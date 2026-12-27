@@ -10,6 +10,7 @@ import {
 } from './focus';
 import { EMPTY_FOLLOW_STATE, type FollowState, followProjects } from './follow';
 import { bucketsFrom, splitIntoHours } from './hours';
+import { type IconSource, saveAppIcons } from './icons';
 import { prepareSessions, type TakenSessions } from './sessions';
 import { type CollectorConfig, collectorConfig, loadScreenTimeSettings } from './settings';
 
@@ -23,6 +24,8 @@ export type CollectorPort = {
   take(): Promise<TakenSessions>;
   ack(upTo: number): Promise<void>;
   forget(sinceMs: number): Promise<void>;
+  /** The icons in the programs' own files (ADR-0041), as base64 PNGs. */
+  icons: IconSource;
 };
 
 export type ScreenRecorderDeps = {
@@ -113,6 +116,7 @@ export function createScreenRecorder(deps: ScreenRecorderDeps) {
     focus = found.state;
     follow = followed.state;
     if (upTo > 0) await collector.ack(upTo);
+    await saveAppIcons(store, buckets, collector.icons);
     const result = {
       sessions: followed.sessions.length,
       held: followed.held.length,

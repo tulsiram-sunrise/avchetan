@@ -1,7 +1,7 @@
-import { appIconPngSchema } from '@avchetan/db';
 import { type ClientStore, defineSetting } from '@avchetan/db/sqlite';
 import { createLogger, type TimeZone } from '@avchetan/shared';
 import { z } from 'zod';
+import { saveAppIcons } from './icons';
 import { PHONE_FOLLOW_APPS } from './phone-apps';
 import { loadScreenTimeSettings, saveScreenTimeSettings } from './settings';
 import {
@@ -83,17 +83,6 @@ export function createUsageRecorder({ store, usage, timeZone, nowMs }: UsageReco
     return run;
   }
 
-  /** Saves the icons that are new or changed. A picture that can't be used only costs its icon. */
-  async function saveIcons(apps: readonly string[]): Promise<void> {
-    const usable = Object.entries(await usage.icons(apps)).filter(
-      ([, png]) => appIconPngSchema.safeParse(png).success,
-    );
-    if (usable.length === 0) return;
-    await store.write(async (tx) => {
-      for (const [app, png] of usable) await store.repos.appIcons.save(tx, app, png);
-    });
-  }
-
   async function read(final = false): Promise<UsageReadResult> {
     const settings = await loadScreenTimeSettings(store);
     if (!settings.enabled) return { status: 'off', buckets: 0 };
@@ -137,10 +126,7 @@ export function createUsageRecorder({ store, usage, timeZone, nowMs }: UsageReco
       buckets: result.buckets.length,
       durationMs: Date.now() - startedMs,
     });
-    const apps = [...new Set(result.buckets.map((bucket) => bucket.app))];
-    if (apps.length > 0) {
-      await saveIcons(apps).catch(() => log.warn('could not save app icons'));
-    }
+    await saveAppIcons(store, result.buckets, usage.icons);
     return { status: 'read', buckets: result.buckets.length };
   }
 

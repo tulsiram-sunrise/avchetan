@@ -8,7 +8,9 @@
 
 mod collector;
 mod config;
+pub mod icons;
 
+use std::collections::HashMap;
 use std::sync::Mutex;
 
 use tauri::{AppHandle, Emitter, Runtime};
@@ -136,6 +138,16 @@ pub fn screen_take_sessions() -> CommandResult<TakenSessions> {
 pub fn screen_ack_sessions(up_to: u64) -> CommandResult<()> {
     with_collector(|c| c.ack(up_to));
     Ok(())
+}
+
+/// The icons of apps whose time was just written, from the programs' own files. Async: reading
+/// them must not hold up the windows.
+#[tauri::command(async)]
+pub fn screen_app_icons(apps: Vec<String>) -> CommandResult<HashMap<String, String>> {
+    let asked = apps.len();
+    let icons = icons::icons_of(apps);
+    log::debug!("screen time: {} of {asked} app icons read", icons.len());
+    Ok(icons)
 }
 
 #[tauri::command]

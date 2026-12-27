@@ -48,7 +48,7 @@ clipboard.rs      read_clipboard_text: text only, cut to 4 KB, skips private-mar
 notify.rs         reminders and the brief's notification (reminder_notify, brief_notify)
 app_lock.rs       app lock state for both windows, Windows Hello, lock on session lock/sleep (lock_status, lock_configure, lock_available, lock_unlock)
 session.rs        one hidden window's thread for Windows' events: lock, unlock, sleep, wake, a new window in front (SetWinEventHook); app lock and screen time subscribe
-screen_time/      screen time's collector, sessions in memory only (screen_configure, screen_take_sessions, screen_ack_sessions, screen_forget, screen_status)  (v0.8.0)
+screen_time/      screen time's collector, sessions in memory only (screen_configure, screen_take_sessions, screen_ack_sessions, screen_app_icons, screen_forget, screen_status)  (v0.8.0)
 voice/            microphone, whisper.cpp transcription, model downloads and unloading (voice_*)  (Phase 7)
 db_crypt/         SQLCipher keys and the one-time conversion of a plain database (v0.6.0)
 allow_list.rs     the addresses the PC may reach (below)
