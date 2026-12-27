@@ -11,7 +11,9 @@ import {
 } from '@avchetan/shared';
 import { z } from 'zod';
 import { instantAt } from '../routines/checklist';
+import { BROWSER_LINKED_SETTING } from './browser-suggestions';
 import { DEFAULT_FOLLOW_APPS, FOLLOW_MINUTE_CHOICES, type FollowMinutes } from './follow';
+import { SITE_TIME_SETTING } from './site-time';
 
 /**
  * Screen time's settings on this PC (docs/product/screen-time.md §1): device settings, never
@@ -64,6 +66,8 @@ export type ScreenTimeSettings = {
   /** Apps that follow your project (screen-time-projects.md §4), and how long a visit may last. */
   followApps: string[];
   followMin: FollowMinutes;
+  /** *Suggest projects for browser time* (screen-time-goals.md §3). */
+  suggestSites: boolean;
   /** The offer after updating was answered (Turn on or Not now). */
   offered: boolean;
 };
@@ -83,6 +87,7 @@ export const DEFAULT_SCREEN_TIME_SETTINGS: ScreenTimeSettings = {
   neverNameApps: [],
   followApps: [...DEFAULT_FOLLOW_APPS],
   followMin: 10,
+  suggestSites: true,
   offered: false,
 };
 
@@ -112,6 +117,7 @@ export const SCREEN_TIME_SETTINGS = defineSettingGroup<ScreenTimeSettings>({
     z.union(FOLLOW_MINUTE_CHOICES.map((choice) => z.literal(choice))),
     D.followMin,
   ),
+  suggestSites: defineSetting('screen.suggest_sites', z.boolean(), D.suggestSites),
   offered: defineSetting('screen.offered', z.boolean(), D.offered),
 });
 
@@ -119,11 +125,18 @@ export function loadScreenTimeSettings(store: ClientStore): Promise<ScreenTimeSe
   return SCREEN_TIME_SETTINGS.load(store.db);
 }
 
+/** Turning screen time or the browser suggestions off also deletes the minutes per work site. */
 export async function saveScreenTimeSettings(
   store: ClientStore,
   changes: Partial<ScreenTimeSettings>,
 ): Promise<void> {
-  await store.write((tx) => SCREEN_TIME_SETTINGS.save(tx, changes, store.clock.now()));
+  await store.write(async (tx) => {
+    const now = store.clock.now();
+    await SCREEN_TIME_SETTINGS.save(tx, changes, now);
+    if (changes.enabled !== false && changes.suggestSites !== false) return;
+    await SITE_TIME_SETTING.save(tx, [], now);
+    await BROWSER_LINKED_SETTING.save(tx, null, now);
+  });
 }
 
 /** The days of recording hours sent ahead; the dock sends them again each midnight. */

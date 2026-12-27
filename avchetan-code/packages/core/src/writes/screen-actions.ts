@@ -3,9 +3,15 @@ import { AppError, addDays, isValidTimeZone } from '@avchetan/shared';
 import { z } from 'zod';
 import { displayAppName } from '../context/window-context';
 import { focusTimesText } from '../screen-time/day';
+import { appKey } from '../screen-time/sessions';
+import { dropSiteTime } from '../screen-time/site-time';
 import { hideRuleSuggestion } from '../screen-time/suggestions';
 import { ALL_DAYS, contextNameArg, idArgs, localDateSchema, screenAppArgs } from './args';
 import { action } from './define';
+
+/** A browser's minutes per work site go with the days they are from. */
+const daysBetween = (from: string, to: string) => (row: { loggedDate: string }) =>
+  row.loggedDate >= from && row.loggedDate <= to;
 
 /** Writes from the Screen time card and Settings → Screen time (docs/product/screen-time.md). */
 export const SCREEN_ACTIONS = {
@@ -55,6 +61,7 @@ export const SCREEN_ACTIONS = {
     store.write(async (tx) => {
       await store.repos.screenTime.ignoreApp(tx, app, appName);
       await store.repos.screenGoals.removeApp(tx, app);
+      await dropSiteTime(store, tx, (row) => row.app === appKey(app));
       return store.repos.screenTime.deleteApp(tx, app);
     }),
   ),
@@ -111,10 +118,12 @@ export const SCREEN_ACTIONS = {
     ({ store }, range) =>
       store.write(async (tx) => {
         if (!('everything' in range)) {
+          await dropSiteTime(store, tx, daysBetween(range.from, range.to));
           return store.repos.screenTime.deleteDays(tx, range.from, range.to);
         }
         // The icons name the apps too; each comes back when its app is next recorded (ADR-0041).
         await store.repos.appIcons.deleteAll(tx);
+        await dropSiteTime(store, tx, () => true);
         return store.repos.screenTime.deleteDays(tx, ALL_DAYS.from, ALL_DAYS.to);
       }),
   ),
@@ -148,6 +157,9 @@ export const SCREEN_ACTIONS = {
   ),
   /** **Delete this day's screen time**, on every device. */
   'screen.deleteDay': action(z.object({ day: localDateSchema }), ({ store }, { day }) =>
-    store.write((tx) => store.repos.screenTime.deleteDays(tx, day, day)),
+    store.write(async (tx) => {
+      await dropSiteTime(store, tx, daysBetween(day, day));
+      return store.repos.screenTime.deleteDays(tx, day, day);
+    }),
   ),
 };

@@ -1,5 +1,5 @@
 import type { ClientStore, ScreenTimeAdd } from '@avchetan/db/sqlite';
-import { createLogger, type TimeZone, type UtcInstant } from '@avchetan/shared';
+import { createLogger, localDate, type TimeZone, type UtcInstant } from '@avchetan/shared';
 import { loadContextSettings } from '../context/settings';
 import {
   DEFAULT_FOCUS_OPTIONS,
@@ -13,6 +13,7 @@ import { bucketsFrom, splitIntoHours } from './hours';
 import { type IconSource, saveAppIcons } from './icons';
 import { prepareSessions, type TakenSessions } from './sessions';
 import { type CollectorConfig, collectorConfig, loadScreenTimeSettings } from './settings';
+import { addSiteTime, dropSiteTime, siteTimeFrom, tidySiteTime } from './site-time';
 
 const log = createLogger('screen-time');
 
@@ -89,6 +90,7 @@ export function createScreenRecorder(deps: ScreenRecorderDeps) {
       ignoredApps: ignored.map((row) => row.app),
       rules,
       neverNameApps: settings.neverNameApps,
+      findSites: settings.enabled && settings.suggestSites,
     });
     const followOptions = { apps: settings.followApps, maxMs: settings.followMin * 60_000 };
     let followed = followProjects(prepared, follow, followOptions, final);
@@ -105,6 +107,7 @@ export function createScreenRecorder(deps: ScreenRecorderDeps) {
     });
     await store.write(async (tx) => {
       await store.repos.screenTime.addTime(tx, buckets);
+      await addSiteTime(store, tx, siteTimeFrom(followed.sessions, timeZone));
       for (const block of found.blocks) {
         await store.repos.screenTime.saveFocusBlock(tx, focusBlockFields(block, timeZone));
       }
@@ -137,6 +140,7 @@ export function createScreenRecorder(deps: ScreenRecorderDeps) {
     ]);
     const config = collectorConfig(settings, context.pausedUntil, now, deps.timeZone());
     await collector.configure(config);
+    await tidySiteTime(store, localDate(now, deps.timeZone()));
     return config;
   }
 
@@ -150,9 +154,10 @@ export function createScreenRecorder(deps: ScreenRecorderDeps) {
       hours.set(`${piece.date}|${piece.hour}`, { loggedDate: piece.date, hour: piece.hour });
     }
     const since = new Date(sinceMs).toISOString();
-    const deleted = await store.write((tx) =>
-      store.repos.screenTime.forgetOwn(tx, [...hours.values()], since),
-    );
+    const deleted = await store.write(async (tx) => {
+      await dropSiteTime(store, tx, (row) => hours.has(`${row.loggedDate}|${row.hour}`));
+      return store.repos.screenTime.forgetOwn(tx, [...hours.values()], since);
+    });
     // A block still going may hold forgotten time; it starts again.
     focus = EMPTY_FOCUS_STATE;
     follow = EMPTY_FOLLOW_STATE;

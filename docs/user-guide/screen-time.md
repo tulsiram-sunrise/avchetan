@@ -6,7 +6,8 @@ Avchetan can count how long each app is in front on your PC and your phone, hour
 
 - **Kept:** for each hour, how long each app was in front (for example *Visual Studio Code, 10:00–11:00, 42 minutes*), how many times you switched to it, the project your [window rules](capture-on-windows.md#window-context-and-rules) give it, for editors, IDEs and design tools the **project name** from the title (the folder, solution or design file, such as *avchetan*; from v0.8.1), and **focus blocks**: stretches of 25 minutes or more on one project or app.
 - **App icons** (from v0.10.0): a small picture of each app you used, so your other devices can show it. An app shows a coloured circle with its first letter until a device that has the app saves its icon; some Store apps, such as Photos, have none to save and keep the letter. Icons sync like app names, and **Delete screen time… → Everything** deletes them too.
-- **Never kept:** window titles (which file, page, document or chat). Avchetan looks at a title only for a moment, to match your rules and to read an editor's project name, and then forgets it.
+- **Never kept:** window titles (which file, page, document or chat). Avchetan looks at a title only for a moment, to match your rules, to read an editor's project name and to notice a listed work site in a browser, and then forgets it.
+- **Kept on this PC only, for 7 days** (from v0.10.1): how many minutes of an hour a browser was on one of these work sites, when that time has no project: GitHub, GitLab, Bitbucket, Jira, Confluence, Linear, Notion, Trello, Asana, Figma, Miro, Google Docs, Sheets and Slides, and Stack Overflow. Avchetan uses it to [suggest a word for a project](#browser-time). Only the site's name is kept, never the page. Other sites and private windows (Incognito, InPrivate) are never noted. It doesn't sync, no AI model sees it, and it isn't in exports.
 - **Never recorded at all:** the apps under **Never note these apps** in **Settings → Capture box → Window context** (password managers to start with), Avchetan itself, the desktop and the taskbar.
 - Screen time is stored like your entries: on your PC, and on your hub and your phone when they sync. It counts as your data in exports and backups.
 - **Deleted** screen time keeps no app and no minutes. An empty row stays behind only so that the deletion reaches your other devices.
@@ -62,8 +63,9 @@ All in **Settings → Screen time** on the PC:
 - **When it records:** **Always**, or **Only these hours**: tick the days and set a start and an end, for example Monday to Friday from 09:00 to 19:00. An end earlier than the start runs past midnight (22:00 to 02:00). Outside these hours nothing is recorded, not even kept in memory.
 - **Count me as away after:** 1, 3 (the default), 5 or 10 minutes without keyboard or mouse. While you're away nothing counts, and the time counts only up to your last keypress or mouse move, not up to when Avchetan noticed.
 - **Apps that count while you watch:** calls and videos keep counting without keyboard or mouse while they are in front. The list starts with Zoom, Microsoft Teams, VLC and Media Player; add an app by its program file (for example `Zoom.exe`), or from the apps you used the shortcut over lately. A call or video in a **browser** tab can't be told apart from reading, so it counts as away after the cutoff; set a longer cutoff if that matters to you.
-- **Keep the project name from these apps' titles:** VS Code, Cursor, VSCodium, Visual Studio, JetBrains IDEs, Android Studio, Figma, Photoshop and Blender, all ticked to start with. For each hour Avchetan keeps the folder, solution or design file their title names, never the file you're editing. Untick an app to keep only its time. No other app ever gets a name: not browsers, Office, terminals or chats. With a VS Code profile other than the default, VS Code puts the profile's name in its title where the folder would be, so that name is kept instead; untick VS Code if that isn't useful.
+- **Keep the project name from these apps' titles:** VS Code, Cursor, VSCodium, Visual Studio, JetBrains IDEs, Android Studio, Figma, Photoshop and Blender, all ticked to start with. For each hour Avchetan keeps the folder, solution or design file their title names, never the file you're editing. Untick an app to keep only its time. No other app's time ever gets a name: not browsers, Office, terminals or chats. With a VS Code profile other than the default, VS Code puts the profile's name in its title where the folder would be, so that name is kept instead; untick VS Code if that isn't useful.
 - **Apps that follow your project:** browsers, terminals, Explorer, Notepad, Teams and Slack to start with (add or remove any). A visit to one of these whose window has no [rule](capture-on-windows.md#window-context-and-rules) or [recognition word](capture-on-windows.md#tag-and-project-pages) of its own counts for the project you were on just before, if it lasts **up to 10 minutes** (or 5, 15, 30, or never). A longer visit stays *No project*, so an evening of videos after work isn't counted as work. A window with its own rule or word keeps its project. The time of a short visit still going is saved a little later, when the visit ends.
+- **Suggest projects for browser time** (from v0.10.1, ticked to start with): notes the minutes on the work sites above, and suggests a word when a browser has a lot of time with no project ([Browser time](#browser-time)). Unticking it stops both and deletes those minutes, and so does turning screen time off.
 - **A focus block is at least:** 25 minutes by default (10 to 120). Short visits to other apps, up to 2 minutes in all, don't end a block and don't count toward it.
 - **Save every:** 15 minutes by default, any whole number from 1 to 60. Avchetan also saves when you lock the PC, when it goes to sleep, when you pause it or quit Avchetan, and at midnight. If Avchetan stops suddenly, at most the time since the last save is lost. A shorter time means your phone sees screen time sooner; a longer one means fewer writes and syncs.
 
@@ -73,7 +75,7 @@ These work whether or not this PC records:
 
 - **Ignored apps:** the apps you chose **Ignore app** for, the same list on every device. **Take off** counts the app again from now on; the time deleted when you ignored it doesn't come back.
 - **Goals:** how much time you want on an app, a project or your screens each day ([Goals](#goals)).
-- **Suggestions:** apps, or folders in an editor, with more than 2 hours and no project in the last 7 days, each with **Link** and **Not this app** (or **Not this name**) ([Link an app to a project](#link-an-app-to-a-project)).
+- **Suggestions:** apps, or folders in an editor, with more than 2 hours and no project in the last 7 days, each with **Link** and **Not this app** (or **Not this name**) ([Link an app to a project](#link-an-app-to-a-project)). A browser asks for a word instead ([Browser time](#browser-time)).
 - **Delete screen time…:** choose **These days** (from one date to another) or **Everything**, then **Delete**. It deletes the screen time on all your devices, from every PC and the phone. Activities you logged from focus blocks stay.
 
 ## Pause it, or forget the last hour
@@ -162,7 +164,19 @@ When an app has more than 2 hours with no project in the last 7 days, today's Sc
 - **Not this app** or **Not this name** stops asking about it on this device.
 - A name one of your projects already recognises isn't suggested.
 
-The card shows one suggestion at a time; on the PC, **Settings → Screen time → Suggestions** lists them all. The phone's card asks too.
+The card shows one suggestion at a time; on the PC, **Settings → Screen time → Suggestions** lists them all. The phone's card asks too, except about the PC's browsers.
+
+### Browser time
+
+A browser is rarely for one project, so from v0.10.1 the PC suggests a **word** for it instead: *You spent 3 h 20 min in Edge with no project in the last 7 days, 1 h 40 min of it on GitHub. Link GitHub to a project?*
+
+1. Choose **Link**. If no work site had 30 minutes or more, the card asks *Which word in the tab titles means a project?* and the button is **Choose a word**.
+2. Keep the site's name, or type another word that shows in the project's tab titles. If you use the site for several projects, a narrower word is better, such as a repository's or a client's name.
+3. Choose the project, then **Link**.
+
+The word becomes one of the project's [recognition words](capture-on-windows.md#tag-and-project-pages), so it works in every app, and you can change it on the project's page. It counts **from now on**: Avchetan doesn't keep titles, so it can't tell which of the earlier hours to move, and they stay under *No project*. It asks about browsers again only after 2 more hours with no project.
+
+**Not this app** stops asking about that browser on this PC.
 
 ## Why some numbers look the way they do
 

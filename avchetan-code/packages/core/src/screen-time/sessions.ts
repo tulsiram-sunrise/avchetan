@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { type ContextRuleInput, matchRules, ruleOutcome } from '../context/rules';
-import { displayAppName, isDenied } from '../context/window-context';
+import { displayAppName, isBrowser, isDenied } from '../context/window-context';
 import { contextNameOf } from './title-names';
+import { workSiteOf } from './work-sites';
 
 /**
  * Screen time, step 1 and 2 (docs/product/screen-time.md §3): what the PC's collector hands over,
@@ -44,6 +45,8 @@ export type PreparedSession = {
   projectId: string | null;
   /** The folder, solution or design file an editor's title named (ADR-0039); never the title. */
   contextName: string | null;
+  /** The listed work site a browser's title named (work-sites.ts); never in the hours. */
+  site?: string | null;
   tagPaths: string[];
   watching: boolean;
   continues: boolean;
@@ -58,6 +61,8 @@ export type PrepareOptions = {
   rules: readonly ContextRuleInput[];
   /** *Never keep names for these apps* (file names): their hours keep no context name. */
   neverNameApps?: readonly string[];
+  /** *Suggest projects for browser time* is on: browsers' titles are checked for work sites. */
+  findSites?: boolean;
 };
 
 /**
@@ -92,6 +97,9 @@ export function prepareSessions(
           appName: displayAppName(session.app, session.appName),
           projectId,
           contextName: named ? contextNameOf(session.app, session.title) : null,
+          ...(options.findSites && isBrowser(session.app)
+            ? { site: workSiteOf(session.title) }
+            : {}),
           tagPaths,
           watching: session.watching,
           continues: session.continues,

@@ -16,6 +16,7 @@ import { GUIDE_URL, openExternal } from '../help';
 import { emitAppEvent } from '../native/events';
 import { useServices } from '../services-context';
 import { AppListField } from './app-list-field';
+import { SuggestSites } from './browser-word';
 import { FollowApps } from './follow-apps';
 import { NeverNameApps } from './never-name-apps';
 import { GoalsSetting } from './screen-goals';
@@ -49,6 +50,7 @@ export function useScreenTimeSettings() {
     mutationFn: (changes: Partial<ScreenTimeSettings>) => saveScreenTimeSettings(store, changes),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: screenSettingsKey });
+      void queryClient.invalidateQueries({ queryKey: ['screen_time', 'suggestions'] });
       emitAppEvent('logs:changed', { tables: ['settings'] }).catch(() =>
         log.warn('could not announce a screen time settings change'),
       );
@@ -255,6 +257,11 @@ export function ScreenTimeSetting() {
             never={current.neverNameApps}
             disabled={off}
             onChange={(neverNameApps) => change.mutate({ neverNameApps })}
+          />
+          <SuggestSites
+            on={current.suggestSites}
+            disabled={off}
+            onChange={(suggestSites) => change.mutate({ suggestSites })}
           />
           <MinutesField
             label="A focus block is at least"

@@ -11,6 +11,7 @@ import { useRuleSuggestions, useToday, useUnassignedScreenTime } from '../querie
 import { useAction, useProjects } from '../queries/organize';
 import { useServices } from '../services-context';
 import { AppIcon } from './app-icon';
+import { LinkBrowserWord } from './browser-word';
 import { ActionError, fieldClass, QuietButton } from './ui';
 
 /**
@@ -30,6 +31,16 @@ export function RuleSuggestions(props: { today: string; limit?: number }) {
   useEffect(() => {
     if (hidden) hiddenRef.current?.focus();
   }, [hidden]);
+  if (linking?.browser) {
+    return (
+      <LinkBrowserWord
+        site={linking.browser.site?.name ?? null}
+        browser={displayAppName(linking.app, linking.appName)}
+        today={props.today}
+        onDone={() => setLinking(null)}
+      />
+    );
+  }
   if (linking) {
     return (
       <div className="mb-2 text-sm">
@@ -57,6 +68,7 @@ export function RuleSuggestions(props: { today: string; limit?: number }) {
         {rows.map((row) => {
           const app = displayAppName(row.app, row.appName);
           const subject = row.contextName ? `"${row.contextName}"` : app;
+          const link = linkButton(row, subject);
           return (
             <li
               key={`${row.app}|${row.contextName ?? ''}`}
@@ -64,15 +76,8 @@ export function RuleSuggestions(props: { today: string; limit?: number }) {
             >
               <AppIcon app={row.app} name={app} />
               <span className="flex-1">{ruleSuggestionText(row)}</span>
-              <QuietButton
-                label={
-                  row.project
-                    ? `Link ${subject} to ${row.project.name}`
-                    : `Link ${subject} to a project`
-                }
-                onClick={() => setLinking(row)}
-              >
-                {row.project ? `Link to ${row.project.name}` : 'Link'}
+              <QuietButton label={link.label} onClick={() => setLinking(row)}>
+                {link.text}
               </QuietButton>
               <QuietButton
                 label={`Don't suggest ${subject} again`}
@@ -94,6 +99,18 @@ export function RuleSuggestions(props: { today: string; limit?: number }) {
       <ActionError errors={[hide.error]} />
     </div>
   );
+}
+
+/** What a suggestion's first button says, and its name for a screen reader. */
+function linkButton({ browser, project }: ScreenSuggestion, subject: string) {
+  if (browser) {
+    return browser.site
+      ? { text: 'Link', label: `Link ${browser.site.name} to a project` }
+      : { text: 'Choose a word', label: `Choose a word for ${subject}` };
+  }
+  return project
+    ? { text: `Link to ${project.name}`, label: `Link ${subject} to ${project.name}` }
+    : { text: 'Link', label: `Link ${subject} to a project` };
 }
 
 /** Settings → Screen time → **Suggestions**: everything the card would suggest. */
