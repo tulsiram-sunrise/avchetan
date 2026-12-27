@@ -1,10 +1,10 @@
-import { openTestStore } from '@avchetan/db/testing';
+import { openTestStore, testIconPng } from '@avchetan/db/testing';
 import type { HttpFetch, RepeatRule } from '@avchetan/shared';
 import { FakeNetworkMonitor, ManualScheduler, MemorySecretStore } from '@avchetan/shared/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { saveServerUrls } from './config';
 import { createSyncEngine, type PullProgress, type SyncDevice } from './engine';
-import { encodeKey, hubKeyProof, newKeyPair, type PushRejection } from './protocol';
+import { encodeKey, hubKeyProof, MAX_PUSH_BYTES, newKeyPair, type PushRejection } from './protocol';
 import { describeSync, INITIAL_STATUS, loadSyncStatus } from './status';
 import { FakeHub, pairTestDevice, plainJson } from './testing';
 
@@ -372,6 +372,26 @@ describe('pushing', () => {
     },
     SLOW_SETUP_MS,
   );
+
+  it('cuts a batch by size, so many icons never pass what the hub takes in one request', async () => {
+    const device = await setup();
+    const { store, server } = device;
+    // 200 icons of 8 KB are over 2 MB as base64: one batch by count, refused whole by the hub.
+    await store.write(async (tx) => {
+      for (let n = 1; n <= 200; n += 1)
+        await store.repos.appIcons.save(tx, `app-${n}.exe`, testIconPng('a', 8190));
+    });
+
+    await device.engine.syncNow();
+
+    const sizes = server.calls
+      .filter(({ path }) => path === '/v2/sync/push')
+      .map(({ body }) => JSON.stringify(body).length);
+    expect(sizes.length).toBeGreaterThan(1);
+    expect(Math.max(...sizes)).toBeLessThan(MAX_PUSH_BYTES);
+    expect(server.received.filter(({ table }) => table === 'app_icons')).toHaveLength(200);
+    expect(await store.sync.listOutbox()).toEqual([]);
+  });
 
   it('tries a refused row once per sync, however long the backlog', async () => {
     // Batches of 10, so 130 rows are 13 batches: more than a row's 10 tries.

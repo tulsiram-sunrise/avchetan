@@ -108,11 +108,14 @@ export const SCREEN_ACTIONS = {
       z.object({ everything: z.literal(true) }),
     ]),
     ({ store }, range) =>
-      store.write((tx) =>
-        'everything' in range
-          ? store.repos.screenTime.deleteDays(tx, ALL_DAYS.from, ALL_DAYS.to)
-          : store.repos.screenTime.deleteDays(tx, range.from, range.to),
-      ),
+      store.write(async (tx) => {
+        if (!('everything' in range)) {
+          return store.repos.screenTime.deleteDays(tx, range.from, range.to);
+        }
+        // The icons name the apps too; each comes back when its app is next recorded (ADR-0041).
+        await store.repos.appIcons.deleteAll(tx);
+        return store.repos.screenTime.deleteDays(tx, ALL_DAYS.from, ALL_DAYS.to);
+      }),
   ),
   /** A rule suggestion's **Not this app**: never suggested again on this device. */
   'screen.hideSuggestion': action(

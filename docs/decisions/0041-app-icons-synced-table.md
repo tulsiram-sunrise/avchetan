@@ -23,6 +23,8 @@ From v0.10.0 the phone records its own screen time, and apps show on both apps: 
 - **Readers:** a hook on each app maps `app → data URI`; an app without a row shows a coloured circle with its first letter (the colour from the name, so it's stable).
 - **Export** includes the table; backups include it as everything else.
 
+**Settled when built (Day 1, 2026-12-27):** a device replaces an icon only if it saved it itself: with "the newer write wins" alone, two PCs with different versions of a program would replace each other's icon, and sync it, each time they recorded the app. A deleted row blanks `app` and `content_hash` as well as `png`, as deleted screen time does.
+
 ## Alternatives considered
 - **Each device shows only its own apps' icons.** The phone would show letters for every PC app, the case R33 wanted to fix. Rejected.
 - **Fetching icons from the internet** (an app store or icon service by name). Sends your app list out, fails offline, and doesn't cover your own programs. Rejected.

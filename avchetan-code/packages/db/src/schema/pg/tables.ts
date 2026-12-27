@@ -352,6 +352,18 @@ export const preferences = pgTable(
   (t) => [seqIndex('preferences', t)],
 ).enableRLS();
 
+/** Each app's icon, saved by a device that has the app (ADR-0041). */
+export const appIcons = pgTable(
+  'app_icons',
+  {
+    ...syncColumns(),
+    app: text('app').notNull(),
+    png: text('png').notNull(),
+    contentHash: text('content_hash').notNull(),
+  },
+  (t) => [seqIndex('app_icons', t)],
+).enableRLS();
+
 // ------------------------------------------------------------ server-only tables
 
 export const devices = pgTable(

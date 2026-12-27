@@ -1,4 +1,5 @@
 import {
+  appIconPngSchema,
   type ColumnSpec,
   preferenceKeySchema,
   preferenceValueSchema,
@@ -62,6 +63,10 @@ const COLUMN_SCHEMAS: Record<string, z.ZodType> = {
   // Any small JSON: each key's own schema reads it, so a newer device's value passes on (ADR-0040).
   'preferences.key': preferenceKeySchema,
   'preferences.value': preferenceValueSchema,
+  // A small 48 px PNG, or nothing once deleted (ADR-0041).
+  'app_icons.app': z.string().max(260),
+  'app_icons.png': z.union([z.literal(''), appIconPngSchema]),
+  'app_icons.content_hash': z.string().max(64),
 };
 
 function rowSchema(table: TableName) {

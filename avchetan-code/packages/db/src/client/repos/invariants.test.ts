@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { openTestStore } from '../../../testing';
+import { openTestStore, testIconPng } from '../../../testing';
 import { syncOutbox } from '../../schema/sqlite/tables';
 import * as people from '../people';
 import * as queries from '../queries';
@@ -122,7 +122,10 @@ async function fixtures(store: Store) {
     });
     const ignoredApp = await store.repos.screenTime.ignoreApp(tx, 'Spotify.exe', 'Spotify');
     if (!bucket) throw new Error('no screen bucket');
+    const appIcon = await store.repos.appIcons.save(tx, 'Code.exe', testIconPng('a'));
+    if (!appIcon) throw new Error('no app icon');
     return {
+      appIcon,
       bucket,
       focusBlock,
       ignoredApp,
@@ -294,6 +297,9 @@ const WRITES: Record<string, Write> = {
   'screenTime.deleteDays': (s, tx) => s.repos.screenTime.deleteDays(tx, TODAY, TODAY),
   'screenTime.ignoreApp': (s, tx) => s.repos.screenTime.ignoreApp(tx, 'vlc.exe', 'VLC'),
   'preferences.save': (s, tx) => s.repos.preferences.save(tx, TEST_PREFERENCE, 'journal'),
+  'appIcons.save (new)': (s, tx) => s.repos.appIcons.save(tx, 'com.slack', testIconPng('b')),
+  'appIcons.save (changed)': (s, tx) => s.repos.appIcons.save(tx, 'code.exe', testIconPng('b')),
+  'appIcons.deleteAll': (s, tx) => s.repos.appIcons.deleteAll(tx),
   'screenTime.unignoreApp': (s, tx) => s.repos.screenTime.unignoreApp(tx, 'SPOTIFY.EXE'),
   'screenTime.setFocusBlockActivity': (s, tx, f) =>
     s.repos.screenTime.setFocusBlockActivity(tx, f.focusBlock.id, f.activity.id),
@@ -477,6 +483,11 @@ const READS: Record<string, DeletedCase> = {
     remove: (s, tx) => s.repos.screenTime.deleteDays(tx, TODAY, TODAY),
     read: (s) => s.repos.screenTime.listFocusBlocks(s.db, TODAY, TODAY),
     id: (f) => f.focusBlock.id,
+  },
+  'appIcons.list': {
+    remove: (s, tx) => s.repos.appIcons.deleteAll(tx),
+    read: (s) => s.repos.appIcons.list(s.db),
+    id: (f) => f.appIcon.id,
   },
   'screenTime.unassigned': {
     remove: (s, tx) => s.repos.screenTime.deleteApp(tx, 'Code.exe'),

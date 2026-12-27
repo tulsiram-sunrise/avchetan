@@ -1,5 +1,5 @@
 import { SYNCED_TABLE_NAMES } from '@avchetan/db';
-import { openTestStore } from '@avchetan/db/testing';
+import { openTestStore, testIconPng } from '@avchetan/db/testing';
 import { describe, expect, it } from 'vitest';
 import { isSyncedTable, SYNCED_ROW_SCHEMAS } from './rows';
 
@@ -222,5 +222,30 @@ describe('preference rows (ADR-0040)', () => {
     );
     const big = { ...row, value: 'x'.repeat(5000) };
     expect(SYNCED_ROW_SCHEMAS.preferences?.safeParse(big).success).toBe(false);
+  });
+});
+
+describe('app icon rows (ADR-0041)', () => {
+  const row = {
+    id: '01900000-0000-5000-8000-000000000001',
+    createdAt: '2026-12-27T10:00:00.000Z',
+    updatedAt: '2026-12-27T10:00:00.000Z',
+    updatedByDevice: 'pc-1',
+    deletedAt: null,
+    app: 'Code.exe',
+    png: testIconPng('a'),
+    contentHash: 'abc',
+  };
+  const accepts = (over: object) =>
+    SYNCED_ROW_SCHEMAS.app_icons?.safeParse({ ...row, ...over }).success;
+
+  it('takes a small 48 px PNG, and a deleted row with nothing left in it', () => {
+    expect(SYNCED_ROW_SCHEMAS.app_icons?.parse(row)).toEqual(row);
+    expect(accepts({ deletedAt: row.updatedAt, app: '', png: '', contentHash: '' })).toBe(true);
+  });
+
+  it('refuses a picture that is too big or not a PNG', () => {
+    expect(accepts({ png: testIconPng('a', 9000) })).toBe(false);
+    expect(accepts({ png: 'PHN2Zy8+' })).toBe(false);
   });
 });

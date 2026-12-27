@@ -16,6 +16,9 @@ type ApiClient = ReturnType<typeof createApiClient>;
 
 const log = createLogger('sync');
 
+/** Where a batch is cut, well under what the hub refuses (`MAX_PUSH_BYTES`): icons are up to 11 KB. */
+const PUSH_BATCH_BYTES = 1024 * 1024;
+
 /** Lets the screen draw and its own reads run between two pulled pages. */
 const yieldToUi = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
@@ -51,6 +54,17 @@ function readPage(changes: readonly { table: string; row: unknown; seq: number }
   return { known, unreadable };
 }
 
+/** The first changes that fit one push by size, always at least one; the rest go in the next. */
+function firstBySize<T>(changes: readonly T[]): T[] {
+  const encoder = new TextEncoder();
+  let bytes = 0;
+  const end = changes.findIndex((change, index) => {
+    bytes += encoder.encode(JSON.stringify(change)).length;
+    return index > 0 && bytes > PUSH_BATCH_BYTES;
+  });
+  return end === -1 ? [...changes] : changes.slice(0, end);
+}
+
 /** Sends the outbox in batches; says whether the hub found this device's clock too far off. */
 export async function pushOutbox(
   store: ClientStore,
@@ -65,14 +79,17 @@ export async function pushOutbox(
   // a long backlog can't use up its tries in one go.
   let after: OutboxPosition | undefined;
   while (true) {
-    const entries = await store.sync.listOutbox(batchSize ?? MAX_PUSH_CHANGES, after);
-    if (entries.length === 0) break;
+    const listed = await store.sync.listOutbox(batchSize ?? MAX_PUSH_CHANGES, after);
+    if (listed.length === 0) break;
+    const rows = await store.sync.readOutboxRows(listed);
+    const changes = firstBySize(
+      listed.map(({ tableName, recordId }) => ({
+        table: tableName,
+        row: rows.get(outboxKey(tableName, recordId)),
+      })),
+    );
+    const entries = listed.slice(0, changes.length);
     after = entries.at(-1);
-    const rows = await store.sync.readOutboxRows(entries);
-    const changes = entries.map(({ tableName, recordId }) => ({
-      table: tableName,
-      row: rows.get(outboxKey(tableName, recordId)),
-    }));
     const { acked, rejected } = await api.push({ batchId: newId(), changes });
 
     const ackedKeys = new Map(acked.map((ack) => [`${ack.table}:${ack.id}`, ack]));

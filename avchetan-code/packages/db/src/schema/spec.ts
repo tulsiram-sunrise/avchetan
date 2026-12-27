@@ -248,6 +248,17 @@ export const TABLES = {
     key: req('text'),
     value: req('json'),
   }),
+  /**
+   * An app's icon, saved by a device that has the app (ADR-0041). One row per app,
+   * ID = derivedId('app_icon', app in lower case). A deleted row keeps no app, picture or hash.
+   */
+  app_icons: synced({
+    /** As screen time names it: `Code.exe`, or an Android package name (`com.slack`). */
+    app: req('text'),
+    /** Base64 PNG, 48 × 48 px, at most 8 KB. */
+    png: req('text'),
+    content_hash: req('text'),
+  }),
 
   sync_outbox: {
     scope: 'local',

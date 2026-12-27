@@ -78,7 +78,7 @@ As decided in R32 and R33, made like the Quick capture widget ([Android widget](
 
 v0.10.0, one PR per day, merged before the next (decided 2026-12-26, [R45](../open-questions.md#resolved)):
 
-1. **ADR-0041 and the `app_icons` table:** both dialects, a migration each, the repository and sync, the parity test; the core reader that turns usage events into hourly buckets (pure, with tests for the hour edges, screen off, ignored and built-in apps, the gap).
+1. ✅ (2026-12-27) **ADR-0041 and the `app_icons` table:** both dialects, a migration each, the repository and sync, the parity test; the core reader that turns usage events into hourly buckets (pure, with tests for the hour edges, screen off, ignored and built-in apps, the gap).
 2. **The phone's `screen-usage` module:** usage access check and the settings page, reading events, app labels and icons; reading at the background task and on opening, from `screen.phone_read_until`.
 3. **The phone's time on the card and in projects:** both parts and the stacked bars on both apps, app rules, Assign and follow for phone apps, the brief's line; the Today card and More → Screen time.
 4. **The PC's icons:** taking each program's icon from its file while the collector records it, as a 48 px PNG (Rust, no new crate if Windows' own encoder serves).

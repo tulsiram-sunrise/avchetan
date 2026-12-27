@@ -138,5 +138,11 @@ export const sqliteMigrations: readonly Migration[] = [
     "statements": [
       "CREATE TABLE `preferences` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`updated_by_device` text NOT NULL,\n\t`deleted_at` text,\n\t`key` text NOT NULL,\n\t`value` text NOT NULL\n);"
     ]
+  },
+  {
+    "tag": "0013_app_icons",
+    "statements": [
+      "CREATE TABLE `app_icons` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`updated_by_device` text NOT NULL,\n\t`deleted_at` text,\n\t`app` text NOT NULL,\n\t`png` text NOT NULL,\n\t`content_hash` text NOT NULL\n);"
+    ]
   }
 ];

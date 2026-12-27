@@ -48,7 +48,7 @@ Request (the opened body; on the wire it is sealed, [protocol 2](#protocol-2-v06
   ]
 }
 ```
-- Max 500 changes per request; engine loops until the outbox is empty.
+- Max 500 changes per request, and 2 MB (the hub refuses more); the engine cuts a batch at 1 MB, so many icons go in several requests, and loops until the outbox is empty.
 - Rows are validated per table with the Zod schemas from `@avchetan/sync/protocol` (camelCase on the wire).
 - The hub stamps every row with the device that signed the push (`updated_by_device`), whatever the row says, and never changes a row's `origin_device_id` once it exists ([R28](../open-questions.md#resolved)).
 

@@ -141,6 +141,13 @@
       "when": 1798149175817,
       "tag": "0019_preferences",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798344503064,
+      "tag": "0020_app_icons",
+      "breakpoints": true
     }
   ]
 }
