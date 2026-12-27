@@ -7,6 +7,7 @@ import {
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useAction } from '../queries/entries';
+import { AppIcon } from './app-icon';
 import { Button, Failure } from './parts';
 import { AssignApp } from './screen-time-assign';
 import { Text } from './text';
@@ -73,6 +74,7 @@ function AppRow(props: { app: ScreenCardApp; unassigned: boolean; today: string 
         className="flex-row items-center gap-2 py-1"
         onPress={() => setStep(step === 'idle' ? 'menu' : 'idle')}
       >
+        <AppIcon app={app.app} name={name} />
         <Text className="flex-1 text-sm text-ink" numberOfLines={1}>
           {name}
         </Text>

@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { useDayScreenTime } from '../queries/days';
 import { useAction, useProjects } from '../queries/organize';
 import { useServices } from '../services-context';
+import { AppIcon } from './app-icon';
 import { RuleSuggestions } from './screen-time-assign';
 import { ScreenTimeHours } from './screen-time-hours';
 import { ProjectRow } from './screen-time-projects';
@@ -117,6 +118,9 @@ function FocusRow(props: { block: ScreenFocusBlock; subject: string }) {
   return (
     <li className="flex flex-col gap-1 text-sm">
       <div className="flex items-center gap-2">
+        {block.app && !block.projectId ? (
+          <AppIcon app={block.app} name={displayAppName(block.app, block.app)} />
+        ) : null}
         <span className="flex-1">
           Focus: {times} {subject} {screenDurationText(block.activeSec)}
         </span>

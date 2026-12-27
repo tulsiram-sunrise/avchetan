@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { saveScreenTimeSettings } from '@avchetan/core';
 import type { ClientStore } from '@avchetan/db/sqlite';
-import { openTestStore } from '@avchetan/db/testing';
+import { openTestStore, testIconPng } from '@avchetan/db/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -91,6 +91,25 @@ describe('ScreenTimeCard', () => {
     const phone = screen.getByRole('list', { name: 'Phone apps in No project' });
     expect(phone.textContent).toContain('Slack');
     expect(phone.textContent).not.toContain('Figma');
+  });
+
+  it('shows each app’s icon, or its first letter', async () => {
+    const { store } = await openTestStore();
+    await store.write(async (tx) => {
+      await store.repos.screenTime.addTime(tx, [
+        part(),
+        { ...part({ app: 'com.slack' }), appName: 'Slack' },
+      ]);
+      await store.repos.appIcons.save(tx, 'com.slack', testIconPng('a'));
+    });
+    renderCard(store);
+    fireEvent.click(await screen.findByRole('button', { name: /Screen time ·/ }));
+    fireEvent.click(screen.getByRole('button', { name: /No project,/ }));
+    const slack = screen.getByText('Slack').closest('li');
+    await waitFor(() => expect(slack?.querySelector('img')?.src).toContain(testIconPng('a')));
+    const figma = screen.getByText('Figma').closest('li');
+    expect(figma?.querySelector('img')).toBeNull();
+    expect(figma?.textContent).toMatch(/^FFigma/);
   });
 
   it('asks before ignoring an app', async () => {

@@ -5,7 +5,7 @@ Avchetan can count how long each app is in front on your PC and your phone, hour
 ## What is kept, and what isn't
 
 - **Kept:** for each hour, how long each app was in front (for example *Visual Studio Code, 10:00–11:00, 42 minutes*), how many times you switched to it, the project your [window rules](capture-on-windows.md#window-context-and-rules) give it, for editors, IDEs and design tools the **project name** from the title (the folder, solution or design file, such as *avchetan*; from v0.8.1), and **focus blocks**: stretches of 25 minutes or more on one project or app.
-- **App icons** (from v0.10.0): a small picture of each app you used, so your other devices can show it. They sync like app names, and **Delete screen time… → Everything** deletes them too.
+- **App icons** (from v0.10.0): a small picture of each app you used, so your other devices can show it. An app shows a coloured circle with its first letter until a device that has the app saves its icon; some Store apps, such as Photos, have none to save and keep the letter. Icons sync like app names, and **Delete screen time… → Everything** deletes them too.
 - **Never kept:** window titles (which file, page, document or chat). Avchetan looks at a title only for a moment, to match your rules and to read an editor's project name, and then forgets it.
 - **Never recorded at all:** the apps under **Never note these apps** in **Settings → Capture box → Window context** (password managers to start with), Avchetan itself, the desktop and the taskbar.
 - Screen time is stored like your entries: on your PC, and on your hub and your phone when they sync. It counts as your data in exports and backups.

@@ -13,6 +13,7 @@ import { useRuleSuggestions, useUnassignedScreenTime } from '../queries/days';
 import { useAction } from '../queries/entries';
 import { appTimeZone } from '../services/time-zone';
 import { useServices } from '../services-context';
+import { AppIcon } from './app-icon';
 import { Button, Failure } from './parts';
 import { PickSheet } from './pick-sheet';
 import { Text } from './text';
@@ -46,7 +47,10 @@ export function RuleSuggestion({ today }: { today: string }) {
   const subject = row.contextName ? `"${row.contextName}"` : displayAppName(row.app, row.appName);
   return (
     <View className="gap-2 px-4 pb-2">
-      <Text className="text-sm text-ink">{ruleSuggestionText(row)}</Text>
+      <View className="flex-row items-center gap-2">
+        <AppIcon app={row.app} name={displayAppName(row.app, row.appName)} />
+        <Text className="flex-1 text-sm text-ink">{ruleSuggestionText(row)}</Text>
+      </View>
       <View className="flex-row flex-wrap gap-2">
         <Button
           label={row.project ? `Link to ${row.project.name}` : 'Link'}

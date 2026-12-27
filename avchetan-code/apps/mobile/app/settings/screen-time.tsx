@@ -9,6 +9,7 @@ import {
   usePhoneScreenTime,
   useSetPhoneScreenTime,
 } from '../../src/queries/screen-time';
+import { AppIcon } from '../../src/ui/app-icon';
 import { Button, Failure } from '../../src/ui/parts';
 import { PickSheet } from '../../src/ui/pick-sheet';
 import { UsageAccessOff } from '../../src/ui/screen-time-offer';
@@ -61,7 +62,11 @@ function IgnoredApps() {
   const listed = new Set(rows.map((row) => row.app.toLowerCase()));
   const options = (apps.data ?? [])
     .filter(({ app }) => !listed.has(app.toLowerCase()))
-    .map((app) => ({ value: app.app, label: app.appName }));
+    .map(({ app, appName, png }) => ({
+      value: app,
+      label: appName,
+      icon: <AppIcon app={app} name={appName} png={png} />,
+    }));
   return (
     <View className="gap-2">
       <Text accessibilityRole="header" className="text-base text-ink">
@@ -74,6 +79,7 @@ function IgnoredApps() {
         const name = displayAppName(row.app, row.appName);
         return (
           <View key={row.id} className="flex-row items-center gap-2">
+            <AppIcon app={row.app} name={name} png={row.png} />
             <Text className="flex-1 text-sm text-ink">{name}</Text>
             <Button
               label="Take off"
@@ -95,7 +101,12 @@ function IgnoredApps() {
               primary
               label={ignore.isPending ? 'Ignoring…' : 'Ignore and delete'}
               disabled={ignore.isPending}
-              onPress={() => ignore.mutate(chosen, { onSuccess: () => setChosen(null) })}
+              onPress={() =>
+                ignore.mutate(
+                  { app: chosen.app, appName: chosen.appName },
+                  { onSuccess: () => setChosen(null) },
+                )
+              }
             />
             <Button label="Cancel" onPress={() => setChosen(null)} />
           </View>

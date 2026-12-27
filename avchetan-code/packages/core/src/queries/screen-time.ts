@@ -1,6 +1,7 @@
 import type { ClientStore } from '@avchetan/db/sqlite';
 import { addDays, type LocalDate } from '@avchetan/shared';
 import { summarizeScreenDay } from '../screen-time/day';
+import { appKey } from '../screen-time/sessions';
 
 /**
  * The Screen time card's query (docs/product/screen-time.md#4-the-screen-time-card): every
@@ -58,3 +59,22 @@ export function unassignedScreenTimeQuery(
     },
   };
 }
+
+/** Icons by app, as `data:` addresses a picture can show. */
+export type AppIcons = Readonly<Record<string, string>>;
+
+/** Every app's icon, from all devices (ADR-0041): one read shared by everything that shows one. */
+export function appIconsQuery(store: ClientStore) {
+  return {
+    queryKey: ['screen_time', 'icons'] as const,
+    queryFn: async (): Promise<AppIcons> => {
+      const rows = await store.repos.appIcons.list(store.db);
+      return Object.fromEntries(
+        rows.map((row) => [appKey(row.app), `data:image/png;base64,${row.png}`]),
+      );
+    },
+  };
+}
+
+export const appIconOf = (icons: AppIcons, app: string): string | undefined =>
+  Object.hasOwn(icons, appKey(app)) ? icons[appKey(app)] : undefined;

@@ -10,6 +10,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useRuleSuggestions, useToday, useUnassignedScreenTime } from '../queries/days';
 import { useAction, useProjects } from '../queries/organize';
 import { useServices } from '../services-context';
+import { AppIcon } from './app-icon';
 import { ActionError, fieldClass, QuietButton } from './ui';
 
 /**
@@ -61,6 +62,7 @@ export function RuleSuggestions(props: { today: string; limit?: number }) {
               key={`${row.app}|${row.contextName ?? ''}`}
               className="flex flex-wrap items-center gap-2"
             >
+              <AppIcon app={row.app} name={app} />
               <span className="flex-1">{ruleSuggestionText(row)}</span>
               <QuietButton
                 label={

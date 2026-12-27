@@ -1,7 +1,8 @@
-import { isDenied } from '@avchetan/core';
+import { displayAppName, isDenied } from '@avchetan/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useServices } from '../services-context';
+import { AppIcon } from './app-icon';
 import { fieldClass, QuietButton } from './ui';
 
 /**
@@ -42,6 +43,7 @@ export function AppListField(props: {
             key={app.toLowerCase()}
             className="flex items-center gap-1 rounded-lg border border-line px-2 py-0.5"
           >
+            <AppIcon app={app} name={displayAppName(app, app)} />
             {app}
             <button
               type="button"

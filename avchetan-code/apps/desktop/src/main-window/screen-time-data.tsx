@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { useToday } from '../queries/days';
 import { useAction } from '../queries/organize';
 import { useServices } from '../services-context';
+import { AppIcon } from './app-icon';
 import { ActionError, dangerSmallClass, fieldClass, QuietButton } from './ui';
 
 /**
@@ -32,6 +33,7 @@ export function IgnoredApps() {
             const name = displayAppName(row.app, row.appName);
             return (
               <li key={row.id} className="flex items-center gap-2">
+                <AppIcon app={row.app} name={name} />
                 <span className="flex-1">{name}</span>
                 <QuietButton
                   label={`Take ${name} off the ignored apps`}

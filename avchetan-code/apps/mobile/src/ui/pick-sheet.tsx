@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView } from 'react-native';
 import { useReduceMotion } from '../theme/motion';
 import { Text } from './text';
 
-export type PickOption<T> = { value: T; label: string };
+export type PickOption<T> = { value: T; label: string; icon?: ReactNode };
 
 /** A list sliding up from the bottom to pick one option; the chosen one has a ✓. */
 export function PickSheet<T>(props: {
@@ -41,10 +42,11 @@ export function PickSheet<T>(props: {
                   key={String(option.value ?? '(any)')}
                   accessibilityRole="button"
                   accessibilityState={{ selected: option.value === open.selected }}
-                  className="flex-row items-center justify-between border-b border-line px-4 py-3"
+                  className="flex-row items-center gap-3 border-b border-line px-4 py-3"
                   onPress={() => props.onPick(option.value)}
                 >
-                  <Text className="text-base text-ink">{option.label}</Text>
+                  {option.icon}
+                  <Text className="flex-1 text-base text-ink">{option.label}</Text>
                   {option.value === open.selected ? (
                     <Text className="text-base text-accent">✓</Text>
                   ) : null}
