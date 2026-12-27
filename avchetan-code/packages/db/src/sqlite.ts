@@ -145,6 +145,12 @@ export {
   starterRoutineId,
 } from './client/repos/routines';
 export {
+  type ScreenGoal,
+  type ScreenGoalFields,
+  screenGoalFieldsSchema,
+  screenGoalId,
+} from './client/repos/screen-goals';
+export {
   type FocusBlock,
   type FocusBlockFields,
   focusBlockFieldsSchema,

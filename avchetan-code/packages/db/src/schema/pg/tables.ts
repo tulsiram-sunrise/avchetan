@@ -364,6 +364,25 @@ export const appIcons = pgTable(
   (t) => [seqIndex('app_icons', t)],
 ).enableRLS();
 
+/** Screen time goals and soft limits, for each calendar day (ADR-0042). */
+export const screenGoals = pgTable(
+  'screen_goals',
+  {
+    ...syncColumns(),
+    subject: text('subject', { enum: E.SCREEN_GOAL_SUBJECTS }).notNull(),
+    app: text('app'),
+    appName: text('app_name'),
+    projectId: uuid('project_id'),
+    devices: text('devices', { enum: E.SCREEN_GOAL_DEVICES }).notNull(),
+    direction: text('direction', { enum: E.SCREEN_GOAL_DIRECTIONS }).notNull(),
+    minutes: integer('minutes').notNull(),
+    onCard: boolean('on_card').notNull().default(true),
+    onWidget: boolean('on_widget').notNull().default(true),
+    notify: boolean('notify').notNull().default(false),
+  },
+  (t) => [seqIndex('screen_goals', t)],
+).enableRLS();
+
 // ------------------------------------------------------------ server-only tables
 
 export const devices = pgTable(

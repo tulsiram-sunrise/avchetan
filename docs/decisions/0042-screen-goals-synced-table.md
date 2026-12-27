@@ -1,6 +1,6 @@
 # 0042 — Screen time goals are a synced table; progress is worked out, never stored
 
-- **Status:** Accepted (decided 2026-12-27, [R46](../open-questions.md#resolved); to be built on Step 1 of [v0.10.1](../roadmap.md#v0101--screen-time-goals-and-find-my-pc))
+- **Status:** Accepted (decided 2026-12-27, [R46](../open-questions.md#resolved); the table and progress built on Step 1 of [v0.10.1](../roadmap.md#v0101--screen-time-goals-and-find-my-pc))
 - **Date:** 2026-12-27
 - **Builds on:** [ADR-0038](0038-screen-time-hourly-buckets.md), [ADR-0032](0032-sync-tolerates-unknown-values.md), [screen time goals](../product/screen-time-goals.md#1-goals-and-soft-limits), non-negotiable rules 2, 3, 4, 9 and 10
 

@@ -60,6 +60,17 @@ export type RoutineKind = (typeof ROUTINE_KINDS)[number];
 export const ROUTINE_DAY_STATUSES = ['open', 'done', 'skipped'] as const;
 export type RoutineDayStatus = (typeof ROUTINE_DAY_STATUSES)[number];
 
+/** What a screen time goal is about (ADR-0042). */
+export const SCREEN_GOAL_SUBJECTS = ['app', 'project', 'total'] as const;
+export type ScreenGoalSubject = (typeof SCREEN_GOAL_SUBJECTS)[number];
+
+/** Whose time a goal counts; only a `total` goal may be other than `all`. */
+export const SCREEN_GOAL_DEVICES = ['all', 'pc', 'phone'] as const;
+export type ScreenGoalDevices = (typeof SCREEN_GOAL_DEVICES)[number];
+
+export const SCREEN_GOAL_DIRECTIONS = ['at_most', 'at_least'] as const;
+export type ScreenGoalDirection = (typeof SCREEN_GOAL_DIRECTIONS)[number];
+
 export const CORRECTION_TARGET_TYPES = ['activity', 'task'] as const;
 export type CorrectionTargetType = (typeof CORRECTION_TARGET_TYPES)[number];
 

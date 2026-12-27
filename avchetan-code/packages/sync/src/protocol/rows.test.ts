@@ -249,3 +249,35 @@ describe('app icon rows (ADR-0041)', () => {
     expect(accepts({ png: 'PHN2Zy8+' })).toBe(false);
   });
 });
+
+describe('screen goal rows (ADR-0042)', () => {
+  const row = {
+    id: '01900000-0000-5000-8000-000000000002',
+    createdAt: '2026-12-27T10:00:00.000Z',
+    updatedAt: '2026-12-27T10:00:00.000Z',
+    updatedByDevice: 'pc-1',
+    deletedAt: null,
+    subject: 'total',
+    app: null,
+    appName: null,
+    projectId: null,
+    devices: 'phone',
+    direction: 'at_most',
+    minutes: 120,
+    onCard: true,
+    onWidget: true,
+    notify: false,
+  };
+  const schema = SYNCED_ROW_SCHEMAS.screen_goals;
+
+  it('passes on a goal of a kind this version doesn’t know', () => {
+    const newer = { ...row, subject: 'category', devices: 'tablet', direction: 'between' };
+    expect(schema?.parse(newer)).toEqual(newer);
+  });
+
+  it('refuses minutes that aren’t part of a day', () => {
+    expect(
+      [1, 1440, 0, 1441].map((minutes) => schema?.safeParse({ ...row, minutes }).success),
+    ).toEqual([true, true, false, false]);
+  });
+});

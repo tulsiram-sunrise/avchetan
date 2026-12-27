@@ -67,6 +67,10 @@ const COLUMN_SCHEMAS: Record<string, z.ZodType> = {
   'app_icons.app': z.string().max(260),
   'app_icons.png': z.union([z.literal(''), appIconPngSchema]),
   'app_icons.content_hash': z.string().max(64),
+  // Subject, devices and direction pass on unknown values like every enum (ADR-0042).
+  'screen_goals.app': z.string().max(260),
+  'screen_goals.app_name': z.string().max(260),
+  'screen_goals.minutes': z.int().min(1).max(1440),
 };
 
 function rowSchema(table: TableName) {

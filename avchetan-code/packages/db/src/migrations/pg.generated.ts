@@ -225,5 +225,13 @@ export const pgMigrations: readonly Migration[] = [
       "ALTER TABLE \"app_icons\" ENABLE ROW LEVEL SECURITY;",
       "CREATE INDEX \"app_icons_server_seq_idx\" ON \"app_icons\" USING btree (\"server_seq\");"
     ]
+  },
+  {
+    "tag": "0021_screen_goals",
+    "statements": [
+      "CREATE TABLE \"screen_goals\" (\n\t\"id\" uuid PRIMARY KEY NOT NULL,\n\t\"created_at\" timestamp(3) with time zone NOT NULL,\n\t\"updated_at\" timestamp(3) with time zone NOT NULL,\n\t\"updated_by_device\" text NOT NULL,\n\t\"deleted_at\" timestamp(3) with time zone,\n\t\"server_seq\" bigint DEFAULT nextval('sync_seq') NOT NULL,\n\t\"created_on_server_at\" timestamp(3) with time zone DEFAULT now() NOT NULL,\n\t\"subject\" text NOT NULL,\n\t\"app\" text,\n\t\"app_name\" text,\n\t\"project_id\" uuid,\n\t\"devices\" text NOT NULL,\n\t\"direction\" text NOT NULL,\n\t\"minutes\" integer NOT NULL,\n\t\"on_card\" boolean DEFAULT true NOT NULL,\n\t\"on_widget\" boolean DEFAULT true NOT NULL,\n\t\"notify\" boolean DEFAULT false NOT NULL\n);",
+      "ALTER TABLE \"screen_goals\" ENABLE ROW LEVEL SECURITY;",
+      "CREATE INDEX \"screen_goals_server_seq_idx\" ON \"screen_goals\" USING btree (\"server_seq\");"
+    ]
   }
 ];

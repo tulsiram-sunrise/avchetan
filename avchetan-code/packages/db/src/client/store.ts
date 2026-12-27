@@ -42,6 +42,7 @@ import { preferencesRepo } from './repos/preferences';
 import { projectsRepo } from './repos/projects';
 import { rawLogsRepo } from './repos/raw-logs';
 import { routinesRepo } from './repos/routines';
+import { screenGoalsRepo } from './repos/screen-goals';
 import { screenTimeRepo } from './repos/screen-time';
 import { tagsRepo } from './repos/tags';
 import { tasksRepo } from './repos/tasks';
@@ -122,6 +123,7 @@ export async function openClientStore(options: OpenClientStoreOptions) {
     screenTime: screenTimeRepo(deps),
     preferences: preferencesRepo(deps),
     appIcons: appIconsRepo(deps),
+    screenGoals: screenGoalsRepo(deps),
     conflicts: conflictsRepo(deps, rawLogs),
   };
   const repos = { ...baseRepos, extraction: extractionRepo(deps, baseRepos) };

@@ -247,6 +247,21 @@ Each app's icon, so every device can draw every app ([ADR-0041](../decisions/004
 
 ID = `derivedId('app_icon', app in lower case)`. A device saves the icons of its own apps, and replaces an icon only if it was the one that saved it, so two PCs with different versions of a program don't take turns. Deleting all screen time (*Everything*) deletes the icons too; a deleted row keeps no app, picture or hash, and the icon is saved again when the app is next recorded.
 
+### `screen_goals` (v0.10.1)
+What you want from your screen time, for each calendar day ([ADR-0042](../decisions/0042-screen-goals-synced-table.md)). Progress is worked out from the day's buckets (`screenGoalProgress` in core), never stored.
+
+| Column | Type | Notes |
+|---|---|---|
+| `subject` | text | `app`, `project` or `total` |
+| `app`, `app_name` | text? | For `app`: as screen time names it, and what it is called |
+| `project_id` | uuid? | For `project` |
+| `devices` | text | `all`, `pc` or `phone`; only a `total` may be other than `all` |
+| `direction` | text | `at_most` or `at_least` |
+| `minutes` | int | 1 to 1,440 |
+| `on_card`, `on_widget`, `notify` | bool | Where it shows, and whether it notifies; on, on and off when made |
+
+ID = `derivedId('screen_goal', subject, app in lower case or project_id or devices, direction)`, so the same goal made on two devices is one row. *Ignore app* deletes the app's goals.
+
 ## Client-local tables
 
 | Table | Columns | Purpose |
