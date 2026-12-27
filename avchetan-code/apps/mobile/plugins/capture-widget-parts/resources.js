@@ -10,6 +10,8 @@ const CLASSIC = {
     hint: '#5d646f',
     accent: '#1f6ac0',
     onAccent: '#ffffff',
+    chart1: '#1f6ac0',
+    chart2: '#6ea3e0',
   },
   dark: {
     background: '#22272e',
@@ -18,6 +20,8 @@ const CLASSIC = {
     hint: '#999fa8',
     accent: '#5fa1f3',
     onAccent: '#0b1f38',
+    chart1: '#5fa1f3',
+    chart2: '#3b73b8',
   },
 };
 
@@ -30,6 +34,9 @@ const ROLES = {
   hint: 'capture_widget_hint',
   accent: 'capture_widget_accent',
   onAccent: 'capture_widget_on_accent',
+  // The Screen time widget's bars (plugins/screen-time-widget-parts): the PCs' and the phone's.
+  chart1: 'capture_widget_chart1',
+  chart2: 'capture_widget_chart2',
 };
 
 function colors(palette) {
@@ -249,6 +256,8 @@ function resourceFiles() {
       hint: '@android:color/system_neutral2_700',
       accent: '@android:color/system_accent1_600',
       onAccent: '@android:color/system_accent1_0',
+      chart1: '@android:color/system_accent1_600',
+      chart2: '@android:color/system_accent1_300',
     })}
 </resources>`),
     'res/values-night-v31/capture_widget.xml': xml(`
@@ -259,6 +268,8 @@ function resourceFiles() {
       hint: '@android:color/system_neutral2_200',
       accent: '@android:color/system_accent1_200',
       onAccent: '@android:color/system_accent1_800',
+      chart1: '@android:color/system_accent1_200',
+      chart2: '@android:color/system_accent1_500',
     })}
 </resources>`),
   };

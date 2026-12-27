@@ -12,8 +12,9 @@ import expo.modules.kotlin.modules.ModuleDefinition
 /**
  * The home-screen widget's colours from the theme shown (docs/product/new-look.md §5) and today's
  * line (*6 entries · 1 task still due*, docs/product/android-widget.md): the app keeps them where
- * the widget's provider (plugins/capture-widget-parts/provider.js) reads them, then asks it to
- * draw again. Counts only, never what the user wrote; with the app lock on, no line at all.
+ * the widgets' providers (plugins/capture-widget-parts, plugins/screen-time-widget-parts) read
+ * them, then asks them to draw again. Counts only, never what the user wrote; with the app lock
+ * on, no line at all. Today's screen time comes as JSON, already cut down to what may show.
  */
 class WidgetLookModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -30,7 +31,8 @@ class WidgetLookModule : Module() {
         }
       }
       editor.putString("mode", look["mode"] ?: "system").apply()
-      redraw(context)
+      redraw(context, CAPTURE)
+      redraw(context, SCREEN_TIME)
     }
 
     /** `today`: today_date, today_text, next_date, next_text, today_zone; empty clears them. */
@@ -53,15 +55,23 @@ class WidgetLookModule : Module() {
         if (value == null) editor.remove(key) else editor.putString(key, value)
       }
       editor.apply()
-      redraw(context)
+      redraw(context, CAPTURE)
+    }
+
+    Function("setScreenTime") { json: String ->
+      val context = appContext.reactContext ?: return@Function
+      val kept = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+      if (kept.getString(SCREEN_TIME_KEY, null) == json) return@Function
+      kept.edit().putString(SCREEN_TIME_KEY, json).apply()
+      redraw(context, SCREEN_TIME)
     }
   }
 
   private fun hex(color: Int): String = String.format("#%06x", color and 0xFFFFFF)
 
-  private fun redraw(context: Context) {
+  private fun redraw(context: Context, name: String) {
     // The provider lives in the app, not in this module: named by the package it is written to.
-    val provider = ComponentName(context.packageName, "${context.packageName}.widget.CaptureWidgetProvider")
+    val provider = ComponentName(context.packageName, "${context.packageName}.widget.$name")
     val ids = AppWidgetManager.getInstance(context).getAppWidgetIds(provider)
     if (ids.isEmpty()) return
     context.sendBroadcast(
@@ -72,8 +82,11 @@ class WidgetLookModule : Module() {
   }
 
   companion object {
+    const val CAPTURE = "CaptureWidgetProvider"
+    const val SCREEN_TIME = "ScreenTimeWidgetProvider"
+    const val SCREEN_TIME_KEY = "screen_time"
     const val PREFERENCES = "avchetan_widget_look"
-    val ROLES = listOf("background", "inset", "ink", "hint", "accent", "onAccent")
+    val ROLES = listOf("background", "inset", "ink", "hint", "accent", "onAccent", "chart1", "chart2")
     val TODAY_KEYS = listOf("today_date", "today_text", "next_date", "next_text", "today_zone")
   }
 }

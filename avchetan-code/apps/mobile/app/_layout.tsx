@@ -16,6 +16,7 @@ import { type AppServices, getAppServices } from '../src/app-services';
 import { detailedLog } from '../src/platform/app-log';
 import { expoDeviceLock } from '../src/platform/device-lock';
 import { prefetchAppearance, useShownAppearance } from '../src/queries/appearance';
+import { useScreenWidget } from '../src/queries/screen-widget';
 import { useWidgetToday } from '../src/queries/widget-today';
 import { queryClient, refreshAll } from '../src/query-client';
 import { appLeft, appReturned, startAppLock } from '../src/services/app-lock';
@@ -108,8 +109,9 @@ function OpenShared() {
 function ThemeFromAppearance({ children }: { children: ReactNode }) {
   const shown = useShownAppearance();
   useWidgetFollowsTheme(shown?.palettes, shown?.mode);
-  // The widget card's line comes along with its colours.
+  // What the widgets show comes along with their colours.
   useWidgetToday();
+  useScreenWidget();
   if (!shown) return children;
   return (
     <AppTheme

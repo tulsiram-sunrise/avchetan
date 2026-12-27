@@ -1,7 +1,15 @@
 import { requireOptionalNativeModule } from 'expo';
 
 /** The widget's colour roles (plugins/capture-widget-parts/resources.js). */
-export type WidgetRole = 'background' | 'inset' | 'ink' | 'hint' | 'accent' | 'onAccent';
+export type WidgetRole =
+  | 'background'
+  | 'inset'
+  | 'ink'
+  | 'hint'
+  | 'accent'
+  | 'onAccent'
+  | 'chart1'
+  | 'chart2';
 
 /** The widget's colours as Android keeps them: `light_background`, …, `dark_onAccent`, `mode`. */
 export type WidgetLook = Record<`${'light' | 'dark'}_${WidgetRole}` | 'mode', string>;
@@ -18,6 +26,32 @@ export type WidgetToday = {
   today_zone: string;
 };
 
+/** One of the top apps: its icon as a base64 PNG, or the coloured letter that stands for it. */
+export type WidgetApp = {
+  name: string;
+  time: string;
+  png: string | null;
+  letter: string;
+  colour: string;
+};
+
+/**
+ * Today's screen time for its widget, as much as may show: only which day it is when hidden, the
+ * total alone, or all of it. `total` is null before the day's first minute; `hours` are each
+ * hour's PC and phone bars, as shares of the tallest bar's height.
+ */
+export type WidgetScreenTime = { day: string; zone: string } & (
+  | { show: 'hide' }
+  | { show: 'total' | 'apps'; total: string | null }
+  | {
+      show: 'apps';
+      total: string;
+      split: string | null;
+      hours: [pc: number, phone: number][];
+      apps: WidgetApp[];
+    }
+);
+
 /**
  * The widget's colours and line, and the wallpaper's colour (android/…/WidgetLookModule.kt);
  * absent in tests and on the web.
@@ -25,6 +59,7 @@ export type WidgetToday = {
 const native = requireOptionalNativeModule<{
   setLook(look: WidgetLook): void;
   setToday(today: Partial<WidgetToday>): void;
+  setScreenTime(json: string): void;
   wallpaperAccent(): WallpaperAccent | null;
 }>('WidgetLook');
 
@@ -44,4 +79,9 @@ export function setWidgetLook(look: WidgetLook): void {
 /** Hands today's line to the widget; `null` takes it away (the date stays). */
 export function setWidgetToday(today: WidgetToday | null): void {
   native?.setToday(today ?? {});
+}
+
+/** Hands today's screen time to its widget, which keeps it until the next. */
+export function setWidgetScreenTime(screenTime: WidgetScreenTime): void {
+  native?.setScreenTime(JSON.stringify(screenTime));
 }

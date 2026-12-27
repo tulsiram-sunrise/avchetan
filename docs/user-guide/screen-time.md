@@ -36,6 +36,20 @@ The phone can count its own screen time too (from v0.10.0). **Today** on the pho
 - **Ignored apps** on the same screen is the list all your devices share. **Ignore an app…** adds one of the phone's apps, even before you use it; **Take off** counts it again from then on.
 - **Projects:** a rule for a program on the PC also covers the phone's app of the same name, so *Slack → Engineering* counts Slack on both. For any other app, use **Assign to project** on the card. A short visit (up to 10 minutes) to a browser, files, notes, Teams or Slack counts for the project of the app you were in just before.
 
+### The Screen time widget
+
+A widget for your home screen (from v0.10.0): today's total, a bar for each hour, and your top 5 apps from the phone and your PCs. It works whether or not the phone counts its own screen time.
+
+1. Touch and hold an empty part of your home screen, then tap **Widgets**.
+2. Find **Avchetan** and drag **Screen time** to your home screen (on some phones, tap it and then **Add**).
+3. To change its size, touch and hold it, then drag its edges. Two columns wide, it shows the total and the top 3 apps; one row high, the total and the top 3 apps' icons.
+
+Tapping it opens Screen time. It changes when Avchetan reads the phone's time or syncs, so it can be a little behind, and starts again at midnight.
+
+**With the [app lock](app-lock.md) on**, it says *Locked: tap to open*, because anyone can see your home screen. To show more, open **More → Screen time settings** and choose **Total only** or **Top 5 apps** under **Screen time widget**. The choice counts for as long as the app lock is turned on, even just after you unlocked Avchetan.
+
+If the widget says *Open Avchetan to see today*, or tapping it does nothing (for example after **Force stop**), open Avchetan once.
+
 ## The settings
 
 All in **Settings → Screen time** on the PC:

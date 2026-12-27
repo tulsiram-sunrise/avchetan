@@ -139,6 +139,7 @@
       "./plugins/long-native-paths.js",
       "./plugins/release-signing.js",
       "./plugins/capture-widget.js",
+      "./plugins/screen-time-widget.js",
       [
         "expo-build-properties",
         {

@@ -15,26 +15,34 @@ const {
 
 const { PROVIDER, providerSource } = require('./capture-widget-parts/provider');
 const { CLASSIC, resourceFiles } = require('./capture-widget-parts/resources');
+const { supportSource } = require('./capture-widget-parts/support');
+
+const WIDGET = {
+  provider: PROVIDER,
+  label: '@string/capture_widget_label',
+  info: '@xml/capture_widget_info',
+};
 
 /** Every file the widget needs, keyed by its path under `android/app/src/main/`. */
 function widgetFiles({ packageName, scheme }) {
   const kotlinDir = `java/${packageName.replaceAll('.', '/')}/widget`;
   return {
     [`${kotlinDir}/${PROVIDER}.kt`]: providerSource({ packageName, scheme }),
+    [`${kotlinDir}/WidgetSupport.kt`]: supportSource({ packageName }),
     ...resourceFiles(),
   };
 }
 
-/** Adds the widget's `<receiver>` to the manifest's application, once. */
-function addReceiver(manifest, packageName) {
+/** Adds a widget's `<receiver>` to the manifest's application, once. */
+function addReceiver(manifest, packageName, widget = WIDGET) {
   const application = AndroidConfig.Manifest.getMainApplicationOrThrow(manifest);
-  const name = `${packageName}.widget.${PROVIDER}`;
+  const name = `${packageName}.widget.${widget.provider}`;
   application.receiver = (application.receiver ?? []).filter((r) => r.$['android:name'] !== name);
   application.receiver.push({
     $: {
       'android:name': name,
       'android:exported': 'false',
-      'android:label': '@string/capture_widget_label',
+      'android:label': widget.label,
     },
     'intent-filter': [
       { action: [{ $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } }] },
@@ -43,7 +51,7 @@ function addReceiver(manifest, packageName) {
       {
         $: {
           'android:name': 'android.appwidget.provider',
-          'android:resource': '@xml/capture_widget_info',
+          'android:resource': widget.info,
         },
       },
     ],
@@ -51,15 +59,14 @@ function addReceiver(manifest, packageName) {
   return manifest;
 }
 
-const REFRESH = 'widget.CaptureWidgetProvider.refresh(this)';
-
-/** Makes MainApplication.onCreate refresh the widget, once. */
-function addRefresh(contents, packageName) {
-  if (contents.includes(REFRESH)) return contents;
+/** Makes MainApplication.onCreate refresh the provider's widgets, once. */
+function addRefresh(contents, packageName, provider = PROVIDER) {
+  const refresh = `${packageName}.widget.${provider}.refresh(this)`;
+  if (contents.includes(refresh)) return contents;
   const anchor = 'super.onCreate()';
   if (!contents.includes(anchor))
     throw new Error(`capture-widget: no "${anchor}" in MainApplication`);
-  return contents.replace(anchor, `${anchor}\n    ${packageName}.${REFRESH}`);
+  return contents.replace(anchor, `${anchor}\n    ${refresh}`);
 }
 
 const KEEP_INTENT_MARKER = '// capture-widget: keep the newest intent';
@@ -125,6 +132,7 @@ module.exports = (config) => {
 };
 module.exports.widgetFiles = widgetFiles;
 module.exports.CLASSIC = CLASSIC;
+module.exports.settings = settings;
 module.exports.addReceiver = addReceiver;
 module.exports.addRefresh = addRefresh;
 module.exports.addKeepIntent = addKeepIntent;

@@ -14,6 +14,7 @@ import {
   unreachableBackoff,
 } from './background-plan';
 import { readScreenUsage } from './screen-usage';
+import { updateScreenWidget } from './update-screen-widget';
 
 const log = createLogger('background');
 
@@ -97,12 +98,15 @@ TaskManager.defineTask(TASK_NAME, async () => {
     const services = await getAppServices();
     // Android keeps its usage events about a week, so this can't wait for the app to be opened.
     await readScreenUsage(services.usage);
+    await updateScreenWidget(services.store);
     const plan = await planRun(services);
     if (!plan.sync && !plan.organize) return BackgroundTask.BackgroundTaskResult.Success;
     // Sync first: another device or the server may have organized some of these already.
     if (plan.sync) {
       await services.sync.syncNow();
       await noteSyncOutcome(services);
+      // The PCs' new time came with the sync.
+      await updateScreenWidget(services.store);
     }
     // Waited for, so Android doesn't put the app to sleep before the results are sent.
     if (plan.organize && (await organize(services))) await services.sync.syncNow();
