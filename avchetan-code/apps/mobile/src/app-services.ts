@@ -1,14 +1,17 @@
 import {
   createUndoStack,
+  createUsageRecorder,
   type DeviceDeps,
   type PendingProcessor,
   recheckOlderEntriesOnce,
   type UndoStack,
+  type UsageRecorder,
 } from '@avchetan/core';
 import { type ClientStore, openClientStore, startRoutineDays } from '@avchetan/db/sqlite';
 import { createLogger, localDate } from '@avchetan/shared';
 import type { SyncEngine } from '@avchetan/sync';
 import { AppState } from 'react-native';
+import { androidUsage } from '../modules/screen-usage';
 import { createExpoPlatform, type Platform } from './platform';
 import { refreshAll } from './query-client';
 import { type BriefService, createBriefService } from './services/brief';
@@ -29,6 +32,8 @@ export type AppServices = {
   extraction: PendingProcessor;
   sync: SyncEngine;
   brief: BriefService;
+  /** The phone's own screen time, while it is turned on (docs/product/phone-screen-time.md). */
+  usage: UsageRecorder;
   /** What Ask, the brief and command reading in core need from this phone. */
   device: DeviceDeps;
   /** What `/undo` can take back, while the app runs (docs/product/command-mode.md). */
@@ -80,6 +85,12 @@ async function openAppServices(platform: Platform): Promise<AppServices> {
     sync,
     device,
     undo: createUndoStack(),
+    usage: createUsageRecorder({
+      store,
+      usage: androidUsage,
+      timeZone: appTimeZone,
+      nowMs: () => Date.now(),
+    }),
     brief: createBriefService({ device, platform, sync }),
   };
 }

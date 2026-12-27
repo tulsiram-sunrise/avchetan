@@ -38,7 +38,8 @@ export type UsageState = z.infer<typeof usageStateSchema>;
 
 /**
  * Android's own screens: never counted and never shown anywhere, so they aren't rows in ignored
- * apps. The home screen, the keyboards and Avchetan differ by phone; the caller adds them.
+ * apps. The home screen differs by phone, so the caller adds it. Keyboards need no entry: Android
+ * never reports one as the app in front.
  */
 export const ANDROID_OWN_SCREENS: readonly string[] = [
   'android',
@@ -51,10 +52,33 @@ export const ANDROID_OWN_SCREENS: readonly string[] = [
   'com.google.android.packageinstaller',
 ];
 
+/**
+ * Password managers: nothing at all is recorded for them, not even the name, as on the PC
+ * (`DEFAULT_DENY_LIST`). The list the phone starts with.
+ */
+export const PHONE_PASSWORD_MANAGERS: readonly string[] = [
+  'com.onepassword.android',
+  'com.agilebits.onepassword',
+  'com.x8bit.bitwarden',
+  'com.dashlane',
+  'com.lastpass.lpandroid',
+  'keepass2android.keepass2android',
+  'keepass2android.keepass2android_nonet',
+  'com.kunzisoft.keepass.free',
+  'com.kunzisoft.keepass.libre',
+  'com.android.keepass',
+  'proton.android.pass',
+  'com.callpod.android_apps.keeper',
+  'com.nordpass.android.app.password.manager',
+  'io.enpass.app',
+  'com.siber.roboform',
+  'com.samsung.android.samsungpass',
+];
+
 export type UsageOptions = {
   untilMs: number;
   timeZone: TimeZone;
-  /** The phone's home screens and keyboards, and Avchetan itself, by package name. */
+  /** The phone's home screens, Avchetan itself and password managers, by package name. */
   notCounted: readonly string[];
   /** The synced ignore list (`screen_ignored_apps`): never written. */
   ignoredApps: readonly string[];

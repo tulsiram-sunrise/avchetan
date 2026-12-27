@@ -9,9 +9,11 @@ import { type AppServices, getAppServices } from '../app-services';
 import {
   type BackgroundPlan,
   backgroundPlan,
+  isWorthSyncingFor,
   type UnreachableState,
   unreachableBackoff,
 } from './background-plan';
+import { readScreenUsage } from './screen-usage';
 
 const log = createLogger('background');
 
@@ -20,6 +22,8 @@ const TASK_NAME = 'avchetan-process-pending';
 const MINIMUM_INTERVAL_MINUTES = 15;
 /** Fits the time Android allows. Anything left waits for the next run. */
 const MAX_LOGS_PER_RUN = 3;
+/** How many waiting changes to look at for one worth a sync of its own. */
+const OUTBOX_LOOK = 100;
 /** This phone's wait after an unreachable hub (settings stay on the device). */
 const UNREACHABLE_SETTING = defineSetting(
   'background.unreachable',
@@ -53,7 +57,7 @@ async function planRun(services: AppServices): Promise<BackgroundPlan> {
   const now = store.clock.now();
   const { models } = await loadExtractionSettings(store);
   const [outbox, claimable] = await Promise.all([
-    store.sync.listOutbox(1),
+    store.sync.listOutbox(OUTBOX_LOOK),
     models.length === 0
       ? []
       : store.queries.claimablePendingLogs(store.db, {
@@ -65,7 +69,7 @@ async function planRun(services: AppServices): Promise<BackgroundPlan> {
         }),
   ]);
   return backgroundPlan({
-    toSend: outbox.length,
+    toSend: outbox.filter(isWorthSyncingFor).length,
     toOrganize: claimable.length,
     lastPullAt: (await store.sync.getState('last_pull_at')) ?? null,
     unreachable: await loadUnreachable(services),
@@ -91,6 +95,8 @@ async function organize({ store, platform, extraction }: AppServices): Promise<b
 TaskManager.defineTask(TASK_NAME, async () => {
   try {
     const services = await getAppServices();
+    // Android keeps its usage events about a week, so this can't wait for the app to be opened.
+    await readScreenUsage(services.usage);
     const plan = await planRun(services);
     if (!plan.sync && !plan.organize) return BackgroundTask.BackgroundTaskResult.Success;
     // Sync first: another device or the server may have organized some of these already.

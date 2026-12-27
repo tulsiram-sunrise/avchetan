@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backgroundPlan, unreachableBackoff } from './background-plan';
+import { backgroundPlan, isWorthSyncingFor, unreachableBackoff } from './background-plan';
 
 const now = '2026-10-26T12:00:00.000Z';
 const idle = {
@@ -17,6 +17,14 @@ describe('backgroundPlan', () => {
 
   it('syncs when changes wait to be sent', () => {
     expect(backgroundPlan({ ...idle, toSend: 2 }).sync).toBe(true);
+  });
+
+  it('lets screen time wait for the hourly pull, but nothing else', () => {
+    const tables = ['screen_buckets', 'app_icons', 'raw_logs', 'tasks'];
+    expect(tables.filter((tableName) => isWorthSyncingFor({ tableName }))).toEqual([
+      'raw_logs',
+      'tasks',
+    ]);
   });
 
   it('pulls once an hour has passed, or when it never pulled', () => {

@@ -22,7 +22,9 @@ Screen time today is the PC's only. The phone is where a lot of the day's screen
 - **When it reads:** at the background task (as sync does) and each time the app is opened, from where it stopped (a device setting, `screen.phone_read_until`) to now. The current hour is read again each time, and a write adds only what is new, as the PC's writes do ([screen time §5](screen-time.md#5-data-model)).
 - **Android keeps about a week of events.** A phone that doesn't run Avchetan for longer leaves a gap; the card says *The phone didn't record from 2 to 9 March* instead of showing nothing as if nothing was used.
 - **The same tables, the same rules:** `screen_buckets` rows with the phone's device ID; `app` is the package name (`com.slack`), `app_name` Android's label (*Slack*). No titles exist on the phone, so there are no context names (ADR-0039) and no focus blocks (those come from long unbroken PC work; the phone's day is many short visits).
-- **Not counted:** the home screen, Android's own screens (System UI, the lock screen, the keyboard), and Avchetan itself. These are a built-in list, not rows in ignored apps, so they never show up anywhere.
+- **Not counted:** the home screen, Android's own screens (System UI, the lock screen, permission questions), and Avchetan itself. These are a built-in list, not rows in ignored apps, so they never show up anywhere. Keyboards need no entry: Android never reports one as the app in front.
+- **Password managers record nothing at all**, not even their name, as on the PC (decided 2026-12-27). The phone starts with its own list of them (1Password, Bitwarden, Dashlane, LastPass, KeePass apps, Proton Pass, Keeper, NordPass, Enpass, RoboForm, Samsung Pass), kept in the device setting `screen.phone_never_apps`.
+- **It starts when you turn it on.** Android still has events from before, and from any time it was off, but they are never read into your screen time.
 - **Ignored apps** (the synced list) work on the phone too: an ignored app's time is never written.
 
 ## 2. The card
@@ -79,7 +81,7 @@ As decided in R32 and R33, made like the Quick capture widget ([Android widget](
 v0.10.0, one PR per day, merged before the next (decided 2026-12-26, [R45](../open-questions.md#resolved)):
 
 1. ✅ (2026-12-27) **ADR-0041 and the `app_icons` table:** both dialects, a migration each, the repository and sync, the parity test; the core reader that turns usage events into hourly buckets (pure, with tests for the hour edges, screen off, ignored and built-in apps, the gap).
-2. **The phone's `screen-usage` module:** usage access check and the settings page, reading events, app labels and icons; reading at the background task and on opening, from `screen.phone_read_until`.
+2. ✅ (2026-12-27) **The phone's `screen-usage` module:** usage access check and the settings page, reading events, app labels and icons; reading at the background task and on opening, from `screen.phone_read_until`.
 3. **The phone's time on the card and in projects:** both parts and the stacked bars on both apps, app rules, Assign and follow for phone apps, the brief's line; the Today card and More → Screen time.
 4. **The PC's icons:** taking each program's icon from its file while the collector records it, as a 48 px PNG (Rust, no new crate if Windows' own encoder serves).
 5. **Icons everywhere:** the card, the settings lists and the suggestions on both apps, with the first-letter fallback.
