@@ -1,9 +1,4 @@
-import {
-  ANSWER_PART_HEADINGS,
-  entriesSinceBrief,
-  ON_SCREEN_HEADING,
-  parseBriefNotes,
-} from '@avchetan/core';
+import { ANSWER_PART_HEADINGS, entriesSinceBrief, parseBriefNotes } from '@avchetan/core';
 import type { Activity, PromiseItem, Task } from '@avchetan/db/sqlite';
 import { addDays, describeError, formatDueDate, formatMadeAt } from '@avchetan/shared';
 import type { ReactNode } from 'react';
@@ -20,6 +15,7 @@ import { useDayEntries } from '../queries/days';
 import { useAction } from '../queries/organize';
 import { useWaitingDue } from '../queries/people';
 import { useServices } from '../services-context';
+import { OnScreen, PART_HEADING } from './brief-on-screen';
 import { ActionError, QuietButton } from './ui';
 
 /**
@@ -140,12 +136,7 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
         </>
       ) : null}
       {/* Counted by the app, not written and not the model's reading (v0.8.0 Day 8). */}
-      {'lines' in text || !text.onScreen ? null : (
-        <>
-          <h3 className={PART_HEADING}>{ON_SCREEN_HEADING}</h3>
-          <p className="text-sm">{text.onScreen}</p>
-        </>
-      )}
+      <OnScreen day={props.day} text={'lines' in text ? null : text.onScreen} />
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {failed ? (
           <span role="alert" className="text-danger">
@@ -168,9 +159,6 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
     </section>
   );
 }
-
-/** "You wrote" and "It looks like" over the brief's parts, as in Ask (v0.7.0). */
-export const PART_HEADING = 'text-xs font-semibold text-ink-muted';
 
 type BriefMark = 'well' | 'attention';
 

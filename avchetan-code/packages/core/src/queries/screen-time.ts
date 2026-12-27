@@ -2,6 +2,7 @@ import type { ClientStore } from '@avchetan/db/sqlite';
 import { addDays, type LocalDate } from '@avchetan/shared';
 import { summarizeScreenDay } from '../screen-time/day';
 import { appKey } from '../screen-time/sessions';
+import { unloggedProjects } from '../screen-time/unlogged';
 
 /**
  * The Screen time card's query (docs/product/screen-time.md#4-the-screen-time-card): every
@@ -23,6 +24,21 @@ export function dayScreenTimeQuery(store: ClientStore, day: LocalDate) {
         if (activity && !activity.deletedAt) logged.add(activity.id);
       }
       return summarizeScreenDay(day, buckets, blocks, logged);
+    },
+  };
+}
+
+/** Projects with more time on screen than logged that day, for the brief (screen-time-goals.md §2). */
+export function unloggedTimeQuery(store: ClientStore, day: LocalDate) {
+  return {
+    queryKey: ['days', 'unlogged', day] as const,
+    queryFn: async () => {
+      const [screen, activities, projects] = await Promise.all([
+        dayScreenTimeQuery(store, day).queryFn(),
+        store.queries.activitiesOn(store.db, day),
+        store.repos.projects.listActive(store.db),
+      ]);
+      return unloggedProjects(screen, activities, projects);
     },
   };
 }

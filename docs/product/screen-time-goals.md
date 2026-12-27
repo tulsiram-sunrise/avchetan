@@ -48,8 +48,8 @@ Engineering: 4 h on screen, 1 h logged
 ```
 
 - **A project is listed** when it has at least 30 minutes more on screen (PCs and phone) than logged that day. *Logged* adds the `duration_min` of that day's activities in the project.
-- **Its focus blocks that aren't logged yet** each get **Log**, the same write as on the card (`screen.logFocusBlock`). Phone time and short visits have no block, so they count in the line but have no button.
-- **Drawn live from the device's own data**, like the brief's rolled-over tasks. It isn't part of the saved brief and no model sees it, so it updates as you log, also in briefs the hub made, and it needs no new prompt version.
+- **Its focus blocks that aren't logged yet** each get **Log**, the same write as on the card (`screen.logFocusBlock`). Phone time and short visits have no block, so they count in the line but have no button. A project with nothing logged reads *no time logged*; archived projects aren't listed.
+- **Drawn live from the device's own data**, like the brief's rolled-over tasks. It isn't part of the saved brief and no model sees it, so it updates as you log, also in briefs the hub made, and it needs no new prompt version. It shows under a brief without a saved *On screen* line too.
 - Blocks without a project stay on the Screen time card. Work written down without a duration can't be compared, and the guide says so.
 
 ## 3. Help with browser time
@@ -127,7 +127,7 @@ One PR per step, merged before the next.
 1. ✅ (2026-12-27) **ADR-0042 and the `screen_goals` table:** both dialects, a migration each, the repository, sync, export, the parity test; a goal's progress worked out in core, with tests (the phone's app of the same name, totals per device, archived projects).
 2. ✅ (2026-12-27) **Goals on both apps:** the settings list and form, **Set a goal** on the card, progress on the card (shown while it is closed too). The list has the card's switch; the widget's and the notification's come with Step 3.
 3. ✅ (2026-12-27) **Goals on the widget and as notifications:** the three switches in the list of goals, the widget's lines and the app lock setting (`screen-widget-goals.ts`), the notification once a day per goal on each device you use (`takeGoalNotices`), Android's permission.
-4. **Unlogged time in the brief** on both apps.
+4. ✅ (2026-12-27) **Unlogged time in the brief** on both apps (`unloggedTimeQuery` in core, `brief-on-screen.tsx` in each app).
 5. **Browser help:** the site list, minutes per site, the new suggestion, the switch, deleting.
 6. **The PC's broadcast:** the payload in `packages/sync` with tests, Windows' publisher, the switch and the button.
 7. **The phone's search:** the `hub-nearby` module, the button, permission, the messages. Tried with the real PC and phone.

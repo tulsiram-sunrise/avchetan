@@ -11,6 +11,13 @@ Under **It looks like** is the AI's own reading: one observation or suggestion f
 
 If you use [screen time](screen-time.md), **On screen** shows the day's screen time: the total (with the PC's and the phone's part when both counted), each project, focus blocks and time after 23:00. Avchetan writes this line itself, not the AI, and it never names an app. The AI may use it for its reading, for example linking late screen time with feeling tired.
 
+Under it, from v0.10.1, are projects you spent at least 30 minutes more on than you logged that day: *Engineering: 4 h on screen, 1 h logged*. Each of its focus blocks that isn't logged yet has **Log**, which adds it as an activity, as on the [Screen time card](screen-time.md#the-screen-time-card-on-today).
+
+- **It stays current:** log a block, or write an entry with a duration, and the line changes or goes away.
+- **An entry without a duration** ("worked on the report") can't be compared, so its time still counts as not logged. Write how long it took: `Report for Engineering 1 h`. The entry has to be in the same project.
+- **No Log button?** Phone time and short visits have no focus block. They count in the line, but only a block can be logged in one tap.
+- **Only on your devices:** the AI doesn't see these lines, and they aren't saved with the brief.
+
 A task you cancelled or a chore you skipped was your choice, so it never shows as missed. Avchetan counts what was missed itself; the AI only writes the sentence.
 
 A day without entries gets no brief.
