@@ -176,6 +176,7 @@ pub fn run() {
             screen_time::screen_configure,
             screen_time::screen_take_sessions,
             screen_time::screen_ack_sessions,
+            screen_time::screen_app_icons,
             screen_time::screen_forget,
             screen_time::screen_status,
             notify::brief_notify,

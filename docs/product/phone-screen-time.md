@@ -49,7 +49,7 @@ Screen time today is the PC's only. The phone is where a lot of the day's screen
 ## 5. App icons
 
 - **Every app shows its icon** on both apps: the Screen time card, ignored apps, the rule suggestions, the apps that count while you watch, and the widget. An app with no icon yet shows a coloured circle with its first letter.
-- **Each device saves its own apps' icons**: the phone from Android (`PackageManager`), the PC from each program's file while the collector records it. They go into a new synced table, `app_icons`, so the phone shows the PC's apps with their real icons and the other way round ([ADR-0041](../decisions/0041-app-icons-synced-table.md)).
+- **Each device saves its own apps' icons**: the phone from Android (`PackageManager`), the PC from each program's file while the collector records it (read each time its time is saved, a few milliseconds, and stored only when changed). Some Store apps, such as Photos, keep no icon in their program file; they show the letter. The program's path stays in memory. The icons go into a new synced table, `app_icons`, so the phone shows the PC's apps with their real icons and the other way round ([ADR-0041](../decisions/0041-app-icons-synced-table.md)).
 - **48 px PNG**, at most 8 KB each (R33 said 32 px; 48 stays sharp on a phone screen at the size shown, and is still a few KB). An icon is saved once and again only when it changes.
 
 ## 6. The Screen time widget
@@ -83,7 +83,7 @@ v0.10.0, one PR per day, merged before the next (decided 2026-12-26, [R45](../op
 1. ✅ (2026-12-27) **ADR-0041 and the `app_icons` table:** both dialects, a migration each, the repository and sync, the parity test; the core reader that turns usage events into hourly buckets (pure, with tests for the hour edges, screen off, ignored and built-in apps, the gap).
 2. ✅ (2026-12-27) **The phone's `screen-usage` module:** usage access check and the settings page, reading events, app labels and icons; reading at the background task and on opening, from `screen.phone_read_until`.
 3. ✅ (2026-12-27) **The phone's time on the card and in projects:** both parts and the stacked bars on both apps, app rules, Assign and follow for phone apps, the brief's line; the Today card and More → Screen time.
-4. **The PC's icons:** taking each program's icon from its file while the collector records it, as a 48 px PNG (Rust, no new crate if Windows' own encoder serves).
+4. ✅ (2026-12-27) **The PC's icons:** taking each program's icon from its file while the collector records it, as a 48 px PNG (Rust; encoded with the `png` crate Tauri already brings, simpler and safer than calling Windows' encoder).
 5. **Icons everywhere:** the card, the settings lists and the suggestions on both apps, with the first-letter fallback.
 6. **The Screen time widget:** both sizes, the lock setting, refreshing.
 7. **"New version available":** the daily check on both apps, the line on Today, setup's switch and the setting.

@@ -14,6 +14,8 @@ export function createScreenTime(invoke: Invoke) {
       callNative(invoke, 'screen_ack_sessions', { upTo }, z.null()).then(() => undefined),
     forget: (sinceMs: number) =>
       callNative(invoke, 'screen_forget', { sinceMs }, z.null()).then(() => undefined),
+    icons: (apps: readonly string[]) =>
+      callNative(invoke, 'screen_app_icons', { apps }, z.record(z.string(), z.string())),
     status: () => callNative(invoke, 'screen_status', {}, statusSchema),
   } satisfies CollectorPort & Record<string, unknown>;
 }

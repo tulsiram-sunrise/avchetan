@@ -18,6 +18,7 @@ function fakeCollector() {
     },
     ack: async () => undefined,
     forget: async () => undefined,
+    icons: async () => ({}),
   };
   return { collector, calls };
 }

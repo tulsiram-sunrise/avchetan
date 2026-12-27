@@ -48,6 +48,7 @@ function fakeCollector(held: ScreenSession[] = []) {
       calls.forgot.push(since);
       held = held.filter((s) => s.startedAtMs < since);
     },
+    icons: async () => ({}),
   };
   return {
     port,
