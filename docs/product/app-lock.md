@@ -13,7 +13,7 @@ A phone or PC is often unlocked in someone else's hands: a child playing a game,
 | What is locked | **Reading.** Days, Tasks, Ask, People, briefs, Settings and the hub pages need an unlock. **Capture stays open:** the PC's capture box, the phone's widget and capture screen, and voice. They show nothing written before. |
 | How to unlock | **The device's own lock.** Android: biometrics, or the phone's screen lock as the fallback. Windows: Windows Hello (PIN, fingerprint or face). Avchetan stores no passcode of its own. |
 | When it locks again | A setting: **Immediately / After 1 minute / After 30 minutes**, default **after 1 minute** away. |
-| Notifications and previews | **No text of yours** in notifications (already true today); tapping one asks for unlock. The phone's recent-apps preview is blank. On the PC the main window shows only the lock screen. |
+| Notifications and previews | **No text of yours** in notifications ; tapping one asks for unlock. (Task reminders and the chores notification, added in v0.5.0, showed titles until v0.10.1; with the lock on they now name nothing, decided 2026-12-27.) The phone's recent-apps preview is blank. On the PC the main window shows only the lock screen. |
 | Recent-apps preview and screenshots (phone) | **A setting, on by default:** *Hide in recent apps* uses `FLAG_SECURE`, which also blocks screenshots and screen recording of Avchetan while the lock is on. Turning it off brings both back (decided during the build, 2026-11-08). |
 | On or off | **Off for new users.** Setup offers it as one optional step; **Settings → Privacy** (PC) or **More → App lock** (phone) turns it on or off at any time. |
 | Ask and commands in the PC's capture box | **Unlock when used.** `?` and `/` in a locked capture box say *Unlock to ask or run commands*; Enter brings up Windows Hello and then carries on. |
@@ -78,7 +78,7 @@ The lock is a device setting, in the client-local `settings` table. It is not sy
 - **Away time:** from `AppState` changes. The biometric prompt itself can send the app to `inactive` or `background` on some phones; a return from the app's own prompt must not count as being away (test on a real phone).
 - **Recent-apps preview:** `expo-screen-capture` (MIT) `preventScreenCaptureAsync`, i.e. `FLAG_SECURE`, while the lock and *Hide in recent apps* are on. It works on every Android version; `setRecentsScreenshotEnabled` would have kept screenshots but needs Android 13 and native code of our own.
 - **Away time** uses the wall clock (memory only, never saved). A clock set backwards locks.
-- **Notifications:** already carry no entry text. Opening one when locked shows the lock screen and then the day it points to.
+- **Notifications:** carry no text of yours while the lock is on: task reminders, the chores notification and goals leave out their names (`hideNames`). Turning the lock on or off sets the phone's scheduled ones again. Opening one when locked shows the lock screen and then the day it points to.
 
 ### PC (Tauri)
 

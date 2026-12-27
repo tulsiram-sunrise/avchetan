@@ -37,7 +37,7 @@ The phone can count its own screen time too (from v0.10.0). **Today** on the pho
 - **Ignored apps** on the same screen is the list all your devices share. **Ignore an app…** adds one of the phone's apps, even before you use it; **Take off** counts it again from then on.
 - **Projects:** a rule for a program on the PC also covers the phone's app of the same name, so *Slack → Engineering* counts Slack on both. For any other app, use **Assign to project** on the card. A short visit (up to 10 minutes) to a browser, files, notes, Teams or Slack counts for the project of the app you were in just before.
 
-![The phone's Screen time page: the day's total for PC and phone, a bar for each hour, projects, and the apps with no project](images/screen-time-phone.png)
+![The phone's Screen time page: the day's total for PC and phone, three goals with one passed, a bar for each hour, projects, the apps with no project, and two focus blocks to log](images/screen-time-phone.png)
 
 ### The Screen time widget
 
@@ -95,7 +95,7 @@ Each day on **Today** on the PC and the phone has a **Screen time** card with th
 - **Late:** the time on screen from 23:00 to 04:00 the next morning.
 - **Delete this day's screen time** asks first, then deletes the day's screen time on all your devices. Activities you logged from focus blocks stay.
 
-![The PC's Screen time page: the day's total for PC and phone, a bar for each hour, projects, and the apps with no project, each with Assign to project and Ignore app](images/screen-time-windows.png)
+![The PC's Screen time page: the day's total for PC and phone, three goals with one passed, a bar for each hour, projects, and the apps with no project, each with Assign to project, Set a goal and Ignore app](images/screen-time-windows.png)
 
 From an app's line (on the phone, tap the app first):
 

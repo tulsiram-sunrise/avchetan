@@ -8,6 +8,7 @@ import type { ClientStore } from '@avchetan/db/sqlite';
 import { createLogger, toAppError } from '@avchetan/shared';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import { loadAppLock } from './app-lock';
 
 const log = createLogger('task-reminders');
 
@@ -73,8 +74,9 @@ export async function scheduleTaskReminders(
   options: { force?: boolean } = {},
 ): Promise<void> {
   try {
-    const [ring, permission, scheduled] = await Promise.all([
+    const [ring, lock, permission, scheduled] = await Promise.all([
       loadPhoneRing(store),
+      loadAppLock(store),
       Notifications.getPermissionsAsync(),
       Notifications.getAllScheduledNotificationsAsync(),
     ]);
@@ -82,6 +84,7 @@ export async function scheduleTaskReminders(
       ring && permission.granted
         ? planReminders(
             await store.repos.tasks.reminders(store.db, store.clock.now(), REMINDERS_AHEAD),
+            lock.enabled,
           )
         : [];
     const byId = new Map(wanted.map((notice) => [`${ID_PREFIX}${notice.taskId}`, notice]));

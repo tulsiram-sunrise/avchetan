@@ -26,7 +26,7 @@ describe('task reminders (§7)', () => {
   });
 
   it('says the task, but never a private one', () => {
-    expect(planReminders([row('a', '2026-11-20T16:00:00.000Z'), row('b', null)])).toEqual([
+    expect(planReminders([row('a', '2026-11-20T16:00:00.000Z'), row('b', null)], false)).toEqual([
       {
         taskId: 'a',
         at: '2026-11-20T16:00:00.000Z',
@@ -34,9 +34,15 @@ describe('task reminders (§7)', () => {
         body: 'Tap to open it in Tasks.',
       },
     ]);
-    const [hidden] = planReminders([row('p', '2026-11-20T16:00:00.000Z', true)]);
+    const [hidden] = planReminders([row('p', '2026-11-20T16:00:00.000Z', true)], false);
     expect(hidden?.title).toBe('Reminder: a private task');
     expect(JSON.stringify(hidden)).not.toContain('Task p');
+  });
+
+  it('names no task while the app lock is on', () => {
+    const rows = [row('a', '2026-11-20T16:00:00.000Z'), row('p', '2026-11-20T16:05:00.000Z', true)];
+    const titles = planReminders(rows, true).map((notice) => notice.title);
+    expect(titles).toEqual(['Reminder: a task', 'Reminder: a task']);
   });
 
   it('shows on the PC only what is due and at most an hour late', () => {
@@ -49,6 +55,7 @@ describe('task reminders (§7)', () => {
         row('later', '2026-11-20T16:01:00.000Z'),
       ],
       now,
+      false,
     );
     expect(due.map((notice) => notice.taskId)).toEqual(['recent', 'now']);
   });

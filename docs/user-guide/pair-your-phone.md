@@ -44,7 +44,7 @@ If it says it couldn't reach the hub, check that both PCs are on the same networ
 
 After that, a change made on one device shows on the other within about half a minute. The phone sends its changes when you leave the app, and fetches new ones as soon as you open it.
 
-**Stopped syncing after the PC restarted?** Your router may have given the PC a new address. Pair again: show the code on the PC and scan it on the phone. It replaces the old address. To stop this happening, reserve the PC's address in your router's settings (often called *DHCP reservation*).
+**Stopped syncing after the PC restarted?** Your router may have given the PC a new address. On your home Wi-Fi the phone usually finds it by itself. On a network that prevents that, such as an office's, [let the phone find the PC over Bluetooth](setup-home-hub.md#let-your-phone-find-the-pc-over-bluetooth) (from v0.10.1). Otherwise pair again: show the code on the PC and scan it on the phone. It replaces the old address. To stop this happening, reserve the PC's address in your router's settings (often called *DHCP reservation*).
 
 ## Remove a device
 

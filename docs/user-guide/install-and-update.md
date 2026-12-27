@@ -55,6 +55,14 @@ To install a new version:
 
 Update every device that syncs together to the same version. Your version is shown in **Settings → General → About** on Windows and at the bottom of **More** and in **More → About** on Android (from v0.9.0, the last tab: **More**, **All** or **Library**).
 
+### Updating to v0.10.1
+
+Nothing needs pairing again, and nothing changes until you use it. New: [goals for your screen time](screen-time.md#goals), [time you didn't log](daily-brief.md) under the daily brief, [help with browser time](screen-time.md#browser-time) on the PC, and [Find my PC over Bluetooth](setup-home-hub.md#let-your-phone-find-the-pc-over-bluetooth). With the [app lock](app-lock.md) on, reminders no longer name the task or the chores. Update in this order:
+
+1. **The hub first**, if it runs in Docker or on your cloud server (pull the new image or deploy again). A hub on the PC's desktop app updates with it. A hub on v0.10.0 or older doesn't know goals: the device keeps them, shows *… changes wait for your hub. Update your hub.*, and sends them as soon as the hub is updated. Nothing is lost, and everything else keeps syncing.
+2. **Then each device.** A device still on v0.10.0 keeps syncing, but doesn't show goals or notify about them until you update it. They appear then.
+3. **If you use screen time on the PC,** know that Avchetan now notes the minutes a browser spends on a short list of work sites, such as GitHub, on that PC only and for 7 days. To stop it, untick **Settings → Screen time → Suggest projects for browser time**.
+
 ### Updating to v0.10.0
 
 Nothing needs pairing again. The phone's [screen time](screen-time.md#on-the-phone) stays off until you turn it on, and **Check for new versions** is on until you turn it off ([Update](#update)). New: the phone's own screen time beside the PC's, app icons, [the Screen time widget](screen-time.md#the-screen-time-widget), and a line on **Today** when a newer version is out. Update in this order:

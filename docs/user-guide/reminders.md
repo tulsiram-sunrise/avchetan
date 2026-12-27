@@ -17,6 +17,7 @@ The task then shows when it will ring, such as *⏰ Today 16:00* or *⏰ Tomorro
 - Moving the task to another day (Tomorrow, Next week, a date) moves its reminder by the same number of days, at the same time of day.
 - A [repeating task](capture-on-android.md#tasks) gives its next one a reminder at the same time of day.
 - A task that came from a [private entry](ai-models.md#private-entries) rings as *Reminder: a private task*, so its name never shows on the lock screen.
+- With the [app lock](app-lock.md) turned on, every reminder on that device rings as *Reminder: a task* (from v0.10.1). Tap it and unlock to see which.
 
 Tapping or clicking a reminder opens **Tasks**.
 
