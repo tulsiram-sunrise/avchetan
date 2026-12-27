@@ -17,6 +17,7 @@ import { appTimeZone } from '../services/time-zone';
 import { usePalette } from '../theme/theme';
 import { AppIcon } from './app-icon';
 import { Button, Failure } from './parts';
+import { GoalLines } from './screen-goals';
 import { RuleSuggestion } from './screen-time-assign';
 import { ScreenTimeHours } from './screen-time-hours';
 import { ProjectRow } from './screen-time-projects';
@@ -54,6 +55,7 @@ export function ScreenTimeCard(props: { day: string; today: string; defaultOpen?
       </Pressable>
       {split ? <Text className="px-4 pb-1 text-sm text-inkMuted">{split}</Text> : null}
       {gap ? <Text className="px-4 pb-1 text-sm text-inkMuted">{gap}</Text> : null}
+      {day === today ? <GoalLines today={today} /> : null}
       {day === today ? <RuleSuggestion today={today} /> : null}
       {open ? <Details day={day} today={today} data={data} /> : null}
     </View>

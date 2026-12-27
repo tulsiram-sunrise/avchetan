@@ -428,6 +428,7 @@ export * from './queries/brief';
 export * from './queries/collections';
 export * from './queries/days';
 export * from './queries/people';
+export * from './queries/screen-goals';
 export * from './queries/screen-time';
 export * from './queries/search';
 export * from './queries/trends';

@@ -44,7 +44,22 @@ export {
   type FollowState,
   followProjects,
 } from './follow';
-export { type ScreenGoalProgress, type ScreenGoalState, screenGoalProgress } from './goals';
+export {
+  GOAL_DIRECTION_LABELS,
+  goalAbout,
+  goalFields,
+  goalMinutes,
+  goalOn,
+  goalProgressText,
+  goalRuleText,
+  type ScreenGoalAbout,
+} from './goal-form';
+export {
+  GOAL_DEVICE_LABELS,
+  type ScreenGoalProgress,
+  type ScreenGoalState,
+  screenGoalProgress,
+} from './goals';
 export {
   bucketsFrom,
   type HourPiece,

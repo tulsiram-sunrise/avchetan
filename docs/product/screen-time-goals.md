@@ -23,7 +23,7 @@ Screen time now covers the PC and the phone, but it only looks back. You can't s
 - **Where it is set:** **Settings → Screen time → Goals** (PC) and **More → Screen time → Goals** (phone), and **Set a goal** on an app or project on the card. Goals sync.
 - **Each goal has three switches:** on the card (on), on the widget (on), and a notification (off).
 
-**On the card**, today only, as past days had other goals: *YouTube 24 of 30 min*, *Engineering 1 h 10 min of 3 h*. A passed limit reads *4 min over*, a reached goal *reached*; words and a mark, never colour alone. An at-least goal that isn't reached is shown as progress, never as missed, because goals run on weekends too.
+**On the card**, today only, as past days had other goals: *YouTube 24 of 30 min*, *Engineering 1 h 10 min of 3 h*. A passed limit reads *34 of 30 min, 4 min over*, a reached goal *reached*; words and a mark, never colour alone. An at-least goal that isn't reached is shown as progress, never as missed, because goals run on weekends too.
 
 **On the widget**, the wide form gives up to two goals the place of the last app rows; the small forms show only a total goal (*4 h 10 min of 6 h*). While the app lock hides things, goals follow the widget's setting: *Hide it* shows none, *Total only* shows only total goals.
 
@@ -123,7 +123,7 @@ One PR per step, merged before the next.
 
 **v0.10.1**
 1. ✅ (2026-12-27) **ADR-0042 and the `screen_goals` table:** both dialects, a migration each, the repository, sync, export, the parity test; a goal's progress worked out in core, with tests (the phone's app of the same name, totals per device, archived projects).
-2. **Goals on both apps:** the settings list and form, **Set a goal** on the card, progress on the card.
+2. ✅ (2026-12-27) **Goals on both apps:** the settings list and form, **Set a goal** on the card, progress on the card (shown while it is closed too). The list has the card's switch; the widget's and the notification's come with Step 3.
 3. **Goals on the widget and as notifications:** the lock setting, once a day per goal, the device that passed it, permission.
 4. **Unlogged time in the brief** on both apps.
 5. **Browser help:** the site list, minutes per site, the new suggestion, the switch, deleting.

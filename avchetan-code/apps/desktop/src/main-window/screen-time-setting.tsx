@@ -18,6 +18,7 @@ import { useServices } from '../services-context';
 import { AppListField } from './app-list-field';
 import { FollowApps } from './follow-apps';
 import { NeverNameApps } from './never-name-apps';
+import { GoalsSetting } from './screen-goals';
 import { RuleSuggestionsSetting } from './screen-time-assign';
 import { DeleteScreenTime, IgnoredApps } from './screen-time-data';
 import { ActionError, fieldClass } from './ui';
@@ -279,6 +280,7 @@ export function ScreenTimeSetting() {
       ) : null}
       <ActionError errors={[change.error]} />
       {/* Synced: they work whether or not this PC records. */}
+      <GoalsSetting />
       <RuleSuggestionsSetting />
       <IgnoredApps />
       <DeleteScreenTime />

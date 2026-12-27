@@ -1,4 +1,4 @@
-import { seedCategoryId } from '@avchetan/db/sqlite';
+import { screenGoalFieldsSchema, seedCategoryId } from '@avchetan/db/sqlite';
 import { AppError, addDays, isValidTimeZone } from '@avchetan/shared';
 import { z } from 'zod';
 import { displayAppName } from '../context/window-context';
@@ -117,6 +117,29 @@ export const SCREEN_ACTIONS = {
         await store.repos.appIcons.deleteAll(tx);
         return store.repos.screenTime.deleteDays(tx, ALL_DAYS.from, ALL_DAYS.to);
       }),
+  ),
+  /**
+   * **Set a goal** and **Change goal** (screen-time-goals.md §1). `replaces` is the goal being
+   * changed: with another direction it is another row, which takes over its switches.
+   */
+  'screen.saveGoal': action(
+    z.object({ goal: screenGoalFieldsSchema, replaces: z.string().min(1).optional() }),
+    ({ store }, { goal, replaces }) =>
+      store.write(async (tx) => {
+        const { screenGoals } = store.repos;
+        const old = replaces
+          ? (await screenGoals.list(tx)).find((each) => each.id === replaces)
+          : undefined;
+        const saved = await screenGoals.save(tx, {
+          ...(old ? { onCard: old.onCard, onWidget: old.onWidget, notify: old.notify } : {}),
+          ...goal,
+        });
+        if (old && old.id !== saved.id) await screenGoals.remove(tx, old.id);
+        return saved;
+      }),
+  ),
+  'screen.removeGoal': action(idArgs, ({ store }, { id }) =>
+    store.write((tx) => store.repos.screenGoals.remove(tx, id)),
   ),
   /** A rule suggestion's **Not this app**: never suggested again on this device. */
   'screen.hideSuggestion': action(

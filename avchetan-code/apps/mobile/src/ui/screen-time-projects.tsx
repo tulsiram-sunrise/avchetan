@@ -9,6 +9,7 @@ import { Pressable, View } from 'react-native';
 import { useAction } from '../queries/entries';
 import { AppIcon } from './app-icon';
 import { Button, Failure } from './parts';
+import { SetGoal } from './screen-goals';
 import { AssignApp } from './screen-time-assign';
 import { Text } from './text';
 
@@ -54,6 +55,15 @@ export function ProjectRow(props: {
             </View>
           ))
         : null}
+      {open && project.projectId ? (
+        <View className="ml-4 pt-1">
+          <SetGoal
+            about={{ subject: 'project', projectId: project.projectId }}
+            name={name}
+            today={props.today}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -91,26 +101,34 @@ function AppRow(props: { app: ScreenCardApp; unassigned: boolean; today: string 
         </Text>
       ) : null}
       {step === 'menu' ? (
-        <View className="flex-row flex-wrap gap-2">
-          {props.unassigned ? (
+        <View className="gap-2">
+          <View className="flex-row flex-wrap gap-2">
+            {props.unassigned ? (
+              <Button
+                label="Assign to project"
+                accessibilityLabel={`Assign ${name} to a project`}
+                onPress={() => setStep('assigning')}
+              />
+            ) : null}
             <Button
-              label="Assign to project"
-              accessibilityLabel={`Assign ${name} to a project`}
-              onPress={() => setStep('assigning')}
+              label="Ignore app"
+              accessibilityLabel={`Ignore ${name}`}
+              onPress={() => setStep('ignoring')}
             />
-          ) : null}
-          <Button
-            label="Ignore app"
-            accessibilityLabel={`Ignore ${name}`}
-            onPress={() => setStep('ignoring')}
+          </View>
+          <SetGoal
+            about={{ subject: 'app', app: app.app, appName: app.appName }}
+            name={name}
+            today={props.today}
           />
         </View>
       ) : null}
       {step === 'ignoring' ? (
         <View className="gap-2">
           <Text className="text-sm text-ink">
-            Ignore {name}? Avchetan stops counting it, and its past screen time is deleted on all
-            your devices. You can take it off the list in More → Screen time settings.
+            Ignore {name}? Avchetan stops counting it, and its past screen time and goals are
+            deleted on all your devices. You can take it off the list in More → Screen time
+            settings.
           </Text>
           <View className="flex-row gap-2">
             <Button

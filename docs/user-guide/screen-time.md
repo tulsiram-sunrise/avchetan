@@ -71,6 +71,7 @@ Locking the PC (Windows key + L) or letting it sleep stops counting until you're
 These work whether or not this PC records:
 
 - **Ignored apps:** the apps you chose **Ignore app** for, the same list on every device. **Take off** counts the app again from now on; the time deleted when you ignored it doesn't come back.
+- **Goals:** how much time you want on an app, a project or your screens each day ([Goals](#goals)).
 - **Suggestions:** apps, or folders in an editor, with more than 2 hours and no project in the last 7 days, each with **Link** and **Not this app** (or **Not this name**) ([Link an app to a project](#link-an-app-to-a-project)).
 - **Delete screen time…:** choose **These days** (from one date to another) or **Everything**, then **Delete**. It deletes the screen time on all your devices, from every PC and the phone. Activities you logged from focus blocks stay.
 
@@ -95,11 +96,35 @@ Each day on **Today** on the PC and the phone has a **Screen time** card with th
 
 From an app's line (on the phone, tap the app first):
 
-- **Ignore app** asks first. Avchetan then stops counting that app, and its past screen time is deleted on all your devices.
+- **Ignore app** asks first. Avchetan then stops counting that app, and its past screen time and its goals are deleted on all your devices.
+- **Set a goal** makes a [goal](#goals) for that app. A project's goal is under its apps.
 - **Assign to project** (for an app under **No project**): choose a project. From then on, that app's time counts for it (this adds a [rule](capture-on-windows.md#window-context-and-rules), listed under **Settings → Capture box → Window context → Rules**). If the app has time with no project in the last 7 days, Avchetan asks: *Also give the last 7 days of Figma (3 h 20 min) to Design?* **Yes** moves only time that had no project, and never the hour that's going on now.
 - **For an app with names** (an editor with several folders open over the day), Assign to project first asks what should count: **Only "client-site", in any app** (chosen to start with) or **Any Visual Studio Code window**. *Only "client-site"* adds *client-site* to the project's [Recognised by](capture-on-windows.md#tag-and-project-pages) words, so the editor's folder, the GitHub tab and the terminal all count. *Any … window* makes the project that app's default, as before. The 7-day offer then moves only the time of that name, or of the whole app.
 
 A day with no screen time has no card. If screen time is off, today on the PC shows **Screen time is off** with **Turn on**.
+
+## Goals
+
+From v0.10.1 you can say what you want from your screen time: *YouTube at most 30 min a day*, *Engineering at least 3 h a day*, *All screens at most 6 h a day*. Avchetan shows how far you are. It never blocks an app.
+
+1. Open **Settings → Screen time** on the PC, or **More → Screen time settings** on the phone, and find **Goals**.
+2. Choose **Add a goal…**.
+3. Choose what it's about: **An app** you used in the last 30 days, **A project**, or your **Total** on all screens, the PC or the phone.
+4. Choose **At most** or **At least**, and the hours and minutes.
+5. Choose **Save goal**.
+
+Or start from the Screen time card: open a project, then **Set a goal for** the project under its apps, or on an app's line (on the phone, tap the app first).
+
+**Check it worked:** once today has screen time, today's Screen time card shows the goal under its total, even while the card is closed: *YouTube 24 of 30 min*. Over a limit it reads *34 of 30 min, 4 min over*; a goal you got to reads *reached*.
+
+- **Every day:** a goal counts each calendar day from midnight, weekends too. Only today's card shows goals.
+- **On all your devices:** goals sync, and count the time from your PCs and your phone once it has synced.
+- **An app on both:** a goal for a PC app also counts the phone's app of the same name. A goal for the phone's app counts only the phone.
+- **Websites can't have a goal.** *YouTube* means the phone's app, not a browser tab.
+- **To change or remove one,** choose **Change** in the list, or **Change goal** on the card. Turn off **On the card** to keep a goal without showing it there.
+- **If its project is archived,** the goal is hidden and comes back with the project. Ignoring an app deletes its goals.
+
+If your devices sync, update the PC that runs the hub first: an older hub doesn't know goals, so they wait on your device until it is updated.
 
 ## In the brief, the weekly review and Ask
 

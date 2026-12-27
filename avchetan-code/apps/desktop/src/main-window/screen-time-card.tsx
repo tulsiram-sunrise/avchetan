@@ -11,6 +11,7 @@ import { useDayScreenTime } from '../queries/days';
 import { useAction, useProjects } from '../queries/organize';
 import { useServices } from '../services-context';
 import { AppIcon } from './app-icon';
+import { GoalLines } from './screen-goals';
 import { RuleSuggestions } from './screen-time-assign';
 import { ScreenTimeHours } from './screen-time-hours';
 import { ProjectRow } from './screen-time-projects';
@@ -59,6 +60,7 @@ export function ScreenTimeCard(props: { day: string; today: string; defaultOpen?
         <span aria-hidden="true">{open ? '⌃' : '⌄'}</span>
       </button>
       {split ? <p className="mb-2 text-sm text-ink-muted">{split}</p> : null}
+      {day === today ? <GoalLines today={today} /> : null}
       {day === today ? <RuleSuggestions today={today} limit={1} /> : null}
       {open ? <ScreenTimeDetails day={day} today={today} data={data} /> : null}
     </section>

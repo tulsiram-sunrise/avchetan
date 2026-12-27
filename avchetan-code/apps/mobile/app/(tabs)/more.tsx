@@ -74,7 +74,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       },
       {
         title: 'Screen time settings',
-        hint: 'Count this phone’s screen time, and apps to ignore.',
+        hint: 'Count this phone’s screen time, goals, and apps to ignore.',
         href: '/settings/screen-time',
       },
       {

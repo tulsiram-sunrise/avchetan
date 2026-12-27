@@ -12,6 +12,7 @@ import {
 import { AppIcon } from '../../src/ui/app-icon';
 import { Button, Failure } from '../../src/ui/parts';
 import { PickSheet } from '../../src/ui/pick-sheet';
+import { GoalsSetting } from '../../src/ui/screen-goals';
 import { UsageAccessOff } from '../../src/ui/screen-time-offer';
 import { ScreenWidgetSetting } from '../../src/ui/screen-widget-setting';
 import { Text } from '../../src/ui/text';
@@ -45,6 +46,7 @@ export default function ScreenTimeSettingsScreen() {
           itself and password managers are never counted.
         </Text>
       ) : null}
+      <GoalsSetting />
       <IgnoredApps />
       <ScreenWidgetSetting />
       <Failure error={phone.error ?? change.error} />
@@ -95,8 +97,8 @@ function IgnoredApps() {
       {chosen ? (
         <View className="gap-2">
           <Text className="text-sm text-ink">
-            Ignore {chosen.appName}? Avchetan stops counting it, and its past screen time is deleted
-            on all your devices.
+            Ignore {chosen.appName}? Avchetan stops counting it, and its past screen time and goals
+            are deleted on all your devices.
           </Text>
           <View className="flex-row gap-2">
             <Button
