@@ -423,6 +423,16 @@ Avchetan keeps a log of what it did and the error codes it met: IDs, counts, tim
 ## Entries stay "pending"
 Normal when offline or when the hub is unreachable. They are processed automatically later. If they stay pending while everything is connected, open **Review** in the main window: it shows the reason for each entry.
 
+## Usage access is restricted
+On Android 15 and later, the switch for **Usage access** (*App usage data* on some phones) can be grey, with *Controlled by Restricted Setting* or a message that access was denied. Android does this to any app installed from a downloaded file instead of Google Play. To allow it for Avchetan:
+
+1. Tap the grey switch once and close the message, if there is one. Android offers the next step only after it has refused once.
+2. Go to your home screen, press and hold the Avchetan icon, and tap **App info**.
+3. Tap **⋮** at the top right, then **Allow restricted settings**, and confirm with your screen lock if asked.
+4. In Avchetan, open **More → Screen time settings**, tap **Open settings** and turn the switch on.
+
+This allows only what you turn on yourself. Avchetan uses it to see which app is open and for how long, never what is in it ([Privacy](privacy.md#screen-time)). If there is no **⋮** menu, repeat step 1.
+
 ## Daily brief
 **"Couldn't make the brief"** shows the reason and a **Help** link for it, usually [llm_auth](#llm_auth), [llm_no_credit](#llm_no_credit), [llm_rate_limit](#llm_rate_limit) or [server_unreachable](#server_unreachable). After fixing it, click or tap **Try again**.
 - **No brief on a day:** a day without entries gets none, and a brief you deleted isn't made again by itself. Use **Make a brief** on that day.

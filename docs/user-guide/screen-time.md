@@ -28,13 +28,15 @@ The phone can count its own screen time too (from v0.10.0). **Today** on the pho
 
 1. Open **More → Screen time settings**.
 2. Turn on **Count this phone's screen time**.
-3. If it says *Usage access is off*, tap **Open settings**, turn it on for **Avchetan**, and go back.
+3. If it says *Usage access is off*, tap **Open settings**, turn it on for **Avchetan**, and go back. If the switch there is grey or Android says *Restricted setting*, see [Usage access is restricted](troubleshooting.md#usage-access-is-restricted). Some phones call the page *App usage data*.
 
-- **What it counts:** how long each app is open, from the moment you turn it on. Android tells Avchetan only which app was open, never what was in it. Watching a video counts.
+- **What it counts:** how long each app is open, from the moment you turn it on. Android tells Avchetan only which app was open, never what was in it. Watching a video counts. If you turn off Usage access in Android's settings, nothing is counted until you turn it on again, and the time in between is never read.
 - **Never counted:** the home screen, Android's own screens, Avchetan itself and password managers.
 - **When it shows:** each time you open Avchetan, and now and then in the background. Android keeps about a week of this, so if Avchetan doesn't run for longer, the card says *The phone didn't record from 2 March to 9 March*.
 - **Ignored apps** on the same screen is the list all your devices share. **Ignore an app…** adds one of the phone's apps, even before you use it; **Take off** counts it again from then on.
 - **Projects:** a rule for a program on the PC also covers the phone's app of the same name, so *Slack → Engineering* counts Slack on both. For any other app, use **Assign to project** on the card. A short visit (up to 10 minutes) to a browser, files, notes, Teams or Slack counts for the project of the app you were in just before.
+
+![The phone's Screen time page: the day's total for PC and phone, a bar for each hour, projects, and the apps with no project](images/screen-time-phone.png)
 
 ### The Screen time widget
 
@@ -43,6 +45,8 @@ A widget for your home screen (from v0.10.0): today's total, a bar for each hour
 1. Touch and hold an empty part of your home screen, then tap **Widgets**.
 2. Find **Avchetan** and drag **Screen time** to your home screen (on some phones, tap it and then **Add**).
 3. To change its size, touch and hold it, then drag its edges. Two columns wide, it shows the total and the top 3 apps; one row high, the total and the top 3 apps' icons.
+
+![The Screen time widget on the home screen: today's total, the PC's and the phone's part, a bar for each hour and the top 5 apps](images/screen-time-widget.png)
 
 Tapping it opens Screen time. It changes when Avchetan reads the phone's time or syncs, so it can be a little behind, and starts again at midnight.
 
@@ -86,6 +90,8 @@ Each day on **Today** on the PC and the phone has a **Screen time** card with th
 - **Focus:** each focus block with its times, its project (or its app) and how long it was. **Log as activity** makes a normal activity from it, such as *Focused on Engineering, 10:05–11:40*, with its minutes, in the project's usual category (or **Work**). No AI is used. The block then says **Logged ✓**. If you delete that activity, the block shows **Log as activity** again.
 - **Late:** the time on screen from 23:00 to 04:00 the next morning.
 - **Delete this day's screen time** asks first, then deletes the day's screen time on all your devices. Activities you logged from focus blocks stay.
+
+![The PC's Screen time page: the day's total for PC and phone, a bar for each hour, projects, and the apps with no project, each with Assign to project and Ignore app](images/screen-time-windows.png)
 
 From an app's line (on the phone, tap the app first):
 

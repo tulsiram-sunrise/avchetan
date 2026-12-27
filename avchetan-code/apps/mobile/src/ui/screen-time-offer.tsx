@@ -1,6 +1,8 @@
+import { createLogger } from '@avchetan/shared';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { openUsageAccessSettings } from '../../modules/screen-usage';
+import { openHelp } from '../help';
 import {
   useDismissScreenTimeOffer,
   usePhoneScreenTime,
@@ -8,6 +10,8 @@ import {
 } from '../queries/screen-time';
 import { Button, Failure } from './parts';
 import { Text } from './text';
+
+const log = createLogger('screen-time');
 
 /**
  * Once, on Today (docs/product/phone-screen-time.md §4), on a phone that has never turned its
@@ -55,7 +59,10 @@ export function ScreenTimeOffer() {
   );
 }
 
-/** Screen time is on, but Android doesn't allow reading it. */
+/**
+ * Screen time is on, but Android doesn't allow reading it. Android 15 and later may refuse the
+ * switch itself for an app that isn't from Google Play, which only the guide can walk through.
+ */
 export function UsageAccessOff() {
   return (
     <View className="gap-2">
@@ -63,11 +70,18 @@ export function UsageAccessOff() {
         Usage access is off, so this phone’s screen time isn’t counted. Turn it on for Avchetan in
         Android’s settings.
       </Text>
-      <View className="flex-row">
+      <View className="flex-row gap-2">
         <Button
           label="Open settings"
           accessibilityLabel="Open Android’s Usage access settings"
           onPress={openUsageAccessSettings}
+        />
+        <Button
+          label="The switch is grey"
+          accessibilityLabel="Help when the switch is grey or restricted"
+          onPress={() =>
+            void openHelp('usage-access-is-restricted').catch(() => log.warn('could not open help'))
+          }
         />
       </View>
     </View>

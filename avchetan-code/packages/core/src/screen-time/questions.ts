@@ -5,7 +5,7 @@ import type { ScreenAppTime } from './day';
 import { screenDurationText } from './duration';
 import { hasScreenTime, type ScreenTotals, screenAppLabel } from './facts';
 import { appKey } from './sessions';
-import { onScreenText } from './split';
+import { addToSplit, type DeviceSplit, onScreenText } from './split';
 
 /** Questions about screen time that code answers itself, with no model (Ask, screen-time.md §6). */
 
@@ -83,6 +83,18 @@ export function isPlainScreenQuestion(
   return words(text.replace(/['’]/g, '')).every((word) => ASKING_WORDS.has(word));
 }
 
+/** The time of the PC's and the phone's app of one name, which are one answer. */
+function appTime(asked: { app: string; name: string }, apps: ScreenTotals['apps']): DeviceSplit {
+  const devices: DeviceSplit = { pcSec: 0, phoneSec: 0 };
+  for (const row of apps) {
+    const same =
+      appKey(row.app) === appKey(asked.app) ||
+      displayAppName(row.app, row.appName).toLowerCase() === asked.name.toLowerCase();
+    if (same) addToSplit(devices, row);
+  }
+  return devices;
+}
+
 /** Code's answer to a screen-time question: the period, then the numbers. */
 export function screenAnswer(
   asked: ScreenQuestion,
@@ -92,16 +104,10 @@ export function screenAnswer(
   const range = period.from === period.to ? period.from : `${period.from} to ${period.to}`;
   const when = `${period.label} (${range})`;
   if (asked.kind === 'app') {
-    // The PC's and the phone's app of one name are one answer.
-    const activeSec = totals.apps
-      .filter(
-        (row) =>
-          appKey(row.app) === appKey(asked.app) ||
-          displayAppName(row.app, row.appName).toLowerCase() === asked.name.toLowerCase(),
-      )
-      .reduce((sum, row) => sum + row.activeSec, 0);
+    const devices = appTime(asked, totals.apps);
+    const activeSec = devices.pcSec + devices.phoneSec;
     return activeSec > 0
-      ? `${asked.name}, ${when}: ${screenDurationText(activeSec)} on screen.`
+      ? `${asked.name}, ${when}: ${onScreenText(activeSec, devices)}.`
       : `${asked.name}, ${when}: no screen time recorded.`;
   }
   if (asked.kind === 'project') {

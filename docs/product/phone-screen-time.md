@@ -24,7 +24,7 @@ Screen time today is the PC's only. The phone is where a lot of the day's screen
 - **The same tables, the same rules:** `screen_buckets` rows with the phone's device ID; `app` is the package name (`com.slack`), `app_name` Android's label (*Slack*). No titles exist on the phone, so there are no context names (ADR-0039) and no focus blocks (those come from long unbroken PC work; the phone's day is many short visits).
 - **Not counted:** the home screen, Android's own screens (System UI, the lock screen, permission questions), and Avchetan itself. These are a built-in list, not rows in ignored apps, so they never show up anywhere. Keyboards need no entry: Android never reports one as the app in front.
 - **Password managers record nothing at all**, not even their name, as on the PC (decided 2026-12-27). The phone starts with its own list of them (1Password, Bitwarden, Dashlane, LastPass, KeePass apps, Proton Pass, Keeper, NordPass, Enpass, RoboForm, Samsung Pass), kept in the device setting `screen.phone_never_apps`.
-- **It starts when you turn it on.** Android still has events from before, and from any time it was off, but they are never read into your screen time.
+- **It starts when you turn it on.** Android still has events from before, and from any time it was off, but they are never read into your screen time. The same goes for time while *Usage access* was off in Android's settings (changed in the Day 8 review: it used to be read once access was back).
 - **Ignored apps** (the synced list) work on the phone too: an ignored app's time is never written.
 
 ## 2. The card
@@ -90,7 +90,7 @@ v0.10.0, one PR per day, merged before the next (decided 2026-12-26, [R45](../op
 5. ✅ (2026-12-27) **Icons everywhere:** the card, the settings lists and the suggestions on both apps, with the first-letter fallback.
 6. ✅ (2026-12-27) **The Screen time widget:** both sizes, the lock setting, refreshing.
 7. ✅ (2026-12-27) **"New version available":** the daily check on both apps, the line on Today, setup's switch and the setting.
-8. **The guide, privacy and a review:** *Updating to v0.10.0* (the hub first: a new synced table), the Screen time guide's phone part, the privacy page, screen-reader names, screenshots.
+8. ✅ (2026-12-27) **The guide, privacy and a review:** *Updating to v0.10.0* (the hub first: a new synced table), the Screen time guide's phone part, the privacy page, screen-reader names, screenshots. The review found and fixed: time used while Usage access was off was read once it came back; saving a setting as `null` failed; the card had no help for Android's *Restricted setting* (grey switch); Ask's answer about one app didn't say which part was the phone's.
 9. **Test build and release.**
 
 ## Not in v0.10.0

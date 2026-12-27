@@ -55,6 +55,14 @@ To install a new version:
 
 Update every device that syncs together to the same version. Your version is shown in **Settings → General → About** on Windows and at the bottom of **More** and in **More → About** on Android (from v0.9.0, the last tab: **More**, **All** or **Library**).
 
+### Updating to v0.10.0
+
+Nothing needs pairing again. The phone's [screen time](screen-time.md#on-the-phone) stays off until you turn it on, and **Check for new versions** is on until you turn it off ([Update](#update)). New: the phone's own screen time beside the PC's, app icons, [the Screen time widget](screen-time.md#the-screen-time-widget), and a line on **Today** when a newer version is out. Update in this order:
+
+1. **The hub first**, if it runs in Docker or on your cloud server (pull the new image or deploy again). A hub on the PC's desktop app updates with it. A hub on v0.9.1 or older takes the phone's screen time but holds back the app icons: the device keeps them, shows *… changes wait for your hub. Update your hub.*, and sends them as soon as the hub is updated. Nothing is lost, and everything else keeps syncing.
+2. **Then each device.** A device still on v0.9.1 keeps syncing. It adds the phone's time to the day's total, but doesn't show the phone's part, the bars for each hour or the icons until you update it.
+3. **Then, on the phone,** open **Today** and answer *See your phone's screen time too?* It counts from the moment you turn it on.
+
 ### Updating to v0.9.1
 
 Nothing needs pairing again, and everything looks as before until you change it: Comfortable spacing and your theme's own colours. New in [Appearance](appearance.md): your own colours, Compact spacing and a sample day; on Android the Quick capture widget becomes a card with today's numbers (make it two rows tall to see them), and you can swipe sideways on Today to change the day. Update in this order:

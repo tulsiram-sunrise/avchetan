@@ -39,7 +39,7 @@ export type UsageRecorderDeps = {
   nowMs: () => number;
 };
 
-/** Where the last read stopped; null (nothing stored) until it is first turned on. */
+/** Where the last read stopped; null until it is first turned on, and while access is off. */
 const READ_UNTIL = defineSetting('screen.phone_read_until', usageStateSchema.nullable(), null);
 
 /** The last stretch Android had forgotten before it was read, for the card's note. */
@@ -86,7 +86,14 @@ export function createUsageRecorder({ store, usage, timeZone, nowMs }: UsageReco
   async function read(final = false): Promise<UsageReadResult> {
     const settings = await loadScreenTimeSettings(store);
     if (!settings.enabled) return { status: 'off', buckets: 0 };
-    if (!usage.hasAccess()) return { status: 'no_access', buckets: 0 };
+    if (!usage.hasAccess()) {
+      // Android keeps its events meanwhile. With no start, the first read once access is back
+      // begins at that moment, so the time it was off is never read.
+      if ((await READ_UNTIL.load(store.db)) !== null) {
+        await store.write((tx) => READ_UNTIL.save(tx, null, store.clock.now()));
+      }
+      return { status: 'no_access', buckets: 0 };
+    }
 
     const startedMs = Date.now();
     const untilMs = nowMs();

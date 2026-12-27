@@ -8,6 +8,15 @@ const NOW = '2026-11-28T10:00:00.000Z';
 const theme = defineSetting('test.theme', z.enum(['light', 'dark']), 'light');
 
 describe('defineSetting', () => {
+  it('clears a nullable setting that is saved as null', async () => {
+    const { store } = await openTestStore();
+    const NOTE = defineSetting('test.note', z.string().nullable(), null);
+    const now = store.clock.now();
+    await store.write((tx) => NOTE.save(tx, 'made up', now));
+    await store.write((tx) => NOTE.save(tx, null, now));
+    expect(await NOTE.load(store.db)).toBeNull();
+  });
+
   it('gives the default until something is saved, then what was saved', async () => {
     const { store } = await openTestStore();
 

@@ -15,7 +15,7 @@ export type Setting<T> = {
   readonly key: string;
   /** The stored value, or the default when none is stored or it no longer reads. */
   load(db: ClientDb | Tx): Promise<T>;
-  /** Checks the value with the schema, then stores it; a value that fails is a bug. */
+  /** Checks the value with the schema, then stores it; a value that fails is a bug. Null clears it. */
   save(tx: Tx, value: T, now: string): Promise<void>;
   /** Reads any value through the schema, with the same default as `load`. */
   parse(value: unknown): T;
@@ -48,6 +48,11 @@ export function defineSetting<S extends z.ZodType>(
           'invalid_input',
           `Setting ${key} was given a value it can't hold`,
         );
+      }
+      // The column holds no null, and a missing row reads the same.
+      if (parsed.data === null) {
+        await tx.delete(settings).where(eq(settings.key, key));
+        return;
       }
       await tx
         .insert(settings)

@@ -90,16 +90,23 @@ describe('phone usage recorder', () => {
     expect(icons.map((icon) => icon.app)).toEqual(['com.slack']);
   });
 
-  it('waits while usage access is off, then goes on from where it stopped', async () => {
+  it('never records what came while usage access was off, though Android kept it', async () => {
     const { phone, recorder, saved, at } = await setup();
     await recorder.setEnabled(true);
     phone.events = [front('com.slack', 5), off(10)];
     phone.access = false;
     at(20);
     expect(await recorder.read()).toEqual({ status: 'no_access', buckets: 0 });
+    // Used again after that check, and only then allowed.
+    phone.events.push(front('com.slack', 25), off(28));
     phone.access = true;
+    at(30);
     await recorder.read();
-    expect(await saved()).toEqual([['Slack', 5]]);
+    expect(await saved()).toEqual([]);
+    phone.events.push(front('com.slack', 31), off(34));
+    at(35);
+    await recorder.read();
+    expect(await saved()).toEqual([['Slack', 3]]);
   });
 
   it('keeps the time until it is turned off, and never what came while it was off', async () => {
