@@ -37,7 +37,7 @@ The checklist's last line says **No phone is paired with the hub yet**. Click **
 
 The code works once, for 10 minutes: make a new one for each phone.
 
-Optional: **Turn on the app lock** above **Finish** locks Avchetan with Windows Hello ([app lock](app-lock.md)). Then click **Finish**. If you finish while the hub is still off, the button says **Finish without the hub**: turn it on later in **Settings → Hub & sync → Home Hub on this PC**.
+Optional: **Turn on the app lock** above **Finish** locks Avchetan with Windows Hello ([app lock](app-lock.md)). **Check for new versions** below it is on: untick it if you don't want Avchetan to ask GitHub for the latest version number once a day. Then click **Finish**. If you finish while the hub is still off, the button says **Finish without the hub**: turn it on later in **Settings → Hub & sync → Home Hub on this PC**.
 
 ## Check it worked
 

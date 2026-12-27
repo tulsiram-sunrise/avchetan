@@ -6,6 +6,7 @@ import { ConflictNotices } from './conflict-notices';
 import { DayPanel } from './day-panel';
 import { MonthCalendar, WeekStrip } from './days-calendar';
 import { isTyping } from './keys';
+import { NewVersionLine } from './new-version';
 import { RecoveryKeyBanner } from './recovery-key';
 import { ScreenTimeOffer } from './screen-time-offer';
 import { SyncWarningBanner } from './sync-warning-banner';
@@ -105,6 +106,7 @@ export function DaysPage(props: {
           </>
         ) : null}
       </div>
+      <NewVersionLine />
       <SyncWarningBanner />
       <RecoveryKeyBanner />
       <ScreenTimeOffer />

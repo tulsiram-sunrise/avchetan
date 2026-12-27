@@ -1,9 +1,10 @@
 import { createLogger } from '@avchetan/shared';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { getVersion } from '@tauri-apps/api/app';
+import { useMutation } from '@tanstack/react-query';
 import { GUIDE_URL, openExternal, REPORT_PROBLEM_URL } from '../help';
+import { useInstalledVersion } from '../queries/new-version';
 import { useServices } from '../services-context';
 import { DetailedLogSetting } from './detailed-log-setting';
+import { NewVersionAbout, NewVersionSwitch } from './new-version';
 import { ActionError, QuietButton } from './ui';
 
 const log = createLogger('settings');
@@ -11,7 +12,7 @@ const log = createLogger('settings');
 /** Settings → General → About: the version, the guide, a problem report and the log. */
 export function AboutSetting() {
   const { files } = useServices().platform;
-  const version = useQuery({ queryKey: ['native', 'version'], queryFn: getVersion });
+  const version = useInstalledVersion();
   const openLogs = useMutation({ mutationFn: () => files.openFolder('logs') });
   const open = (url: string) => () =>
     void openExternal(url).catch(() => log.warn('could not open a link'));
@@ -20,6 +21,8 @@ export function AboutSetting() {
     <section className="flex flex-col gap-2">
       <h2 className="font-medium">About</h2>
       <p className="text-sm text-ink-muted">Avchetan {version.data ?? ''}</p>
+      <NewVersionAbout />
+      <NewVersionSwitch />
       <div className="flex gap-2">
         <QuietButton onClick={open(`${GUIDE_URL}/`)}>User guide</QuietButton>
         <QuietButton onClick={open(REPORT_PROBLEM_URL)}>Report a problem</QuietButton>

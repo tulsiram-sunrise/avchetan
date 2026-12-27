@@ -16,6 +16,7 @@ mod hotkey;
 mod main_look;
 mod mdns;
 mod notify;
+mod request_headers;
 mod screen_time;
 mod session;
 mod system_colour;

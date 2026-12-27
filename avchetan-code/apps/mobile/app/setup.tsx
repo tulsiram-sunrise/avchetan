@@ -4,12 +4,14 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSaveAnalysisMode, useSaveExtractionMode } from '../src/queries/ai-models';
 import { useChangeAppLock, useDeviceLockAvailable } from '../src/queries/app-lock';
+import { UPDATES_KEY } from '../src/queries/new-version';
 import { recoveryStateQuery } from '../src/queries/recovery-key';
 import { useConnection } from '../src/queries/sync';
 import { unlockMessage, useAppLock } from '../src/services/app-lock';
 import { finishSetup, type SetupMode } from '../src/services/first-run';
 import { useServices } from '../src/services-context';
 import { ChooseLook } from '../src/ui/choose-look';
+import { NewVersionSwitch } from '../src/ui/new-version';
 import { Button, Failure } from '../src/ui/parts';
 import { Text } from '../src/ui/text';
 
@@ -61,6 +63,9 @@ export default function SetupScreen() {
   const connection = useConnection();
   const [mode, setMode] = useState<SetupMode | null>(null);
   const [looked, setLooked] = useState(false);
+  const queryClient = useQueryClient();
+  // Setup is done, so the day's check for a new version may run.
+  const allowUpdateCheck = () => void queryClient.invalidateQueries({ queryKey: UPDATES_KEY });
   const saveExtraction = useSaveExtractionMode();
   const saveAnalysis = useSaveAnalysisMode();
   const finish = useMutation({
@@ -72,16 +77,19 @@ export default function SetupScreen() {
       await saveAnalysis.mutateAsync('hub');
       await finishSetup(store, 'connect');
     },
-    onSuccess: () => router.replace('/'),
+    onSuccess: () => {
+      allowUpdateCheck();
+      router.replace('/');
+    },
   });
 
   const paired = connection.data?.paired ?? false;
-  const queryClient = useQueryClient();
   const done = (chosen: SetupMode | null, next: '/' | '/settings/ai-models') =>
     finish.mutate(chosen, {
       onSuccess: () => {
         // A phone on its own makes its recovery key now; Days shows it once (ADR-0036).
         void queryClient.invalidateQueries({ queryKey: recoveryStateQuery });
+        allowUpdateCheck();
         router.replace(next);
       },
     });
@@ -154,6 +162,7 @@ export default function SetupScreen() {
       <Button label="Skip, I’ll do it later" onPress={() => done(null, '/')} />
       <Failure error={finish.error} />
       <LockOffer />
+      <NewVersionSwitch />
     </ScrollView>
   );
 }

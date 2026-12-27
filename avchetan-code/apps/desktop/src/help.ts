@@ -12,6 +12,9 @@ export function openHelp(code: string): Promise<void> {
   return openUrl(troubleshootingUrl(code));
 }
 
+/** How to install a new version over this one. */
+export const UPDATE_STEPS_URL = `${GUIDE_URL}/install-and-update#update`;
+
 /** New GitHub issue with the bug-report form. */
 export const REPORT_PROBLEM_URL =
   'https://github.com/tulsiram-sunrise/avchetan/issues/new?template=bug-report.yml';

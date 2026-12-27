@@ -1,8 +1,8 @@
 import { createLogger } from '@avchetan/shared';
-import Constants from 'expo-constants';
 import { type Href, router } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 import { openGuide, openReportProblem } from '../../src/help';
+import { INSTALLED_VERSION, useNewVersion } from '../../src/queries/new-version';
 import { CaptureButton } from '../../src/ui/capture-button';
 import { SectionTitle } from '../../src/ui/parts';
 import { Text } from '../../src/ui/text';
@@ -127,6 +127,11 @@ const GROUPS: { title: string; items: Item[] }[] = [
         href: '/settings/log',
       },
       {
+        title: 'About',
+        hint: 'Your version, and checking for new ones.',
+        href: '/settings/about',
+      },
+      {
         title: 'Run setup again',
         hint: 'Choose how this phone syncs and organizes.',
         href: '/setup',
@@ -136,6 +141,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
 ];
 
 export default function MoreScreen() {
+  const newer = useNewVersion().data;
   return (
     <View className="flex-1 bg-surface">
       {/* Room at the end so the last rows scroll clear of the + button. */}
@@ -159,7 +165,10 @@ export default function MoreScreen() {
             ))}
           </View>
         ))}
-        <Text className="p-4 text-sm text-inkMuted">Avchetan {Constants.expoConfig?.version}</Text>
+        <Text className="p-4 text-sm text-inkMuted">
+          Avchetan {INSTALLED_VERSION}
+          {newer ? `. ${newer.version} is out: see About.` : ''}
+        </Text>
       </ScrollView>
       <CaptureButton />
     </View>

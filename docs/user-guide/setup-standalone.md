@@ -9,6 +9,7 @@
 2. On **Choose a look**, pick a theme or click **Next**. On the **Welcome to Avchetan** screen, choose **Just this PC**.
 3. Choose the AI that organizes your entries: Ollama on this PC if you have it, or a provider with an API key ([details](ai-models.md)).
 4. Optional: click **Turn on the app lock** to lock Avchetan with Windows Hello ([app lock](app-lock.md)).
+   **Check for new versions** is on: once a day Avchetan asks GitHub for the latest version number and sends nothing about you. Untick it if you'd rather not ([Update](install-and-update.md#update)).
 5. Click **Finish**. The shortcut is **Ctrl+Shift+Space**; you can change it in **Settings**.
 
 ## Check it worked
@@ -22,7 +23,7 @@ Press **Ctrl+Shift+Space**, type `Walked 30 minutes, remind me to buy milk tomor
 ![The phone's Welcome to Avchetan screen with Connect to my hub or server and Just this phone](images/capture-on-android-welcome.png)
 2. Choose a provider and paste your API key ([details](ai-models.md)).
 
-The Welcome screen also offers **Turn on the app lock**, to lock Avchetan with your fingerprint, face or PIN ([app lock](app-lock.md)). It is optional, and you can turn it on later under **More → App lock**.
+The Welcome screen also offers **Turn on the app lock**, to lock Avchetan with your fingerprint, face or PIN ([app lock](app-lock.md)). It is optional, and you can turn it on later under **More → App lock**. Below it, **Check for new versions** is on: turn it off there, or later in **More → About**, if you don't want Avchetan to ask GitHub for the latest version once a day.
 
 ## Later
 

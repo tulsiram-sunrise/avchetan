@@ -65,9 +65,10 @@ As decided in R32 and R33, made like the Quick capture widget ([Android widget](
 ## 7. "New version available"
 
 - **Once a day**, each app asks GitHub Releases for the latest version number (`GET /repos/…/releases/latest`), sending nothing about you; an anonymous request, like opening the page.
-- **A newer version** shows one quiet line at the top of Today: *Avchetan 0.10.1 is out. How to update*, opening the release page and the update steps. **Not now** hides it until the next version. Settings → General → About (PC) and More's footer (phone) say it too.
-- **On by default**, offered in setup (a switch on the last step), and **Check for new versions** in Settings → General (PC) and More → About (phone).
+- **A newer version** shows one quiet line at the top of Today: *Avchetan 0.10.1 is out.* **Download** opens the release page, **How to update** the update steps, and **Not now** hides the line until the next version. Settings → General → About (PC), More's footer and More → About (phone) say it too, also after **Not now**.
+- **On by default**, offered in setup (a switch on the last step; on the phone, on the Welcome screen with the app lock), and **Check for new versions** in Settings → General (PC) and More → About (phone).
 - Installing stays manual until the app is code-signed. Nothing is downloaded.
+- The app checks while its window (PC) or Today (phone) is open, and never before setup is done, so the switch comes first. The PC's Rust shell allows this one GitHub address and no other.
 - A failed check (offline, GitHub down) says nothing and tries the next day.
 
 ## Privacy
@@ -88,7 +89,7 @@ v0.10.0, one PR per day, merged before the next (decided 2026-12-26, [R45](../op
 4. ✅ (2026-12-27) **The PC's icons:** taking each program's icon from its file while the collector records it, as a 48 px PNG (Rust; encoded with the `png` crate Tauri already brings, simpler and safer than calling Windows' encoder).
 5. ✅ (2026-12-27) **Icons everywhere:** the card, the settings lists and the suggestions on both apps, with the first-letter fallback.
 6. ✅ (2026-12-27) **The Screen time widget:** both sizes, the lock setting, refreshing.
-7. **"New version available":** the daily check on both apps, the line on Today, setup's switch and the setting.
+7. ✅ (2026-12-27) **"New version available":** the daily check on both apps, the line on Today, setup's switch and the setting.
 8. **The guide, privacy and a review:** *Updating to v0.10.0* (the hub first: a new synced table), the Screen time guide's phone part, the privacy page, screen-reader names, screenshots.
 9. **Test build and release.**
 

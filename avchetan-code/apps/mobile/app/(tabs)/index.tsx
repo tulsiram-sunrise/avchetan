@@ -37,6 +37,7 @@ import { DayCoverageCard } from '../../src/ui/day-coverage-card';
 import { DayEntryList } from '../../src/ui/day-entries';
 import { DaySwipe } from '../../src/ui/day-swipe';
 import { DownloadBanner } from '../../src/ui/download-banner';
+import { NewVersionLine } from '../../src/ui/new-version';
 import { SectionTitle } from '../../src/ui/parts';
 import { RecoveryKeyBanner } from '../../src/ui/recovery-key';
 import { ScreenTimeCard } from '../../src/ui/screen-time-card';
@@ -188,6 +189,7 @@ function DayContent(props: { day: string; today: string; entryInView: string | n
         />
       }
     >
+      <NewVersionLine />
       <DownloadBanner />
       <SyncWarningBanner />
       <RecoveryKeyBanner />
