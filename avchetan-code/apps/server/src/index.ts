@@ -112,7 +112,7 @@ async function main(): Promise<void> {
     models,
     workers,
   });
-  await startWorkers(workers, { env, db: database.db, identity, hubKey, models, app });
+  await startWorkers(workers, { env, db: database.db, identity, hubKey, clock, models, app });
 
   const stopBackups = env.BACKUPS_ENABLED
     ? startServerBackups({

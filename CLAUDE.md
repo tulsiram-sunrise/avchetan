@@ -11,7 +11,7 @@ Personal, offline-first daily logger & planner. Type (or speak) a thought into a
 
 1. **Capture never waits on the network.** A capture is one local SQLite transaction (insert `raw_logs` + enqueue outbox) and returns. LLM, sync and embeddings run afterwards, in the background. Nothing on the capture path may `await` a fetch.
 2. **Every write to a synced table goes through the repository layer**, which bumps `updated_at`/`updated_by_device` and enqueues the outbox **in the same transaction**. Never write synced tables with raw SQL from app code.
-3. **No hard deletes on synced tables.** Set `deleted_at`. Every read query filters `deleted_at IS NULL` unless it is sync code.
+3. **No hard deletes on synced tables.** Set `deleted_at`. (One exception: the purge of already deleted screen time, [ADR-0043](docs/decisions/0043-folding-and-purging-screen-time.md).) Every read query filters `deleted_at IS NULL` unless it is sync code.
 4. **IDs are generated on the client.** UUIDv7 for new rows (`newId()`); deterministic UUIDv5 (`derivedId()`) for rows derived from other rows (extracted items, tag links, daily briefs) so retries and duplicate processing converge instead of duplicating.
 5. **Time:** timestamps are UTC ISO-8601 with milliseconds (`2026-10-26T14:03:11.402Z`) from `clock.now()` (monotonic). Calendar dates (`logged_date`, `due_date`) are the user's *local* date as `YYYY-MM-DD`. Never call `new Date()` for persisted values directly.
 6. **No vendor LLM code outside `packages/core`.** No model IDs hard-coded in source — they live in user settings and `packages/core/src/models/presets.json` only.

@@ -43,8 +43,9 @@ Since v0.6.0 ([ADR-0035](../decisions/0035-protocol-2-encrypted-envelope.md)) th
 | server device (`fallback/`) | 60 s, plus a wake after any other device's push | Organize entries devices left waiting, as one more device ([ADR-0021](../decisions/0021-server-organizes-as-a-device.md), [extraction-pipeline §5](extraction-pipeline.md#5-server-fallback)) |
 | brief runner (`brief/hub-brief.ts`) | 5 min | On the server device: if past the brief time + `BRIEF_GRACE_MINUTES` (30) in the most recently seen device's time zone, that day has entries and no daily brief exists, make it ([daily brief](../product/daily-brief.md), Phase 6) |
 | backups | daily | An age-encrypted backup to `BACKUP_DIR`, the newest 7 kept (`backups/snapshots.ts`, `startServerBackups`; PGlite snapshots or a `pg_dump`) |
+| `purge` (`sync/purge-screen-time.ts`) | at start, then daily | Remove screen time deleted more than 30 days ago that every device has pulled past ([ADR-0043](../decisions/0043-folding-and-purging-screen-time.md)) |
 
-Tombstones are never purged yet: a purge must wait until every device has pulled past them (`devices.last_pull_cursor`), and no worker does that so far ([ADR-0043](../decisions/0043-folding-and-purging-screen-time.md) plans one for screen time, in v0.10.2). The server device writes through the sync API like any device. All writes to synced tables go through `withSyncWrite` (advisory lock + `server_seq` assignment).
+Only screen time's tombstones are purged (from v0.10.2), once every device not removed has pulled past them (`devices.last_pull_cursor`); every other table keeps its own. A hub that starts without a model marks its own device removed, so that a device that no longer pulls can't hold the purge back; it comes back with a model. The server device writes through the sync API like any device. All writes to synced tables go through `withSyncWrite` (advisory lock + `server_seq` assignment).
 
 ## Configuration (env, Zod-validated at boot; process exits on invalid config)
 

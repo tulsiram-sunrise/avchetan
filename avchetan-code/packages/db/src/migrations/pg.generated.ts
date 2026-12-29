@@ -233,5 +233,12 @@ export const pgMigrations: readonly Migration[] = [
       "ALTER TABLE \"screen_goals\" ENABLE ROW LEVEL SECURITY;",
       "CREATE INDEX \"screen_goals_server_seq_idx\" ON \"screen_goals\" USING btree (\"server_seq\");"
     ]
+  },
+  {
+    "tag": "0022_screen_time_purge",
+    "statements": [
+      "ALTER TABLE \"server_meta\" ADD COLUMN \"screen_purged_before\" timestamp(3) with time zone;",
+      "ALTER TABLE \"server_meta\" ADD COLUMN \"screen_purged_through\" bigint;"
+    ]
   }
 ];

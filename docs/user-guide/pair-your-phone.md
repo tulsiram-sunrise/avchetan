@@ -50,6 +50,8 @@ After that, a change made on one device shows on the other within about half a m
 
 On a PC paired with your hub, open **Settings → Hub & sync → Sync → Devices → Show devices**. It lists every paired phone and PC, with when it paired and when it last synced. **Remove** one you no longer use, or one that was lost or stolen: the hub refuses it at once, and the other devices keep working. The removed device keeps what is on it and shows *This device was removed from your hub. Pair it again to sync.* To bring it back, pair it again ([details](troubleshooting.md#device_removed)).
 
+From v0.10.2, a device that hasn't synced for 90 days says so in the list. Nothing is wrong with your data, but the hub keeps old deleted screen time until every device has heard of the deletion, so a phone you no longer use makes it keep that for good. Remove it if you no longer use it; if you do, open Avchetan on it and let it sync.
+
 ### If a device was lost or stolen
 
 Removing it stops it syncing, so it sees nothing new from then on. It still holds what it had, protected by its own lock ([app lock](app-lock.md), and Android's or Windows' encryption), and it still holds your [recovery key](backup-and-restore.md#your-recovery-key). From v0.7.0 you replace that key at the same time:

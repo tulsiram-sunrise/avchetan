@@ -45,7 +45,7 @@ Applies to `packages/db` and anything that reads/writes data. Full table definit
   2. writes the row,
   3. upserts `sync_outbox(table_name, record_id)` (repeated edits coalesce into one pointer),
   4. all inside the caller's `write` transaction.
-- Delete = `repos.x.softDelete(tx, id)` (sets `deleted_at`; also an update for sync). Cascades are explicit: soft-deleting a raw log soft-deletes its activities, tasks, and every tag link and mention pointing at any of them.
+- Delete = `repos.x.softDelete(tx, id)` (sets `deleted_at`; also an update for sync). Cascades are explicit: soft-deleting a raw log soft-deletes its activities, tasks, and every tag link and mention pointing at any of them. Rows are never removed, except screen time deleted more than 30 days ago ([ADR-0043](../decisions/0043-folding-and-purging-screen-time.md)).
 - Pull application uses `store.sync.applyRemote(changes)` (LWW, **no** outbox; a winning remote row drops the local outbox pointer) — the only code allowed to write synced tables without enqueueing.
 - Outbox acknowledgement (`store.sync.ackOutbox`) removes a pointer only if its `enqueued_at` is unchanged, so edits made during an in-flight push are not lost.
 - No raw SQL in apps. Raw SQL inside `packages/db` is fine for things Drizzle can't express (FTS, vector ops, `ON CONFLICT … WHERE`), always parameterized.
