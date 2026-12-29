@@ -160,6 +160,6 @@ The first new enum value, now that every device has v0.5.0's tolerant sync ([ADR
 
 - Faster Ask from the phone, "You wrote" apart from "it looks like", and the server device's copy on disk: [v0.7.0](../roadmap.md#v070--faster-and-clearer-answers).
 - Remote wipe of a removed device (decided against, §5).
-- Encrypting the hub's PGlite data (not possible; BitLocker).
+- Encrypting the hub's PGlite data (thought not possible then; planned for [v0.11.1](hub-encryption.md)).
 - End-to-end encryption for a Cloud server: not planned, because the server must read entries to search and organize them ([R26](../open-questions.md#resolved)).
 - [Q31](../open-questions.md) (a base version on each pending edit) and [Q26](../open-questions.md) (a hub-only PC) stay open.

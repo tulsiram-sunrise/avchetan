@@ -1,0 +1,98 @@
+# The hub's data encrypted (v0.11.1)
+
+**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)), not built yet. Closes the gap left in [v0.6.0](security-v0.6.0.md#13-the-pcs-database-encrypted). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted). Architecture: [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md).
+
+## Why
+
+On a PC that runs a Home Hub, the app's own database has been encrypted since v0.6.0, but the hub keeps the same entries beside it in readable files:
+
+| File | Today | After |
+|---|---|---|
+| `pglite-data` (the hub's database) | Readable | Encrypted |
+| `server-device.db` (the hub's working copy) | Readable | Encrypted |
+| `pglite-data-before-restore-…` (kept by a restore) | Readable | Encrypted, or removed after asking |
+| Daily snapshots | Encrypted since v0.6.0 | No change |
+
+v0.6.0 said PGlite can't be encrypted. PGlite lets a program supply its own file layer, and a prototype on 2026-12-29 showed that this works ([measurements](../decisions/0045-encrypted-hub-data-folder.md#measured-2026-12-29)).
+
+## What it protects
+
+- **Protects** a copied data folder, a cloud backup of the user's profile, a disk taken out of the PC, or a copied Docker volume.
+- **Doesn't protect** against someone signed in to the same Windows account, or against whoever takes a whole Docker machine, since its key is on the same machine. The guides say so and keep recommending BitLocker or disk encryption.
+- A Cloud server on Postgres isn't changed: its database host encrypts its disks, or doesn't.
+
+## 1. The key
+
+- A random key only for the hub's files, made by the hub's owner program and never shown.
+- **Windows:** in Credential Manager, passed to the hub program at start like its other secrets.
+- **Docker** (decided 2026-12-29: encrypted too): `HUB_DATA_KEY` from the settings file, or made at the first start and kept in the `/secrets` volume, apart from the data.
+- **A copy encrypted to the recovery key** sits beside the data, as for the PC's database. When the key is lost (Windows reinstalled), a recovery key opens it; Settings asks for one with `hub_data_needs_recovery_key`. In Docker, a one-line command does the same.
+- Making a new recovery key writes that copy again.
+
+## 2. Switching an existing hub
+
+**Automatic** at the first start after the update (decided 2026-12-29), once the hub has the recovery key's public half. Without it the hub keeps its data as it is and the hub checklist says why, with a link to make a key.
+
+1. Check there is free space for a second copy. If not: `hub_encrypt_no_space`, with how much is needed.
+2. Make today's encrypted snapshot and check it.
+3. Save the key and its encrypted copy.
+4. Copy every file of the stopped database into a new encrypted folder.
+5. Open the new folder and compare every table's row count and a checksum of its rows with the old one.
+6. Swap the folders by renaming, then delete the readable one.
+
+- Settings shows *Encrypting your hub's data…* while this runs. Devices keep their entries and sync afterwards.
+- **Any failure** keeps the old folder in use, starts the hub on it, and shows `hub_encrypt_failed` with a fix. It tries again at the next start.
+- **A crash** at any point is finished or undone at the next start.
+- Nothing pairs again and the data epoch stays the same: the data hasn't changed.
+- Deleting a file on an SSD doesn't guarantee that its old blocks are wiped at once. The guide says so in one line.
+- **There is no way back to v0.11.0** on the encrypted folder. An older hub refuses to open it. The update guide says to restore the snapshot in that case.
+
+New hubs start encrypted once a recovery key exists; until then they follow the same rule.
+
+## 3. Moving and restoring
+
+- **Restore a snapshot** writes an encrypted folder directly.
+- **Use data from a hub I ran before…** accepts a readable folder, which is encrypted at the next start, or an encrypted one, which asks for its recovery key.
+- Folders left by earlier restores are listed with their dates and sizes, with **Delete**. They are never deleted without asking.
+
+## 4. The hub's working copy
+
+`server-device.db` can be rebuilt from the hub, so it needs no conversion: the readable file is deleted and pulled again once. After that the copy lives in memory and is saved as one encrypted file, on stop and at most every few minutes when it changed. A crash loses only what the next pull brings back.
+
+This costs memory: about 120 MB more was measured with 50,000 entries in [v0.7.0](../decisions/0021-server-organizes-as-a-device.md#the-copy-on-disk-v070-2026-12-12). It is measured again in step 4. If the hub grows by more than 150 MB at that size, the choice comes back to the user before it is built in.
+
+## 5. The security review
+
+Everything since v0.6.0, with the `security-auditor` and by hand: screen time and its goals, title names, app icons, themes and preferences, Bluetooth and mDNS discovery, the update check, the purge, taught recipes (can a synced or model-written recipe do more than its steps?), and this release's encryption. Findings that matter are fixed in the release; the rest go to [open questions](../open-questions.md). The [privacy guide](../user-guide/privacy.md) also gets the two reasons decided in R37: why the phone's database relies on Android's encryption, and why the home network doesn't use HTTPS.
+
+## Plan
+
+One PR per step, merged before the next.
+
+| Step | What |
+|---|---|
+| 1 | The encrypted file layer, with its tests: random reads, writes and truncations against a plain file; forced kills; writes cut short or lost, as in a power cut; nothing readable on disk |
+| 2 | The key, its recovery copy and the conversion in the server, with a crash test at each point |
+| 3 | The PC: Credential Manager, progress, the errors, restore, import, old restore folders |
+| 4 | The working copy, measured |
+| 5 | Docker: the key, the recovery command, the image test in CI |
+| 6 | The security review and its fixes |
+| 7 | The guide: Home Hub, backup and restore, privacy, updating, troubleshooting |
+| 8 | Test build, tried on a copy of a real hub folder, release v0.11.1 |
+
+Step 1 decides whether the release goes ahead as planned. If the power-cut tests lose confirmed data that plain PGlite keeps, the work stops there and the options come back to the user.
+
+## Done when
+
+- A search of the hub's folder for text from the demo's entries finds nothing, while it runs and after it stops.
+- A hub with the 50,000-entry demo converts with equal counts and checksums, and devices sync with no pairing.
+- A crash at each step of the conversion ends with a working hub and all rows.
+- With the key removed from Credential Manager, the recovery key opens the hub's data.
+- Starting, syncing and Ask stay within 20% of v0.11.0 on the 50,000-entry demo.
+- The review's findings are fixed or listed.
+
+## Not in this version
+
+- End-to-end encryption from the hub itself: it has to read entries to search and organize them.
+- Hiding file names and sizes. They are Postgres' own numbers and say nothing about the entries except how many there are.
+- Encrypting a Postgres server's files.

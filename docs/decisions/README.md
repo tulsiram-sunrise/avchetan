@@ -47,6 +47,8 @@ Short records of significant decisions: context, decision, consequences. Accepte
 | [0041](0041-app-icons-synced-table.md) | App icons are small PNGs in a synced table, saved by the device that has the app | Accepted |
 | [0042](0042-screen-goals-synced-table.md) | Screen time goals are a synced table; progress is worked out, never stored | Accepted |
 | [0043](0043-folding-and-purging-screen-time.md) | Old screen time is folded into days, and its deleted rows are purged once every device has them | Accepted |
+| [0044](0044-taught-recipes-synced-table.md) | Taught commands and shortcuts are checked data in a synced table, run by the command registry | Accepted |
+| [0045](0045-encrypted-hub-data-folder.md) | The hub's PGlite folder is encrypted by our own file layer, with AES-XTS pages | Accepted |
 
 ## Template
 
