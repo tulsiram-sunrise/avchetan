@@ -37,6 +37,7 @@ export {
   findFocusBlocks,
   focusBlockFields,
 } from './focus';
+export { FOLD_AFTER_DAYS, foldScreenTime, HOURS_KEPT_TEXT, startScreenTimeFolding } from './fold';
 export {
   DEFAULT_FOLLOW_APPS,
   EMPTY_FOLLOW_STATE,

@@ -1,24 +1,11 @@
-import {
-  devices,
-  PG_SYNCED_TABLES,
-  screenBuckets as serverBuckets,
-  serverMeta,
-} from '@avchetan/db/pg';
-import { type ClientStore, screenBuckets } from '@avchetan/db/sqlite';
-import { openTestStore } from '@avchetan/db/testing';
-import { createMonotonicClock } from '@avchetan/shared';
-import { FakeNetworkMonitor, ManualScheduler, MemorySecretStore } from '@avchetan/shared/testing';
-import { createSyncEngine, type SyncEngine } from '@avchetan/sync';
-import { newKeyPair } from '@avchetan/sync/protocol';
-import { eq, getTableName, isNull, sql } from 'drizzle-orm';
+import { devices, screenBuckets as serverBuckets } from '@avchetan/db/pg';
+import { screenBuckets } from '@avchetan/db/sqlite';
+import { eq } from 'drizzle-orm';
 import fc from 'fast-check';
 import { afterAll, describe, expect, it } from 'vitest';
-import { createApp } from '../app';
-import { loadServerIdentity } from '../auth';
-import type { ServerDatabase } from '../db/client';
-import { openTestDatabase } from '../db/testing';
-import { pairStore, SETUP_SECRET } from '../test-devices';
-import { purgeScreenTime } from './purge-screen-time';
+import { closeWorld, DAY_MS, DEVICES, LAST, liveOn, type Sim, START, world } from './test-world';
+
+afterAll(closeWorld);
 
 /**
  * The purge with several devices, at random (ADR-0043): recording, deleting, syncing (also cut
@@ -27,22 +14,9 @@ import { purgeScreenTime } from './purge-screen-time';
  * synced, no old deletion is left anywhere.
  */
 
-const URL = 'https://hub.test';
-const START = '2027-01-01T10:00:00.000Z';
-const DAY_MS = 86_400_000;
-const LAST = 2;
 /** Fixed, so a failure can be replayed; fast-check prints the shrunk case. */
 const SEED = 20261229;
-const DEVICES = LAST + 1;
 const DATES = ['2027-01-01', '2027-01-02'] as const;
-
-type Sim = {
-  store: ClientStore;
-  engine: SyncEngine;
-  advance: (ms: number) => void;
-  /** Pages it still gets before the connection breaks. */
-  pullsLeft: number;
-};
 
 type Op =
   | { kind: 'record'; device: number; date: number }
@@ -82,84 +56,11 @@ const op: fc.Arbitrary<Op> = fc.oneof(
   { weight: 2, arbitrary: fc.record({ kind: fc.constant('away' as const), date }) },
 );
 
-let database: ServerDatabase | undefined;
-afterAll(() => database?.close());
-
-/** A fresh hub with paired devices, over one database emptied between runs. */
-async function world() {
-  let nowMs = Date.parse(START);
-  if (!database) {
-    database = await openTestDatabase();
-    await database.migrate(() => START);
-  }
-  const { db } = database;
-  const tables = [...Object.values(PG_SYNCED_TABLES).map(getTableName), getTableName(devices)];
-  await db.execute(sql.raw(`truncate table ${tables.map((name) => `"${name}"`).join(', ')}`));
-  const identity = await loadServerIdentity(db, SETUP_SECRET);
-  await db.update(serverMeta).set({ screenPurgedBefore: null, screenPurgedThrough: null });
-  const clock = createMonotonicClock({ source: () => nowMs });
-  const hubKey = newKeyPair();
-  const app = createApp({
-    db,
-    hubKey,
-    identity,
-    clock,
-    version: 'test',
-    profile: 'hub',
-    nowMs: () => nowMs,
-  });
-  const sims: Sim[] = [];
-  for (let index = 0; index < DEVICES; index += 1) {
-    const { store, advance } = await openTestStore({
-      start: START,
-      newId: () => crypto.randomUUID(),
-    });
-    const secrets = new MemorySecretStore();
-    await pairStore({ db, serverId: identity.serverId, hubKey }, store, secrets, { urls: [URL] });
-    const sim = { store, advance, pullsLeft: Number.POSITIVE_INFINITY } as Sim;
-    sim.engine = createSyncEngine({
-      store,
-      fetch: async (input, init) => {
-        if (String(input).endsWith('/sync/pull')) {
-          if (sim.pullsLeft === 0) throw new TypeError('fetch failed');
-          sim.pullsLeft -= 1;
-        }
-        return app.fetch(new Request(input, init));
-      },
-      // Small pages, so a pull of everything takes several.
-      pullPageSize: 4,
-      secrets,
-      network: new FakeNetworkMonitor(),
-      scheduler: new ManualScheduler(),
-      device: { name: 'Test', platform: 'windows', extractionMode: 'self' },
-    });
-    sims.push(sim);
-  }
-  return {
-    db,
-    sims,
-    purge: () => purgeScreenTime(db, identity.serverId, clock.now()),
-    advance(ms: number) {
-      nowMs += ms;
-      for (const sim of sims) sim.advance(ms);
-    },
-  };
-}
-
-const liveOn = async ({ store }: Sim) =>
-  (
-    await store.db
-      .select({ id: screenBuckets.id })
-      .from(screenBuckets)
-      .where(isNull(screenBuckets.deletedAt))
-  )
-    .map(({ id }) => id)
-    .sort();
-
 const byId = <T extends { id: string }>(rows: T[]) => rows.sort((a, b) => (a.id < b.id ? -1 : 1));
 
 async function check(ops: Op[]): Promise<void> {
-  const { db, sims, purge, advance } = await world();
+  // Small pages, so a pull of everything takes several.
+  const { db, sims, purge, advance } = await world({ pageSize: 4 });
   const recorded = new Set<string>();
   const deleted = new Set<string>();
 

@@ -3,6 +3,7 @@ import {
   deviceSplitText,
   displayAppName,
   focusTimesText,
+  HOURS_KEPT_TEXT,
   type ScreenFocusBlock,
   screenDurationText,
 } from '@avchetan/core';
@@ -72,7 +73,11 @@ function Details(props: { day: string; today: string; data: DayScreenTime }) {
   const largest = Math.max(1, ...data.projects.map((project) => project.activeSec));
   return (
     <View className="gap-2 px-4">
-      <ScreenTimeHours hours={data.hours} devices={data.devices} />
+      {data.hoursFolded ? (
+        <Text className="text-sm text-inkMuted">{HOURS_KEPT_TEXT}</Text>
+      ) : (
+        <ScreenTimeHours hours={data.hours} devices={data.devices} />
+      )}
       {data.projects.map((project) => (
         <ProjectRow
           key={project.projectId ?? 'none'}

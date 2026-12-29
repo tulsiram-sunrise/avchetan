@@ -8,6 +8,7 @@ import * as search from '../search';
 import type { ClientStore } from '../store';
 import { SYNCED_TABLES, type SyncedTableName } from '../synced';
 import { definePreference } from './preferences';
+import { screenDayId } from './screen-time';
 
 /**
  * The repository rules (CLAUDE.md rules 2 and 3), checked for every write method at once:
@@ -17,6 +18,7 @@ import { definePreference } from './preferences';
  */
 
 const TODAY = '2026-10-26';
+const FOLDED_DAY = '2026-07-01';
 const TEST_PREFERENCE = definePreference('test.theme', z.string(), 'classic');
 const TEST_GOAL = {
   subject: 'app',
@@ -119,6 +121,8 @@ async function fixtures(store: Store) {
       repeatRule: { freq: 'daily', start: '2026-10-01' },
     });
     const [bucket] = await store.repos.screenTime.addTime(tx, [screenPart()]);
+    await store.repos.screenTime.addTime(tx, [{ ...screenPart(), loggedDate: FOLDED_DAY }]);
+    await store.repos.screenTime.foldDay(tx, FOLDED_DAY);
     const focusBlock = await store.repos.screenTime.saveFocusBlock(tx, {
       loggedDate: TODAY,
       startedAt: '2026-10-26T09:00:00.000Z',
@@ -329,6 +333,9 @@ const WRITES: Record<string, Write> = {
   'screenTime.deleteApp': (s, tx) => s.repos.screenTime.deleteApp(tx, 'CODE.EXE'),
   'screenTime.moveToProject': (s, tx, f) =>
     s.repos.screenTime.moveToProject(tx, unassignedToday, f.project.id),
+  'screenTime.foldDay': (s, tx) => s.repos.screenTime.foldDay(tx, TODAY),
+  'screenTime.deleteDays (folded)': (s, tx) =>
+    s.repos.screenTime.deleteDays(tx, FOLDED_DAY, FOLDED_DAY),
   'screenTime.forgetOwn': (s, tx) =>
     s.repos.screenTime.forgetOwn(tx, [{ loggedDate: TODAY, hour: 9 }], '2026-10-26T09:30:00.000Z'),
 };
@@ -502,6 +509,11 @@ const READS: Record<string, DeletedCase> = {
     read: (s) => s.repos.screenTime.listBuckets(s.db, TODAY, TODAY),
     id: (f) => f.bucket.id,
   },
+  'screenTime.listBuckets (folded)': {
+    remove: (s, tx) => s.repos.screenTime.deleteApp(tx, 'code.exe'),
+    read: (s) => s.repos.screenTime.listBuckets(s.db, FOLDED_DAY, FOLDED_DAY),
+    id: (f) => screenDayId(f.bucket.deviceId, FOLDED_DAY, 'Code.exe', null, null),
+  },
   'screenTime.listFocusBlocks': {
     remove: (s, tx) => s.repos.screenTime.deleteDays(tx, TODAY, TODAY),
     read: (s) => s.repos.screenTime.listFocusBlocks(s.db, TODAY, TODAY),
@@ -529,8 +541,6 @@ const READS: Record<string, DeletedCase> = {
         await s.repos.screenTime.dailyTotals(s.db, {
           from: TODAY,
           to: TODAY,
-          eveningFrom: 23,
-          morningUntil: 4,
         })
       ).map((row) => ({ ...row, id: `day-${row.loggedDate}` })),
     id: () => `day-${TODAY}`,

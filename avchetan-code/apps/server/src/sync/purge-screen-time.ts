@@ -1,5 +1,5 @@
 import { purgeCutoff } from '@avchetan/db';
-import { devices, focusBlocks, screenBuckets, serverMeta } from '@avchetan/db/pg';
+import { devices, focusBlocks, screenBuckets, screenDays, serverMeta } from '@avchetan/db/pg';
 import { type Clock, createLogger, createLoop, type Loop, type Scheduler } from '@avchetan/shared';
 import type { PullResponse } from '@avchetan/sync/protocol';
 import { and, eq, isNull, lt, lte, min } from 'drizzle-orm';
@@ -13,7 +13,7 @@ const log = createLogger('purge');
 const DAY_MS = 86_400_000;
 
 /** The only synced tables with a purge (ADR-0043); everything else keeps its tombstones. */
-const PURGED_TABLES = [screenBuckets, focusBlocks] as const;
+const PURGED_TABLES = [screenBuckets, screenDays, focusBlocks] as const;
 
 /**
  * Removes deleted screen time for good (ADR-0043): rows deleted more than 30 days ago that every

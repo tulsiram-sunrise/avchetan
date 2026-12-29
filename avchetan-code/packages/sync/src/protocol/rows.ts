@@ -59,6 +59,12 @@ const COLUMN_SCHEMAS: Record<string, z.ZodType> = {
   'screen_buckets.max_streak_sec': z.int().nonnegative(),
   // A folder, solution or design file name (ADR-0039); the writer keeps it to 60 characters.
   'screen_buckets.context_name': z.string().max(60),
+  'screen_days.active_sec': z.int().nonnegative(),
+  'screen_days.evening_sec': z.int().nonnegative(),
+  'screen_days.morning_sec': z.int().nonnegative(),
+  'screen_days.switch_count': z.int().nonnegative(),
+  'screen_days.max_streak_sec': z.int().nonnegative(),
+  'screen_days.context_name': z.string().max(60),
   'focus_blocks.active_sec': z.int().nonnegative(),
   // Any small JSON: each key's own schema reads it, so a newer device's value passes on (ADR-0040).
   'preferences.key': preferenceKeySchema,

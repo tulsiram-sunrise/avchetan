@@ -12,7 +12,7 @@ A purge done wrong brings deleted data back: a device that never heard of a dele
 ## Decision
 
 ### The purge
-- **Scope:** `screen_buckets` and `focus_blocks` only. This is the one exception to *no hard deletes on synced tables* (non-negotiable rule 3), and it covers only rows already soft-deleted. CLAUDE.md and the reviewer agent say so in the change that builds it.
+- **Scope:** `screen_buckets`, `screen_days` and `focus_blocks` only. This is the one exception to *no hard deletes on synced tables* (non-negotiable rule 3), and it covers only rows already soft-deleted. CLAUDE.md and the reviewer agent say so in the change that builds it.
 - **On the hub**, a daily worker removes a tombstone when it is more than **30 days** old and its `server_seq` is at or below the lowest `last_pull_cursor` of all devices not removed, the server's own device included. The cursor counts because a device sends it only after storing everything up to it. The worker runs in `withSyncWrite`, at the hub's start and then daily.
 - **A hub without a model** runs no device of its own, and the one it had before would hold the purge back for good without showing in the Devices list. Such a hub marks it removed when it starts; it comes back with a model. (Added 2026-12-29.)
 - **A silent device blocks the purge**, with no time limit. The Devices list names it after 90 days.
@@ -24,6 +24,9 @@ A purge done wrong brings deleted data back: a device that never heard of a dele
 - **A new synced table `screen_days`** (migrations `sqlite/0016_screen_days` and `pg/0023_screen_days`): `device_id`, `logged_date`, `app`, `app_name`, `project_id`, `context_name`, `tag_paths`, `active_sec`, `evening_sec` (from 23:00), `morning_sec` (before 04:00), `switch_count`, `max_streak_sec` and the sync columns. ID: `derivedId('screen_day', device, date, app in lower case, project or 'none', name if any)`.
 - **Only the recording device folds its own days**, oldest first, a few days per run, each day in one transaction: write the day rows, soft-delete and blank the hours, move `screen.folded_until` (a device setting) forward.
 - **A day is folded once.** If hourly rows of this device turn up again for a day at or before `screen.folded_until` (an old backup restored on the hub), it deletes them and never adds them again.
+- **A fold never wins over a deletion** (added 2026-12-29). Folding changes nothing a person did, so what it writes is stamped one millisecond after the time it came from, not with the clock. If another device deleted those hours before it knew of the fold, its deletion wins over the hours' own markers on the hub, whichever came first; when the recording device pulls it, it deletes the day's row in the same transaction. An hour deleted *before* the fold (time given a project from the phone) is no reason to: the row is stamped after it.
+- **A device that syncs folds only within a day of its last pull** (added 2026-12-29). One that was removed may have missed that its old time was deleted, and would send it again as a new row. A device whose hub is gone keeps its hours.
+- **Hours recorded after a day was folded** (a wrong clock) are newer than its rows, and are added to them at the next fold. Only older ones are the same time again.
 - **Reads go through the repository**, which joins both tables, so callers see one shape: a day's rows, with `hour` null for a folded day.
 - **Deleting** a day, a range, an app or everything covers both tables, and `screen_days` rows are blanked and purged the same way.
 
@@ -40,5 +43,6 @@ A purge done wrong brings deleted data back: a device that never heard of a dele
 - Restoring a hub backup made before time was deleted can bring that time back on the hub and devices once its tombstones are purged. Daily backups are kept for 7 days and the purge waits 30, so only a backup you kept yourself can do this; the backup guide says so.
 - A change made to screen time on a removed device, such as giving it a project, still waits in its outbox and is sent when it pairs again. If that time was deleted and purged meanwhile, it comes back with the change. Dropping what waits could lose time the hub never had, so it is kept.
 - A removed device that pairs again after its hub was also restored from a backup, or pairs with another hub, sends everything it holds, including time deleted while it was away.
+- Between another device's deletion and the recording device's next sync, a folded day deleted elsewhere can show again on the hub and other devices; the recording device's sync removes it.
 - A device no longer in use never folds; its days stay hourly.
 - Nothing is folded before March 2027.

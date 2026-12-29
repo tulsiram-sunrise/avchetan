@@ -1,4 +1,4 @@
-import { type ClientStore, defineSetting, type ScreenBucket } from '@avchetan/db/sqlite';
+import { type ClientStore, defineSetting, isHourRow, type ScreenBucket } from '@avchetan/db/sqlite';
 import { addDays, type LocalDate } from '@avchetan/shared';
 import { z } from 'zod';
 import { isRecognitionRule } from '../context/recognition-words';
@@ -84,12 +84,14 @@ export async function ruleSuggestions(
   today: LocalDate,
   { browsers = false }: { browsers?: boolean } = {},
 ): Promise<ScreenSuggestion[]> {
-  const [buckets, hidden, rules, projects] = await Promise.all([
+  const [rows, hidden, rules, projects] = await Promise.all([
     store.repos.screenTime.listBuckets(store.db, addDays(today, -(SUGGEST_DAYS - 1)), today),
     HIDDEN_SUGGESTIONS_SETTING.load(store.db),
     store.repos.contextRules.listEnabled(store.db),
     store.repos.projects.listActive(store.db),
   ]);
+  // Only hours can be given a project.
+  const buckets = rows.filter(isHourRow);
   const hiddenKeys = new Set(hidden);
   const ruled = rules.filter((rule) => rule.projectId !== null);
   const words = rules

@@ -5,7 +5,7 @@ export const BACKGROUND_PULL_EVERY_MS = 60 * 60_000;
  * The phone's screen time adds rows in almost every run. They go with the hourly pull or the next
  * real change: a sync for them alone would keep the phone awake every 15 minutes.
  */
-const CAN_WAIT: readonly string[] = ['screen_buckets', 'app_icons'];
+const CAN_WAIT: readonly string[] = ['screen_buckets', 'screen_days', 'app_icons'];
 
 export function isWorthSyncingFor(change: { tableName: string }): boolean {
   return !CAN_WAIT.includes(change.tableName);

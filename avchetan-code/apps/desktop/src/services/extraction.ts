@@ -18,6 +18,7 @@ const DATA_TABLES = [
   'routines',
   'routine_days',
   'screen_buckets',
+  'screen_days',
   'focus_blocks',
   'screen_ignored_apps',
   'screen_goals',

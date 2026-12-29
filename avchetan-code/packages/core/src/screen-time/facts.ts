@@ -1,9 +1,8 @@
-import type { ClientStore } from '@avchetan/db/sqlite';
+import { type ClientStore, latePartsOf } from '@avchetan/db/sqlite';
 import { addDays, type LocalDate } from '@avchetan/shared';
 import { displayAppName } from '../context/window-context';
 import type { ScreenAppTime } from './day';
 import { screenDurationText } from './duration';
-import { LATE_FROM_HOUR, NIGHT_ENDS_HOUR } from './hours';
 import { isPhoneApp } from './phone-apps';
 import { appKey } from './sessions';
 import { addToSplit, type DeviceSplit, onScreenText } from './split';
@@ -66,19 +65,15 @@ export async function screenTotals(
   const projects = new Map<string | null, number>();
   const apps = new Map<string, ScreenAppTime>();
   const late = new Map<LocalDate, number>();
+  const addLate = (night: LocalDate, seconds: number) => {
+    if (night >= from && night <= to) late.set(night, (late.get(night) ?? 0) + seconds);
+  };
   const devices: DeviceSplit = { pcSec: 0, phoneSec: 0 };
   let totalSec = 0;
   for (const bucket of buckets) {
-    const night = (
-      bucket.hour < NIGHT_ENDS_HOUR ? addDays(bucket.loggedDate, -1) : bucket.loggedDate
-    ) as LocalDate;
-    if (
-      (bucket.hour >= LATE_FROM_HOUR || bucket.hour < NIGHT_ENDS_HOUR) &&
-      night >= from &&
-      night <= to
-    ) {
-      late.set(night, (late.get(night) ?? 0) + bucket.activeSec);
-    }
+    const { eveningSec, morningSec } = latePartsOf(bucket);
+    addLate(bucket.loggedDate as LocalDate, eveningSec);
+    addLate(addDays(bucket.loggedDate as LocalDate, -1), morningSec);
     if (bucket.loggedDate > to) continue;
     totalSec += bucket.activeSec;
     addToSplit(devices, bucket);

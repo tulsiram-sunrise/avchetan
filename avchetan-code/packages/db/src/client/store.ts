@@ -186,6 +186,10 @@ export async function openClientStore(options: OpenClientStoreOptions) {
             now: clock.now(),
             deviceId,
           });
+          await repos.screenTime.dropDeletedFolds(
+            tx,
+            changes.flatMap((change) => (change.table === 'screen_buckets' ? [change.row] : [])),
+          );
           await dropSetAside(tx, changes);
           if (options.setAside?.length) await setAside(tx, options.setAside, clock.now());
           await confirmRows(tx, [

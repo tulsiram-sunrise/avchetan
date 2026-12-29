@@ -1,3 +1,4 @@
+import { LATE_FROM_HOUR, NIGHT_ENDS_HOUR } from '@avchetan/db';
 import type { ScreenTimeAdd } from '@avchetan/db/sqlite';
 import { addDays, type LocalDate, type TimeZone } from '@avchetan/shared';
 import { appKey, type PreparedSession } from './sessions';
@@ -196,9 +197,7 @@ export function bucketsFrom(
     .filter((add) => add.activeSec > 0 || add.switchCount > 0);
 }
 
-/** Late screen time is from 23:00 to 4:00; the hours after midnight belong to the night before. */
-export const LATE_FROM_HOUR = 23;
-export const NIGHT_ENDS_HOUR = 4;
+export { LATE_FROM_HOUR, NIGHT_ENDS_HOUR };
 
 export function isLateHour(hour: number): boolean {
   return hour >= LATE_FROM_HOUR || hour < NIGHT_ENDS_HOUR;

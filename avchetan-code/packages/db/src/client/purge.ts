@@ -12,6 +12,7 @@ import { SYNCED_TABLES, type SyncedTableName } from './synced';
  */
 const PURGED_TABLES = [
   'screen_buckets',
+  'screen_days',
   'focus_blocks',
 ] as const satisfies readonly SyncedTableName[];
 type PurgedTable = (typeof PURGED_TABLES)[number];
