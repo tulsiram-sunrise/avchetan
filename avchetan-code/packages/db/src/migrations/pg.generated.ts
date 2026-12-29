@@ -240,5 +240,14 @@ export const pgMigrations: readonly Migration[] = [
       "ALTER TABLE \"server_meta\" ADD COLUMN \"screen_purged_before\" timestamp(3) with time zone;",
       "ALTER TABLE \"server_meta\" ADD COLUMN \"screen_purged_through\" bigint;"
     ]
+  },
+  {
+    "tag": "0023_screen_days",
+    "statements": [
+      "CREATE TABLE \"screen_days\" (\n\t\"id\" uuid PRIMARY KEY NOT NULL,\n\t\"created_at\" timestamp(3) with time zone NOT NULL,\n\t\"updated_at\" timestamp(3) with time zone NOT NULL,\n\t\"updated_by_device\" text NOT NULL,\n\t\"deleted_at\" timestamp(3) with time zone,\n\t\"server_seq\" bigint DEFAULT nextval('sync_seq') NOT NULL,\n\t\"created_on_server_at\" timestamp(3) with time zone DEFAULT now() NOT NULL,\n\t\"device_id\" text NOT NULL,\n\t\"logged_date\" date NOT NULL,\n\t\"app\" text NOT NULL,\n\t\"app_name\" text NOT NULL,\n\t\"project_id\" uuid,\n\t\"context_name\" text,\n\t\"tag_paths\" jsonb DEFAULT '[]'::jsonb NOT NULL,\n\t\"active_sec\" integer NOT NULL,\n\t\"evening_sec\" integer NOT NULL,\n\t\"morning_sec\" integer NOT NULL,\n\t\"switch_count\" integer NOT NULL,\n\t\"max_streak_sec\" integer NOT NULL\n);",
+      "ALTER TABLE \"screen_days\" ENABLE ROW LEVEL SECURITY;",
+      "CREATE INDEX \"screen_days_server_seq_idx\" ON \"screen_days\" USING btree (\"server_seq\");",
+      "CREATE INDEX \"screen_days_logged_date_idx\" ON \"screen_days\" USING btree (\"logged_date\");"
+    ]
   }
 ];

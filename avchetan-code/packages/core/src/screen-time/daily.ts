@@ -1,6 +1,5 @@
 import type { ClientStore } from '@avchetan/db/sqlite';
 import { addDays, type LocalDate } from '@avchetan/shared';
-import { LATE_FROM_HOUR, NIGHT_ENDS_HOUR } from './hours';
 
 /**
  * Screen time per day, for trends and patterns (docs/product/screen-time.md#7-trends-patterns-
@@ -20,12 +19,7 @@ export const isScreenTrendKey = (key: string | null): boolean =>
 type DayRow = { activeSec: number; eveningSec: number; morningSec: number };
 
 async function dayRows(store: ClientStore, from: LocalDate, to: LocalDate) {
-  const rows = await store.repos.screenTime.dailyTotals(store.db, {
-    from,
-    to,
-    eveningFrom: LATE_FROM_HOUR,
-    morningUntil: NIGHT_ENDS_HOUR,
-  });
+  const rows = await store.repos.screenTime.dailyTotals(store.db, { from, to });
   return new Map<string, DayRow>(rows.map((row) => [row.loggedDate, row]));
 }
 

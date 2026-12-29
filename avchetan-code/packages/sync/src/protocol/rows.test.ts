@@ -199,6 +199,41 @@ describe('screen time rows', () => {
   });
 });
 
+describe('folded days (ADR-0043)', () => {
+  const row = {
+    id: '01900000-0000-5000-8000-000000000002',
+    createdAt: '2027-03-25T10:00:00.000Z',
+    updatedAt: '2026-12-20T10:00:00.001Z',
+    updatedByDevice: 'pc',
+    deletedAt: null,
+    deviceId: 'pc',
+    loggedDate: '2026-12-20',
+    app: 'Code.exe',
+    appName: 'Visual Studio Code',
+    projectId: null,
+    contextName: 'client-site',
+    tagPaths: [],
+    activeSec: 600,
+    eveningSec: 60,
+    morningSec: 0,
+    switchCount: 2,
+    maxStreakSec: 400,
+  };
+
+  it('accepts a folded day, and refuses negative seconds and a long name', () => {
+    const schema = SYNCED_ROW_SCHEMAS.screen_days;
+    expect(schema?.parse(row)).toEqual(row);
+    for (const change of [
+      { activeSec: -1 },
+      { eveningSec: -1 },
+      { morningSec: -1 },
+      { contextName: 'x'.repeat(61) },
+    ]) {
+      expect(schema?.safeParse({ ...row, ...change }).success).toBe(false);
+    }
+  });
+});
+
 describe('preference rows (ADR-0040)', () => {
   const row = {
     id: '01900000-0000-5000-8000-000000000001',

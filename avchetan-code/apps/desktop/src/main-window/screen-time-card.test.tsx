@@ -75,6 +75,22 @@ describe('ScreenTimeCard', () => {
     );
   });
 
+  it('shows a line instead of the bars on a folded day, and the rest as before', async () => {
+    const { store } = await openTestStore();
+    await store.write(async (tx) => {
+      await store.repos.screenTime.addTime(tx, [part(), part({ hour: 23 })]);
+      await store.repos.screenTime.foldDay(tx, DAY);
+    });
+    renderCard(store, DAY, '2027-03-25');
+
+    fireEvent.click(await screen.findByRole('button', { name: /Screen time · 1 h 40 min/ }));
+
+    expect(screen.getByText('Hours are kept for 90 days.')).toBeTruthy();
+    expect(screen.queryByRole('img', { name: /Screen time by hour/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /No project, 1 h 40 min/ })).toBeTruthy();
+    expect(screen.getByText('Late: 50 min after 23:00')).toBeTruthy();
+  });
+
   it('shows the PC’s and the phone’s part, by hour and in the app list', async () => {
     const { store } = await openTestStore();
     await store.write((tx) =>

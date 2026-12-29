@@ -227,6 +227,20 @@ One device's time in one app, for one project, in one local hour ([ADR-0038](../
 
 ID = `derivedId('screen_bucket', device_id, logged_date, hour, app in lower case, project_id ?? 'none')`, with `context_name` in lower case added last only when there is one (so rows without a name keep their v0.8.0 IDs). A write **adds** to `active_sec` and `switch_count` and keeps the larger `max_streak_sec`; it never writes a total. Only the recording device adds time; a write to a deleted bucket starts it again.
 
+After 90 days the recording device folds its hours into `screen_days`.
+
+### `screen_days` (v0.10.2)
+One device's time in one app, for one project and name, on a day more than 90 days ago: its hours folded into one row ([ADR-0043](../decisions/0043-folding-and-purging-screen-time.md)). Readers get both tables from the repository (`listBuckets`, `dailyTotals`, `projectSeconds`), a folded row with `hour` null.
+
+| Column | Type | Notes |
+|---|---|---|
+| `device_id`, `logged_date`, `app`, `app_name`, `project_id`, `context_name`, `tag_paths` | | As in `screen_buckets` |
+| `active_sec`, `switch_count` | int | The hours' sums |
+| `evening_sec`, `morning_sec` | int | Of `active_sec`: from 23:00, and before 04:00 (the night before's late time) |
+| `max_streak_sec` | int | The hours' longest |
+
+ID = `derivedId('screen_day', device_id, logged_date, app in lower case, project_id ?? 'none')`, with `context_name` in lower case added last when there is one. Only the recording device writes them, once per day. Its `updated_at` is one millisecond after the newest hour in it, not the time of folding, so a deletion made on another device always wins.
+
 ### `focus_blocks` (v0.8.0)
 `device_id`, `logged_date` (the start's), `started_at`, `ended_at`, `active_sec`, `project_id` (nullable), `app` (nullable: the main app when there is no project), `activity_id` (nullable, set by **Log as activity**). ID = `derivedId('focus_block', device_id, started_at)`. Saving it again only makes it longer; a deleted one stays deleted.
 

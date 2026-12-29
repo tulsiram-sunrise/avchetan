@@ -315,6 +315,27 @@ export const screenBuckets = pgTable(
   (t) => [seqIndex('screen_buckets', t), index('screen_buckets_logged_date_idx').on(t.loggedDate)],
 ).enableRLS();
 
+/** An old day of one app, its hours folded into one row (ADR-0043). */
+export const screenDays = pgTable(
+  'screen_days',
+  {
+    ...syncColumns(),
+    deviceId: text('device_id').notNull(),
+    loggedDate: localDate('logged_date').notNull(),
+    app: text('app').notNull(),
+    appName: text('app_name').notNull(),
+    projectId: uuid('project_id'),
+    contextName: text('context_name'),
+    tagPaths: jsonArray<string>('tag_paths'),
+    activeSec: integer('active_sec').notNull(),
+    eveningSec: integer('evening_sec').notNull(),
+    morningSec: integer('morning_sec').notNull(),
+    switchCount: integer('switch_count').notNull(),
+    maxStreakSec: integer('max_streak_sec').notNull(),
+  },
+  (t) => [seqIndex('screen_days', t), index('screen_days_logged_date_idx').on(t.loggedDate)],
+).enableRLS();
+
 export const focusBlocks = pgTable(
   'focus_blocks',
   {

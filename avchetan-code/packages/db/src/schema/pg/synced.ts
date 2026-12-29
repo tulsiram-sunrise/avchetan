@@ -15,6 +15,7 @@ export const PG_SYNCED_TABLES = {
   routines: S.routines,
   routine_days: S.routineDays,
   screen_buckets: S.screenBuckets,
+  screen_days: S.screenDays,
   focus_blocks: S.focusBlocks,
   screen_ignored_apps: S.screenIgnoredApps,
   preferences: S.preferences,

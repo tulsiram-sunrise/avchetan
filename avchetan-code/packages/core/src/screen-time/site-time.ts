@@ -1,4 +1,4 @@
-import { type ClientStore, defineSetting, type Tx } from '@avchetan/db/sqlite';
+import { type ClientStore, defineSetting, isHourRow, type Tx } from '@avchetan/db/sqlite';
 import { addDays, type LocalDate, localDateSchema, type TimeZone } from '@avchetan/shared';
 import { z } from 'zod';
 import { splitIntoHours } from './hours';
@@ -80,7 +80,7 @@ export async function tidySiteTime(store: ClientStore, today: LocalDate): Promis
     const buckets = await store.repos.screenTime.listBuckets(tx, from, addDays(today, 1));
     const hourOf = (row: { loggedDate: string; hour: number; app: string }) =>
       `${row.loggedDate}|${row.hour}|${appKey(row.app)}`;
-    const recorded = new Set(buckets.map(hourOf));
+    const recorded = new Set(buckets.filter(isHourRow).map(hourOf));
     await dropSiteTime(store, tx, (row) => row.loggedDate < from || !recorded.has(hourOf(row)));
   });
 }

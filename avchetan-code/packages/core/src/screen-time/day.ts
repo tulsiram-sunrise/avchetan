@@ -1,7 +1,6 @@
-import type { FocusBlock, ScreenBucket } from '@avchetan/db/sqlite';
+import { type FocusBlock, isHourRow, latePartsOf, type ScreenTimeRow } from '@avchetan/db/sqlite';
 import { addDays, type LocalDate, type TimeZone } from '@avchetan/shared';
 import { screenDurationText } from './duration';
-import { LATE_FROM_HOUR, NIGHT_ENDS_HOUR } from './hours';
 import { isPhoneApp } from './phone-apps';
 import { appKey } from './sessions';
 import { addToSplit, type DeviceSplit, type ScreenHour, screenHours } from './split';
@@ -45,6 +44,8 @@ export type DayScreenTime = {
   /** The same total, the PCs' and the phone's part. */
   devices: DeviceSplit;
   hours: ScreenHour[];
+  /** Some of the day is folded (ADR-0043), so `hours` doesn't have all of it: show no bars. */
+  hoursFolded: boolean;
   /** Projects by time, most first, then *No project*. */
   projects: ScreenProjectTime[];
   focusBlocks: ScreenFocusBlock[];
@@ -58,12 +59,12 @@ function byTime<T extends { activeSec: number }>(a: T, b: T): number {
 
 /**
  * Adds up a day's buckets from every device. `buckets` may include the next day's: only its
- * hours before 04:00 count, as this day's late time. `loggedActivityIds` are the live activities
+ * time before 04:00 counts, as this day's late time. `loggedActivityIds` are the live activities
  * that blocks were logged as.
  */
 export function summarizeScreenDay(
   day: LocalDate,
-  buckets: readonly ScreenBucket[],
+  buckets: readonly ScreenTimeRow[],
   blocks: readonly FocusBlock[],
   loggedActivityIds: ReadonlySet<string>,
 ): DayScreenTime {
@@ -77,11 +78,10 @@ export function summarizeScreenDay(
   let totalSec = 0;
   let lateSec = 0;
   for (const bucket of buckets) {
-    const tonight =
-      (bucket.loggedDate === day && bucket.hour >= LATE_FROM_HOUR) ||
-      (bucket.loggedDate === nextDay && bucket.hour < NIGHT_ENDS_HOUR);
-    if (tonight) lateSec += bucket.activeSec;
+    const late = latePartsOf(bucket);
+    if (bucket.loggedDate === nextDay) lateSec += late.morningSec;
     if (bucket.loggedDate !== day) continue;
+    lateSec += late.eveningSec;
     totalSec += bucket.activeSec;
     addToSplit(devices, bucket);
     const project = projects.get(bucket.projectId) ?? { activeSec: 0, apps: new Map() };
@@ -119,7 +119,8 @@ export function summarizeScreenDay(
   return {
     totalSec,
     devices,
-    hours: screenHours(today),
+    hours: screenHours(today.filter(isHourRow)),
+    hoursFolded: !today.every(isHourRow),
     projects: ordered,
     focusBlocks: blocks
       .filter((block) => block.loggedDate === day)

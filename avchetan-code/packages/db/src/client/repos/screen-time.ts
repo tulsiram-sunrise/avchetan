@@ -9,6 +9,7 @@ import {
   updateSynced,
   upsertSynced,
 } from '../synced';
+import { screenTimeFold } from './screen-time-fold';
 import { deleteBuckets, screenTimeForget } from './screen-time-forget';
 import { findUnassigned, screenTimeReads } from './screen-time-reads';
 import {
@@ -32,10 +33,15 @@ export {
   type FocusBlockFields,
   focusBlockFieldsSchema,
   focusBlockId,
+  isHourRow,
+  latePartsOf,
   type ScreenBucket,
+  type ScreenDay,
   type ScreenIgnoredApp,
   type ScreenTimeAdd,
+  type ScreenTimeRow,
   screenBucketId,
+  screenDayId,
   screenIgnoredAppId,
   screenTimeAddSchema,
   type UnassignedRange,
@@ -209,5 +215,6 @@ export function screenTimeRepo(deps: RepoDeps) {
 
     ...screenTimeReads(),
     ...screenTimeForget(deps),
+    ...screenTimeFold(deps),
   };
 }

@@ -1,4 +1,4 @@
-import { recheckOlderEntriesOnce } from '@avchetan/core';
+import { recheckOlderEntriesOnce, startScreenTimeFolding } from '@avchetan/core';
 import { startRoutineDays } from '@avchetan/db/sqlite';
 import { createLogger, localDate, toAppError } from '@avchetan/shared';
 import { enable } from '@tauri-apps/plugin-autostart';
@@ -139,6 +139,13 @@ void bootstrap(
       scheduler: services.platform.scheduler,
       today: () => localDate(services.store.clock.now(), services.timeZone.current()),
       onMade: () => void announce(services.store, services.platform),
+    });
+    // Hours older than 90 days become days (ADR-0043), with screen time off too.
+    startScreenTimeFolding({
+      store: services.store,
+      scheduler: services.platform.scheduler,
+      today: () => localDate(services.store.clock.now(), services.timeZone.current()),
+      onFolded: () => void announce(services.store, services.platform),
     });
     // Task reminders, when this PC is set to ring (product/tasks-routines-reminders.md §7).
     startReminders(

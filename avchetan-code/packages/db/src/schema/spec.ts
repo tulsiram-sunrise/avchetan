@@ -221,6 +221,26 @@ export const TABLES = {
     /** The longest unbroken visit inside this hour; a write keeps the larger value. */
     max_streak_sec: req('int'),
   }),
+  /**
+   * One app, project and name on a day more than 90 days ago, folded from its hours by the device
+   * that recorded them (ADR-0043). ID = derivedId('screen_day', device_id, logged_date, app in
+   * lower case, project_id or 'none', context_name in lower case if any).
+   */
+  screen_days: synced({
+    device_id: req('text'),
+    logged_date: req('local_date'),
+    app: req('text'),
+    app_name: req('text'),
+    project_id: opt('uuid'),
+    context_name: opt('text'),
+    tag_paths: req('json'),
+    active_sec: req('int'),
+    /** Of `active_sec`: from 23:00, and before 04:00 (the night before's late time). */
+    evening_sec: req('int'),
+    morning_sec: req('int'),
+    switch_count: req('int'),
+    max_streak_sec: req('int'),
+  }),
   /** A stretch of 25+ minutes on one project or app (ADR-0038). ID = derivedId('focus_block', device_id, started_at). */
   focus_blocks: synced({
     device_id: req('text'),

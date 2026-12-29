@@ -20,7 +20,7 @@ describe('backgroundPlan', () => {
   });
 
   it('lets screen time wait for the hourly pull, but nothing else', () => {
-    const tables = ['screen_buckets', 'app_icons', 'raw_logs', 'tasks'];
+    const tables = ['screen_buckets', 'screen_days', 'app_icons', 'raw_logs', 'tasks'];
     expect(tables.filter((tableName) => isWorthSyncingFor({ tableName }))).toEqual([
       'raw_logs',
       'tasks',

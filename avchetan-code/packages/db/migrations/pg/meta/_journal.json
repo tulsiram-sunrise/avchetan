@@ -162,6 +162,13 @@
       "when": 1798533651162,
       "tag": "0022_screen_time_purge",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798536440153,
+      "tag": "0023_screen_days",
+      "breakpoints": true
     }
   ]
 }

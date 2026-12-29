@@ -3,6 +3,7 @@ import {
   deviceSplitText,
   displayAppName,
   focusTimesText,
+  HOURS_KEPT_TEXT,
   type ScreenFocusBlock,
   screenDurationText,
 } from '@avchetan/core';
@@ -78,7 +79,11 @@ function ScreenTimeDetails(props: { day: string; today: string; data: DayScreenT
 
   return (
     <div className={`${panelClass} [&>*]:px-4 [&>*]:py-2`}>
-      <ScreenTimeHours hours={data.hours} devices={data.devices} />
+      {data.hoursFolded ? (
+        <p className="text-sm text-ink-muted">{HOURS_KEPT_TEXT}</p>
+      ) : (
+        <ScreenTimeHours hours={data.hours} devices={data.devices} />
+      )}
       <ul className="flex flex-col gap-1">
         {data.projects.map((project) => (
           <ProjectRow

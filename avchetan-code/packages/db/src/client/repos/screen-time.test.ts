@@ -453,8 +453,6 @@ describe('screenTime sums', () => {
     const days = await store.repos.screenTime.dailyTotals(store.db, {
       from: '2026-12-18',
       to: '2026-12-19',
-      eveningFrom: 23,
-      morningUntil: 4,
     });
 
     expect(days).toEqual([

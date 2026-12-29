@@ -102,7 +102,7 @@ It is never a permanent beacon. The outline's *after a failed sync* is gone, bec
 
 A deleted row stays as a blanked marker so the deletion reaches every device, and today it stays for good. Folding deletes about ten rows for each one it writes, so without a purge it would make the database bigger. Details in [ADR-0043](../decisions/0043-folding-and-purging-screen-time.md).
 
-- **Only screen time** (`screen_buckets`, `focus_blocks`). Deleted entries, tasks and everything else keep their markers.
+- **Only screen time** (`screen_buckets`, `screen_days`, `focus_blocks`). Deleted entries, tasks and everything else keep their markers.
 - **The hub removes a marker** once it is 30 days old **and** every paired device has pulled past it. Devices then remove their own copy.
 - **A device that doesn't sync holds the purge back**, for as long as it takes. After 90 days the Devices list says *Hasn't synced for 90 days. Remove it if you no longer use it.*; removing it lets the purge go on.
 - **Standalone** has nobody to wait for, so the 30 days are enough.
@@ -113,6 +113,8 @@ A deleted row stays as a blanked marker so the deletion reaches every device, an
 - **Late time keeps two numbers**, the evening (from 23:00) and the early morning (until 04:00). One number wouldn't do: a night's late time is one day's evening plus the next day's morning.
 - **What stays the same:** totals, apps, projects, names, late time, trends, patterns, a project's total, focus blocks.
 - **What goes:** the hour bars. An older day's card says *Hours are kept for 90 days*.
+- **It runs with screen time off too,** as the old hours are still there. A device that syncs folds only within a day of its last pull ([why](../decisions/0043-folding-and-purging-screen-time.md)).
+- **A day only partly folded** (the PC's is, the phone's not yet) shows the line too, not half the bars.
 - **A PC or phone no longer in use** never folds its own days; they stay hourly and correct.
 - The oldest screen time is from December 2026, so the first folding happens in March 2027.
 
@@ -141,7 +143,7 @@ One PR per step, merged before the next.
 **v0.10.2** (and, added 2026-12-28, a small PR first: **Undo** and **Restore** for archived categories, as projects got in v0.10.1)
 1. ✅ (2026-12-29) **ADR-0043, the purge on the hub:** the worker (`purge-screen-time.ts`), what the pull reports (`purgedBefore`, `purgedThrough`), the Devices list's line; property tests with several devices.
 2. ✅ (2026-12-29) **The purge on devices** (`packages/db/src/client/purge.ts`): clearing their own markers, Standalone, and a removed device that pairs again.
-3. **Folding:** the `screen_days` table, folding a few days at a time, every reader of old days, the card's line.
+3. ✅ (2026-12-29) **Folding:** the `screen_days` table, folding five days a minute until none is left and then once a day (`fold.ts` in core, `screen-time-fold.ts` in db), every reader of old days, the card's line; property tests that nothing the app says changes, and with several devices.
 4. **The guide, a review, test build and release**, tried on a copy of a real database with made-up dates.
 
 ## Not in these releases

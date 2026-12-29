@@ -37,7 +37,7 @@ You are a senior code reviewer for **Avchetan**, an offline-first daily logger a
 ### Avchetan conventions (from CLAUDE.md — violations are usually Critical)
 - **Capture never waits on the network:** nothing on the capture path `await`s a fetch, LLM call, or sync.
 - **Synced-table writes go through the repository layer** (bump `updated_at`/`updated_by_device` and enqueue the outbox in the same transaction). Raw SQL writes to synced tables from app code are a bug. No raw SQL in the apps at all; settings only through `defineSetting`; no transaction held across a network call.
-- **No hard deletes on synced tables;** set `deleted_at`. The one exception is the purge of already deleted `screen_buckets` and `focus_blocks` rows (ADR-0043: `apps/server/src/sync/purge-screen-time.ts`, `packages/db/src/client/purge.ts`); any other `DELETE` on a synced table is a bug. Non-sync reads filter `deleted_at IS NULL`.
+- **No hard deletes on synced tables;** set `deleted_at`. The one exception is the purge of already deleted `screen_buckets`, `screen_days` and `focus_blocks` rows (ADR-0043: `apps/server/src/sync/purge-screen-time.ts`, `packages/db/src/client/purge.ts`); any other `DELETE` on a synced table is a bug. Non-sync reads filter `deleted_at IS NULL`.
 - **IDs:** `newId()` (UUIDv7) for new rows, `derivedId()` (UUIDv5) for derived rows so retries converge.
 - **Time:** persisted timestamps come from `clock.now()` as UTC ISO-8601 with ms; calendar dates are local `YYYY-MM-DD`. Flag any `Date.now()` used for persisted values (`pnpm standards:check` catches `new Date()` with no argument; `Date.now()` is fine for durations).
 - **No vendor LLM code outside `packages/core`; no hard-coded model IDs** (only settings and `packages/core/src/models/presets.json`).

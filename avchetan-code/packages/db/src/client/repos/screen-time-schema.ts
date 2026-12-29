@@ -1,11 +1,23 @@
 import { derivedId, isUtcInstant, isValidLocalDate, ValidationError } from '@avchetan/shared';
 import { z } from 'zod';
-import type { focusBlocks, screenBuckets, screenIgnoredApps } from '../../schema/sqlite/tables';
+import { LATE_FROM_HOUR, NIGHT_ENDS_HOUR } from '../../schema/late-hours';
+import type {
+  focusBlocks,
+  screenBuckets,
+  screenDays,
+  screenIgnoredApps,
+} from '../../schema/sqlite/tables';
 import type { Row } from '../synced';
 
 /** Screen time's rows, what a write may hold, and the IDs that make writes converge (screen-time.ts). */
 
 export type ScreenBucket = Row<typeof screenBuckets>;
+export type ScreenDay = Row<typeof screenDays>;
+/**
+ * One app's time as readers get it: an hour's, or a folded day's, whose `hour` is null and which
+ * says how much of it was late (ADR-0043).
+ */
+export type ScreenTimeRow = ScreenBucket | (ScreenDay & { hour: null });
 export type FocusBlock = Row<typeof focusBlocks>;
 export type ScreenIgnoredApp = Row<typeof screenIgnoredApps>;
 
@@ -82,6 +94,36 @@ export const screenBucketId = (
     ? derivedId('screen_bucket', deviceId, loggedDate, hour, appKey(app), projectId ?? 'none', name)
     : derivedId('screen_bucket', deviceId, loggedDate, hour, appKey(app), projectId ?? 'none');
 };
+
+export const screenDayId = (
+  deviceId: string,
+  loggedDate: string,
+  app: string,
+  projectId: string | null,
+  contextName: string | null,
+) => {
+  const name = contextName?.trim().toLowerCase();
+  return derivedId(
+    'screen_day',
+    deviceId,
+    loggedDate,
+    appKey(app),
+    projectId ?? 'none',
+    ...(name ? [name] : []),
+  );
+};
+
+/** Whether a row is an hour's, not a folded day's. */
+export const isHourRow = (row: ScreenTimeRow): row is ScreenBucket => row.hour !== null;
+
+/** How much of a row's time was from 23:00, and before 04:00. */
+export function latePartsOf(row: ScreenTimeRow): { eveningSec: number; morningSec: number } {
+  if (row.hour === null) return { eveningSec: row.eveningSec, morningSec: row.morningSec };
+  return {
+    eveningSec: row.hour >= LATE_FROM_HOUR ? row.activeSec : 0,
+    morningSec: row.hour < NIGHT_ENDS_HOUR ? row.activeSec : 0,
+  };
+}
 
 export const focusBlockId = (deviceId: string, startedAt: string) =>
   derivedId('focus_block', deviceId, startedAt);

@@ -4,6 +4,7 @@ import {
   type DeviceDeps,
   type PendingProcessor,
   recheckOlderEntriesOnce,
+  startScreenTimeFolding,
   type UndoStack,
   type UsageRecorder,
 } from '@avchetan/core';
@@ -76,6 +77,13 @@ async function openAppServices(platform: Platform): Promise<AppServices> {
       refreshAll();
       void scheduleNotifications(store);
     },
+  });
+  // This phone's hours older than 90 days become days (ADR-0043).
+  startScreenTimeFolding({
+    store,
+    scheduler: platform.scheduler,
+    today: () => localDate(store.clock.now(), appTimeZone()),
+    onFolded: refreshAll,
   });
   return {
     platform,
