@@ -1,6 +1,6 @@
 # Screen time goals, unlogged time, browser help, Find my PC, and folding old hours (v0.10.1, v0.10.2)
 
-**Status:** v0.10.1 (§1–4) complete, released 2026-12-28 ([v0.10.1](https://github.com/tulsiram-sunrise/avchetan/releases/tag/v0.10.1)); v0.10.2 (§5–6) is next. Planned in detail 2026-12-27 ([R46](../open-questions.md#resolved)), building on [R34](../open-questions.md#resolved) and [R45](../open-questions.md#resolved). Roadmap: [v0.10.1](../roadmap.md#v0101--screen-time-goals-and-find-my-pc) and [v0.10.2](../roadmap.md#v0102--folding-old-screen-time). Architecture: [ADR-0042](../decisions/0042-screen-goals-synced-table.md) (goals), [ADR-0043](../decisions/0043-folding-and-purging-screen-time.md) (folding and the purge). Screen time itself: [v0.8.0](screen-time.md), [v0.8.1](screen-time-projects.md), [v0.10.0](phone-screen-time.md).
+**Status:** v0.10.1 (§1–4) complete, released 2026-12-28 ([v0.10.1](https://github.com/tulsiram-sunrise/avchetan/releases/tag/v0.10.1)); v0.10.2 (§5–6) complete, released 2026-12-29 ([v0.10.2](https://github.com/tulsiram-sunrise/avchetan/releases/tag/v0.10.2)). Planned in detail 2026-12-27 ([R46](../open-questions.md#resolved)), building on [R34](../open-questions.md#resolved) and [R45](../open-questions.md#resolved). Roadmap: [v0.10.1](../roadmap.md#v0101--screen-time-goals-and-find-my-pc) and [v0.10.2](../roadmap.md#v0102--folding-old-screen-time). Architecture: [ADR-0042](../decisions/0042-screen-goals-synced-table.md) (goals), [ADR-0043](../decisions/0043-folding-and-purging-screen-time.md) (folding and the purge). Screen time itself: [v0.8.0](screen-time.md), [v0.8.1](screen-time-projects.md), [v0.10.0](phone-screen-time.md).
 
 ## Why
 
@@ -144,7 +144,7 @@ One PR per step, merged before the next.
 1. ✅ (2026-12-29) **ADR-0043, the purge on the hub:** the worker (`purge-screen-time.ts`), what the pull reports (`purgedBefore`, `purgedThrough`), the Devices list's line; property tests with several devices.
 2. ✅ (2026-12-29) **The purge on devices** (`packages/db/src/client/purge.ts`): clearing their own markers, Standalone, and a removed device that pairs again.
 3. ✅ (2026-12-29) **Folding:** the `screen_days` table, folding five days a minute until none is left and then once a day (`fold.ts` in core, `screen-time-fold.ts` in db), every reader of old days, the card's line; property tests that nothing the app says changes, and with several devices.
-4. **The guide, a review, test build and release.** Measured on made-up data (a hub, a PC and a phone, 200 days of screen time, 2026-12-29): folding the 107 old days took about a second on each device, at most 50 ms at a time; after the purge, 22,214 hourly rows were 10,093 and 1,526 days, with the same totals, late time and trends.
+4. ✅ (2026-12-29) **The guide, a review, test build and release** (version 0.10.2; test build 1 is Release run 52498762824, tried on the PC and the phone). Measured on made-up data (a hub, a PC and a phone, 200 days of screen time, 2026-12-29): folding the 107 old days took about a second on each device, at most 50 ms at a time; after the purge, 22,214 hourly rows were 10,093 and 1,526 days, with the same totals, late time and trends.
 
 ## Not in these releases
 
