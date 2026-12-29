@@ -38,7 +38,7 @@ A deliberate exception is written down with its reason, next to the check: `exce
 These need judgement, so the `code-reviewer` agent checks them:
 
 - Capture never awaits the network; no transaction is held across a network call.
-- Synced tables are written only through repositories; no hard deletes; every read uses `live()`; no raw SQL in the apps; settings only through `defineSetting`.
+- Synced tables are written only through repositories; no hard deletes (except the purge of already deleted screen time, [ADR-0043](../decisions/0043-folding-and-purging-screen-time.md)); every read uses `live()`; no raw SQL in the apps; settings only through `defineSetting`.
 - `newId()` for new rows, `derivedId()` for rows derived from others.
 - `Date.now()` only for durations, never for a stored value.
 - Zod at every boundary (LLM output, sync, HTTP, settings, env, IPC); types inferred, not written twice.

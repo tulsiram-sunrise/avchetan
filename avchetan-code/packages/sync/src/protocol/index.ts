@@ -41,6 +41,13 @@ export {
 } from './hub-key-proof';
 export { pairAgainProof, pairAgainProofMatches } from './pair-again-proof';
 export {
+  MAX_PULL_LIMIT,
+  type PullRequest,
+  type PullResponse,
+  pullRequestSchema,
+  pullResponseSchema,
+} from './pull';
+export {
   openRecoveryCopy,
   type RecoveryCopyIds,
   recoveryCopySchema,
@@ -74,7 +81,6 @@ export {
 export const PROTOCOL_VERSION = 2;
 export const MAX_PUSH_CHANGES = 500;
 export const MAX_PUSH_BYTES = 2 * 1024 * 1024;
-export const MAX_PULL_LIMIT = 500;
 /** A pushed row may be this far ahead of the server's clock. */
 export const MAX_CLOCK_SKEW_MS = 5 * 60_000;
 
@@ -203,24 +209,6 @@ export const pushResponseSchema = z.object({
   serverTime: instant,
 });
 export type PushResponse = z.infer<typeof pushResponseSchema>;
-
-/** Sealed in the body, so the cursor doesn't show in the URL. */
-export const pullRequestSchema = z.object({
-  cursor: z.int().min(0).default(0),
-  limit: z.int().min(1).max(MAX_PULL_LIMIT).default(MAX_PULL_LIMIT),
-});
-export type PullRequest = z.input<typeof pullRequestSchema>;
-
-export const pullResponseSchema = z.object({
-  changes: z.array(
-    z.object({ table: z.string(), row: z.record(z.string(), z.unknown()), seq: z.int() }),
-  ),
-  nextCursor: z.int(),
-  hasMore: z.boolean(),
-  /** Changes after this page, for a long first download's progress. Older servers leave it out. */
-  remaining: z.int().min(0).optional(),
-});
-export type PullResponse = z.infer<typeof pullResponseSchema>;
 
 export const MAX_SEARCH_RESULTS = 15;
 

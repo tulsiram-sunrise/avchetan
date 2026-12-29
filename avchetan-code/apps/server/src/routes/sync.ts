@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type { AppDeps, AppEnv } from '../app';
 import { applyPush } from '../sync/apply-push';
+import { loadScreenTimePurged } from '../sync/purge-screen-time';
 import { readPull } from '../sync/read-pull';
 import { readBody } from './read-body';
 
@@ -17,7 +18,7 @@ const deletes = (changes: readonly { row: unknown }[]) =>
   changes.filter(({ row }) => typeof (row as { deletedAt?: unknown })?.deletedAt === 'string')
     .length;
 
-export function syncRoutes({ db, clock, onPush }: AppDeps) {
+export function syncRoutes({ db, clock, identity, onPush }: AppDeps) {
   return new Hono<AppEnv>()
     .post('/sync/push', async (c) => {
       const { changes } = readBody(c, pushRequestSchema);
@@ -32,11 +33,11 @@ export function syncRoutes({ db, clock, onPush }: AppDeps) {
     .post('/sync/pull', async (c) => {
       const { cursor, limit } = readBody(c, pullRequestSchema);
       const page = await readPull(db, cursor, limit);
-      // Asking from a cursor proves the device holds everything up to it (the janitor needs this).
+      // Asking from a cursor proves the device holds everything up to it (the purge needs this).
       await db
         .update(devices)
         .set({ lastPullCursor: cursor, lastSeenAt: clock.now() })
         .where(eq(devices.id, c.get('deviceId')));
-      return c.json(page);
+      return c.json({ ...page, ...(await loadScreenTimePurged(db, identity.serverId)) });
     });
 }

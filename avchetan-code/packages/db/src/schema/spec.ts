@@ -396,6 +396,8 @@ export const TABLES = {
       data_epoch: opt('uuid'),
       hub_public_key: opt('text'),
       recovery_recipient: opt('text'),
+      screen_purged_before: opt('instant'),
+      screen_purged_through: opt('bigint'),
       created_at: req('instant'),
     },
   },

@@ -1,5 +1,5 @@
 import type { BriefRunner } from '@avchetan/core';
-import { createLogger, TimerScheduler } from '@avchetan/shared';
+import { type Clock, createLogger, type Loop, TimerScheduler } from '@avchetan/shared';
 import { MAX_SEARCH_RESULTS } from '@avchetan/sync/protocol';
 import type { Hono } from 'hono';
 import { createHubAsk, type HubAsk } from '../ask/hub-ask';
@@ -11,6 +11,7 @@ import { searchLogs } from '../embeddings/search';
 import type { ServerEnv } from '../env';
 import { openServerDevice, type ServerDevice } from '../fallback/server-device';
 import type { HubKey } from '../hub-key';
+import { createScreenTimePurge, retireServerDevice } from '../sync/purge-screen-time';
 import type { ServerModels } from './models';
 
 const log = createLogger('server');
@@ -22,6 +23,7 @@ export type Workers = {
   ask: HubAsk | null;
   brief: HubBrief | null;
   briefRunner: BriefRunner | null;
+  purge: Loop | null;
 };
 
 export const noWorkers = (): Workers => ({
@@ -30,6 +32,7 @@ export const noWorkers = (): Workers => ({
   ask: null,
   brief: null,
   briefRunner: null,
+  purge: null,
 });
 
 type StartDeps = {
@@ -37,12 +40,22 @@ type StartDeps = {
   db: ServerDb;
   identity: ServerIdentity;
   hubKey: HubKey;
+  clock: Clock;
   models: ServerModels;
   /** The server's device syncs through the app itself, without the network. */
   app: Pick<Hono, 'fetch'>;
 };
 
-/** Starts the server's device (organizing, answers, the brief) and the embedder into `workers`. */
+/** The daily purge of deleted screen time, which waits for the server's own device only if it runs. */
+async function startPurge(workers: Workers, { db, identity, clock }: StartDeps): Promise<void> {
+  const { serverId } = identity;
+  if (!workers.device) await retireServerDevice(db, serverId, clock.now());
+  workers.purge = createScreenTimePurge({ db, serverId, clock, scheduler: new TimerScheduler() });
+  workers.purge.start();
+  void workers.purge.wake();
+}
+
+/** Starts the server's device (organizing, answers, the brief), the purge and the embedder into `workers`. */
 export async function startWorkers(workers: Workers, deps: StartDeps): Promise<void> {
   const { env, db, identity, hubKey, models, app } = deps;
   const { analysis, organizing, search, embedding, resolveEmbedding, llm } = models;
@@ -97,6 +110,7 @@ export async function startWorkers(workers: Workers, deps: StartDeps): Promise<v
       brief.runner.start();
     }
   }
+  await startPurge(workers, deps);
 
   if (embedding && resolveEmbedding) {
     workers.embedder = createEmbedder({
@@ -112,6 +126,7 @@ export async function startWorkers(workers: Workers, deps: StartDeps): Promise<v
 }
 
 export function stopWorkers(workers: Workers): void {
+  workers.purge?.stop();
   workers.briefRunner?.stop();
   workers.device?.stop();
   workers.embedder?.stop();

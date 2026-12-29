@@ -443,6 +443,10 @@ export const serverMeta = pgTable('server_meta', {
   hubPublicKey: text('hub_public_key'),
   /** The recovery key's public half (`age1pq1…`, ADR-0036), set by the first device that has one. */
   recoveryRecipient: text('recovery_recipient'),
+  /** The purge of deleted screen time (ADR-0043): its last run left no deletion older than this. */
+  screenPurgedBefore: instant('screen_purged_before'),
+  /** The highest `server_seq` ever purged: a device whose cursor is below it may have missed one. */
+  screenPurgedThrough: bigint('screen_purged_through', { mode: 'number' }),
   createdAt: instant('created_at').notNull().defaultNow(),
 }).enableRLS();
 

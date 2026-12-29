@@ -15,6 +15,10 @@ const PLATFORM: Record<DevicePlatform, string> = {
   server: 'Server',
 };
 
+/** After this long without a sync, the list says so: the device holds back the purge (ADR-0043). */
+const SILENT_AFTER_DAYS = 90;
+const DAY_MS = 86_400_000;
+
 type Device = {
   id: string;
   name: string;
@@ -23,6 +27,10 @@ type Device = {
   createdAt: string;
   paired: boolean;
 };
+
+/** Not synced for 90 days: since it last did, or since it paired when it never has. */
+const isSilent = (device: Device, nowMs: number) =>
+  nowMs - Date.parse(device.lastSeenAt ?? device.createdAt) >= SILENT_AFTER_DAYS * DAY_MS;
 
 function DeviceRow(props: {
   device: Device;
@@ -57,6 +65,11 @@ function DeviceRow(props: {
               ? `last synced ${formatAgo(device.lastSeenAt, now)}`
               : 'not synced yet'}
           </div>
+          {!isThisPc && isSilent(device, now) ? (
+            <p className="mt-1 text-xs">
+              Hasn’t synced for {SILENT_AFTER_DAYS} days. Remove it if you no longer use it.
+            </p>
+          ) : null}
         </div>
         {isThisPc || confirming ? null : (
           <QuietButton label={`Remove ${device.name}`} onClick={() => setConfirming(true)}>
