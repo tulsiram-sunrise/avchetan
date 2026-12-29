@@ -1,6 +1,6 @@
 # 0043 — Old screen time is folded into days, and its deleted rows are purged once every device has them
 
-- **Status:** Accepted (decided 2026-12-27, [R46](../open-questions.md#resolved); to be built in [v0.10.2](../roadmap.md#v0102--folding-old-screen-time))
+- **Status:** Accepted (decided 2026-12-27, [R46](../open-questions.md#resolved); built in [v0.10.2](../roadmap.md#v0102--folding-old-screen-time))
 - **Date:** 2026-12-27
 - **Builds on:** [ADR-0005](0005-server-cursor-and-tombstones.md) (tombstones, a purge never built), [ADR-0025](0025-server-data-epoch.md), [ADR-0038](0038-screen-time-hourly-buckets.md), [screen time goals §5–6](../product/screen-time-goals.md#5-the-purge-v0102)
 

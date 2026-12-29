@@ -55,6 +55,14 @@ To install a new version:
 
 Update every device that syncs together to the same version. Your version is shown in **Settings → General → About** on Windows and at the bottom of **More** and in **More → About** on Android (from v0.9.0, the last tab: **More**, **All** or **Library**).
 
+### Updating to v0.10.2
+
+Nothing needs pairing again. New: screen time older than 90 days takes about half the space on your devices and hub, because [each app's hours become one total per day](screen-time.md#the-screen-time-card-on-today), and [deleted screen time](privacy.md#screen-time) is removed for good. Totals, late time and trends stay the same. An archived category can be [restored](capture-on-windows.md#see-what-was-organized). Update in this order:
+
+1. **The hub first**, if it runs in Docker or on your cloud server (pull the new image or deploy again). A hub on the PC's desktop app updates with it. A hub on v0.10.1 or older doesn't know the daily totals: the device keeps them, shows *… changes wait for your hub. Update your hub.*, and sends them as soon as the hub is updated. Until then your other devices don't show those old days.
+2. **Then each device.** A device still on v0.10.1 keeps syncing, but days older than 90 days look empty there until you update it. Nothing is lost.
+3. **Look at your devices:** on a PC, **Settings → Hub & sync → Sync → Devices** now says when a device hasn't synced for 90 days. [Remove it](pair-your-phone.md) if you no longer use it.
+
 ### Updating to v0.10.1
 
 Nothing needs pairing again, and nothing changes until you use it. New: [goals for your screen time](screen-time.md#goals), [time you didn't log](daily-brief.md) under the daily brief, [help with browser time](screen-time.md#browser-time) on the PC, and [Find my PC over Bluetooth](setup-home-hub.md#let-your-phone-find-the-pc-over-bluetooth). With the [app lock](app-lock.md) on, reminders no longer name the task or the chores. Update in this order:
