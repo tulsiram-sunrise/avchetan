@@ -41,6 +41,8 @@ The project started from an original discussion and first specification that are
 | [product/screen-time-projects.md](product/screen-time-projects.md) | Screen time (v0.8.1): telling projects apart: the most specific match wins, recognition words, a project name per hour from editors and design tools, apps that follow your project, Assign to project |
 | [product/phone-screen-time.md](product/phone-screen-time.md) | The phone's screen time (v0.10.0): recording from Android's usage events, both devices on the card, projects for phone apps, app icons, the Screen time widget, "New version available" |
 | [product/screen-time-goals.md](product/screen-time-goals.md) | Screen time goals and soft limits, unlogged time in the brief, help with browser time, Find my PC over Bluetooth (v0.10.1); folding old hours and the purge (v0.10.2) |
+| [product/teach-avchetan.md](product/teach-avchetan.md) | Teach Avchetan (v0.11.0, planned): your own commands and capture shortcuts, described in plain words and run without a model |
+| [product/hub-encryption.md](product/hub-encryption.md) | The hub's data encrypted on disk (v0.11.1, planned): the key, switching an existing hub, Docker, the security review |
 | [product/new-look.md](product/new-look.md) | New look (v0.9.0, v0.9.1): six themes and four layouts on both apps, Appearance settings, regrouped menus, `/open`, choosing a look in setup, your own colours and the extras |
 | [product/feature-audit-2026-11.md](product/feature-audit-2026-11.md) | Feature audit (November 2026, for discussion): what was tested, bugs found, gaps and ideas |
 | [product/glossary.md](product/glossary.md) | Shared vocabulary |
