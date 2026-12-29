@@ -31,6 +31,7 @@ import {
   waitingForHubCount,
 } from './outbox';
 import * as people from './people';
+import { confirmRows, dropPurged, dropUnconfirmed, noticePurge, purgeStandalone } from './purge';
 import * as queries from './queries';
 import { activitiesRepo } from './repos/activities';
 import { appIconsRepo } from './repos/app-icons';
@@ -187,6 +188,10 @@ export async function openClientStore(options: OpenClientStoreOptions) {
           });
           await dropSetAside(tx, changes);
           if (options.setAside?.length) await setAside(tx, options.setAside, clock.now());
+          await confirmRows(tx, [
+            ...changes.map(({ table, row }) => ({ table, id: row.id })),
+            ...(options.setAside ?? []),
+          ]);
           await setSyncState(tx, 'pull_cursor', String(cursor));
           // A pull of everything resumes from here if it is interrupted (sync engine).
           if (options.refill) await setSyncState(tx, 'refill_cursor', String(cursor));
@@ -196,6 +201,13 @@ export async function openClientStore(options: OpenClientStoreOptions) {
       /** Applies the set-aside rows this app can read now (after an update). */
       retrySetAside: (read: ReadRow): Promise<number> => write((tx) => retrySetAside(tx, read)),
       setAsideCount: () => setAsideCount(database.db),
+      /** The purge of deleted screen time (ADR-0043); each returns how many rows went. */
+      dropPurged: (purgedBefore: string) => database.write((tx) => dropPurged(tx, purgedBefore)),
+      purgeStandalone: () => database.write((tx) => purgeStandalone(tx, clock.now())),
+      dropUnconfirmed: () => database.write((tx) => dropUnconfirmed(tx)),
+      /** Whether this device missed purged deletions, and must pull everything again. */
+      noticePurge: (purgedThrough: number, held: number) =>
+        database.write((tx) => noticePurge(tx, purgedThrough, held)),
       /**
        * Several sync state values in one transaction, with every row queued again first when
        * `requeue` is set: moving to another server, or to the same one after its data went

@@ -136,6 +136,8 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
         pull_cursor: '0',
         // A pull of everything under way was from the old server or epoch: start it again.
         refill_cursor: '',
+        // Counted in the old server's sequence (ADR-0043).
+        screen_purged_through: '',
         [REGISTRATION]: '',
       },
       { requeue: !!previous },
@@ -246,6 +248,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     const urls = await loadServerUrls(store);
     if (urls.length === 0) {
       await report('not_configured');
+      await store.sync.purgeStandalone();
       return 'idle';
     }
     const credentials = await loadCredentials(store, secrets);

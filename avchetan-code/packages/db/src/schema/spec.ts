@@ -312,6 +312,11 @@ export const TABLES = {
       set_aside_at: req('instant'),
     },
   },
+  /** Screen time a device that missed purged deletions still has to hear of (ADR-0043). */
+  screen_catch_up: {
+    scope: 'local',
+    columns: { table_name: req('text'), record_id: req('text') },
+  },
   sync_state: {
     scope: 'local',
     columns: { key: req('text'), value: req('text') },

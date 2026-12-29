@@ -48,7 +48,7 @@ After that, a change made on one device shows on the other within about half a m
 
 ## Remove a device
 
-On a PC paired with your hub, open **Settings → Hub & sync → Sync → Devices → Show devices**. It lists every paired phone and PC, with when it paired and when it last synced. **Remove** one you no longer use, or one that was lost or stolen: the hub refuses it at once, and the other devices keep working. The removed device keeps what is on it and shows *This device was removed from your hub. Pair it again to sync.* To bring it back, pair it again ([details](troubleshooting.md#device_removed)).
+On a PC paired with your hub, open **Settings → Hub & sync → Sync → Devices → Show devices**. It lists every paired phone and PC, with when it paired and when it last synced. **Remove** one you no longer use, or one that was lost or stolen: the hub refuses it at once, and the other devices keep working. The removed device keeps what is on it and shows *This device was removed from your hub. Pair it again to sync.* To bring it back, pair it again ([details](troubleshooting.md#device_removed)). If screen time was deleted on another device while it was away, that time goes from this one too after it syncs (from v0.10.2).
 
 From v0.10.2, a device that hasn't synced for 90 days says so in the list. Nothing is wrong with your data, but the hub keeps old deleted screen time until every device has heard of the deletion, so a phone you no longer use makes it keep that for good. Remove it if you no longer use it; if you do, open Avchetan on it and let it sync.
 

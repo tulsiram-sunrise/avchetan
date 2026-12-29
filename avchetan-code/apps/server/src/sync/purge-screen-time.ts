@@ -1,3 +1,4 @@
+import { purgeCutoff } from '@avchetan/db';
 import { devices, focusBlocks, screenBuckets, serverMeta } from '@avchetan/db/pg';
 import { type Clock, createLogger, createLoop, type Loop, type Scheduler } from '@avchetan/shared';
 import type { PullResponse } from '@avchetan/sync/protocol';
@@ -10,8 +11,6 @@ import { withSyncWrite } from './with-sync-write';
 const log = createLogger('purge');
 
 const DAY_MS = 86_400_000;
-/** A deletion is kept at least this long, well past the 7 daily backups. */
-export const PURGE_AFTER_DAYS = 30;
 
 /** The only synced tables with a purge (ADR-0043); everything else keeps its tombstones. */
 const PURGED_TABLES = [screenBuckets, focusBlocks] as const;
@@ -23,7 +22,7 @@ const PURGED_TABLES = [screenBuckets, focusBlocks] as const;
  * takes. Returns how many rows went.
  */
 export function purgeScreenTime(db: ServerDb, serverId: string, now: string): Promise<number> {
-  const cutoff = new Date(Date.parse(now) - PURGE_AFTER_DAYS * DAY_MS).toISOString();
+  const cutoff = purgeCutoff(now);
   return withSyncWrite(db, async (tx) => {
     const [{ pulledByAll } = { pulledByAll: null }] = await tx
       .select({ pulledByAll: min(devices.lastPullCursor) })

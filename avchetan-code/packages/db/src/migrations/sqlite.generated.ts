@@ -150,5 +150,11 @@ export const sqliteMigrations: readonly Migration[] = [
     "statements": [
       "CREATE TABLE `screen_goals` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`updated_by_device` text NOT NULL,\n\t`deleted_at` text,\n\t`subject` text NOT NULL,\n\t`app` text,\n\t`app_name` text,\n\t`project_id` text,\n\t`devices` text NOT NULL,\n\t`direction` text NOT NULL,\n\t`minutes` integer NOT NULL,\n\t`on_card` integer DEFAULT true NOT NULL,\n\t`on_widget` integer DEFAULT true NOT NULL,\n\t`notify` integer DEFAULT false NOT NULL\n);"
     ]
+  },
+  {
+    "tag": "0015_screen_catch_up",
+    "statements": [
+      "CREATE TABLE `screen_catch_up` (\n\t`table_name` text NOT NULL,\n\t`record_id` text NOT NULL,\n\tPRIMARY KEY(`table_name`, `record_id`)\n);"
+    ]
   }
 ];
