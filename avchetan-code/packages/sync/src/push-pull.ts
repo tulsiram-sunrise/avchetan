@@ -10,7 +10,7 @@ import {
 import { createLogger, newId } from '@avchetan/shared';
 import type { createApiClient } from './api-client';
 import type { PullProgress } from './engine';
-import { isSyncedTable, MAX_PUSH_CHANGES, SYNCED_ROW_SCHEMAS } from './protocol';
+import { isSyncedTable, MAX_PUSH_CHANGES, type PullResponse, SYNCED_ROW_SCHEMAS } from './protocol';
 
 type ApiClient = ReturnType<typeof createApiClient>;
 
@@ -119,6 +119,60 @@ export async function pushOutbox(
   return { clockSkew };
 }
 
+/** Whether the hub purged deletions this device never heard of; it then pulls everything again. */
+async function missedPurge(
+  store: ClientStore,
+  { purgedThrough }: PullResponse,
+  held: number,
+): Promise<boolean> {
+  if (!purgedThrough || !(await store.sync.noticePurge(purgedThrough, held))) return false;
+  log.info('missed purged deletions, pulling everything again');
+  return true;
+}
+
+/** After the last page: what the hub no longer has goes here too (ADR-0043), then it is noted. */
+async function finishPull(
+  store: ClientStore,
+  pull: { refill: boolean; purgedBefore: string | undefined; rows: number; startedMs: number },
+): Promise<void> {
+  if (pull.refill) {
+    // Before the pull of everything counts as done, so an app closed here still does it.
+    const dropped = await store.sync.dropUnconfirmed();
+    if (dropped > 0) log.info('dropped screen time deleted elsewhere', { rows: dropped });
+    await store.sync.setState('pulled_columns', SYNCED_COLUMNS_FINGERPRINT);
+    await store.sync.setState('refill_cursor', '');
+  }
+  if (pull.purgedBefore) {
+    const purged = await store.sync.dropPurged(pull.purgedBefore);
+    if (purged > 0) log.info('purged deleted screen time', { rows: purged });
+  }
+  const fields = { rows: pull.rows, durationMs: Date.now() - pull.startedMs };
+  if (pull.refill) log.info('pulled everything', fields);
+  else log.debug('pulled', fields);
+  await store.sync.setState('last_pull_at', store.clock.now());
+}
+
+/**
+ * Where a pull starts, and `held`: the cursor up to which this device has everything.
+ *
+ * After an update that added synced columns, pull everything once and take rows of the same
+ * version too: an older app dropped the new columns when it pulled them. A new device, and one
+ * that missed purged deletions, pull everything this way too. Each resumes where it was
+ * interrupted (a lost connection, the app closed, the hub's rate limit): starting over each time,
+ * a long history never finished downloading.
+ */
+async function startOfPull(
+  store: ClientStore,
+): Promise<{ refill: boolean; held: number; from: number }> {
+  const held = Number((await store.sync.getState('pull_cursor')) || 0);
+  if ((await store.sync.getState('pulled_columns')) === SYNCED_COLUMNS_FINGERPRINT) {
+    return { refill: false, held, from: held };
+  }
+  const from = Number((await store.sync.getState('refill_cursor')) || 0);
+  log.info('pulling everything', { from });
+  return { refill: true, held, from };
+}
+
 /** Pulls every page since the cursor, or everything once after an update that added columns. */
 export async function pullChanges(
   store: ClientStore,
@@ -128,22 +182,22 @@ export async function pullChanges(
     onPullProgress?: ((progress: PullProgress | null) => void) | undefined;
   },
 ): Promise<void> {
-  // After an update that added synced columns, pull everything once and take rows of the same
-  // version too: an older app dropped the new columns when it pulled them.
-  // A new device pulls everything this way too. Either kind resumes where it was interrupted
-  // (a lost connection, the app closed, the hub's rate limit): starting over each time, a long
-  // history never finished downloading.
-  const refill = (await store.sync.getState('pulled_columns')) !== SYNCED_COLUMNS_FINGERPRINT;
-  const resumeAt = Number((await store.sync.getState('refill_cursor')) || 0);
-  if (refill) log.info('pulling everything', { from: resumeAt });
-  let cursor = refill ? resumeAt : Number((await store.sync.getState('pull_cursor')) ?? 0);
+  const { refill, held, from } = await startOfPull(store);
+  let cursor = from;
+  let purgedBefore: string | undefined;
   let done = 0;
   let setAside = 0;
   let reporting = false;
   const startedMs = Date.now();
   try {
     while (true) {
-      const { changes, nextCursor, hasMore, remaining } = await api.pull(cursor, options.pageSize);
+      const page = await api.pull(cursor, options.pageSize);
+      const { changes, nextCursor, hasMore, remaining } = page;
+      // Only the first answer tells: later the hub may purge what this pull has taken since.
+      if (purgedBefore === undefined && (await missedPurge(store, page, held))) {
+        return pullChanges(store, api, options);
+      }
+      purgedBefore = page.purgedBefore ?? '';
       const { known, unreadable } = readPage(changes);
       await store.sync.applyPage(known, nextCursor, { refill, setAside: unreadable });
       setAside += unreadable.length;
@@ -160,12 +214,5 @@ export async function pullChanges(
     if (reporting) options.onPullProgress?.(null);
   }
   if (setAside > 0) log.warn('set aside rows it could not read', { rows: setAside });
-  if (refill) {
-    await store.sync.setState('pulled_columns', SYNCED_COLUMNS_FINGERPRINT);
-    await store.sync.setState('refill_cursor', '');
-    log.info('pulled everything', { rows: done, durationMs: Date.now() - startedMs });
-  } else {
-    log.debug('pulled', { rows: done, durationMs: Date.now() - startedMs });
-  }
-  await store.sync.setState('last_pull_at', store.clock.now());
+  await finishPull(store, { refill, purgedBefore, rows: done, startedMs });
 }

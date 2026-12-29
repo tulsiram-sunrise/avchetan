@@ -32,6 +32,10 @@ export type SyncStateKey =
    * interrupted one goes on from there instead of starting over. Empty when none is under way.
    */
   | 'refill_cursor'
+  /** The hub's `purgedBefore` (Standalone: this device's own) when old deletions last went (ADR-0043). */
+  | 'screen_purged_before'
+  /** The hub's `purgedThrough` this device last checked its cursor against (ADR-0043). */
+  | 'screen_purged_through'
   /** Where the hub last said it is, as JSON `{ at, urls }` (product/tasks-routines-reminders.md §15). */
   | 'learned_urls'
   /**

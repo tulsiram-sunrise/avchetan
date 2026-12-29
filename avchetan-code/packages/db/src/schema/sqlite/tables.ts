@@ -351,6 +351,19 @@ export const syncSetAside = sqliteTable(
   (t) => [primaryKey({ columns: [t.tableName, t.recordId] })],
 );
 
+/**
+ * A device that missed purged deletions (ADR-0043): its screen time the hub has had, until a pull
+ * of everything sends each row again. What is left then was deleted, and goes.
+ */
+export const screenCatchUp = sqliteTable(
+  'screen_catch_up',
+  {
+    tableName: text('table_name').notNull(),
+    recordId: text('record_id').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.tableName, t.recordId] })],
+);
+
 export const syncState = sqliteTable('sync_state', {
   key: text('key').primaryKey(),
   value: text('value').notNull(),

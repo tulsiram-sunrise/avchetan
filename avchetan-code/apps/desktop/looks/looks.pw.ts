@@ -20,6 +20,9 @@ const LOOKS: Look[] = [
   { theme: 'journal', layout: 'icon-rail', mode: 'dark' },
 ];
 
+/** The first page of a run starts while Edge and the preview server are cold: 5 s is too short on CI. */
+const FIRST_LOAD_MS = 20_000;
+
 for (const look of LOOKS) {
   const name = [look.theme, look.layout ?? 'own-layout', look.mode].join('-');
   test(name, async ({ page }) => {
@@ -32,7 +35,9 @@ for (const look of LOOKS) {
     await page.clock.setFixedTime(new Date(NOW));
     await page.addInitScript(fakeShell);
     await page.goto('/main.html');
-    await expect(page.getByRole('region', { name: 'Entries' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Entries' })).toBeVisible({
+      timeout: FIRST_LOAD_MS,
+    });
     await expect(page.getByText('Wrote two pages of the travel journal')).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
