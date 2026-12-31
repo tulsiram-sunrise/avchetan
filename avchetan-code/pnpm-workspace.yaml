@@ -19,10 +19,12 @@ overrides:
   # A fixed cross-spawn (GHSA-ghv9-86vm-4v8m, GHSA-w3gc-668g-rf8f) inside React Native's dev
   # tools; same major. Remove when Expo requires it.
   "cross-spawn@>=7.0.0 <7.1.2": 7.1.2
-  # Fixed ws (GHSA-37g9-w4hg-h9qr, unbounded pong replies) and terser (GHSA-6jpm-p5cq-9q44) inside
+  # Fixed ws (GHSA-37g9-w4hg-h9qr, GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w,
+  # GHSA-25qv-j4h4-x525), js-yaml (GHSA-2xrw-5p2q-h55j) and terser (GHSA-6jpm-p5cq-9q44) inside
   # Expo's and Metro's tools; same majors. Remove when Expo requires them.
-  "ws@>=7.0.0 <7.5.14": 7.5.14
-  "ws@>=8.0.0 <8.23.0": 8.23.1
+  "ws@>=7.0.0 <7.5.16": 7.5.16
+  "ws@>=8.0.0 <8.23.4": 8.23.4
+  "js-yaml@>=4.0.0 <4.3.3": 4.3.3
   "terser@>=5.0.0 <5.51.3": 5.51.4
   # Fixed semver (GHSA-rfgr-cjwv-66j6, slow range parsing) inside React Native's and Babel's tools;
   # same majors. Remove when Expo requires them.
@@ -41,6 +43,8 @@ auditConfig:
     - GHSA-mrhx-c7xc-m3w5 # zod 3 in @expo/cli
     - GHSA-3g3m-2fjr-6pw4 # glob in @expo/config and others
     - GHSA-qxr8-q827-836c # glob 13 in @expo/config and others; fixed only in glob 14
+    - GHSA-ph72-6qx5-m2gq # the same glob 13; fixed only in glob 15
+    - GHSA-w4g8-mp59-hhc3 # the same glob 13; fixed only in glob 15
     - GHSA-g3hv-75wg-m249 # minimatch in glob and @expo/fingerprint
     - GHSA-c859-jr93-m5j4 # minimatch 10 escape() in glob; fixed only in minimatch 11
     - GHSA-c6wh-w8c3-cv3g # glob 13 ignore patterns with braces in @expo/config and others; fixed only in glob 14
