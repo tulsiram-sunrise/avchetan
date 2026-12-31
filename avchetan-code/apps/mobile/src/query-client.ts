@@ -24,7 +24,11 @@ export const queryClient = new QueryClient({
         ...errorFields(error),
       }),
   }),
-  defaultOptions: { queries: { retry: false } },
+  // Nothing here waits for a network: reads and saves are local (non-negotiable rule 1).
+  defaultOptions: {
+    queries: { retry: false, networkMode: 'always' },
+    mutations: { networkMode: 'always' },
+  },
 });
 
 /** Writes and the processor refresh everything: reads are cheap local queries. */
