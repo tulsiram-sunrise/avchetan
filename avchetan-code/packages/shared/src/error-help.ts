@@ -194,6 +194,10 @@ export const ERROR_HELP = {
     'hub_data_needs_recovery_key',
     'The hub’s data is locked: enter your recovery key',
   ),
+  server_settings_invalid: at(
+    'server_settings_invalid',
+    'A setting of the hub or server isn’t valid',
+  ),
   hub_data_key_invalid: at('hub_data_key_invalid', 'The key to the hub’s data is damaged'),
 
   hub_old_data_delete_failed: at('hub_old_data_delete_failed', 'Couldn’t delete that folder'),

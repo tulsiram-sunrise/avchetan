@@ -56,7 +56,7 @@ SERVER_PROFILE=cloud|hub   (reported in /v2/status; nothing else depends on it)
 SYNC_TOKEN (from v0.6.0 the setup secret), SYNC_TOKEN_FILE, HUB_SECRET_KEY (the hub's X25519 key, ADR-0035) | HUB_SECRET_KEY_FILE (made on the first start when HUB_SECRET_KEY is unset, owner-only; /secrets in Docker),
 HUB_DATA_KEY (from v0.11.1: the key of the hub's encrypted files, ADR-0045) | HUB_DATA_KEY_FILE (where the hub keeps one it made; outside PGLITE_DATA_DIR; /secrets in Docker). `node server.mjs unlock` puts a lost key back with the recovery key. Neither set: the hub's folder stays readable
 PORT=8787, BIND_HOST=0.0.0.0, LOG_LEVEL=info, PAIRING_URLS (comma-separated addresses for the pairing QR, when the server can't see its own)
-BACKUPS_ENABLED (default: on with PGlite, off with Postgres), BACKUP_DIR=./pglite-backups  (daily encrypted backups, the newest 7 kept, and who was removed: hub-access-<server ID>.json, ADR-0045). With PGlite, BACKUP_DIR, SERVER_DEVICE_FILE and every key or token file must be outside PGLITE_DATA_DIR
+BACKUPS_ENABLED (default: on with PGlite, off with Postgres), BACKUP_DIR=./pglite-backups  (daily encrypted backups, the newest 7 kept, and who was removed: hub-access-<server ID>.json, ADR-0045). With PGlite, BACKUP_DIR, SERVER_DEVICE_FILE and every key or token file must be outside PGLITE_DATA_DIR. A setting that can't be used stops the start with `server_settings_invalid`, which names it and never logs its value
 EXTRACTION_PROVIDER, EXTRACTION_MODEL, ANALYSIS_PROVIDER (hub answers questions), ANALYSIS_MODEL,
 EMBEDDING_PROVIDER, EMBEDDING_MODEL   (no EMBEDDING_DIMS: each row records its length; see retrieval.md)
 <PROVIDER>_API_KEY …, OLLAMA_BASE_URL (optional)

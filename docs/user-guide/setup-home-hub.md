@@ -23,6 +23,7 @@ No terminal is needed: Avchetan runs the hub itself and walks you through the re
    - **Ollama needs models** — click **Download them** and wait. It's a few GB.
    - **Your network is set as Public** — click **Open network settings** and set your home network to **Private**.
    - **Windows' firewall blocks phones** — click **Allow phones to connect**, then **Yes** when Windows asks.
+   - **Your hub's data isn't encrypted yet** (from v0.11.1) — save your [recovery key](backup-and-restore.md#your-recovery-key) when Avchetan shows it, then click **Encrypt now**, or leave it: it happens by itself the next time the hub starts.
    - **Tailscale** is optional, for syncing away from home ([Tailscale](remote-access-tailscale.md)).
 
 ![The running hub's checklist: every needed line ticked (Tailscale is optional), ending with A phone is paired](images/setup-home-hub-checklist.png)
@@ -51,6 +52,8 @@ Optional: **Turn on the app lock** above **Finish** locks Avchetan with Windows 
 - **Away from home?** Set up [Tailscale](remote-access-tailscale.md) (free) to sync from anywhere.
 - **The phone can't find the PC on an office or hotel network?** Turn on [Let my phone find this PC over Bluetooth](#let-your-phone-find-the-pc-over-bluetooth).
 - **Backups** of the hub run every night automatically ([details](backup-and-restore.md)).
+- **Is the data on the PC safe?** From v0.11.1 the hub encrypts its files, so a copied folder or a disk taken out of the PC shows nothing without your PC's key or your recovery key ([details](backup-and-restore.md#your-hubs-data-is-encrypted)). Anyone signed in to your Windows account can still open Avchetan: lock the PC when you leave it, and turn on the [app lock](app-lock.md).
+- **Encrypt the whole disk too,** if your PC can: Windows **Settings → Privacy & security → Device encryption**, or **BitLocker** on Windows Pro. It covers everything else on the PC. Windows gives you a recovery key of its own for that: save it as well. It isn't your Avchetan recovery key.
 - **Mixing in cloud AI:** you can still use a paid AI provider for some tasks ([AI models](ai-models.md)).
 
 ## Let your phone find the PC over Bluetooth
@@ -165,7 +168,17 @@ If you ever clicked **Cancel** when Windows asked about Node.js, Windows added a
 2. Pair your phone: [Pair your phone](pair-your-phone.md).
 3. On the phone, open **More → AI models** and set both **Who organizes your entries?** and **Who answers your questions?** to **My hub** ([AI models](ai-models.md#let-your-hub-answer-a-phones-questions)).
 
-After a restart, open PowerShell in the `avchetan\avchetan-code` folder and run `pnpm --filter @avchetan/server start:hub` again. The setup secret and the key stay the same. Your data is in `apps\server\pglite-data`, and a snapshot is saved each day in `apps\server\pglite-backups` ([Back up and restore](backup-and-restore.md)). The data isn't encrypted unless you add a line `HUB_DATA_KEY_FILE=` with a file outside `pglite-data` to the `.env` file, for example on another disk.
+After a restart, open PowerShell in the `avchetan\avchetan-code` folder and run `pnpm --filter @avchetan/server start:hub` again. The setup secret and the key stay the same. Your data is in `apps\server\pglite-data`, and a snapshot is saved each day in `apps\server\pglite-backups` ([Back up and restore](backup-and-restore.md)).
+
+### Encrypt a hub run from a terminal
+
+The hub's data isn't encrypted here until you say where to keep its key, because next to the data the key would protect nothing. From v0.11.1:
+
+1. Choose a place apart from the hub's folder, such as another disk or your own user folder.
+2. Add a line with a file name there to `apps\server\.env`, for example `HUB_DATA_KEY_FILE=C:\Users\<you>\avchetan-hub-data-key.txt`. The file doesn't have to exist: the hub makes it.
+3. Once one of your devices has your [recovery key](backup-and-restore.md#your-recovery-key), stop the hub (**Ctrl+C**) and start it again. Its log says *hub data encrypted*.
+
+Keep that file. If it is lost, your recovery key opens the data ([hub_data_needs_recovery_key](troubleshooting.md#hub_data_needs_recovery_key)).
 
 ## Run the hub on a home server instead (Docker)
 
