@@ -1,6 +1,6 @@
 # Hub-only PC (draft plan)
 
-> **Status: draft, not decided.** This is the plan for open question [Q26](../open-questions.md). Scheduled for [v0.12.0](../roadmap.md#v0120--a-hub-only-pc) on 2026-12-23 ([R34](../open-questions.md#resolved)), to be planned in detail when it starts; nothing is built yet. The answers below came from the 2026-11-08 discussion; the remaining points are still to be looked into before a decision (and its ADR) is made.
+> **Status: draft, not decided.** This is the plan for open question [Q26](../open-questions.md). Scheduled for [v0.13.0](../roadmap.md#v0130--a-hub-only-pc) on 2026-12-23 ([R34](../open-questions.md#resolved)), to be planned in detail when it starts; nothing is built yet. The answers below came from the 2026-11-08 discussion; the remaining points are still to be looked into before a decision (and its ADR) is made.
 
 A **hub-only PC** is an always-on Windows machine that runs only the [Home Hub](../architecture/deployment-modes.md#2-home-hub), so phones and other PCs keep syncing while the main PC is off. Nobody captures on it.
 
