@@ -4,7 +4,7 @@
     "apps/desktop/src-tauri/src/commands/db.rs": 412,
     "apps/desktop/src-tauri/src/hotkey.rs": 334,
     "apps/desktop/src-tauri/src/windows.rs": 314,
-    "apps/desktop/src/dock/capture-input.tsx": 365,
+    "apps/desktop/src/dock/capture-input.tsx": 348,
     "apps/desktop/src/main-window/hub-checklist.tsx": 315,
     "apps/desktop/src/main-window/people-page.tsx": 370,
     "apps/desktop/src/main-window/recovery-key.tsx": 331,
@@ -29,9 +29,9 @@
     "packages/db/src/client/repos/routines.ts": 343,
     "packages/shared/src/repeat-rule.ts": 367,
     "packages/sync/src/api-client.ts": 314,
-    "packages/sync/src/engine.ts": 340,
+    "packages/sync/src/engine.ts": 331,
     "packages/sync/src/pairing.ts": 392,
-    "packages/sync/src/protocol/index.ts": 419,
+    "packages/sync/src/protocol/index.ts": 407,
     "packages/sync/src/setup-check.ts": 322
   },
   "exceptions": {

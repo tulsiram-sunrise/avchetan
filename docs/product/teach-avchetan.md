@@ -67,12 +67,15 @@ A shortcut holds the values of one activity: title, category, metrics from the [
 | `gym was closed today` | A normal entry for the AI |
 
 - **Whole entry, plus a number** (decided 2026-12-29). Capitals and spaces around it don't matter. A number needs a metric to replace; without one, `gym 45` is a normal entry. A number the metric's checks refuse is a normal entry too.
-- **The box shows it before Enter:** *Workout · 60 min · Health*. While the app is locked, the shortcut still works but the line isn't shown. **Esc** on the line saves the text as a normal entry.
+- **The box shows it before Enter:** *Workout · Duration: 1 h · Health*. While the app is locked, the shortcut still works but the line isn't shown. **Esc** drops the shortcut: Enter then saves the text as a normal entry, and a second Esc closes the box. (Esc alone never saves, so closing the box can't log something by accident.)
 - **Still one local transaction** (non-negotiable rule 1): the entry is saved with the typed text, and its activity is written with it, through the code that applies an AI answer. The entry is marked organized, so no model reads it, and it works offline.
 - Undo deletes the entry and its activity. The activity can be edited like any other. Those edits don't become correction examples, since no model made a mistake.
+- A shortcut without a project gets the one a [window rule](window-context.md) gives, as an AI entry does. One with a private tag makes the entry private.
+- If the shortcut's activity can't be saved, the words are saved as a normal entry.
+- A newer version's one-time re-organizing of older entries skips these.
 - **Organize again** on such an entry sends it to the AI, as for any entry.
 - Changing a shortcut changes later entries only.
-- A shortcut works in the capture box on both apps. Dictation, Share to Avchetan and clipboard capture don't use it, since a stray word there is more likely.
+- A shortcut works in the capture box on both apps. Dictated text, text with a copy attached and Share to Avchetan don't use it, since a stray word there is more likely.
 
 ## 3. Teaching (PC)
 
@@ -114,7 +117,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 |---|---|
 | 1 | The `recipes` table in both dialects, the recipe schema, repository and write actions, sync tests ✅ 2026-12-31 |
 | 2 | Running commands: all steps, the preview, the second Enter, one Undo; on the PC ✅ 2026-12-31 |
-| 3 | Capture shortcuts on the PC |
+| 3 | Capture shortcuts on the PC ✅ 2026-12-31 |
 | 4 | Taught in the PC's Settings: the list and the form by hand |
 | 5 | Teaching with the AI: the prompt, `/teach`, `POST /v2/teach`, the live test with a free model |
 | 6 | The phone: running both kinds, the list |

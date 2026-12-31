@@ -493,6 +493,14 @@ export {
   NO_FILTERS,
   toSearchFilters,
 } from './search/filters';
+export { captureEntry } from './shortcuts/capture';
+export {
+  loadShortcuts,
+  matchShortcut,
+  type Shortcut,
+  type ShortcutMatch,
+  shortcutText,
+} from './shortcuts/match';
 export { TASK_GROUP_TITLES } from './tasks/task-groups';
 export {
   checkForNewVersion,

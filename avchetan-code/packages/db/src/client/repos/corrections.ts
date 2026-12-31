@@ -1,7 +1,8 @@
 import type { CorrectionTargetType } from '../../schema/enums';
-import { extractionCorrections } from '../../schema/sqlite/tables';
+import { extractionCorrections, rawLogs } from '../../schema/sqlite/tables';
 import type { Tx } from '../database';
-import type { RepoDeps } from '../synced';
+import { SHORTCUT_MODEL_PREFIX } from '../shortcut-entries';
+import { getById, type RepoDeps } from '../synced';
 
 /** The row as it was before a hand edit or delete. */
 type Corrected = {
@@ -17,8 +18,8 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stri
 
 /**
  * Keeps a field-by-field record of a correction to what the model made (ADR-0027). Client-local:
- * for export and for writing synthetic fixtures, never sent to a model. Rows the user made, and
- * changes that leave a field as it was, record nothing.
+ * for export and for writing synthetic fixtures, never sent to a model. Rows the user or
+ * their capture shortcut made, and changes that leave a field as it was, record nothing.
  */
 export async function recordCorrection(
   tx: Tx,
@@ -28,6 +29,8 @@ export async function recordCorrection(
   changes: Record<string, unknown> | 'deleted',
 ): Promise<void> {
   if (current?.origin !== 'extraction' || !current.rawLogId) return;
+  const log = await getById(tx, rawLogs, current.rawLogId);
+  if (log?.extractionModel?.startsWith(SHORTCUT_MODEL_PREFIX)) return;
   const createdAt = deps.clock.now();
   const entries =
     changes === 'deleted'

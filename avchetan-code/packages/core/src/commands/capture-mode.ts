@@ -19,7 +19,8 @@ export const CAPTURE_MODE_BADGES: Record<CaptureMode, { icon: string; label: str
 export const ASK_PREFIX = '?';
 
 /** A tag at or under a private tag makes the entry private, as at capture. */
-const isAtOrUnder = (path: string, root: string) => path === root || path.startsWith(`${root}/`);
+export const isAtOrUnder = (path: string, root: string) =>
+  path === root || path.startsWith(`${root}/`);
 
 /**
  * `privatePaths` are the tags marked private (Settings → Private tags). `/find` is a command

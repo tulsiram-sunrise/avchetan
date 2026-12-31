@@ -1,4 +1,4 @@
-import { buildCaptureInput, type DockClipboard } from '@avchetan/core';
+import { buildCaptureInput, captureEntry, type DockClipboard } from '@avchetan/core';
 import type { ClientStore, RawLog } from '@avchetan/db/sqlite';
 import { createLogger, systemTimeZone, toAppError } from '@avchetan/shared';
 import { createCaptureTimings } from './capture-timings';
@@ -32,12 +32,15 @@ export function createCaptureService(deps: CaptureServiceDeps) {
      * `window`: the window it was typed over, with the rules that matched (window-context.md).
      * `clipboard`: text attached with clipboard snap (clipboard-snap.md).
      * `spoken`: some of the text was dictated (voice-capture.md).
+     * `plain`: a normal entry even when the text is a shortcut (teach-avchetan.md §2), as
+     * dictated text and text with a copy attached always are.
      */
     async capture(
       text: string,
       window: DockWindow | null = null,
       clipboard: DockClipboard | null = null,
       spoken = false,
+      plain = false,
     ): Promise<RawLog> {
       const started = perfNow();
       const input = buildCaptureInput(text, {
@@ -45,7 +48,11 @@ export function createCaptureService(deps: CaptureServiceDeps) {
         capturedTz: timeZone(),
         ...captureOptions(window, clipboard),
       });
-      const rawLog = await deps.store.write((tx) => deps.store.repos.rawLogs.capture(tx, input));
+      const { store } = deps;
+      const rawLog =
+        plain || spoken || clipboard?.kind === 'attached'
+          ? await store.write((tx) => store.repos.rawLogs.capture(tx, input))
+          : await captureEntry(store, input);
       const durationMs = perfNow() - started;
       timings.record(durationMs);
       startAfterCapture(deps.afterCapture);

@@ -1,7 +1,5 @@
 import {
   askQuestion,
-  CAPTURE_MODE_BADGES,
-  type CaptureMode,
   type CommandSuggestion,
   captureMode,
   captureText,
@@ -22,7 +20,7 @@ import { isQuestion, questionText } from '../services/ask';
 import { commandDeps } from '../services/commands';
 import { dockKey } from '../services/dock-keys';
 import { dockState } from '../services/dock-state';
-import { DEFAULT_SUBMIT_KEY, isSubmitPress, submitHint } from '../services/submit-key';
+import { DEFAULT_SUBMIT_KEY, isSubmitPress } from '../services/submit-key';
 import { useServices } from '../services-context';
 import { type AskState, useDockStore } from '../stores/dock-store';
 import { isHidden, useLockStatus, useUnlock } from '../use-lock';
@@ -31,8 +29,10 @@ import { CaptureHints } from './capture-hints';
 import { ClipboardLine } from './clipboard-line';
 import { DOCK_LIST_ID, dockRowId } from './dock-list';
 import { findWords } from './find-results';
+import { BoxHint, ModeBadge } from './mode-badge';
 import { RECENT_SHOWN } from './recent-captures';
 import { undoStack, useCommand } from './use-command';
+import { useShortcut } from './use-shortcut';
 import type { VoiceUi } from './use-voice';
 import { MicButton, VoiceLine } from './voice-line';
 import { WindowContextLine } from './window-context-line';
@@ -95,6 +95,7 @@ export function CaptureInput(props: {
   useAutoGrow(props.inputRef, draft);
   const command = useCommand(draft, setDraft, highlight);
   const locked = isHidden(useLockStatus());
+  const shortcut = useShortcut(draft, { spoken, clipboard, locked });
   const unlock = useUnlock();
   // /lock, /unlock and /settings show nothing written before, nor does the list of commands
   // while a name is being typed; they work while locked (services/dock-state.ts).
@@ -239,6 +240,7 @@ export function CaptureInput(props: {
         window,
         clipboard,
         spoken,
+        plain: shortcut.plain,
       });
       // /undo can take it back until Avchetan restarts.
       rememberCapture(commandDeps(services, undoStack), rawLog);
@@ -273,6 +275,7 @@ export function CaptureInput(props: {
           aria-activedescendant={lit !== null ? dockRowId(lit) : undefined}
           onKeyDown={(event) => {
             if (command.active && !needsUnlock && command.onKeyDown(event)) return;
+            if (shortcut.onKeyDown(event)) return;
             if (onDockKey(event)) return;
             const { key, shiftKey, ctrlKey, altKey, metaKey } = event;
             const press = { key, shiftKey, ctrlKey, altKey, metaKey };
@@ -290,17 +293,14 @@ export function CaptureInput(props: {
       {mode === 'entry' || mode === 'private' ? (
         <CaptureHints text={draft} privatePaths={privatePaths} />
       ) : null}
-      {saved && !draft ? (
-        <p id="capture-hint" role="status" className="px-1 pt-1 text-xs text-ok">
-          ✓ Saved · Ctrl+Z to take back
-        </p>
-      ) : (
-        <p id="capture-hint" className="px-1 pt-1 text-xs text-ink-muted">
-          {draft
-            ? `${submitHint(submitKey, mode === 'ask' ? 'ask' : command.active ? 'run' : 'save')} · Esc to close`
-            : '#tag  ·  !private  ·  ?question  ·  /command  ·  Esc to close'}
-        </p>
-      )}
+      <BoxHint
+        saved={saved && !draft}
+        draft={draft}
+        mode={mode}
+        submitKey={submitKey}
+        escCloses={!shortcut.line}
+      />
+      {shortcut.line}
       {needsUnlock ? (
         <div className="px-1 pt-1 text-xs text-ink-muted">
           <p>🔒 Unlock to ask or run commands. Press Enter to unlock with Windows Hello.</p>
@@ -332,23 +332,6 @@ export function CaptureInput(props: {
         </p>
       ) : null}
     </div>
-  );
-}
-
-/** What Enter will do, changing as you type (docs/product/capture-box-redesign.md#4-mode-badge). */
-function ModeBadge(props: { mode: CaptureMode }) {
-  const badge = CAPTURE_MODE_BADGES[props.mode];
-  return (
-    <span
-      role="status"
-      aria-label={`Mode: ${badge.label}`}
-      className={`mt-1 flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
-        props.mode === 'private' ? 'bg-ink/10 text-ink' : 'bg-accent/15 text-accent'
-      }`}
-    >
-      <span aria-hidden="true">{badge.icon}</span>
-      {badge.label}
-    </span>
   );
 }
 
