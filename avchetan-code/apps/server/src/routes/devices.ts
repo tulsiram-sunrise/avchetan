@@ -13,11 +13,12 @@ import { readBody } from './read-body';
  *
  * `POST /v2/devices/remove`: a paired PC removes another device (security spec §5).
  */
-export function deviceRoutes({ db, clock }: AppDeps) {
+export function deviceRoutes({ db, clock, onAccessChanged }: AppDeps) {
   return new Hono<AppEnv>()
     .post('/devices/remove', async (c) => {
       const { deviceId } = readBody(c, removeDeviceRequestSchema);
       await removeDevice({ db, clock }, c.get('deviceId'), deviceId);
+      await onAccessChanged?.();
       return c.json({ deviceId });
     })
     .post('/devices/register', async (c) => {

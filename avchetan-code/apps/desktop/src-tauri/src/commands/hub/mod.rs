@@ -88,6 +88,7 @@ impl HubState {
             .and_then(|text| serde_json::from_str::<HubConfig>(&text).ok())
             .filter(|config| config.validate().is_ok())
             .unwrap_or_default();
+        data::remove_partial_import(&dir.join(DATA_FOLDER));
         Self {
             dir,
             inner: Arc::new(Mutex::new(Inner {

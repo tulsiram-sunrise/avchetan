@@ -19,6 +19,7 @@ const SLOW_SETUP_MS = 20_000;
 const URL = 'https://hub.test';
 const SERVER_ID = '0192a000-0000-7000-8000-00000000aaaa';
 const EPOCH = '0192a000-0000-7000-8000-00000000bbbb';
+const OTHER_EPOCH = '0192a000-0000-7000-8000-00000000dddd';
 
 type Change = { table: string; row: Record<string, unknown> };
 /** A request as the hub saw it: the body opened, or undefined when it couldn't be. */
@@ -51,6 +52,8 @@ class FakeServer {
     this.hub.serverId = value;
   }
   dataEpoch = EPOCH;
+  /** What the sealed `/v2/pairing` says; null for a hub from before v0.11.1, which says none. */
+  sealedEpoch: string | null = null;
   /** The hub's version, as health says it: change it to play an updated hub. */
   version = 'test';
   /** Other machines at some hosts: they answer health as another server, and nothing else. */
@@ -116,7 +119,11 @@ class FakeServer {
     const serverTime = '2026-10-26T10:00:00.000Z';
     switch (route) {
       case '/pairing':
-        return { serverId: this.serverId, urls: this.pairingUrls };
+        return {
+          serverId: this.serverId,
+          urls: this.pairingUrls,
+          ...(this.sealedEpoch ? { dataEpoch: this.sealedEpoch } : {}),
+        };
       case '/devices/register':
         return { deviceId, serverTime };
       case '/sync/push': {
@@ -722,11 +729,43 @@ describe('the server a device expects', () => {
     expect(await device.store.sync.getState('expected_server_id')).toBe(OTHER);
   });
 
-  it('carries on with a restored server, sending every row again', async () => {
+  it("sends nothing again for a new epoch the hub itself doesn't confirm", async () => {
     const device = await setup();
     await device.addTask('Kept');
     await device.engine.syncNow();
-    device.server.dataEpoch = '0192a000-0000-7000-8000-00000000dddd';
+    device.server.sealedEpoch = EPOCH;
+    // Only health isn't sealed: someone on the network changed its answer.
+    device.server.dataEpoch = OTHER_EPOCH;
+    device.server.received.length = 0;
+
+    await device.engine.syncNow();
+
+    expect(await device.status()).toMatchObject({ state: 'synced' });
+    expect(device.server.received).toEqual([]);
+    expect(await device.store.sync.getState('data_epoch')).toBe(EPOCH);
+  });
+
+  it('waits when a new epoch cannot be confirmed', async () => {
+    const device = await setup();
+    await device.engine.syncNow();
+    device.server.dataEpoch = OTHER_EPOCH;
+    device.server.next('/v2/pairing', failure(500, 'internal'));
+
+    await device.engine.syncNow();
+
+    expect(await device.status()).toMatchObject({ state: 'failed', errorCode: 'internal' });
+    expect(await device.store.sync.getState('data_epoch')).toBe(EPOCH);
+  });
+
+  it.each([
+    ['confirms it', true],
+    ['is too old to', false],
+  ])('sends every row again to a restored server that %s', async (_, confirms) => {
+    const device = await setup();
+    await device.addTask('Kept');
+    await device.engine.syncNow();
+    device.server.dataEpoch = OTHER_EPOCH;
+    if (confirms) device.server.sealedEpoch = OTHER_EPOCH;
     device.server.received.length = 0;
 
     await device.engine.syncNow();

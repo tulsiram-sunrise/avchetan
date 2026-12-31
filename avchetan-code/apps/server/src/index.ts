@@ -8,6 +8,8 @@ import {
 } from '@avchetan/shared';
 import { serve } from '@hono/node-server';
 import serverPackage from '../package.json' with { type: 'json' };
+import type { ServerIdentity } from './auth';
+import { keepHubAccess } from './backups/hub-access';
 import { pgDump } from './backups/pg-dump';
 import { recoveryKeysIn, restoreSnapshot } from './backups/restore';
 import {
@@ -17,7 +19,7 @@ import {
   POSTGRES_DUMPS,
   startServerBackups,
 } from './backups/snapshots';
-import { openPostgres, type ServerDatabase } from './db/client';
+import { openPostgres, type ServerDatabase, type ServerDb } from './db/client';
 import { databaseStartupHint, hubDataStartupHint } from './db/startup-hint';
 import { loadRecoveryRecipient } from './device-keys';
 import { type DatabaseConfig, hubDataKeySource, loadEnv, type ServerEnv } from './env';
@@ -91,6 +93,28 @@ async function openDatabase(env: ServerEnv, now: () => string): Promise<OpenData
   }
 }
 
+/** A server with backups remembers beside them who was removed (backups/hub-access.ts). */
+async function followAccess(
+  env: ServerEnv,
+  {
+    db,
+    identity,
+    onRecoveryKey,
+  }: {
+    db: ServerDb;
+    identity: ServerIdentity;
+    onRecoveryKey: OpenDatabase['onRecoveryKey'];
+  },
+): Promise<(() => Promise<void>) | undefined> {
+  if (env.DB_DRIVER !== 'pglite' && !env.BACKUPS_ENABLED) return undefined;
+  const before = await loadRecoveryRecipient(db, identity.serverId);
+  const changed = await keepHubAccess({ db, identity, dir: env.BACKUP_DIR });
+  const recipient = await loadRecoveryRecipient(db, identity.serverId);
+  // The data key was sealed for the restored data's older recovery key: seal it for this one.
+  if (recipient && recipient !== before) await onRecoveryKey?.(recipient);
+  return changed;
+}
+
 /** Stops on a signal, or when the desktop app that runs the hub closes its stdin (ADR-0024). */
 function stopWhenAsked(env: ServerEnv, stop: () => void): void {
   process.once('SIGINT', stop);
@@ -130,6 +154,7 @@ async function main(): Promise<void> {
   const clock = createMonotonicClock();
   const { database, copyKey, onRecoveryKey } = await openDatabase(env, () => clock.now());
   const { identity, hubKey } = await loadIdentityAndKey(env, database.db);
+  const onAccessChanged = await followAccess(env, { db: database.db, identity, onRecoveryKey });
   const models = serverModelsFromEnv(env);
   const workers = noWorkers();
   const app = createServerApp({
@@ -142,6 +167,7 @@ async function main(): Promise<void> {
     models,
     workers,
     onRecoveryKey,
+    onAccessChanged,
   });
   const { db } = database;
   await startWorkers(workers, { env, db, copyKey, identity, hubKey, clock, models, app });

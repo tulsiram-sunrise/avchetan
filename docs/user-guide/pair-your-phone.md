@@ -62,6 +62,8 @@ Removing it stops it syncing, so it sees nothing new from then on. It still hold
 4. Keep your backup folder and exports somewhere the lost device can't reach: not a cloud folder it was signed in to. If it was signed in to one (OneDrive, Google Drive), change that account's password and sign the device out there. Backups and exports made **before** the new key still open with the old one, which the lost device holds.
 5. If the device still ran v0.5 and your hub runs in Docker or the cloud, change the server's setup secret (`SYNC_TOKEN`): a v0.5 device keeps the old shared token, which is that secret ([secret_leaked](troubleshooting.md#secret_leaked)).
 
+If you later restore a hub backup from before you removed it, check that the device is still removed ([Restore](backup-and-restore.md#restore)).
+
 If you forgot the tick, make the new key afterwards: **Settings → Your data → Make a new recovery key…** does the same.
 
 ## Check it worked

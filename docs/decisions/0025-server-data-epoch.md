@@ -17,6 +17,8 @@ The guide said devices "keep their pairing" after a restore, which was true but 
 - The desktop app writes a `reset-data-epoch` marker next to the hub's data after moving data in. It starts the hub with `RESET_DATA_EPOCH=true` while the marker exists, and removes it once the hub listens.
 - The sync engine saves the epoch with the `serverId` (`sync_state.data_epoch`). A different epoch for the same server is handled like a new server: every row is queued again, the cursor goes back to 0, and the device registers again. A device without a saved epoch saves it without re-sending, so upgrading costs nothing.
 
+- **From v0.11.1 a device confirms a new epoch** before it acts on it. Health isn't sealed, so anyone on the network could change its answer and make devices send everything over and over. The sealed `/v2/pairing` answer carries the epoch too, and it decides; a hub from before v0.11.1 sends none, and then health's is used as before.
+
 ## Alternatives considered
 - **A new `serverId` on restore:** devices would re-send by the existing rule, but `serverId` also names the server for pairing and the server's own device, so more would change.
 - **Comparing the device's cursor with the server's newest sequence:** catches some restores, but not one where other devices pushed enough afterwards to pass the old cursor, and it says nothing about rows the device sent.

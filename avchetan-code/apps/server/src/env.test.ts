@@ -47,4 +47,18 @@ describe('loadEnv', () => {
     );
     expect(() => loadEnv({ ...data, HUB_DATA_KEY: 'short' })).toThrow(/HUB_DATA_KEY/);
   });
+
+  it.each(['BACKUP_DIR', 'HUB_SECRET_KEY_FILE', 'SYNC_TOKEN_FILE'])(
+    'refuses %s inside the data folder, which encrypting clears',
+    (name) => {
+      const data = { ...hub, PGLITE_DATA_DIR: '/data' };
+      expect(() => loadEnv({ ...data, [name]: '/data/inside' })).toThrow(/outside PGLITE_DATA_DIR/);
+      expect(() => loadEnv({ ...data, [name]: '/elsewhere/inside' })).not.toThrow();
+    },
+  );
+
+  it('leaves alone a file setting that is not used', () => {
+    const data = { ...hub, PGLITE_DATA_DIR: '/data', HUB_SECRET_KEY_FILE: '/data/key.txt' };
+    expect(() => loadEnv({ ...data, HUB_SECRET_KEY: 'k'.repeat(43) })).not.toThrow();
+  });
 });

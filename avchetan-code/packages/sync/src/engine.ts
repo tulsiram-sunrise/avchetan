@@ -1,5 +1,5 @@
 import type { DevicePlatform, ExtractionMode } from '@avchetan/db';
-import type { ClientStore, SyncStateKey } from '@avchetan/db/sqlite';
+import type { ClientStore } from '@avchetan/db/sqlite';
 import {
   type Cancel,
   createLogger,
@@ -23,7 +23,8 @@ import {
   tryFound,
   usableLearned,
 } from './find-server';
-import type { DeviceCredentials, HealthResponse } from './protocol';
+import { followServer } from './follow-server';
+import type { DeviceCredentials } from './protocol';
 import { pullChanges, pushOutbox, readRow } from './push-pull';
 import { INITIAL_STATUS, type SyncState, type SyncStatus } from './status';
 import { followHubVersion, heldBack } from './waiting-for-hub';
@@ -34,8 +35,6 @@ const log = createLogger('sync');
 const POLL_MS = 30_000;
 const DEBOUNCE_MS = 2_000;
 const REGISTRATION = 'registration';
-const EXPECTED_SERVER = 'expected_server_id';
-const DATA_EPOCH = 'data_epoch';
 
 export type SyncDevice = {
   name: string;
@@ -104,46 +103,6 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     await store.sync.setState('status', next);
   }
 
-  /**
-   * A different server, or the same one with its data restored or moved in (a new
-   * `dataEpoch`), doesn't hold everything this device sent: pull from the beginning, push every
-   * row again (last write wins, so rows it has from other devices settle as usual), and
-   * register again.
-   */
-  async function followServer({ serverId, dataEpoch }: HealthResponse): Promise<void> {
-    const previous = await store.sync.getState('server_id');
-    const previousEpoch = await store.sync.getState(DATA_EPOCH);
-    const sameServer = previous === serverId;
-    // A device that hasn't seen an epoch yet, or a server too old to send one, carries on.
-    const rewound = sameServer && !!dataEpoch && !!previousEpoch && previousEpoch !== dataEpoch;
-    if (sameServer && !rewound) {
-      const changed: Partial<Record<SyncStateKey, string>> = {};
-      if (dataEpoch && dataEpoch !== previousEpoch) changed[DATA_EPOCH] = dataEpoch;
-      // The first server to answer at newly typed addresses becomes the expected one.
-      if ((await store.sync.getState(EXPECTED_SERVER)) !== serverId) {
-        changed[EXPECTED_SERVER] = serverId;
-      }
-      if (Object.keys(changed).length > 0) await store.sync.setStates(changed);
-      return;
-    }
-    // All in one transaction: an app closed half-way could otherwise keep the new server ID
-    // with the old cursor, and skip rows for good.
-    await store.sync.setStates(
-      {
-        server_id: serverId,
-        [EXPECTED_SERVER]: serverId,
-        [DATA_EPOCH]: dataEpoch ?? '',
-        pull_cursor: '0',
-        // A pull of everything under way was from the old server or epoch: start it again.
-        refill_cursor: '',
-        // Counted in the old server's sequence (ADR-0043).
-        screen_purged_through: '',
-        [REGISTRATION]: '',
-      },
-      { requeue: !!previous },
-    );
-  }
-
   const clientAt = (baseUrl: string, credentials: DeviceCredentials) =>
     createApiClient({ fetch, baseUrl, credentials, now: () => store.clock.now() });
 
@@ -198,10 +157,11 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     urls: readonly string[],
   ): Promise<LoopRunResult> {
     const { serverId } = server.health;
-    await followServer(server.health);
-    await followHubVersion(store, server.health.version);
-
     try {
+      await followServer(store, server.health, () =>
+        clientAt(server.baseUrl, credentials).pairing(),
+      );
+      await followHubVersion(store, server.health.version);
       await cycle(server.baseUrl, serverId, credentials);
     } catch (error) {
       const { code } = toAppError(error);

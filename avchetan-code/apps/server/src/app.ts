@@ -54,6 +54,8 @@ export type AppDeps = {
   onPush?: (deviceId: string, acked: readonly { table: string; id: string }[]) => void;
   /** The recovery key was set or replaced; an encrypted hub seals its data key to it. */
   onRecoveryKey?: ((recipient: string) => Promise<void>) | undefined;
+  /** A device paired or was removed, or the recovery key changed (backups/hub-access.ts). */
+  onAccessChanged?: (() => Promise<void>) | undefined;
   /** Search by meaning; absent when the server has no embedding model. */
   search?: { model: string; embed: (text: string) => Promise<number[]> };
   /** The addresses for the pairing QR code. */

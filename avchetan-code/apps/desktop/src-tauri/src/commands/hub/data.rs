@@ -1,7 +1,7 @@
 //! The hub's data folder: moving another hub's data in, and its daily backups.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
 use serde::Serialize;
@@ -216,17 +216,42 @@ fn import_data(source: &Path, target: &Path, key: Option<&str>) -> CommandResult
             "The built-in hub already has data",
         ));
     }
-    let partial = target.with_extension("importing");
-    if partial.exists() {
-        fs::remove_dir_all(&partial).map_err(io_failed("hub_import_failed"))?;
+    let partial = partial_import(target);
+    remove_dir_if_present(&partial).map_err(io_failed("hub_import_failed"))?;
+    let imported = copy_into_place(source, &partial, target, key);
+    if imported.is_err() {
+        // It may hold readable entries, and nothing else would ever delete it.
+        crate::error::warn_on_err("undo import", remove_dir_if_present(&partial));
     }
-    copy_dir(source, &partial).map_err(io_failed("hub_import_failed"))?;
+    imported
+}
+
+/// Where an import copies to first.
+fn partial_import(data: &Path) -> PathBuf {
+    data.with_extension("importing")
+}
+
+/// Deletes what an import left when the app was closed half-way through it.
+pub(super) fn remove_partial_import(data: &Path) {
+    crate::error::warn_on_err(
+        "remove a partial import",
+        remove_dir_if_present(&partial_import(data)),
+    );
+}
+
+fn copy_into_place(
+    source: &Path,
+    partial: &Path,
+    target: &Path,
+    key: Option<&str>,
+) -> CommandResult<()> {
+    copy_dir(source, partial).map_err(io_failed("hub_import_failed"))?;
     // A half-copied folder never looks like hub data: it's renamed into place at the end.
     if target.exists() {
         fs::remove_dir(target).map_err(io_failed("hub_import_target_not_empty"))?;
     }
     keep_imported_key(key)?;
-    fs::rename(&partial, target).map_err(io_failed("hub_import_failed"))
+    fs::rename(partial, target).map_err(io_failed("hub_import_failed"))
 }
 
 /// Copies a folder of plain files and folders. A symbolic link (or a Windows junction) is
@@ -261,8 +286,6 @@ fn not_plain(path: &Path) -> std::io::Error {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
-
     use super::*;
 
     fn temp_dir(name: &str) -> PathBuf {
@@ -326,6 +349,33 @@ mod tests {
         fake_hub_data(&dir.join("target"));
         let error = import_data(&dir.join("old"), &dir.join("target"), None).unwrap_err();
         assert_eq!(error.code, "hub_import_target_not_empty");
+    }
+
+    #[test]
+    fn leaves_no_partial_copy_after_a_failed_import() {
+        let dir = temp_dir("import-fails");
+        fake_hub_data(&dir.join("old"));
+        let target = dir.join("hub/pglite-data");
+        // Not hub data, so it isn't refused at first, but not empty either.
+        fs::create_dir_all(target.join("something")).unwrap();
+
+        let error = import_data(&dir.join("old"), &target, None).unwrap_err();
+
+        assert_eq!(error.code, "hub_import_target_not_empty");
+        assert!(!partial_import(&target).exists());
+        assert!(target.join("something").exists());
+    }
+
+    #[test]
+    fn a_partial_import_is_gone_at_the_next_start() {
+        let dir = temp_dir("import-stopped");
+        fake_hub_data(&dir.join("pglite-data"));
+        fake_hub_data(&dir.join("pglite-data.importing"));
+
+        let state = HubState::load(dir.clone());
+
+        assert!(!dir.join("pglite-data.importing").exists());
+        assert!(has_entries(&state.data_dir()));
     }
 
     #[test]
