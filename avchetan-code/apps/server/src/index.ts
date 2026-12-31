@@ -18,11 +18,12 @@ import {
   startServerBackups,
 } from './backups/snapshots';
 import { openPostgres, type ServerDatabase } from './db/client';
-import { databaseStartupHint } from './db/startup-hint';
+import { databaseStartupHint, hubDataStartupHint } from './db/startup-hint';
 import { loadRecoveryRecipient } from './device-keys';
 import { type DatabaseConfig, hubDataKeySource, loadEnv, type ServerEnv } from './env';
 import { hubDataLine } from './hub-data/data-state';
 import { type HubDatabase, openHub } from './hub-data/open-hub';
+import { runUnlock } from './hub-data/unlock';
 import { followHubCommands, HUB_READY_LINE } from './hub-input';
 import { createLineSink } from './log-sink';
 import { loadIdentityAndKey } from './start/identity';
@@ -72,6 +73,10 @@ async function openDatabase(env: ServerEnv, now: () => string): Promise<OpenData
       onState: env.SHUTDOWN_ON_STDIN_CLOSE
         ? (state) => process.stdout.write(`${hubDataLine(state)}\n`)
         : undefined,
+    }).catch((error: unknown) => {
+      const hint = env.SHUTDOWN_ON_STDIN_CLOSE ? null : hubDataStartupHint(error);
+      if (hint) log.error('hub data locked', hint);
+      throw error;
     });
     return { database, copyKey: copyKey ?? undefined, onRecoveryKey: recoveryKeyChanged };
   }
@@ -104,6 +109,11 @@ function stopWhenAsked(env: ServerEnv, stop: () => void): void {
 async function main(): Promise<void> {
   const env = loadEnv(process.env);
   configureLogging({ level: env.LOG_LEVEL });
+
+  if (process.argv[2] === 'unlock') {
+    process.exitCode = await runUnlock(env.PGLITE_DATA_DIR, hubDataKeySource(env));
+    return;
+  }
 
   if (env.RESTORE_SNAPSHOT) {
     // The desktop app's hub restores this way: its program is this one file (ADR-0024).

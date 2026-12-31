@@ -1,6 +1,6 @@
 # The hub's data encrypted (v0.11.1)
 
-**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)). Steps 1 to 4 are built (2027-01-01): a PC's hub encrypts its data and its working copy. Docker (step 5) doesn't yet. Closes the gap left in [v0.6.0](security-v0.6.0.md#13-the-pcs-database-encrypted). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted). Architecture: [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md).
+**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)). Steps 1 to 5 are built (2027-01-01): a hub on a PC or in Docker encrypts its data and its working copy. The security review (step 6) is next. Closes the gap left in [v0.6.0](security-v0.6.0.md#13-the-pcs-database-encrypted). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted). Architecture: [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md).
 
 ## Why
 
@@ -27,7 +27,7 @@ v0.6.0 said PGlite can't be encrypted. PGlite lets a program supply its own file
 - **Windows:** made by the app and kept in Credential Manager (`hub:server:data-key`, which the app's screens can't read), passed to the hub program at start like its other secrets. When a recovery key on this PC opens the copy in the data folder, that copy decides: a folder brought from elsewhere opens by itself.
 - **Docker** (decided 2026-12-29: encrypted too): `HUB_DATA_KEY` from the settings file, or made at the first start and kept in the `/secrets` volume, apart from the data.
 - The server reads the key from `HUB_DATA_KEY`, or makes one and keeps it in `HUB_DATA_KEY_FILE`, which can't be inside the data folder. With neither, the data stays readable.
-- **A copy encrypted to the recovery key** sits in the data folder (`data-key.json`), as for the PC's database. When the key is lost (Windows reinstalled), a recovery key opens it; Settings asks for one with `hub_data_needs_recovery_key`. In Docker, a one-line command does the same.
+- **A copy encrypted to the recovery key** sits in the data folder (`data-key.json`), as for the PC's database. When the key is lost (Windows reinstalled), a recovery key opens it; Settings asks for one with `hub_data_needs_recovery_key`. In Docker, `docker compose -f deploy/home-hub/compose.yml run --rm server node server.mjs unlock` does the same. It asks for the key without showing it, so the key isn't in the shell's history. A hub that starts without its key keeps trying, and its log gives this command; once unlocked, it opens by itself.
 - Making a new recovery key writes that copy again.
 
 ## 2. Switching an existing hub
@@ -88,7 +88,7 @@ One PR per step, merged before the next.
 | 2 ✅ | The key, its recovery copy and the conversion in the server, with a crash test at each point |
 | 3 ✅ | The PC: Credential Manager, progress, the errors, restore, import, old restore folders |
 | 4 ✅ | The working copy, measured |
-| 5 | Docker: the key, the recovery command, the image test in CI |
+| 5 ✅ | Docker: the key, the recovery command, the image test in CI |
 | 6 | The security review and its fixes |
 | 7 | The guide: Home Hub, backup and restore, privacy, updating, troubleshooting |
 | 8 | Test build, tried on a copy of a real hub folder, release v0.11.1 |
@@ -111,6 +111,8 @@ Step 1 decides whether the release goes ahead as planned. If the power-cut tests
 | Ask's own work on seven questions, without the model | 0.13 s | 0.08 s |
 
 So for a hub with a model, step 3's slower start is made up for: loading the copy into memory is quicker than checking the file was. A save holds another 81 MB for a moment. None of 100 entries searched for was left readable, while the hub ran or after.
+
+**Step 5's result (2027-01-01).** `test:image` runs the image with the Home Hub's Compose file, here and in CI: a PC pairs and makes a recovery key, a restart encrypts the data, a search of the volumes finds no entry, the key file is deleted, another recovery key is refused, the right one unlocks the hub, and a second PC gets every entry. In Docker the switch needs a restart after the recovery key is made; the log says so. **A hub run from the source** stays readable unless `HUB_DATA_KEY_FILE` is set, since its key would lie beside its data.
 
 ## Done when
 

@@ -109,6 +109,10 @@ jobs:
           docker logs hub 2>&1 | grep '^\[' || true
           exit 1
 
+      # Pairs a PC, encrypts the data, looks for readable entries, loses the key, and unlocks it.
+      - name: The Home Hub in Docker encrypts its data, and a recovery key opens it
+        run: pnpm --filter @avchetan/server test:image avchetan-server:ci
+
   cloud-compose:
     name: Own-server setup (deploy/cloud)
     runs-on: ubuntu-latest
