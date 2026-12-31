@@ -6,6 +6,7 @@ import { checkDataFolder } from '../db/encrypted/encrypted-filesystem';
 import { createPglite } from '../db/pglite';
 import {
   canKeepKey,
+  copyKeyFrom,
   type DataKeySource,
   loadDataKey,
   loadOrMakeDataKey,
@@ -41,6 +42,8 @@ export type HubDatabase = {
   database: PgliteDatabase;
   /** Why the data is still readable, or null when it is encrypted. */
   readable: 'no_key_setting' | 'no_recovery_key' | 'failed' | null;
+  /** Encrypts what the hub keeps beside its data; null while that is readable. */
+  copyKey: Buffer | null;
   /** The recovery key was set or replaced: writes the sealed copy of the data key for it. */
   recoveryKeyChanged: (recipient: string) => Promise<void>;
 };
@@ -60,7 +63,7 @@ export async function openHub(options: OpenHubOptions): Promise<HubDatabase> {
     readable: HubDatabase['readable'],
     open = database,
     recoveryKeyChanged = async () => {},
-  ): HubDatabase => ({ database: open, readable, recoveryKeyChanged });
+  ): HubDatabase => ({ database: open, readable, copyKey: null, recoveryKeyChanged });
   if (!canKeepKey(keySource)) return stay('no_key_setting');
   const recipient = await readRecipient(database.client);
   if (!recipient) {
@@ -148,5 +151,5 @@ async function openEncrypted(options: OpenHubOptions): Promise<HubDatabase> {
   const recipient = await readRecipient(database.client);
   if (recipient) await recoveryKeyChanged(recipient);
   options.onState?.({ kind: 'encrypted' });
-  return { database, readable: null, recoveryKeyChanged };
+  return { database, readable: null, copyKey: copyKeyFrom(key), recoveryKeyChanged };
 }

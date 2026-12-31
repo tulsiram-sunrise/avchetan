@@ -4,7 +4,7 @@
  * Day 1; measured again after Day 2 keeps its copy on disk). Dev only.
  *
  *   pnpm --filter @avchetan/server bench:server-device [--db <path>] [--hub <folder>] [--starts 2]
- *     [--on-disk]
+ *     [--on-disk | --encrypted] [--copy <path>]
  *
  * `--db` is a seeded demo database (`pnpm --filter @avchetan/desktop demo:seed`); by default the
  * 50,000-entry one kept at `%APPDATA%\app.avchetan.demo-50k`. A copy of it pushes everything to a
@@ -15,7 +15,9 @@
  * the time and the process's memory (after a GC), stop. Run with `--expose-gc` (the script does)
  * so the memory numbers aren't garbage waiting to be collected. `--on-disk` keeps the device's
  * copy in a file (SERVER_DEVICE_FILE, from v0.7.0) for the whole run, as the hubs now do, so the
- * first start pulls everything and later starts only catch up.
+ * first start pulls everything and later starts only catch up. `--encrypted` keeps it as an
+ * encrypted hub does (v0.11.1): in memory, saved encrypted. `--copy` keeps the file for a later
+ * run, whose memory then shows only what a start costs.
  */
 import {
   copyFileSync,
@@ -51,17 +53,25 @@ const { values: args } = parseArgs({
     hub: { type: 'string' },
     starts: { type: 'string', default: '2' },
     'on-disk': { type: 'boolean', default: false },
+    encrypted: { type: 'boolean', default: false },
+    copy: { type: 'string' },
   },
 });
 const source = args.db ?? join(process.env.APPDATA ?? '', 'app.avchetan.demo-50k', 'avchetan.db');
 const starts = Number(args.starts);
+/** Made up: the bench's copy holds only the demo's entries. */
+const COPY_KEY = Buffer.alloc(32, 7);
 
 const out = (line: string) => process.stdout.write(`${line}\n`);
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(0)} MB`;
 
-function memory() {
-  (globalThis as { gc?: () => void }).gc?.();
+/** Settled: large buffers are given back a moment after the collection. */
+async function memory() {
+  for (let round = 0; round < 3; round++) {
+    (globalThis as { gc?: () => void }).gc?.();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
   const { rss, heapUsed } = process.memoryUsage();
   return { rss, heapUsed };
 }
@@ -73,6 +83,13 @@ const noLlm: LlmDeps = {
   },
   recordRun: async () => {},
 };
+
+/** Where the device keeps its copy: nowhere, in a readable file, or encrypted. */
+function copyOptions(work: string) {
+  if (!args['on-disk'] && !args.encrypted) return {};
+  const file = args.copy ?? join(work, 'server-device.db');
+  return args.encrypted ? { file, copyKey: COPY_KEY } : { file };
+}
 
 async function main() {
   if (!existsSync(source)) {
@@ -142,7 +159,7 @@ async function main() {
       writeFileSync(keyFile, encodeKey(hubKey.secretKey));
     }
 
-    const before = memory();
+    const before = await memory();
     out(`before the device: rss ${mb(before.rss)}, heap ${mb(before.heapUsed)}`);
     for (let start = 1; start <= starts; start++) {
       const began = performance.now();
@@ -151,7 +168,7 @@ async function main() {
         db: database.db,
         serverId: identity.serverId,
         hubPublicKey: hubKey.publicKey,
-        ...(args['on-disk'] ? { file: join(work, 'server-device.db') } : {}),
+        ...copyOptions(work),
         dataEpoch: identity.dataEpoch,
         models: [],
         graceMinutes: 10,
@@ -162,12 +179,14 @@ async function main() {
       const caughtUpMs = performance.now() - began;
       const status = await loadSyncStatus(device.store);
       const entries = await device.store.db.$count(rawLogs);
-      const after = memory();
+      const after = await memory();
       out(
         `start ${start}: caught up in ${seconds(caughtUpMs)} (${entries} entries, state ${status.state});` +
           ` rss ${mb(after.rss)} (+${mb(after.rss - before.rss)}), heap ${mb(after.heapUsed)}`,
       );
-      device.stop();
+      const stopping = performance.now();
+      await device.stop();
+      out(`stopped in ${seconds(performance.now() - stopping)}`);
     }
     await database.close();
   } finally {

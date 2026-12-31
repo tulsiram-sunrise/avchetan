@@ -34,6 +34,10 @@ function keyFromSetting(value: string): Buffer | null {
 
 const invalid = (what: string) => new AppError('hub_data_key_invalid', `${what} is not a data key`);
 
+/** The key of the server device's saved copy (fallback/sealed-copy.ts), which never sees the data key. */
+export const copyKeyFrom = (key: Uint8Array) =>
+  Buffer.from(hkdfSync('sha256', key, '', 'avchetan server device copy v1', 32));
+
 export const canKeepKey = (source: DataKeySource) => Boolean(source.configured || source.file);
 
 /** The key, or null when there is none yet. A damaged one is an error, never replaced. */

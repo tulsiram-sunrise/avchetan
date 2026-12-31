@@ -46,7 +46,8 @@ const envSchema = z
     /**
      * Where the server's own device keeps its copy of the entries (v0.7.0, ADR-0021), so a
      * restart picks up where it stopped. Unset: in memory, pulled again at every start (hosts
-     * whose disk doesn't last). Never inside PGLITE_DATA_DIR, which a restore needs empty.
+     * whose disk doesn't last). When the hub's data is encrypted, the copy is saved encrypted
+     * beside this name instead (ADR-0045). Never inside PGLITE_DATA_DIR, which a restore needs empty.
      */
     SERVER_DEVICE_FILE: z.string().min(1).optional(),
     SERVER_PROFILE: z.enum(SERVER_PROFILES).default('cloud'),

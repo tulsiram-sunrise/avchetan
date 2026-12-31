@@ -149,7 +149,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   hub?.runner.stop();
-  device?.stop();
+  await device?.stop();
   await database.close();
 });
 

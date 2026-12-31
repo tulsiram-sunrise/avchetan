@@ -1,6 +1,6 @@
 # 0045 — The hub's PGlite folder is encrypted by our own file layer, with AES-XTS pages
 
-- **Status:** Accepted (decided 2026-12-29, [R47](../open-questions.md#resolved)); the file layer passed step 1's power-cut tests (2027-01-01, [below](#power-cuts-measured-2027-01-01)) and the server switches a hub over (step 2); the rest of [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted) not yet
+- **Status:** Accepted (decided 2026-12-29, [R47](../open-questions.md#resolved)); the file layer passed step 1's power-cut tests (2027-01-01, [below](#power-cuts-measured-2027-01-01)) and the server switches a hub over (step 2) and saves its device's copy encrypted (step 4); the rest of [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted) not yet
 - **Date:** 2026-12-29
 - **Builds on:** [ADR-0036](0036-recovery-key-age-identity.md) (its *Not covered* line on PGlite ends here), [ADR-0016](0016-deployment-modes-home-hub.md), [ADR-0024](0024-hub-sidecar-node-single-executable.md); changes [ADR-0021](0021-server-organizes-as-a-device.md)'s copy on disk; spec [hub encryption](../product/hub-encryption.md)
 
@@ -18,7 +18,7 @@ PGlite exports `BaseFilesystem`, a class a program can extend to supply the file
 - **An existing hub is switched inside its folder:** an encrypted copy in `encrypting/`, compared table by table, then renamed to `encrypted/`. That one rename decides which data is the hub's, so a crash before it is undone and one after it is finished. Swapping two folders would need two renames, and a Docker volume can't be renamed.
 - **The key** is 64 random bytes: `HUB_DATA_KEY`, from Credential Manager on Windows or `/secrets` in Docker, with a copy encrypted to the recovery key (age, in `data-key.json`) in the folder. It is sealed again at every switch: a key left by an earlier try may be lost. The file's header lets a wrong key be told apart from a damaged file.
 - **Snapshots** are still the plain tarball inside an age file, so the recovery key alone opens them.
-- **The server device's copy** is held in memory and saved whole with `node:sqlite`'s `serialize()`, encrypted with AES-256-GCM under a key derived from the same one.
+- **The server device's copy** is held in memory and saved whole with `node:sqlite`'s `serialize()`, encrypted with AES-256-GCM under a key derived from the same one. The file starts with a version mark (`AVCOPY01`) and a random nonce. It is saved on stop, after 5,000 changes or once an hour, only if something new was pulled: each save writes the whole copy, and the next pull brings back the rest. It is taken between the store's transactions, so it never holds half of a change.
 - **PGlite stays pinned.** `BaseFilesystem` is exported but little documented, so an upgrade must pass the file layer's tests on both Windows and Linux.
 
 ## Measured (2026-12-29)
@@ -82,7 +82,7 @@ The prototype's 16 s first start came from Windows' virus scanner, which reads a
 ## Consequences
 - Someone who can write to the folder can damage or roll back pages without the encryption noticing. It protects reading, which is the goal here.
 - File sizes and names stay visible.
-- The hub's memory use grows with the server device's copy; measured before it ships.
+- The hub's memory use grows with the server device's copy: 96 MB more with 50,000 entries, and another 81 MB for a moment while saving ([measured](../product/hub-encryption.md#plan)). SQLite lets a copy loaded this way grow to 1 GB, about 600,000 entries at the demo's size; past that its writes fail and the hub stops organizing and answering, though the entries themselves are safe.
 - Each commit waits for the disk, about 2.5 ms on an SSD.
 - An older hub can't open the folder. Going back means restoring a snapshot.
 - Losing the key and every recovery key loses the hub's folder. The paired devices still hold all entries.

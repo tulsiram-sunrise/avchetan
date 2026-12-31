@@ -92,8 +92,9 @@ From v0.11.1 the hub inside Avchetan encrypts its data folder (`%APPDATA%\app.av
 - **When it happens:** the first time the hub starts after the update, once you have a recovery key. A new hub does it at its second start, or when you click **Encrypt now**. The hub makes a backup first, encrypts a copy, checks that the copy holds everything, and only then deletes the readable files. It takes from a few seconds to a few minutes, and needs free space for a second copy. Your devices keep their entries and sync afterwards.
 - **Check it:** **Settings → Hub & sync** says *Your hub's data on this PC is encrypted*, or why it isn't yet and what to do ([hub_encrypt_failed](troubleshooting.md#hub_encrypt_failed), [hub_encrypt_no_space](troubleshooting.md#hub_encrypt_no_space)).
 - **After Windows is reinstalled,** Avchetan opens the hub's data by itself once this PC has your recovery key again. Otherwise **Settings → Hub & sync** says *Your hub's data is locked* and asks for it ([hub_data_needs_recovery_key](troubleshooting.md#hub_data_needs_recovery_key)).
+- **The hub's working copy,** next to the folder, is encrypted too (`server-device.db.encrypted`). The hub makes it again by itself, so it needs no backup. Right after the update the hub reads everything once more, and answers questions fully when it is done: under a minute for 50,000 entries.
 - **Going back to an older version:** a hub from before v0.11.1 refuses to start on encrypted data. Restore one of its backups with that version instead.
-- **What it doesn't cover:** someone signed in to your Windows account, the hub's working copy (`server-device.db`, next to the folder), and parts of the deleted readable files that an SSD may keep for a while. Turn on Windows Device Encryption or BitLocker as well ([Home Hub](setup-home-hub.md)).
+- **What it doesn't cover:** someone signed in to your Windows account, and parts of the deleted readable files that an SSD may keep for a while. Turn on Windows Device Encryption or BitLocker as well ([Home Hub](setup-home-hub.md)).
 
 ## Restore
 
