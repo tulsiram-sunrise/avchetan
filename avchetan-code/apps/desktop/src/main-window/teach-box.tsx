@@ -9,11 +9,13 @@ import { ActionError, fieldClass, fieldLabelClass } from './ui';
 
 /** Say it in your own words: the AI fills in the form to check (docs/product/teach-avchetan.md §3). */
 export function TeachBox(props: {
-  /** A wish came from the capture box: a form still open makes way for it. */
+  /** A wish is being read: a form still open makes way for it. */
   onAsk: () => void;
+  /** A form opened while the AI reads wins: its answer is dropped, and the words stay. */
+  formOpen: boolean;
   onDraft: (made: TeachDraft) => void;
 }) {
-  const { onAsk, onDraft } = props;
+  const { onAsk, formOpen, onDraft } = props;
   const { device, store } = useServices();
   const { wish, taken } = useTeachRequest();
   const [text, setText] = useState('');
@@ -21,11 +23,20 @@ export function TeachBox(props: {
   const ask = useMutation({
     mutationFn: async (words: string) =>
       teachDraft(await teach(device, words), { store, places: PC_PLACES }),
-    onSuccess: (made) => {
-      setText('');
-      onDraft(made);
-    },
   });
+  // Given to `mutate`, not above: only the newest wish's answer counts, and none after `reset`.
+  const read = (words: string) =>
+    ask.mutate(words, {
+      onSuccess: (made) => {
+        setText('');
+        onDraft(made);
+      },
+    });
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when a form opens
+  useEffect(() => {
+    if (formOpen && ask.isPending) ask.reset();
+  }, [formOpen]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: once for each wish
   useEffect(() => {
@@ -35,7 +46,7 @@ export function TeachBox(props: {
     setText(wish);
     box.current?.scrollIntoView({ block: 'center' });
     box.current?.querySelector('input')?.focus();
-    if (wish.trim()) ask.mutate(wish.trim());
+    if (wish.trim()) read(wish.trim());
   }, [wish]);
 
   return (
@@ -46,7 +57,7 @@ export function TeachBox(props: {
       onSubmit={(event) => {
         event.preventDefault();
         onAsk();
-        if (text.trim() && !ask.isPending) ask.mutate(text.trim());
+        if (text.trim() && !ask.isPending) read(text.trim());
       }}
     >
       <div className="flex items-end gap-2 text-sm">

@@ -31,6 +31,10 @@ export function TaughtSetting() {
     setAdding({ kind, made });
   };
   const close = () => setAdding(null);
+  const closeAll = () => {
+    setEditing(null);
+    setAdding(null);
+  };
 
   return (
     <section className="flex flex-col gap-2">
@@ -72,7 +76,11 @@ export function TaughtSetting() {
           ))}
         </ul>
       ) : null}
-      <TeachBox onAsk={close} onDraft={(made) => add(made.kind, made)} />
+      <TeachBox
+        onAsk={closeAll}
+        formOpen={adding !== null || editing !== null}
+        onDraft={(made) => add(made.kind, made)}
+      />
       {adding ? <NewForm adding={adding} onDone={close} /> : null}
       {adding ? null : (
         <div className="flex flex-wrap gap-2">

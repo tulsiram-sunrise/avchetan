@@ -35,7 +35,10 @@ export const ERROR_HELP = {
   invalid_recipe_name: own(
     'Use one word of 2 to 24 letters, digits or dashes, with at least one letter',
   ),
-  recipe_name_taken: own('That name is already used. Choose another, or edit the one you have'),
+  recipe_name_taken: at(
+    'recipe_name_taken',
+    'That name is already used. Choose another, or edit the one you have',
+  ),
   invalid_repeat: own('That repeat isn’t valid. Check its days, start and end'),
   invalid_tag: own(),
   invalid_title: own(),

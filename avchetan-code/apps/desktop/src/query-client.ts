@@ -23,7 +23,11 @@ export function createQueryClient(log: Logger = createLogger('ui')): QueryClient
           ...errorFields(error),
         }),
     }),
-    // Local SQLite reads are cheap and change only through our own writes.
-    defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY, retry: false } },
+    // Local SQLite reads are cheap and change only through our own writes. `always`: React Query
+    // would else hold every read and save back until there is a network (non-negotiable rule 1).
+    defaultOptions: {
+      queries: { staleTime: Number.POSITIVE_INFINITY, retry: false, networkMode: 'always' },
+      mutations: { networkMode: 'always' },
+    },
   });
 }

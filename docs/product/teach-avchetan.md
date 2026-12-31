@@ -1,6 +1,6 @@
 # Teach Avchetan (v0.11.0)
 
-**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)); being built, steps 1 to 6 done. Builds on [command mode](command-mode.md) and [R37](../open-questions.md#resolved). Roadmap: [v0.11.0](../roadmap.md#v0110--teach-avchetan). Architecture: [ADR-0044](../decisions/0044-taught-recipes-synced-table.md).
+**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)); being built, steps 1 to 7 done. Builds on [command mode](command-mode.md) and [R37](../open-questions.md#resolved). Roadmap: [v0.11.0](../roadmap.md#v0110--teach-avchetan). Architecture: [ADR-0044](../decisions/0044-taught-recipes-synced-table.md).
 
 ## Why
 
@@ -89,6 +89,7 @@ A shortcut holds the values of one activity: title, category, metrics from the [
 
 - **The AI sees** the words typed, the list of steps and the metric names. Never entries, tasks, category names or project names: it returns *health* as written, and the PC matches it to a category. No match leaves the field empty for the user to pick; teaching never creates a category.
 - **Which model:** as for unknown commands: the hub's answers model when the hub answers, through `POST /v2/teach`, else this PC's. A hub without the route gives `hub_outdated`.
+- **While it reads,** opening a form by hand wins: the answer is dropped and the wish stays in the box.
 - **A bad answer** (an unknown step or day, no steps or more than 8) gets one more try, then is refused with `llm_invalid_output`. A name Avchetan uses itself is shown in the form to change.
 - **When it can't be done** with these steps, the AI says so in one line and nothing is made: *Avchetan can't send email*.
 - **Without a model,** **Make one by hand** opens the same form empty. So the whole feature works with no AI at all.
@@ -125,7 +126,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 | 4 | Taught in the PC's Settings: the list and the form by hand ✅ 2026-12-31 |
 | 5 | Teaching with the AI: the prompt, `/teach`, `POST /v2/teach`, the live test with a free model ✅ 2026-12-31 (7 of 7 wishes with granite4.2:8b in Ollama) |
 | 6 | The phone: running both kinds, the list ✅ 2026-12-31 |
-| 7 | The guide (a new page), privacy, troubleshooting; a review |
+| 7 | The guide (a new page), privacy, troubleshooting; a review ✅ 2026-12-31 (found and fixed: a form opened while the AI read was cleared; saving on the PC waited for a network) |
 | 8 | Test build, release v0.11.0 |
 
 ## Done when

@@ -151,6 +151,8 @@ When you're offline with a cloud model, Avchetan shows a short count from your P
 
 Start with `/` to act instead of log: `/done foam roll` marks a task done, `/brief` makes today's brief, `/sync` syncs, `/undo` takes back the last entry you saved or the last command, `/settings` opens Settings, `/open trends` (or `/today`, `/tasks`, `/people`, `/search`, `/trends`) opens a page, and `/lock` and `/unlock` work the [app lock](app-lock.md). See [Commands in the capture box](commands.md).
 
+You can add your own: `/teach` and what you want makes a command such as `/leaving`, or a shortcut such as `gym 45`, which you type without the `/` ([Teach Avchetan](teach-avchetan.md)). *Since v0.11.0.*
+
 ## See what was organized
 
 Open Avchetan (tray icon → **Open Avchetan**). The menu has **Today**, **Plan** (Tasks, Routines), **People**, **Insights** (Review, Trends, Screen time) and **Library** (Projects, Tags, Categories), then **Settings**. How the menu looks depends on your [layout](appearance.md#layout). The box at the top (or **Ctrl+K** anywhere in the window) opens any page or Settings tab by its name, or searches your entries for what you type.

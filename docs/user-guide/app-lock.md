@@ -26,8 +26,8 @@ If the switch can't be turned on, the device has no lock to use:
 
 | Still works | Needs unlocking |
 |---|---|
-| Writing an entry: the PC's capture box (typing, voice, window context, clipboard snap) and its commands `/lock`, `/unlock` and `/settings`; the phone's widget and **+ Write something** | Today, Tasks, People, Ask, Review, an entry's page, Settings and the hub pages |
-| Organizing, sync, the daily brief and backups, in the background | `?` questions and `/` commands in the PC's capture box: press Enter and Windows Hello asks |
+| Writing an entry: the PC's capture box (typing, voice, window context, clipboard snap) and its commands `/lock`, `/unlock` and `/settings`; the phone's widget and **+ Write something**. Your [shortcuts](teach-avchetan.md#make-a-shortcut), such as `gym 45`, work on both, but the box doesn't show what they will save | Today, Tasks, People, Ask, Review, an entry's page, Settings and the hub pages |
+| Organizing, sync, the daily brief and backups, in the background | `?` questions and `/` commands in the PC's capture box: press Enter and Windows Hello asks. On both devices, the [commands you taught](teach-avchetan.md#make-a-command); their names aren't listed until you unlock |
 
 While the app lock is turned on, notifications never contain what you wrote, even just after you unlocked. They only say things like *Your daily brief is ready*, and tapping one asks you to unlock first:
 - A [reminder](reminders.md) says *Reminder: a task*, and the evening [chores reminder](capture-on-android.md#routines) only how many are left (from v0.10.1; before, both showed their names).

@@ -71,7 +71,7 @@ On a Mac, *Keka* opens it; on Android, an app that reads AES ZIPs, such as *ZArc
 
 Inside the ZIP, or in a plain export's folder:
 
-- `avchetan-export.json`: every entry and everything organized from it (activities, tasks, tags, people and places, categories, projects), plus your Ask history and the corrections you made.
+- `avchetan-export.json`: every entry and everything organized from it (activities, tasks, tags, people and places, categories, projects), the [commands and shortcuts you taught](teach-avchetan.md), plus your Ask history and the corrections you made.
 - One `.csv` file per kind of data, which opens in Excel or Google Sheets.
 
 Deleted entries, settings and API keys are never included.
