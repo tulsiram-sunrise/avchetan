@@ -70,6 +70,7 @@ describe('rankCommands', () => {
       'people',
       'search',
       'trends',
+      'teach',
     ]);
   });
 
@@ -230,6 +231,8 @@ describe('interpretCommand', () => {
     expect(sent).toContain('Instruction: finish the plumber thing');
     expect(sent).toContain('\\"tick dentist\\" → done \\"dentist\\"');
     expect(sent).toContain('done: Mark the open task');
+    // A wish is taught whole, never read as a command by the AI.
+    expect(sent).not.toContain('- teach');
   });
 
   it('is null when the text is no command', async () => {

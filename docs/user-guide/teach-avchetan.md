@@ -7,6 +7,22 @@
 
 You make both in **Settings → Capture box → Taught**. They sync to your other devices.
 
+## Say it in your own words
+
+1. In the capture box, type `/teach` and what you want: `/teach when I type gym, log a 60 minute workout under health`. You can also type it under **Settings → Capture box → Taught → Teach something new**, and press **Teach**.
+2. The AI reads it and fills in the form. A model on your own PC can take a minute.
+3. Check the form and change what isn't right. A line at the top says what the AI couldn't fill in, such as a category you don't have.
+4. Press **Try it** to see what would happen now. Nothing is changed.
+5. Press **Save**. Nothing is saved before that.
+
+More to try:
+
+- `/teach /leaving logs "Left the office" and adds a task to pack lunch tomorrow`
+- `/teach for standup, show what I finished yesterday and what is due today`
+- `/teach /bug adds a task "Fix:" and what I type after it`
+
+The AI sees only the words you typed, never your entries, tasks, categories or projects. It uses the model that answers your questions ([AI models](ai-models.md)). It can only use the [steps below](#what-a-step-can-do), so it can't send messages, set timers or run something at a set time, and it says so. Without a model, make it by hand:
+
 ## Make a command
 
 1. Open **Settings → Capture box** and, under **Taught**, press **Make a command…**.
@@ -42,7 +58,9 @@ Write `{words}` in a step to put in what you type after the name. With a step th
 3. Choose its category and, if you like, a project and tags.
 4. If it has usual numbers, choose **Add a number**, such as Duration 60 min. A shortcut like `pill` needs none.
 5. If you added one, choose which number a typed one changes, so `gym 45` works.
-6. Press **Save**.
+6. Press **Try it** to check it, then **Save**.
+
+If you already wrote the word on its own before, the form says how many times. Those entries stay as they are.
 
 The shortcut is used only when the word is the **whole entry**, or the word and a number. *gym was closed today* is a normal entry. The box shows what will be saved before you press Enter; press **Esc** to save the word as a normal entry instead. Dictated text, and text with a copy attached, is always a normal entry.
 
@@ -59,6 +77,7 @@ In the list, the tick turns one on or off, **Edit** changes it and **Delete** re
 
 ## Common problems
 
+- **"Avchetan can't …"** after `/teach`: see [Troubleshooting](troubleshooting.md#teach_not_possible).
 - **"That name is already used"**: you already taught that name. Edit the one in the list, or choose another name.
 - **"Avchetan already has /…"**: the name is one of [Avchetan's own commands](commands.md#the-commands). Choose another.
 - **"Its category or project was archived or deleted"**: the shortcut's word is saved as a normal entry until you **Edit** it and choose another category or project.

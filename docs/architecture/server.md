@@ -26,6 +26,7 @@ Hono (`@hono/node-server`), Drizzle (`node-postgres` or `pglite` driver, same `p
 | `POST /v2/search` | Semantic search ([retrieval](retrieval.md#search-api)) |
 | `POST /v2/ask` | `{ question, timeZone }`: runs the apps' Ask on the server device's copy with the hub's model ([ADR-0022](../decisions/0022-hub-answers-on-its-device.md)); streams `text`, then `done` with cited raw log IDs, or `error` (text/event-stream). 503 `ask_unavailable` without `ANALYSIS_PROVIDER`. Used by devices with `analysis.mode = hub` |
 | `POST /v2/command` | `{ input, examples }`: reads what the user typed after `/` as one of the app's commands with the hub's answers model and returns `{ command, text }` (`command` null for none; the device checks it against its own list). Gets only the typed words and the device's earlier confirmed readings, never entries. 503 `command_unavailable` without `ANALYSIS_PROVIDER`; an older hub answers 404, which devices show as `hub_outdated`. Used by desktops with `analysis.mode = hub` |
+| `POST /v2/teach` | `{ input }` (up to 500 characters): turns a wish into a [recipe](../product/teach-avchetan.md#3-teaching-pc) with the hub's answers model and returns it for the device to check; the hub saves nothing. Gets only the typed words: the device matches category, project and page names itself. 503 `teach_needs_model` without `ANALYSIS_PROVIDER`; an older hub answers 404 (`hub_outdated`). Used by desktops with `analysis.mode = hub` |
 | `POST /v2/pairing` | `{ serverId, urls }` for the pairing QR code ([deployment-modes](deployment-modes.md#pairing-no-typing-of-tokens)) |
 | `POST /v2/status` | For the settings screen: `serverId`, version, profile, server time, each device not removed with its last-seen time, when it paired (`createdAt`) and whether it has a key (`paired`), and raw logs still waiting for extraction or failed. A server whose own device organizes also sends `logs.waitingLong` (ordinary entries waiting an hour past the grace period) and `serverDevice` (that device's last sync error and when it last synced), which the Setup check turns into a warning. The fallback queue, embedding backlog and last job runs join with their workers (steps 3–4); clients ignore fields they don't know |
 
@@ -76,7 +77,7 @@ apps/server/src/
   app.ts              Hono app: request IDs, limits, sealed routes, errors
   sealed.ts           opens and seals every request after pairing (protocol 2)
   auth.ts, device-keys.ts, hub-key.ts, pairing.ts, recovery-key.ts, token-file.ts, rate-limit.ts
-  routes/             health, pairing, devices, sync, status, search, ask, brief, command
+  routes/             health, pairing, devices, sync, status, search, ask, brief, command, teach
   sync/               apply-push.ts, read-pull.ts, with-sync-write.ts
   fallback/           server-device.ts, left-waiting.ts, node-sqlite.ts
   ask/ brief/ commands/   the hub's answers, daily brief and command reading, on the server device

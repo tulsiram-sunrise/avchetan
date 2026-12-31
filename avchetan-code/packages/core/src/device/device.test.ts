@@ -19,6 +19,7 @@ function fakeHub(setUp = true) {
     ask: vi.fn<HubClient['ask']>(async () => ({ answer: 'From the hub', sources: [] })),
     brief: vi.fn<HubClient['brief']>(async () => ({ status: 'made' as const })),
     command: vi.fn<HubClient['command']>(async () => ({ command: 'done', text: ' milk ' })),
+    teach: vi.fn<HubClient['teach']>(),
     search: vi.fn<HubClient['search']>(async () => null),
   } satisfies HubClient;
 }

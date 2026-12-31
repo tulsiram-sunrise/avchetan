@@ -1,6 +1,7 @@
 import { bootstrap } from '../bootstrap';
 import { mainViewSchema } from '../native/events';
 import { MainApp } from './main-app';
+import { TeachRequestProvider } from './teach-request';
 
 declare global {
   interface Window {
@@ -8,7 +9,7 @@ declare global {
     __AVCHETAN_INITIAL_VIEW__?: string;
     /** A day to open in Days (a brief notification); checked there as YYYY-MM-DD. */
     __AVCHETAN_INITIAL_DAY__?: string;
-    /** Words `/find` in the capture box opened this window to search for. */
+    /** Words `/find` in the capture box opened this window to search for, or `/teach`'s wish. */
     __AVCHETAN_INITIAL_SEARCH__?: string;
   }
 }
@@ -20,11 +21,15 @@ const initialDay = /^\d{4}-\d{2}-\d{2}$/.test(window.__AVCHETAN_INITIAL_DAY__ ??
   ? (window.__AVCHETAN_INITIAL_DAY__ ?? null)
   : null;
 
-const initialSearch =
+const words =
   typeof window.__AVCHETAN_INITIAL_SEARCH__ === 'string'
     ? window.__AVCHETAN_INITIAL_SEARCH__.slice(0, 500)
-    : '';
+    : null;
+const initialSearch = initialView === 'search' ? (words ?? '') : '';
+const initialWish = initialView === 'settings' ? words : null;
 
 void bootstrap(() => (
-  <MainApp initialView={initialView} initialDay={initialDay} initialSearch={initialSearch} />
+  <TeachRequestProvider initial={initialWish}>
+    <MainApp initialView={initialView} initialDay={initialDay} initialSearch={initialSearch} />
+  </TeachRequestProvider>
 ));

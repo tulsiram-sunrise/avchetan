@@ -1,4 +1,6 @@
+import type { RecipeBody } from '@avchetan/shared';
 import type { ReactNode } from 'react';
+import { TryIt } from './try-it';
 import { ActionError, QuietButton } from './ui';
 
 /** The frame of the command and shortcut forms: Save, Cancel and Esc. */
@@ -6,6 +8,11 @@ export function TaughtForm(props: {
   label: string;
   saving: boolean;
   error: unknown;
+  /** What the AI couldn't fill in. */
+  notes?: readonly string[] | undefined;
+  /** What *Try it* shows, once pressed. */
+  tried: (RecipeBody & { name: string }) | null;
+  onTry: () => void;
   onSave: () => void;
   onCancel: () => void;
   children: ReactNode;
@@ -25,7 +32,13 @@ export function TaughtForm(props: {
       }}
     >
       <h3 className="font-medium">{props.label}</h3>
+      {props.notes?.map((note) => (
+        <p key={note} role="status">
+          {note}
+        </p>
+      ))}
       {props.children}
+      {props.tried ? <TryIt recipe={props.tried} /> : null}
       <div className="flex flex-wrap gap-2">
         <button
           type="submit"
@@ -34,6 +47,9 @@ export function TaughtForm(props: {
         >
           {props.saving ? 'Saving…' : 'Save'}
         </button>
+        <QuietButton disabled={props.saving} onClick={props.onTry}>
+          Try it
+        </QuietButton>
         <QuietButton disabled={props.saving} onClick={props.onCancel}>
           Cancel
         </QuietButton>
@@ -42,9 +58,6 @@ export function TaughtForm(props: {
     </form>
   );
 }
-
-/** A label with its field under it. */
-export const fieldLabelClass = 'flex flex-col gap-1';
 
 /** What to do about a value that can't be saved. */
 export function Problem({ text }: { text: string | null | undefined }) {

@@ -302,6 +302,8 @@ export const ERROR_HELP = {
   command_no_match: at('command_no_match'),
   recipe_needs_update: at('recipe_needs_update'),
   recipe_failed: at('recipe_failed'),
+  teach_not_possible: at('teach_not_possible'),
+  teach_needs_model: at('teach_needs_model'),
   search_unavailable: at('search_unavailable', 'Your hub can’t search by meaning right now'),
 
   // AI models: the thrown messages already say what happened, with the provider's detail.

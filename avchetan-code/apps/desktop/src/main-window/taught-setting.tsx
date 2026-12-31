@@ -1,4 +1,4 @@
-import type { TaughtItem } from '@avchetan/core';
+import type { TaughtItem, TeachDraft } from '@avchetan/core';
 import { createLogger } from '@avchetan/shared';
 import { useState } from 'react';
 import { GUIDE_URL, openExternal } from '../help';
@@ -6,6 +6,7 @@ import { useAction, useTaught } from '../queries/organize';
 import { CommandForm } from './taught-command-form';
 import { ShortcutForm } from './taught-shortcut-form';
 import { pageName } from './taught-step-fields';
+import { TeachBox } from './teach-box';
 import { ActionError, panelClass, QuietButton } from './ui';
 import { useUndo } from './undo-bar';
 
@@ -15,17 +16,21 @@ const log = createLogger('settings');
 const typedName = ({ recipe }: TaughtItem) =>
   recipe.kind === 'command' ? `/${recipe.name}` : recipe.name;
 
+/** The new recipe's form: empty, or as the AI understood it. */
+type Adding = { kind: 'command' | 'shortcut'; made?: TeachDraft | undefined };
+
 /** Settings → Capture box → **Taught**: your own commands and shortcuts (teach-avchetan.md §4). */
 export function TaughtSetting() {
   const taught = useTaught(pageName);
   const undo = useUndo();
   const [editing, setEditing] = useState<string | null>(null);
-  const [adding, setAdding] = useState<'command' | 'shortcut' | null>(null);
+  const [adding, setAdding] = useState<Adding | null>(null);
   const rows = (taught.data ?? []).filter(({ recipe }) => !undo.isHidden(recipe.id));
-  const add = (kind: 'command' | 'shortcut') => {
+  const add = (kind: Adding['kind'], made?: TeachDraft) => {
     setEditing(null);
-    setAdding(kind);
+    setAdding({ kind, made });
   };
+  const close = () => setAdding(null);
 
   return (
     <section className="flex flex-col gap-2">
@@ -35,7 +40,7 @@ export function TaughtSetting() {
         <span className="text-ink">command</span> does several things at once: <code>/leaving</code>{' '}
         could log that you left and add a task for tomorrow. A{' '}
         <span className="text-ink">shortcut</span> is one word that logs an activity:{' '}
-        <code>gym</code>, or <code>gym 45</code>. Neither needs the AI.{' '}
+        <code>gym</code>, or <code>gym 45</code>. Neither needs the AI to run.{' '}
         <button
           type="button"
           className="underline"
@@ -67,8 +72,8 @@ export function TaughtSetting() {
           ))}
         </ul>
       ) : null}
-      {adding === 'command' ? <CommandForm onDone={() => setAdding(null)} /> : null}
-      {adding === 'shortcut' ? <ShortcutForm onDone={() => setAdding(null)} /> : null}
+      <TeachBox onAsk={close} onDraft={(made) => add(made.kind, made)} />
+      {adding ? <NewForm adding={adding} onDone={close} /> : null}
       {adding ? null : (
         <div className="flex flex-wrap gap-2">
           <QuietButton onClick={() => add('command')}>Make a command…</QuietButton>
@@ -77,6 +82,15 @@ export function TaughtSetting() {
       )}
       <ActionError errors={[taught.error]} />
     </section>
+  );
+}
+
+function NewForm({ adding, onDone }: { adding: Adding; onDone: () => void }) {
+  const { kind, made } = adding;
+  return kind === 'command' ? (
+    <CommandForm made={made?.kind === 'command' ? made : undefined} onDone={onDone} />
+  ) : (
+    <ShortcutForm made={made?.kind === 'shortcut' ? made : undefined} onDone={onDone} />
   );
 }
 

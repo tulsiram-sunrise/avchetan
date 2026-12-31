@@ -8,7 +8,7 @@ import { matchOpenTask } from '../match';
 import { type OpenDeps, planOpen } from '../open';
 import { dueDate } from './days';
 import { stepText } from './describe';
-import { type ShownList, showList } from './show';
+import { type ShownList, type ShowStep, showList } from './show';
 
 /** What taught commands need besides the built-in ones' (docs/product/teach-avchetan.md §1). */
 export type TaughtDeps = SharedCommandDeps & {
@@ -123,6 +123,10 @@ const BRIEF_MESSAGES = {
   empty: 'Today has no entries yet, so no brief',
 };
 
+/** The step as it is looked up: a tag typed as `#Health` is `health`. */
+export const lookedUp = (step: ShowStep): ShowStep =>
+  step.what === 'entries' && step.tag ? { ...step, tag: normalizeTagPath(step.tag) } : step;
+
 /** Checks one step against the open tasks and pages; writes nothing. */
 export function prepareStep(
   deps: TaughtDeps,
@@ -137,8 +141,7 @@ export function prepareStep(
     case 'done':
       return doneStep(deps, step.words, openTasks);
     case 'show': {
-      const shown =
-        step.what === 'entries' && step.tag ? { ...step, tag: normalizeTagPath(step.tag) } : step;
+      const shown = lookedUp(step);
       return ready(stepText(shown), false, async () => ({
         list: await showList(shown, {
           store: deps.write.store,

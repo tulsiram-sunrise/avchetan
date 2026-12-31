@@ -36,7 +36,7 @@ export function createShell(invoke: Invoke) {
       dark: boolean,
       caption: { background: string; text: string },
     ) => callNative(invoke, 'main_material', { mica, dark, caption }, z.boolean()),
-    /** `day` (`YYYY-MM-DD`) opens that day in Days; `search` fills Search's box. */
+    /** `day` (`YYYY-MM-DD`) opens that day in Days; `search` fills Search's box (or `/teach`'s). */
     openMain: (
       view: MainView = 'timeline',
       day: string | null = null,

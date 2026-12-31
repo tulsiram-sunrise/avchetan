@@ -1,10 +1,10 @@
-import { COMMAND_NAMES, COMMANDS } from '../commands/registry';
+import { COMMANDS, READABLE_COMMANDS } from '../commands/registry';
 
 export const version = 1;
 
 export type CommandExample = { input: string; command: string; text: string };
 
-const commandList = COMMAND_NAMES.map((name) => `- ${name}: ${COMMANDS[name].help}`).join('\n');
+const commandList = READABLE_COMMANDS.map((name) => `- ${name}: ${COMMANDS[name].help}`).join('\n');
 
 export const SYSTEM = `You read a short instruction a person typed into their logging app and map it to one of the app's commands.
 

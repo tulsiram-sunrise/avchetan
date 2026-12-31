@@ -1,30 +1,57 @@
-import { type CommandCheck, type CommandDraft, checkCommand, newStep } from '@avchetan/core';
+import {
+  type CommandCheck,
+  type CommandDraft,
+  checkCommand,
+  newStep,
+  type TeachDraft,
+} from '@avchetan/core';
 import { type CommandBody, MAX_RECIPE_STEPS, type RecipeStep } from '@avchetan/shared';
 import { useState } from 'react';
 import { useAction } from '../queries/organize';
-import { fieldLabelClass, Problem, TaughtForm } from './taught-form';
+import { Problem, TaughtForm } from './taught-form';
 import { StepFields } from './taught-step-fields';
-import { fieldClass, QuietButton } from './ui';
+import { fieldClass, fieldLabelClass, QuietButton } from './ui';
+
+type TriedCommand = { kind: 'command'; name: string; body: CommandBody };
+
+const failure = (check: CommandCheck) => (check.ok ? null : check);
 
 /** Making or changing a command by hand (docs/product/teach-avchetan.md §3). */
 export function CommandForm(props: {
   current?: { id: string; name: string; body: CommandBody };
+  /** What the AI understood, to check. */
+  made?: Extract<TeachDraft, { kind: 'command' }> | undefined;
   onDone: () => void;
 }) {
-  const { current } = props;
+  const { current, made } = props;
   const save = useAction('recipe.save');
-  const [draft, setDraft] = useState<CommandDraft>(() => ({
-    name: current?.name ?? '',
-    steps: current?.body.steps ?? [newStep('log')],
-  }));
-  const [failed, setFailed] = useState<Extract<CommandCheck, { ok: false }> | null>(null);
+  const [draft, setDraft] = useState<CommandDraft>(
+    () =>
+      made?.draft ?? {
+        name: current?.name ?? '',
+        steps: current?.body.steps ?? [newStep('log')],
+      },
+  );
+  // What the AI made is checked at once; an empty form only when it is saved.
+  const [failed, setFailed] = useState(() => (made ? failure(checkCommand(made.draft)) : null));
+  const [tried, setTried] = useState<TriedCommand | null>(null);
   const change = (patch: Partial<CommandDraft>) => {
     setDraft((old) => ({ ...old, ...patch }));
     setFailed(null);
+    setTried(null);
+  };
+  const check = () => {
+    const checked = checkCommand(draft);
+    setFailed(failure(checked));
+    return checked.ok ? checked : null;
+  };
+  const tryIt = () => {
+    const checked = check();
+    if (checked) setTried({ kind: 'command', name: checked.name, body: checked.body });
   };
   const submit = () => {
-    const checked = checkCommand(draft);
-    if (!checked.ok) return setFailed(checked);
+    const checked = check();
+    if (!checked) return;
     const { name, body } = checked;
     save.mutate(
       { recipe: { kind: 'command', name, body }, ...(current ? { replaces: current.id } : {}) },
@@ -37,6 +64,9 @@ export function CommandForm(props: {
       label={current ? `Change /${current.name}` : 'New command'}
       saving={save.isPending}
       error={save.error}
+      notes={made?.notes}
+      tried={tried}
+      onTry={tryIt}
       onSave={submit}
       onCancel={props.onDone}
     >

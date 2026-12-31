@@ -161,6 +161,7 @@ export {
   commandBodySchema,
   isRecipeName,
   MAX_RECIPE_CHARS,
+  MAX_RECIPE_NAME_CHARS,
   MAX_RECIPE_STEPS,
   RECIPE_BLANK,
   RECIPE_DUE_DAYS,
@@ -206,4 +207,5 @@ export type { CheckAction, CheckRow, CheckState } from './setup-check';
 export { sortCheckRows } from './setup-check';
 export { slugify, slugifyPath } from './slug';
 export { withStandardFailures } from './standard-fetch';
+export { MAX_TEACH_CHARS, type TeachReply, type TeachStep, teachReplySchema } from './teach';
 export { knownTimeZones } from './time-zones';

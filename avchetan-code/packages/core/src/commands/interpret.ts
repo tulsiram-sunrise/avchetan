@@ -2,10 +2,10 @@ import { z } from 'zod';
 import { generateStructured, type LlmDeps } from '../llm/generate-structured';
 import * as prompt from '../prompts/command.v1';
 import type { ModelConfig } from '../providers/config';
-import { COMMAND_NAMES, type CommandName } from './registry';
+import { type CommandName, READABLE_COMMANDS } from './registry';
 
 const readingSchema = z.object({
-  command: z.enum([...COMMAND_NAMES, 'none']),
+  command: z.enum([...READABLE_COMMANDS, 'none']),
   text: z.string(),
 });
 

@@ -61,7 +61,10 @@ const eventSchemas = {
       .regex(/^\d{4}-\d{2}-\d{2}$/)
       .nullish(),
     tab: settingsTabSchema.nullish(),
-    /** Words to search for, with `view: 'search'` (`/find` in the capture box). */
+    /**
+     * Words to search for with `view: 'search'` (`/find` in the capture box), or a wish to teach
+     * with `view: 'settings'` (`/teach`; empty opens it with nothing typed).
+     */
     text: z.string().max(500).nullish(),
   }),
   /** Main → dock: make this day's daily brief now (Make the brief now, Make it again). */

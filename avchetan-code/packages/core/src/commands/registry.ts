@@ -61,6 +61,12 @@ export const COMMANDS = {
     opens: true,
   },
   trends: { usage: '/trends', help: 'Open Trends', takesText: false, opens: true },
+  teach: {
+    usage: '/teach <what you want>',
+    help: 'Teach Avchetan a command or shortcut of your own',
+    takesText: true,
+    opens: true,
+  },
 } as const;
 
 /** Names that mean a command without being learned: `/days`, the old name of Today. */
@@ -76,6 +82,16 @@ export const LOCK_FREE_COMMANDS: ReadonlySet<CommandName> = new Set(['lock', 'un
 
 export type CommandName = keyof typeof COMMANDS;
 export const COMMAND_NAMES = Object.keys(COMMANDS) as [CommandName, ...CommandName[]];
+
+/**
+ * What the AI may read an unknown `/text` as. Not `teach`: it takes the whole wish, which a
+ * reading would shorten, and its first word must not be learned as another name for it.
+ */
+export type ReadableCommand = Exclude<CommandName, 'teach'>;
+export const READABLE_COMMANDS = COMMAND_NAMES.filter((name) => name !== 'teach') as [
+  ReadableCommand,
+  ...ReadableCommand[],
+];
 
 export function isCommandName(word: string): word is CommandName {
   return Object.hasOwn(COMMANDS, word);

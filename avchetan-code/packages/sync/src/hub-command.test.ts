@@ -2,7 +2,7 @@ import { openTestStore } from '@avchetan/db/testing';
 import type { HttpFetch } from '@avchetan/shared';
 import { MemorySecretStore } from '@avchetan/shared/testing';
 import { describe, expect, it } from 'vitest';
-import { requestHubCommand } from './hub-command';
+import { requestHubCommand, requestHubTeach } from './hub-command';
 import { FakeHub, pairTestDevice, plainJson } from './testing';
 
 const HUB = 'http://127.0.0.1:8787';
@@ -68,5 +68,25 @@ describe('requestHubCommand', () => {
         { input: 'finish it' },
       ),
     ).rejects.toMatchObject({ code: 'not_configured' });
+  });
+});
+
+describe('requestHubTeach', () => {
+  const reply = { kind: 'none', reason: 'No', name: '', steps: [], shortcut: null };
+
+  it('sends only the wish', async () => {
+    const { store, secrets } = await connected();
+    const fetch = hub(200, reply);
+    const request = { input: 'email my notes' };
+    expect(await requestHubTeach({ store, secrets, fetch }, request)).toEqual(reply);
+    expect(fetch.sent.map((body) => JSON.parse(body))).toEqual([request]);
+  });
+
+  it('says an older hub needs an update', async () => {
+    const { store, secrets } = await connected();
+    const fetch = hub(404, { error: { code: 'not_found', message: 'x', requestId: 'r1' } });
+    await expect(requestHubTeach({ store, secrets, fetch }, { input: 'x' })).rejects.toMatchObject({
+      code: 'hub_outdated',
+    });
   });
 });

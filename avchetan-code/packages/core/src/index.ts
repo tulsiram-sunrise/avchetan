@@ -270,6 +270,7 @@ export {
 export type { DeviceDeps } from './device/device-deps';
 export type { DeviceWords, HubClient } from './device/hub-client';
 export { readCommand } from './device/read-command';
+export { teach } from './device/teach';
 export {
   createTimeZoneCache,
   loadTimeZone,
@@ -504,6 +505,7 @@ export {
 export { captureEntry } from './shortcuts/capture';
 export {
   checkShortcut,
+  type ShortcutCheck,
   type ShortcutDraft,
   type ShortcutProblems,
   shortcutDraft,
@@ -518,6 +520,9 @@ export {
 } from './shortcuts/match';
 export { loadTaught, type TaughtItem } from './shortcuts/taught-list';
 export { TASK_GROUP_TITLES } from './tasks/task-groups';
+export { type TeachDraft, teachDraft } from './teach/draft';
+export { interpretTeach } from './teach/interpret';
+export { needsWords, type Tried, type TryDeps, tryRecipe } from './teach/try-recipe';
 export {
   checkForNewVersion,
   hideNewVersion,

@@ -25,7 +25,7 @@
 | 426 | `protocol_unsupported` |
 | 429 | `rate_limited` (+ `Retry-After`) |
 | 500 | `internal` (no stack traces in responses) |
-| 503 | `unavailable` (database down), `busy`, `search_unavailable`, `ask_unavailable`, `brief_unavailable`, `command_unavailable` (no model for it) |
+| 503 | `unavailable` (database down), `busy`, `search_unavailable`, `ask_unavailable`, `brief_unavailable`, `command_unavailable`, `teach_needs_model` (no model for it) |
 
 ### Limits
 
