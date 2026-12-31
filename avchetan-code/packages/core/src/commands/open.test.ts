@@ -41,6 +41,16 @@ describe('rankPlaces', () => {
     expect(rankPlaces('days', PAGES)[0]?.place.id).toBe('today');
     expect(rankPlaces('chores', PAGES)[0]?.place.id).toBe('routines');
   });
+
+  it('finds a page by its hint, below one with the word in its name, and without typos', () => {
+    const places: Place[] = [
+      { id: 'data', name: 'Your data', words: [], hint: 'Export everything, and daily backups.' },
+      { id: 'brief', name: 'Daily brief', words: [] },
+    ];
+    expect(rankPlaces('daily', places).map(({ place }) => place.id)).toEqual(['brief', 'data']);
+    expect(rankPlaces('back', places)[0]?.place.id).toBe('data');
+    expect(rankPlaces('bakcups', places)).toEqual([]);
+  });
 });
 
 describe('planOpen', () => {

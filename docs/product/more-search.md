@@ -1,6 +1,6 @@
 # Search in the phone's More tab (v0.11.1)
 
-**Status:** planned 2026-12-31 ([R49](../open-questions.md#resolved)), not built yet. Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted), as its own PR beside the encryption steps.
+**Status:** planned and built 2026-12-31 ([R49](../open-questions.md#resolved)). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted), as its own PR beside the encryption steps.
 
 ## Why
 
@@ -13,7 +13,7 @@ A search box stays at the top of **More** while the list scrolls. The keyboard o
 | You type | You see |
 |---|---|
 | nothing | The groups as today |
-| `backup` | *Your data* |
+| `backup` | *Your data*, with *Backups* under it |
 | `evening` | *Daily brief*, with *Evening reminder* under it |
 | `apearance` | *Appearance*: small typos are fine, as in `/open` |
 | `dentist` | *Nothing in the menu matches*, and **Search your entries for "dentist"**, which opens Search with the words |
@@ -26,8 +26,9 @@ A search box stays at the top of **More** while the list scrolls. The keyboard o
 
 ## How
 
-- Matching reuses `rankPlaces` from core, the code behind `/open`, so both find the same pages for the same words.
-- One list per page holds the names of the settings on it, as the page shows them. Today the menu (`more.tsx`) and `/open` (`open-places.ts`) each list the pages; the menu's names, hints and words move to one list that both use, so a new page can't be in one and missing from the other.
+- Matching reuses `rankPlaces` from core, the code behind `/open`, so both find the same pages for the same words. The box also looks in the hints and group titles, which `/open` doesn't. A word in a hint counts less than one in a name, and must be spelled right.
+- The brief's switch *Remind me* is now called *Evening reminder*, so that it is found by the name its page shows.
+- One list per page holds the names of the settings on it, as the page shows them. The menu's names, hints and words are in one list (`src/navigation/menu.ts`) that the menu, the box and `/open` use, so a new page can't be in one and missing from the other.
 - **Tests:** every screen under `app/settings/` is in the list; every setting named in the list is on its page, so a renamed one can't leave a dead result; the table above.
 - The box and each result have names for a screen reader, and the number of results is announced.
 

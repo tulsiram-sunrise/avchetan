@@ -28,7 +28,7 @@ app/
     index.tsx            Today — timeline grouped by logged_date, pending badges, setup card
     tasks.tsx            Overdue / Today / Upcoming / Someday
     ask.tsx              Ask mode (chat-style, citations)
-    more.tsx             the other pages and Settings
+    more.tsx             the other pages and Settings, with a search box
   capture.tsx            Native sheet (also opened by `avchetan://capture`, the widget and shares)
   log/[id].tsx           Raw log detail + extracted items, edit, re-extract
   search.tsx, trends.tsx, tags.tsx, tag.tsx, projects.tsx, project/[id].tsx,
@@ -38,6 +38,8 @@ app/
   settings/              ai-models, sync, pair, brief, reminders, voice, time-zone, private-tags,
                          learned, app-lock, data, check, log, about
 ```
+
+**One list of pages:** `src/navigation/menu.ts` holds every item in More with its hint, other names and the settings inside it. The menu, its search box (`src/services/menu-search.ts`) and `/open` (`src/services/open-places.ts`) all read it. A new settings screen, switch or section title goes in it: `menu.test.ts` fails when one is missing or a listed setting is no longer on its page.
 
 A floating capture button sits on every tab except Ask, which has its own input. Capture sheet: multiline input, Save, mic button (Phase 7).
 

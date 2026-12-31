@@ -61,13 +61,13 @@ export default function BriefScreen() {
         </View>
         <View className="flex-row items-center justify-between">
           <View className="flex-1 pr-3">
-            <Text className="text-base text-ink">Remind me</Text>
+            <Text className="text-base text-ink">Evening reminder</Text>
             <Text className="text-sm text-inkMuted">
               A notification at the brief time, on days you logged something.
             </Text>
           </View>
           <Switch
-            accessibilityLabel="Remind me"
+            accessibilityLabel="Evening reminder"
             value={reminder.data === 'on'}
             disabled={!enabled || !reminder.isSuccess || choose.isPending}
             onValueChange={(on) => choose.mutate(on)}

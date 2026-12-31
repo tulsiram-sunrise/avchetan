@@ -27,6 +27,8 @@ export type Place = {
   name: string;
   /** Other names it answers to. */
   words: readonly string[];
+  /** A sentence about it: a typed word or its start counts here too, below any name. */
+  hint?: string;
   /** The apps that have it; absent means this app's own. */
   on?: readonly AppPlatformName[];
 };
@@ -79,9 +81,12 @@ function fitWord(typed: string, word: string): number {
 /** How well every typed word fits the place's names; 0 when one of them fits none. */
 function fitPlace(typed: readonly string[], place: Place): number {
   const words = [...placeWords(place.name), ...place.words.flatMap(placeWords)];
+  const hint = placeWords(place.hint ?? '');
   let score = 0;
   for (const word of typed) {
-    const best = Math.max(0, ...words.map((each) => fitWord(word, each)));
+    const named = Math.max(0, ...words.map((each) => fitWord(word, each)));
+    // No typos here: a sentence has enough words for one of them to be near anything typed.
+    const best = named || (hint.some((each) => each.startsWith(word)) ? 1 : 0);
     if (best === 0) return 0;
     score += best;
   }
