@@ -164,6 +164,9 @@ If no other PC is paired with the hub, pair this PC with the server's setup secr
 ## command_no_match
 **"No open task matches …"** `/done` looks for an open task containing the words you typed. Check the spelling, use a word from the task's title (the start of a word is enough, like `plumb` for "plumber"), or find the task in **Tasks**. A task that's already done can't match.
 
+## recipe_name_taken
+**"That name is already used. Choose another, or edit the one you have"**, **"You already taught that name"** or **"Avchetan has a command with that name."** Two commands can't share a name, and neither can two shortcuts; a command and a shortcut can. Choose another name, or find the one you have in **Settings → Capture box → Taught** and press **Edit**. If it isn't in the list, you may have just deleted it (it goes for good after 10 seconds: wait, then save again), or another device made it: press **Sync now**. The names of [Avchetan's own commands](commands.md#the-commands) can't be used for yours.
+
 ## recipe_needs_update
 **"Update Avchetan … to use …"** You taught this command on a device with a newer version of Avchetan, and it has a step this device doesn't know yet. It never runs in part. [Update Avchetan](install-and-update.md) here and it works; nothing needs to be taught again.
 

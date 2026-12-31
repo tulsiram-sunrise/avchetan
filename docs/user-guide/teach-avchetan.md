@@ -21,6 +21,8 @@ More to try:
 - `/teach for standup, show what I finished yesterday and what is due today`
 - `/teach /bug adds a task "Fix:" and what I type after it`
 
+While the AI reads, you can go on: opening a form yourself stops it, and your words stay in the box. If you leave **Settings** before it is done, teach it again.
+
 The AI sees only the words you typed, never your entries, tasks, categories or projects. It uses the model that answers your questions ([AI models](ai-models.md)). It can only use the [steps below](#what-a-step-can-do), so it can't send messages, set timers or run something at a set time, and it says so. Without a model, make it by hand:
 
 ## Make a command
@@ -64,6 +66,27 @@ If you already wrote the word on its own before, the form says how many times. T
 
 The shortcut is used only when the word is the **whole entry**, or the word and a number. *gym was closed today* is a normal entry. The box shows what will be saved before you press Enter; press **Esc** to save the word as a normal entry instead. Dictated text, and text with a copy attached, is always a normal entry.
 
+## Examples to copy
+
+Commands: give each the steps shown, in this order.
+
+| Name | Steps | What typing it does |
+|---|---|---|
+| `standup` | Show a list: tasks done, yesterday. Show a list: tasks due, today | `/standup` shows both lists under the box |
+| `leaving` | Log an entry: `Left the office #work`. Add a task: `Pack lunch`, due tomorrow. Sync now | `/leaving`, then **Enter** again, logs it, adds the task and syncs |
+| `bug` | Add a task: `Fix: {words}`, no due date | `/bug login page is slow` adds the task *Fix: login page is slow* |
+| `called` | Log an entry: `Called {words}`. Mark a task done: `call {words}` | `/called Asha` logs *Called Asha* and ticks off your task *Call Asha about the lease* |
+| `week` | Show a list: entries, in the last 7 days, with the tag `health` | `/week` shows the last 7 days' entries tagged `#health` |
+| `bye` | Make today's brief. Lock Avchetan | `/bye` makes the brief, then locks |
+
+Shortcuts:
+
+| Word | Activity | Category | Usual numbers | What you can type |
+|---|---|---|---|---|
+| `gym` | Workout | Health | Duration 60 min | `gym`, or `gym 45` for 45 minutes |
+| `run` | Running | Health | Distance 5 km | `run`, or `run 7.5` for 7.5 km |
+| `pill` | Took medicine | Health | none | `pill` |
+
 ## Change, turn off or delete one
 
 In the list, the tick turns one on or off, **Edit** changes it and **Delete** removes it, with **Undo** for 10 seconds. Changing a shortcut changes later entries only.
@@ -89,7 +112,7 @@ To turn one off or delete it, open **More → Settings → Taught**. A delete ca
 ## Common problems
 
 - **"Avchetan can't …"** after `/teach`: see [Troubleshooting](troubleshooting.md#teach_not_possible).
-- **"That name is already used"**: you already taught that name. Edit the one in the list, or choose another name.
+- **"You already taught that name"**: edit the one in the list, or choose another name ([Troubleshooting](troubleshooting.md#recipe_name_taken)).
 - **"Avchetan already has /…"**: the name is one of [Avchetan's own commands](commands.md#the-commands). Choose another.
 - **"Its category or project was archived or deleted"**: the shortcut's word is saved as a normal entry until you **Edit** it on your PC and choose another category or project.
 - **"… is on the PC only for now"** or **"The Settings page it opens isn’t on this phone"**: the command opens a page the phone doesn't have. Nothing was done; use it on your PC.

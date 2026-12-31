@@ -194,4 +194,18 @@ describe('TaughtSetting', () => {
     expect(screen.queryByRole('form', { name: 'New command' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Make a command…' })).toBeTruthy();
   });
+
+  it('leaves a form opened while the AI reads alone, and keeps the wish', async () => {
+    let answer: (reply: unknown) => void = () => {};
+    hubTeach.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    type('Teach something new', 'when I type gym, log 60 minutes');
+    press('Teach');
+    await waitFor(() => expect(hubTeach).toHaveBeenCalledTimes(1));
+    press('Make a shortcut…');
+    type(/^Word/, 'pill');
+    await act(async () => answer(GYM));
+    await screen.findByRole('button', { name: 'Teach' });
+    expect(screen.getByLabelText<HTMLInputElement>(/^Word/).value).toBe('pill');
+    expect(screen.getByLabelText<HTMLInputElement>('Teach something new').value).toMatch(/gym/);
+  });
 });

@@ -19,7 +19,7 @@
 ## React (desktop + mobile)
 
 - Function components + hooks. Component files export one component, `PascalCase` name, file `kebab-case.tsx`.
-- Data reads via TanStack Query hooks in `src/queries/*` (`useTodayTimeline`, `useOpenTasks`); writes via mutation hooks that call repositories. Components never touch the DB directly.
+- Data reads via TanStack Query hooks in `src/queries/*` (`useTodayTimeline`, `useOpenTasks`); writes via mutation hooks that call repositories. Components never touch the DB directly. Both query clients set `networkMode: 'always'`; keep it, since TanStack Query's default holds every read and save back while the device has no network.
 - UI state (dock mode, draft, panel open) in Zustand stores in `src/stores/*`.
 - Query functions and keys shared by both apps live in `packages/core/src/queries/` (`{ queryKey, queryFn }`, no React); the apps wrap them in `useQuery`. After any write or sync (`logs:changed` / `sync:done`) the app marks every query stale (`invalidateQueries()` with no key), so a new query needs no list of tables.
 - Tailwind (desktop) / NativeWind (mobile) with the same design tokens: CSS variables in `apps/desktop/src/styles.css` on the PC, `apps/mobile/src/theme/tokens.json` on the phone (kept matching by hand).

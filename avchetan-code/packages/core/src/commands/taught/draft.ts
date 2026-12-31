@@ -2,6 +2,7 @@ import {
   type CommandBody,
   commandBodySchema,
   isRecipeName,
+  MAX_RECIPE_CHARS,
   MAX_RECIPE_STEPS,
   type RecipeKind,
   type RecipeStep,
@@ -113,6 +114,10 @@ export function checkCommand(draft: CommandDraft): CommandCheck {
   if (steps.length === 0) list = 'Add at least one step.';
   if (steps.length > MAX_RECIPE_STEPS) list = `At most ${MAX_RECIPE_STEPS} steps.`;
   const body = commandBodySchema.safeParse({ steps });
+  // Sync carries no bigger one, so several long steps can be too much together.
+  if (body.success && JSON.stringify(body.data).length > MAX_RECIPE_CHARS) {
+    list = 'The steps are too long together. Shorten some.';
+  }
   if (name || list || !body.success) return { ok: false, name, steps: problems, list };
   return { ok: true, name: recipeNameKey(draft.name), body: body.data };
 }

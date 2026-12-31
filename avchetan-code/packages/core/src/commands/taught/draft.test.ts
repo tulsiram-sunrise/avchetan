@@ -56,6 +56,12 @@ describe('checkCommand', () => {
     expect(checkCommand({ name: 'mine', steps: Array(9).fill(log) })).toMatchObject({
       list: 'At most 8 steps.',
     });
+    const allowed = { do: 'log', text: 'x'.repeat(1000) } as const;
+    expect(checkCommand({ name: 'mine', steps: Array(3).fill(allowed) }).ok).toBe(true);
+    expect(checkCommand({ name: 'mine', steps: Array(5).fill(allowed) })).toMatchObject({
+      ok: false,
+      list: expect.stringMatching(/too long together/),
+    });
   });
 
   it('keeps the day when the list changes', () => {
