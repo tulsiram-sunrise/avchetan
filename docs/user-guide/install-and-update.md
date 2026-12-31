@@ -55,6 +55,13 @@ To install a new version:
 
 Update every device that syncs together to the same version. Your version is shown in **Settings → General → About** on Windows and at the bottom of **More** and in **More → About** on Android (from v0.9.0, the last tab: **More**, **All** or **Library**).
 
+### Updating to v0.11.0
+
+Nothing needs pairing again, and nothing changes until you teach something. New: [your own commands and shortcuts](teach-avchetan.md), taught on the PC and used on both. Also fixed: on a PC with no network at all, saving an entry waited for the network to come back. Update in this order:
+
+1. **The hub first**, if it runs in Docker or on your cloud server (pull the new image or deploy again). A hub on the PC's desktop app updates with it. A hub on v0.10.2 or older doesn't know what you taught: the PC keeps it, shows *… changes wait for your hub. Update your hub.*, and sends it as soon as the hub is updated. Teaching in your own words with **My hub** also needs the new hub ([hub_outdated](troubleshooting.md#hub_outdated)); making one by hand doesn't.
+2. **Then each device.** A device still on v0.10.2 keeps syncing, but doesn't show or run what you taught until you update it. Until then `gym` typed there is a normal entry, which the AI organizes.
+
 ### Updating to v0.10.2
 
 Nothing needs pairing again. New: screen time older than 90 days takes about half the space on your devices and hub, because [each app's hours become one total per day](screen-time.md#the-screen-time-card-on-today), and [deleted screen time](privacy.md#screen-time) is removed for good. Totals, late time and trends stay the same. An archived category can be [restored](capture-on-windows.md#see-what-was-organized). Update in this order:
