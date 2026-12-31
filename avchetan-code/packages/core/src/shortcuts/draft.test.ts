@@ -116,5 +116,16 @@ describe('loadTaught', () => {
     });
     expect(row('sync')?.problem).toMatch(/Rename/);
     expect(row('old')?.problem).toMatch(/archived/);
+
+    // The phone has nowhere to edit them.
+    const problems = (await loadTaught(store, undefined, ' on your PC')).map(
+      (each) => each.problem,
+    );
+    expect(problems).toContain(
+      'Avchetan now has its own /sync. Rename this one on your PC to use it.',
+    );
+    expect(problems).toContain(
+      'Its category or project was archived or deleted. Edit it on your PC to choose another.',
+    );
   });
 });

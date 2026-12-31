@@ -51,11 +51,3 @@ export function runnerOf(plan: CommandPlan, choice: number): PlannedRun | null {
   if (plan.kind === 'choose') return plan.options[choice] ?? null;
   return null;
 }
-
-/**
- * What the first Enter showed, for a command with several changes. The second Enter runs only
- * this: another text, choice or step (a sync may finish a task meanwhile) asks again.
- */
-export function confirmKey(draft: string, choice: number, { steps = [] }: PlannedRun): string {
-  return JSON.stringify([draft.trim(), choice, steps.map((step) => step.text)]);
-}

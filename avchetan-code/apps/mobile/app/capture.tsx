@@ -1,9 +1,8 @@
 import { type CommandOutcome, captureText, isCommand, rememberCapture } from '@avchetan/core';
 import { createLogger, describeError } from '@avchetan/shared';
-import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, Pressable, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, View } from 'react-native';
 import { useCapture } from '../src/queries/entries';
 import { captureSource } from '../src/services/capture';
 import { phoneCommandDeps } from '../src/services/commands';
@@ -12,10 +11,12 @@ import { useServices } from '../src/services-context';
 import { useDraft } from '../src/stores/draft';
 import { usePalette } from '../src/theme/theme';
 import { CommandPanel } from '../src/ui/command-panel';
+import { CommandResult } from '../src/ui/command-result';
 import { Icon } from '../src/ui/icon';
 import { Button, Failure, HelpLink } from '../src/ui/parts';
 import { Text, TextInput } from '../src/ui/text';
 import { useDictation } from '../src/ui/use-dictation';
+import { useShortcut } from '../src/ui/use-shortcut';
 
 const log = createLogger('capture');
 
@@ -34,13 +35,6 @@ export default function CaptureScreen() {
   const services = useServices();
   /** What the last command did, with its Undo, until something new is typed. */
   const [outcome, setOutcome] = useState<CommandOutcome | null>(null);
-  const undo = useMutation({
-    mutationFn: async (take: NonNullable<CommandOutcome['undo']>) => {
-      const entry = services.undo.find(take);
-      return (entry && (await services.undo.run(entry))) ?? 'Already undone';
-    },
-    onSuccess: (message) => setOutcome({ message, undo: null }),
-  });
   const command = isCommand(text);
   const params = useLocalSearchParams<{ from?: string; voice?: string }>();
   const fromWidget = params.from === 'widget';
@@ -64,6 +58,8 @@ export default function CaptureScreen() {
   // which leaves the app running with the tabs as they were.
   useEffect(() => {
     if (!backToCaller) return;
+    // Left over from a command run in the app before.
+    takeOpenedPage();
     // A command that opened a page stays in the app.
     return () => {
       if (!takeOpenedPage()) BackHandler.exitApp();
@@ -81,6 +77,7 @@ export default function CaptureScreen() {
   }, [voiceAtOnce]);
 
   const source = captureSource({ spoken, from: params.from });
+  const shortcut = useShortcut(text, source);
 
   return (
     <View className="flex-1 gap-2 bg-surfaceRaised p-4">
@@ -111,7 +108,7 @@ export default function CaptureScreen() {
               if (dictation.listening) dictation.stop();
               capture.mutate(
                 // `//note` saves `/note`.
-                { text: captureText(text), source },
+                { text: captureText(text), source, plain: shortcut.plain },
                 {
                   onSuccess: (rawLog) => {
                     // So `/undo` can take it back (command-mode.md).
@@ -131,31 +128,25 @@ export default function CaptureScreen() {
           />
         )}
       </View>
-      {command ? (
-        <CommandPanel
-          text={text}
-          setText={setText}
-          onOutcome={(next) => {
-            setText('');
-            setOutcome(next);
-          }}
-        />
-      ) : null}
-      {outcome ? (
-        <View className="flex-row items-center gap-3">
-          <Text accessibilityLiveRegion="polite" className="flex-1 text-sm text-ink">
-            {outcome.message}
-          </Text>
-          {outcome.undo ? (
-            <Button
-              label="Undo"
-              disabled={undo.isPending}
-              onPress={() => outcome.undo && undo.mutate(outcome.undo)}
-            />
-          ) : null}
-        </View>
-      ) : null}
-      <Failure error={undo.error} />
+      {/* Scrolls when long (many commands, a list shown), so the box below keeps its room. */}
+      <ScrollView
+        className="shrink grow-0"
+        contentContainerClassName="gap-2"
+        keyboardShouldPersistTaps="handled"
+      >
+        {command ? (
+          <CommandPanel
+            text={text}
+            setText={setText}
+            onOutcome={(next) => {
+              setText('');
+              setOutcome(next);
+            }}
+          />
+        ) : null}
+        {outcome ? <CommandResult outcome={outcome} onOutcome={setOutcome} /> : null}
+        {shortcut.line}
+      </ScrollView>
       <Failure error={capture.error} />
       {dictation.error ? (
         <Text accessibilityRole="alert" className="text-sm text-danger">

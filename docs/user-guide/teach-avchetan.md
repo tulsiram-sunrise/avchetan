@@ -1,11 +1,11 @@
 # Teach Avchetan your own commands and shortcuts
 
-*Since v0.11.0, on Windows.* Teach Avchetan things you do often, once. After that they run at once, offline, and without the AI. There are two kinds:
+*Since v0.11.0. You teach on Windows; the phone runs what you taught.* Teach Avchetan things you do often, once. After that they run at once, offline, and without the AI. There are two kinds:
 
 - A **command** does several things at once. You type it after `/`: `/leaving` can log *Left the office*, add a task for tomorrow and sync.
 - A **shortcut** is one word that logs an activity. Type `gym` and a 60 minute workout is logged; type `gym 45` and it is 45 minutes.
 
-You make both in **Settings → Capture box → Taught**. They sync to your other devices.
+You make both in **Settings → Capture box → Taught**. They sync to your other devices, and [your phone](#on-the-phone) runs them too.
 
 ## Say it in your own words
 
@@ -68,6 +68,17 @@ The shortcut is used only when the word is the **whole entry**, or the word and 
 
 In the list, the tick turns one on or off, **Edit** changes it and **Delete** removes it, with **Undo** for 10 seconds. Changing a shortcut changes later entries only.
 
+## On the phone
+
+What you taught on your PC comes to the phone with the next sync.
+
+- **A command:** tap **+**, type `/` and tap yours in the list (marked *yours*), or type its name. The box lists what it will do. Tap **Run /leaving**. When it changes two things or more, tap **Yes, make 3 changes** to go on, or **Cancel**.
+- **A shortcut:** type `gym` or `gym 45`. The box shows what will be saved; tap **Save**. To save the word as a normal entry instead, tap **Make it a normal entry** first. It works from the home-screen widget too. Dictated text, and text shared from another app, is always a normal entry.
+- **Undo** under the box takes back everything the command changed. So does `/undo`, also after you closed the box.
+- **While Avchetan is [locked](app-lock.md)**, commands ask you to unlock first. A shortcut still works, but the box doesn't show what it will save.
+
+To turn one off or delete it, open **More → Settings → Taught**. A delete can be undone for 10 seconds, and both reach your other devices. To teach or change one, use your PC.
+
 ## Check it worked
 
 1. Make the shortcut `gym` as above.
@@ -80,6 +91,8 @@ In the list, the tick turns one on or off, **Edit** changes it and **Delete** re
 - **"Avchetan can't …"** after `/teach`: see [Troubleshooting](troubleshooting.md#teach_not_possible).
 - **"That name is already used"**: you already taught that name. Edit the one in the list, or choose another name.
 - **"Avchetan already has /…"**: the name is one of [Avchetan's own commands](commands.md#the-commands). Choose another.
-- **"Its category or project was archived or deleted"**: the shortcut's word is saved as a normal entry until you **Edit** it and choose another category or project.
+- **"Its category or project was archived or deleted"**: the shortcut's word is saved as a normal entry until you **Edit** it on your PC and choose another category or project.
+- **"… is on the PC only for now"** or **"The Settings page it opens isn’t on this phone"**: the command opens a page the phone doesn't have. Nothing was done; use it on your PC.
+- **It isn't on the phone yet**: open **More → Sync** and tap **Sync now**. If that fails, see [Pair your phone](pair-your-phone.md).
 - **"Update Avchetan …"**: it was made with a newer version on another device ([Troubleshooting](troubleshooting.md#recipe_needs_update)).
 - **"… didn't work, so nothing was changed"**: see [Troubleshooting](troubleshooting.md#recipe_failed).

@@ -1,3 +1,4 @@
+import { seedCategoryId } from '@avchetan/db/sqlite';
 import { openTestStore } from '@avchetan/db/testing';
 import { describe, expect, it } from 'vitest';
 import { captureSource, createCaptureService } from './capture';
@@ -45,6 +46,53 @@ describe('capture', () => {
     );
 
     expect(rawLog.source).toBe('mobile_share');
+  });
+});
+
+describe('capture shortcuts', () => {
+  async function withGym() {
+    const { store } = await openTestStore();
+    await store.write((tx) =>
+      store.repos.recipes.save(tx, {
+        kind: 'shortcut',
+        name: 'gym',
+        body: {
+          title: 'Workout',
+          categoryId: seedCategoryId('health'),
+          projectId: null,
+          tagPaths: [],
+          metrics: { duration_min: 60 },
+          numberMetric: 'duration_min',
+        },
+      }),
+    );
+    const service = createCaptureService(store, () => 'UTC');
+    const activities = async (id: string) =>
+      (await store.queries.extractedFrom(store.db, [id])).activities;
+    return { service, activities };
+  }
+
+  it.each(['mobile_text', 'mobile_widget'] as const)(
+    'log at once when typed: %s',
+    async (source) => {
+      const { service, activities } = await withGym();
+      const rawLog = await service.capture('Gym 45', source);
+      expect(rawLog).toMatchObject({ status: 'processed', source });
+      expect(await activities(rawLog.id)).toMatchObject([
+        { title: 'Workout', metrics: { duration_min: 45 } },
+      ]);
+    },
+  );
+
+  it.each(['mobile_voice', 'mobile_share'] as const)('are not used for %s', async (source) => {
+    const { service } = await withGym();
+    expect((await service.capture('gym', source)).status).toBe('pending_llm');
+  });
+
+  it('are not used when turned down, or for a longer entry', async () => {
+    const { service } = await withGym();
+    expect((await service.capture('gym', 'mobile_text', true)).status).toBe('pending_llm');
+    expect((await service.capture('gym was closed today')).status).toBe('pending_llm');
   });
 });
 

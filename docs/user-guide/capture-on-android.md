@@ -27,6 +27,8 @@ This works without a connection too. The entry waits, and it's organized when yo
 
 **Commands:** type `/done` and words from a task to mark it done, `/undo` to take back the entry you just saved or the last `/done`, or `/open` and a page (`/open trends`, `/today`) ([Commands](commands.md#on-the-phone)). To save an entry that starts with `/`, begin it with `//`.
 
+**Your own commands and shortcuts:** what you taught Avchetan on your PC works here too, such as `gym 45` to log a workout ([Teach Avchetan](teach-avchetan.md#on-the-phone)).
+
 **Rather talk?** Tap the mic in the box and say it; the words appear for you to check before **Save**. It uses the phone's own offline speech recognition: see [Voice](voice.md#on-the-phone).
 
 If you close the box without saving, your text is still there the next time you open it, unless the app has fully closed.

@@ -1,4 +1,4 @@
-import { buildCaptureInput } from '@avchetan/core';
+import { buildCaptureInput, captureEntry } from '@avchetan/core';
 import type { ClientStore, RawLog } from '@avchetan/db/sqlite';
 import { appTimeZone } from './time-zone';
 
@@ -23,13 +23,23 @@ export function captureSource(opened: {
 }
 
 /**
+ * Whether an entry from here can be a capture shortcut: typed ones only. A stray word is more
+ * likely in dictated or shared text (docs/product/teach-avchetan.md §2).
+ */
+export function usesShortcuts(source: MobileSource): boolean {
+  return source === 'mobile_text' || source === 'mobile_widget';
+}
+
+/**
  * The Android capture path: one local transaction, nothing awaited on the network
  * (CLAUDE.md rule 1). Extraction and sync pick the row up later.
  */
 export function createCaptureService(store: ClientStore, timeZone = appTimeZone) {
   return {
-    capture(text: string, source: MobileSource = 'mobile_text'): Promise<RawLog> {
+    /** `plain`: a normal entry even when the text is a shortcut. */
+    capture(text: string, source: MobileSource = 'mobile_text', plain = false): Promise<RawLog> {
       const input = buildCaptureInput(text, { source, capturedTz: timeZone() });
+      if (usesShortcuts(source) && !plain) return captureEntry(store, input);
       return store.write((tx) => store.repos.rawLogs.capture(tx, input));
     },
   };

@@ -8,6 +8,7 @@ import {
   type DeviceLock,
   isOpenWhileLocked,
   loadAppLock,
+  lockNow,
   saveAppLock,
   startAppLock,
   unlockApp,
@@ -45,6 +46,18 @@ describe('startAppLock', () => {
     const { device } = await startedWith();
     expect(useAppLock.getState().locked).toBe(true);
     expect(device.hidePreview).toHaveBeenCalledWith(true);
+  });
+});
+
+describe('lockNow', () => {
+  it('locks when the lock is on, and says so when it is off', async () => {
+    const { store, device } = await startedWith();
+    await unlockApp(store, device, 'Unlock');
+    expect(lockNow()).toBe(true);
+    expect(useAppLock.getState().locked).toBe(true);
+    await startedWith('1m', false);
+    expect(lockNow()).toBe(false);
+    expect(useAppLock.getState().locked).toBe(false);
   });
 });
 

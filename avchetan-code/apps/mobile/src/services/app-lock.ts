@@ -127,6 +127,13 @@ export async function changeAppLock(
   await device.hidePreview(settings.enabled && settings.hidePreview);
 }
 
+/** Locks at once, from a taught command's step. False when the lock is off. */
+export function lockNow(): boolean {
+  if (!useAppLock.getState().settings.enabled) return false;
+  useAppLock.setState({ locked: true, awaySinceMs: null });
+  return true;
+}
+
 /**
  * Screens that stay open while locked: capture, which writes only. Setup runs on a first start,
  * before there is any lock, and could change how this phone syncs, so it is locked too.
