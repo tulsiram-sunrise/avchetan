@@ -1,6 +1,6 @@
 # Teach Avchetan (v0.11.0)
 
-**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)); built, steps 1 to 8 done. Builds on [command mode](command-mode.md) and [R37](../open-questions.md#resolved). Roadmap: [v0.11.0](../roadmap.md#v0110--teach-avchetan). Architecture: [ADR-0044](../decisions/0044-taught-recipes-synced-table.md).
+**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)); released 2026-12-31 as [v0.11.0](https://github.com/tulsiram-sunrise/avchetan/releases/tag/v0.11.0). Builds on [command mode](command-mode.md) and [R37](../open-questions.md#resolved). Roadmap: [v0.11.0](../roadmap.md#v0110--teach-avchetan). Architecture: [ADR-0044](../decisions/0044-taught-recipes-synced-table.md).
 
 ## Why
 
