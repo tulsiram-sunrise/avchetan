@@ -8,7 +8,7 @@ import { captureSource } from '../src/services/capture';
 import { phoneCommandDeps } from '../src/services/commands';
 import { takeOpenedPage } from '../src/services/open-places';
 import { useServices } from '../src/services-context';
-import { useDraft } from '../src/stores/draft';
+import { clearDraftIf, useDraft } from '../src/stores/draft';
 import { usePalette } from '../src/theme/theme';
 import { CommandPanel } from '../src/ui/command-panel';
 import { CommandResult } from '../src/ui/command-result';
@@ -138,8 +138,8 @@ export default function CaptureScreen() {
           <CommandPanel
             text={text}
             setText={setText}
-            onOutcome={(next) => {
-              setText('');
+            onOutcome={(next, ranOn) => {
+              if (clearDraftIf(ranOn)) setSpoken(false);
               setOutcome(next);
             }}
           />

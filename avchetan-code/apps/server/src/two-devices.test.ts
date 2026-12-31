@@ -1,4 +1,14 @@
-import { buildExtractionInput, loadVocabulary, runWrite } from '@avchetan/core';
+import {
+  buildExtractionInput,
+  captureEntry,
+  createUndoStack,
+  findTaught,
+  loadVocabulary,
+  parseCommand,
+  planTaught,
+  runWrite,
+  type TaughtDeps,
+} from '@avchetan/core';
 import { devices, tasks as serverTasks } from '@avchetan/db/pg';
 import {
   type ClientStore,
@@ -354,6 +364,80 @@ describe('two devices and a server', () => {
     await runWrite(byHand(phone), 'recipe.remove', { id: renamed.id });
     await converge(phone, desktop);
     expect(await desktop.store.repos.recipes.list(desktop.store.db)).toEqual([]);
+  });
+
+  it('runs what the PC taught on the phone, and one undo there takes it back on both', async () => {
+    const phone = await device();
+    const desktop = await device();
+    await addTask(desktop, 'Water the plants');
+    const steps = [
+      { do: 'done' as const, words: 'plants' },
+      { do: 'add_task' as const, title: 'Pack lunch', due: 'tomorrow' as const },
+      { do: 'log' as const, text: 'Left the office' },
+    ];
+    const gym = {
+      title: 'Workout',
+      categoryId: seedCategoryId('health'),
+      projectId: null,
+      tagPaths: [],
+      metrics: { duration_min: 60 },
+      numberMetric: 'duration_min',
+    };
+    const write = byHand(desktop);
+    await runWrite(write, 'recipe.save', {
+      recipe: { kind: 'command', name: 'leaving', body: { steps } },
+    });
+    await runWrite(write, 'recipe.save', { recipe: { kind: 'shortcut', name: 'gym', body: gym } });
+    await converge(desktop, phone);
+
+    const { store } = phone;
+    const deps: TaughtDeps = {
+      write: { ...byHand(phone), textSource: 'mobile_text' },
+      words: { device: 'phone', syncPlace: 'More → Sync' },
+      today: () => '2026-10-26',
+      timeZone: () => 'UTC',
+      makeBrief: async () => 'made',
+      syncNow: async () => 'synced',
+      openDays: async () => {},
+      openSearch: async () => {},
+      lockNow: async () => 'Locked',
+      changed: () => {},
+      captured: () => {},
+      open: { platform: 'phone', places: [], open: async () => {} },
+      undo: createUndoStack(),
+    };
+    const parsed = parseCommand('/leaving');
+    const recipe = parsed && findTaught(parsed, await store.repos.recipes.list(store.db));
+    if (!recipe) throw new Error('the phone does not know /leaving');
+    const plan = planTaught(deps, recipe, '', await store.queries.openTasks(store.db));
+    if (plan.kind !== 'run') throw new Error(`expected a run plan, got ${plan.kind}`);
+    const { undo } = await plan.run();
+    await converge(phone, desktop);
+    const entries = async ({ store: { queries, db } }: Device) =>
+      (await queries.recentRawLogs(db, { limit: 10 })).map(({ content }) => content);
+    const open = async ({ store: { queries, db } }: Device) =>
+      (await queries.openTasks(db)).map(({ title }) => title);
+    expect(await open(desktop)).toEqual(['Pack lunch']);
+    expect(await entries(desktop)).toEqual(['Left the office']);
+
+    await undo?.();
+    await converge(phone, desktop);
+    for (const each of [phone, desktop]) {
+      expect(await open(each)).toEqual(['Water the plants']);
+      expect(await entries(each)).toEqual([]);
+    }
+
+    // A shortcut's entry reaches the PC organized, with its activity: no model on either.
+    const saved = await captureEntry(store, {
+      content: 'gym 45',
+      source: 'mobile_text',
+      capturedTz: 'UTC',
+      explicitTagPaths: [],
+    });
+    await converge(phone, desktop);
+    expect(await desktop.store.queries.pendingCount(desktop.store.db)).toBe(0);
+    const found = await desktop.store.queries.extractedFrom(desktop.store.db, [saved.id]);
+    expect(found.activities).toMatchObject([{ title: 'Workout', metrics: { duration_min: 45 } }]);
   });
 
   it('lets the later of two offline edits win everywhere', async () => {

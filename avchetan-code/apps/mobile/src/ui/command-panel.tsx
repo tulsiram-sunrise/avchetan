@@ -22,7 +22,8 @@ const PHONE_OPEN: OpenDeps = { platform: 'phone', places: PHONE_PLACES, open: op
 export function CommandPanel(props: {
   text: string;
   setText: (text: string) => void;
-  onOutcome: (outcome: CommandOutcome) => void;
+  /** `ranOn` is the text it ran on; the box may hold something else by now. */
+  onOutcome: (outcome: CommandOutcome, ranOn: string) => void;
 }) {
   const { text, setText, onOutcome } = props;
   const services = useServices();
@@ -37,8 +38,8 @@ export function CommandPanel(props: {
   });
   const recipes = useRecipes(!locked);
   const run = useMutation({
-    mutationFn: (start: () => Promise<CommandOutcome>) => start(),
-    onSuccess: onOutcome,
+    mutationFn: (args: { start: () => Promise<CommandOutcome>; ranOn: string }) => args.start(),
+    onSuccess: (outcome, { ranOn }) => onOutcome(outcome, ranOn),
   });
 
   if (locked) {
@@ -79,7 +80,7 @@ export function CommandPanel(props: {
         text={text}
         plan={plan}
         busy={run.isPending}
-        onRun={(start) => run.mutate(start)}
+        onRun={(start) => run.mutate({ start, ranOn: text })}
       />
       <Failure error={run.error} />
     </View>
