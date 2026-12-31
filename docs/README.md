@@ -43,6 +43,7 @@ The project started from an original discussion and first specification that are
 | [product/screen-time-goals.md](product/screen-time-goals.md) | Screen time goals and soft limits, unlogged time in the brief, help with browser time, Find my PC over Bluetooth (v0.10.1); folding old hours and the purge (v0.10.2) |
 | [product/teach-avchetan.md](product/teach-avchetan.md) | Teach Avchetan (v0.11.0, planned): your own commands and capture shortcuts, described in plain words and run without a model |
 | [product/hub-encryption.md](product/hub-encryption.md) | The hub's data encrypted on disk (v0.11.1, planned): the key, switching an existing hub, Docker, the security review |
+| [product/day-planner.md](product/day-planner.md) | Day planner (v0.12.0, draft): a timetable from the work and free time you give, or a regular schedule |
 | [product/new-look.md](product/new-look.md) | New look (v0.9.0, v0.9.1): six themes and four layouts on both apps, Appearance settings, regrouped menus, `/open`, choosing a look in setup, your own colours and the extras |
 | [product/feature-audit-2026-11.md](product/feature-audit-2026-11.md) | Feature audit (November 2026, for discussion): what was tested, bugs found, gaps and ideas |
 | [product/glossary.md](product/glossary.md) | Shared vocabulary |
