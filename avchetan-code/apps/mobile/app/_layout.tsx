@@ -202,6 +202,7 @@ function AppRoutes({ startup }: { startup: Startup }) {
               <Stack.Screen name="settings/voice" options={{ title: 'Voice' }} />
               <Stack.Screen name="settings/app-lock" options={{ title: 'App lock' }} />
               <Stack.Screen name="settings/learned" options={{ title: 'What Avchetan learned' }} />
+              <Stack.Screen name="settings/taught" options={{ title: 'Taught' }} />
               <Stack.Screen name="settings/pair" options={{ title: 'Scan pairing code' }} />
               <Stack.Screen name="settings/check" options={{ title: 'Setup check' }} />
               <Stack.Screen name="settings/log" options={{ title: 'Log' }} />

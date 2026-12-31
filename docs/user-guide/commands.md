@@ -36,6 +36,7 @@ The phone's capture box has `/done`, `/undo`, `/open` and the short commands `/t
 - `/done plumb` marks the matching open task as done, as on the PC. **Undo** appears under the box until you type again.
 - `/undo` takes back the newest of: the last entry you saved from the box, or the last `/done`. It remembers the last 20 while the app is open.
 - `/open` and the short commands open pages as on the PC, and the screens under **More → Settings** (`/open appearance`, `/open sync`). Review and Categories are on the PC only, and the box says so. *Since v0.9.1* `/open` can be left out when every word names a page (`/setting appearance`).
+- The commands you [taught on your PC](teach-avchetan.md#on-the-phone) are in the list too, marked *yours*. *Since v0.11.0.*
 - The other commands (`/find`, `/brief`, `/sync`, `/settings`, `/teach`, `/lock`, `/unlock`) are on the PC only for now, and the phone doesn't ask the AI to read an unknown command.
 - To save an entry that starts with `/`, begin it with `//`, as on the PC.
 - While the app is [locked](app-lock.md), writing works but commands don't: the box shows **Unlock** first, so no task titles are shown to someone else.

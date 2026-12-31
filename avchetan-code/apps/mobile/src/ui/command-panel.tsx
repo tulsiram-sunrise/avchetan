@@ -1,12 +1,14 @@
-import { type CommandOutcome, type CommandPlan, type OpenDeps, parseCommand } from '@avchetan/core';
+import { type CommandOutcome, findTaught, type OpenDeps, parseCommand } from '@avchetan/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { View } from 'react-native';
+import { useRecipes } from '../queries/taught';
 import { useAppLock } from '../services/app-lock';
 import { phoneSuggestions, planPhoneCommand } from '../services/command-plan';
 import { phoneCommandDeps } from '../services/commands';
 import { openPlace, PHONE_PLACES } from '../services/open-places';
 import { useServices } from '../services-context';
+import { CommandPlanView } from './command-plan-view';
 import { useUnlock } from './lock-screen';
 import { Button, Failure } from './parts';
 import { Text } from './text';
@@ -20,7 +22,8 @@ const PHONE_OPEN: OpenDeps = { platform: 'phone', places: PHONE_PLACES, open: op
 export function CommandPanel(props: {
   text: string;
   setText: (text: string) => void;
-  onOutcome: (outcome: CommandOutcome) => void;
+  /** `ranOn` is the text it ran on; the box may hold something else by now. */
+  onOutcome: (outcome: CommandOutcome, ranOn: string) => void;
 }) {
   const { text, setText, onOutcome } = props;
   const services = useServices();
@@ -33,9 +36,10 @@ export function CommandPanel(props: {
     queryFn: () => store.queries.openTasks(store.db),
     enabled: !locked,
   });
+  const recipes = useRecipes(!locked);
   const run = useMutation({
-    mutationFn: (start: () => Promise<CommandOutcome>) => start(),
-    onSuccess: onOutcome,
+    mutationFn: (args: { start: () => Promise<CommandOutcome>; ranOn: string }) => args.start(),
+    onSuccess: (outcome, { ranOn }) => onOutcome(outcome, ranOn),
   });
 
   if (locked) {
@@ -52,58 +56,33 @@ export function CommandPanel(props: {
   }
 
   const parsed = parseCommand(text);
-  if (!parsed || !openTasks.data) return null;
-  const plan: CommandPlan = planPhoneCommand(deps, PHONE_OPEN, parsed, openTasks.data);
-  const suggestions = parsed.command ? [] : phoneSuggestions(parsed.word);
+  if (!parsed || !openTasks.data || !recipes.data) return null;
+  const plan = planPhoneCommand(deps, PHONE_OPEN, parsed, openTasks.data, recipes.data);
+  const whole = parsed.command || findTaught(parsed, recipes.data);
+  const suggestions = whole ? [] : phoneSuggestions(parsed.word, recipes.data);
 
   return (
     <View className="gap-2">
-      {suggestions.map((name) => (
-        <Button key={name} label={`/${name}`} onPress={() => setText(`/${name} `)} />
-      ))}
-      <PlanView plan={plan} busy={run.isPending} onRun={(start) => run.mutate(start)} />
-      <Failure error={run.error} />
-    </View>
-  );
-}
-
-const CHOOSE_TEXT = {
-  task: { intro: 'Several tasks match. Tap the one you did', verb: 'Done:' },
-  page: { intro: 'Several pages fit. Tap the one to open', verb: 'Open' },
-} as const;
-
-function PlanView(props: {
-  plan: CommandPlan;
-  busy: boolean;
-  onRun: (start: () => Promise<CommandOutcome>) => void;
-}) {
-  const { plan, busy, onRun } = props;
-  switch (plan.kind) {
-    case 'hint':
-      return <Text className="text-sm text-inkMuted">{plan.text}</Text>;
-    case 'error':
-      return (
-        <Text accessibilityRole="alert" className="text-sm text-danger">
-          {plan.message}
-        </Text>
-      );
-    case 'run':
-      return <Button primary label={plan.label} disabled={busy} onPress={() => onRun(plan.run)} />;
-    case 'choose':
-      return (
-        <View className="gap-2">
-          <Text className="text-sm text-inkMuted">{CHOOSE_TEXT[plan.pick].intro}</Text>
-          {plan.options.map((option) => (
+      {/* Side by side, so your own aren't pushed out of sight. */}
+      {suggestions.length > 0 ? (
+        <View className="flex-row flex-wrap gap-2">
+          {suggestions.map(({ name, taught }) => (
             <Button
-              key={option.key}
-              label={`${CHOOSE_TEXT[plan.pick].verb} ${option.label}`}
-              disabled={busy}
-              onPress={() => onRun(option.run)}
+              key={name}
+              label={taught ? `/${name} · yours` : `/${name}`}
+              onPress={() => setText(`/${name} `)}
             />
           ))}
         </View>
-      );
-    case 'ask_ai':
-      return null;
-  }
+      ) : null}
+      <CommandPlanView
+        key={text}
+        text={text}
+        plan={plan}
+        busy={run.isPending}
+        onRun={(start) => run.mutate({ start, ranOn: text })}
+      />
+      <Failure error={run.error} />
+    </View>
+  );
 }

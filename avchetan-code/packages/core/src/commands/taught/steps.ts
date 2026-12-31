@@ -114,6 +114,11 @@ function openStep(deps: TaughtDeps, page: string): PreparedStep {
   if (plan.kind === 'run') {
     return ready(plan.label, false, async () => ({ message: (await plan.run()).message }));
   }
+  // The apps have different Settings pages; the id one app saved says little in the other.
+  if (plan.kind === 'error' && page.startsWith('settings:')) {
+    const message = `The Settings page it opens isn’t on this ${deps.words.device}`;
+    return { kind: 'error', code: 'command_no_match', message };
+  }
   const message = plan.kind === 'error' ? plan.message : `Several pages fit “${page}”`;
   return { kind: 'error', code: 'command_no_match', message };
 }

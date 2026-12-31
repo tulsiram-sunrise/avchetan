@@ -186,6 +186,7 @@ export {
   LOCK_FREE_COMMANDS,
   opensPage,
 } from './commands/registry';
+export { confirmKey } from './commands/taught/confirm';
 export { STEP_CHOICES, stepText } from './commands/taught/describe';
 export {
   type CommandCheck,

@@ -1,6 +1,6 @@
 # Teach Avchetan (v0.11.0)
 
-**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)); being built, steps 1 to 5 done. Builds on [command mode](command-mode.md) and [R37](../open-questions.md#resolved). Roadmap: [v0.11.0](../roadmap.md#v0110--teach-avchetan). Architecture: [ADR-0044](../decisions/0044-taught-recipes-synced-table.md).
+**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)); being built, steps 1 to 6 done. Builds on [command mode](command-mode.md) and [R37](../open-questions.md#resolved). Roadmap: [v0.11.0](../roadmap.md#v0110--teach-avchetan). Architecture: [ADR-0044](../decisions/0044-taught-recipes-synced-table.md).
 
 ## Why
 
@@ -55,6 +55,8 @@ The line under the box says what Enter will do, as for every command.
 - A weekday means the **next** one for a due date and the **last** one for `show`, never today.
 - Your commands are in the `/` list, marked *yours*. A name you taught wins over a word command mode learned.
 - **While the app is locked**, taught commands ask to unlock first, and their names aren't listed.
+- **On the phone** buttons take the place of Enter: **Run /leaving** shows under the list of steps, and a command with several changes then asks **Yes, make 3 changes**. **Cancel** takes the first button's place, so a double tap changes nothing. After a `lock` step the box stays open and shows nothing written before.
+- A Settings page saved on the PC opens the phone's closest one (*Hub & sync* opens *Sync*). A page the phone doesn't have stops the command before any change, and the line says so.
 
 ## 2. Capture shortcuts
 
@@ -67,7 +69,7 @@ A shortcut holds the values of one activity: title, category, metrics from the [
 | `gym was closed today` | A normal entry for the AI |
 
 - **Whole entry, plus a number** (decided 2026-12-29). Capitals and spaces around it don't matter. A number needs a metric to replace; without one, `gym 45` is a normal entry. A number the metric's checks refuse is a normal entry too.
-- **The box shows it before Enter:** *Workout · Duration: 1 h · Health*. While the app is locked, the shortcut still works but the line isn't shown. **Esc** drops the shortcut: Enter then saves the text as a normal entry, and a second Esc closes the box. (Esc alone never saves, so closing the box can't log something by accident.)
+- **The box shows it before Enter:** *Workout · Duration: 1 h · Health*. While the app is locked, the shortcut still works but the line isn't shown. **Esc** drops the shortcut: Enter then saves the text as a normal entry, and a second Esc closes the box. On the phone, **Make it a normal entry** does the same. (Esc alone never saves, so closing the box can't log something by accident.)
 - **Still one local transaction** (non-negotiable rule 1): the entry is saved with the typed text, and its activity is written with it, through the code that applies an AI answer. The entry is marked organized, so no model reads it, and it works offline.
 - Undo deletes the entry and its activity. The activity can be edited like any other. Those edits don't become correction examples, since no model made a mistake.
 - A shortcut without a project gets the one a [window rule](window-context.md) gives, as an AI entry does. One with a private tag makes the entry private.
@@ -99,7 +101,7 @@ A shortcut holds the values of one activity: title, category, metrics from the [
 
 - **PC:** teach, edit, turn off, delete (with Undo).
 - A row that can't run says why and what to do: a name Avchetan now uses itself, or a shortcut whose category or project was archived or deleted.
-- **Phone:** runs everything; turn off and delete only (decided 2026-12-29: the PC teaches, the phone runs).
+- **Phone:** runs everything; turn off and delete (with Undo) only (decided 2026-12-29: the PC teaches, the phone runs).
 - A recipe from a newer version with a step this device doesn't know is listed as *Update Avchetan to use this* and never runs in part.
 - Taught commands join the `/` suggestions on both apps, marked *yours*.
 
@@ -122,7 +124,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 | 3 | Capture shortcuts on the PC ✅ 2026-12-31 |
 | 4 | Taught in the PC's Settings: the list and the form by hand ✅ 2026-12-31 |
 | 5 | Teaching with the AI: the prompt, `/teach`, `POST /v2/teach`, the live test with a free model ✅ 2026-12-31 (7 of 7 wishes with granite4.2:8b in Ollama) |
-| 6 | The phone: running both kinds, the list |
+| 6 | The phone: running both kinds, the list ✅ 2026-12-31 |
 | 7 | The guide (a new page), privacy, troubleshooting; a review |
 | 8 | Test build, release v0.11.0 |
 

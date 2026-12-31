@@ -1,4 +1,4 @@
-import { PAGES, type PageId, type Place } from '@avchetan/core';
+import { PAGES, type PageId, type Place, rankPlaces } from '@avchetan/core';
 import { type Href, router } from 'expo-router';
 import { useSearchState } from '../stores/search';
 
@@ -15,7 +15,8 @@ const SETTINGS_SCREENS: readonly (Place & { href: Href })[] = [
   ['brief', 'Daily brief', []],
   ['screen-time', 'Screen time', ['usage', 'ignored']],
   ['learned', 'What Avchetan learned', []],
-  ['app-lock', 'App lock', ['lock']],
+  ['taught', 'Taught', ['commands', 'shortcuts', 'capture']],
+  ['app-lock', 'App lock', ['lock', 'privacy']],
   ['private-tags', 'Private tags', ['private']],
   ['sync', 'Sync', ['hub', 'server']],
   ['data', 'Your data', ['export', 'backup']],
@@ -46,6 +47,13 @@ const PAGE_HREFS: Record<PageId, Href | null> = {
 };
 
 export const PHONE_PLACES: readonly Place[] = [...PAGES, ...SETTINGS_SCREENS];
+
+/** A page's name here. A taught command may hold a PC Settings page, matched as `/open` does. */
+export function pageName(id: string): string {
+  const place =
+    PHONE_PLACES.find((each) => each.id === id) ?? rankPlaces(id, PHONE_PLACES)[0]?.place;
+  return place?.name ?? id.replace('settings:', 'Settings · ');
+}
 
 /** Set when a command opens a page, so a capture opened from the widget stays in the app. */
 let openedPage = false;

@@ -48,8 +48,8 @@ export function useCategoryNames() {
 export function useCapture() {
   const { capture, extraction, sync, store } = useServices();
   return useMutation({
-    mutationFn: ({ text, source }: { text: string; source?: MobileSource }) =>
-      capture.capture(text, source),
+    mutationFn: (args: { text: string; source?: MobileSource; plain?: boolean }) =>
+      capture.capture(args.text, args.source, args.plain),
     // The row is committed by now: nothing here may delay the sheet closing.
     onSuccess: () => {
       refreshAll();

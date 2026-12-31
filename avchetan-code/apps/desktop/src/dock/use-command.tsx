@@ -1,6 +1,7 @@
 import {
   type CommandOutcome,
   type CommandReading,
+  confirmKey,
   createUndoStack,
   loadCommandLearning,
   opensPage,
@@ -12,7 +13,7 @@ import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { emitAppEvent } from '../native/events';
 import { useOpenTasks, useRecipes } from '../queries/organize';
 import { commandDeps, confirmReading, planFor } from '../services/commands';
-import { type CommandContext, confirmKey, readTyped, runnerOf } from '../services/typed-command';
+import { type CommandContext, readTyped, runnerOf } from '../services/typed-command';
 import { useServices } from '../services-context';
 import { isHidden, useLockStatus } from '../use-lock';
 import { CommandPanel, type CommandReadingShown, type CommandResult } from './command-panel';

@@ -16,12 +16,15 @@ export type TaughtItem = {
 };
 
 const UPDATE = 'Update Avchetan on this device to use this.';
-const GONE = 'Its category or project was archived or deleted. Edit it to choose another.';
 
-/** Everything taught, commands and shortcuts, on or off, by name. */
+/**
+ * Everything taught, commands and shortcuts, on or off, by name. `editWhere` is added to the fixes
+ * where nothing taught can be edited: the phone says ` on your PC`.
+ */
 export async function loadTaught(
   store: ClientStore,
   pageName?: (page: string) => string,
+  editWhere = '',
 ): Promise<TaughtItem[]> {
   const recipes = await store.repos.recipes.list(store.db);
   const parts = await loadShortcutParts(store, store.db);
@@ -31,12 +34,15 @@ export async function loadTaught(
     if (read.kind === 'command') {
       const summary = read.body.steps.map((step) => stepText(step, pageName)).join(' · ');
       const problem = isBuiltInCommand(recipe.name)
-        ? `Avchetan now has its own /${recipe.name}. Rename this one to use it.`
+        ? `Avchetan now has its own /${recipe.name}. Rename this one${editWhere} to use it.`
         : null;
       return { recipe, read, summary, problem };
     }
     const shortcut = resolveShortcut(recipe, parts);
-    if (!shortcut) return { recipe, read, summary: read.body.title, problem: GONE };
+    if (!shortcut) {
+      const problem = `Its category or project was archived or deleted. Edit it${editWhere} to choose another.`;
+      return { recipe, read, summary: read.body.title, problem };
+    }
     return {
       recipe,
       read,

@@ -83,6 +83,11 @@ const GROUPS: { title: string; items: Item[] }[] = [
         href: '/settings/learned',
       },
       {
+        title: 'Taught',
+        hint: 'Your own commands and shortcuts, made on your PC.',
+        href: '/settings/taught',
+      },
+      {
         title: 'App lock',
         hint: 'Unlock with your fingerprint, face or PIN.',
         href: '/settings/app-lock',
