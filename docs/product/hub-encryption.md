@@ -1,6 +1,6 @@
 # The hub's data encrypted (v0.11.1)
 
-**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)). Steps 1 to 7 are built (2027-01-01): a hub on a PC or in Docker encrypts its data and its working copy, and the security review's findings are fixed or listed. The test build (step 8) is next. Closes the gap left in [v0.6.0](security-v0.6.0.md#13-the-pcs-database-encrypted). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted). Architecture: [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md).
+**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)). All eight steps are done (2027-01-01): a hub on a PC or in Docker encrypts its data and its working copy, and the security review's findings are fixed or listed. The release waits for the user's word. Closes the gap left in [v0.6.0](security-v0.6.0.md#13-the-pcs-database-encrypted). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted). Architecture: [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md).
 
 ## Why
 
@@ -91,7 +91,7 @@ One PR per step, merged before the next.
 | 5 ✅ | Docker: the key, the recovery command, the image test in CI |
 | 6 ✅ | The security review and its fixes |
 | 7 ✅ | The guide: Home Hub, backup and restore, privacy, updating, troubleshooting |
-| 8 | Test build, tried on a copy of a real hub folder, release v0.11.1 |
+| 8 ✅ | Test build, tried on a copy of a real hub folder, release v0.11.1 |
 
 Step 1 decides whether the release goes ahead as planned. If the power-cut tests lose confirmed data that plain PGlite keeps, the work stops there and the options come back to the user.
 
@@ -125,6 +125,12 @@ So for a hub with a model, step 3's slower start is made up for: loading the cop
 | Low | A data folder put in place of the hub's own is accepted, and its key replaces the stored one | Open: [Q34](../open-questions.md) |
 
 The rest was found sound: taught recipes (a recipe can only do its listed steps, whoever wrote it), themes and preferences, app icons and window titles, Bluetooth and mDNS discovery, the update check, the purge, log messages, and the apps' permissions.
+
+**Step 8's result (2027-01-01).** Tried with the test build and with copies:
+- **A real hub** on a PC, updated from v0.11.0: encrypted in 8 s at the first start. A copy of it was compared before: 27 tables, equal row counts.
+- **A v0.11.0 hub in Docker** (the published image): it encrypted at the first start with the new image, and the devices synced without pairing. After restoring a backup from before a device was removed, the device stayed out. v0.11.0 refused the encrypted data, and ran again on a restored backup with every entry.
+- **All keys gone,** as after reinstalling Windows, in the demo app: the recovery key typed once opened the PC's database, and the hub opened by itself. It took 25 s the first time and 3 s when repeated; the cause of the slow one wasn't found.
+- **Not tried:** a real power cut (simulated ones only, [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md#power-cuts-measured-2027-01-01)), and *not enough free space* in the app itself (covered by tests).
 
 ## Done when
 
