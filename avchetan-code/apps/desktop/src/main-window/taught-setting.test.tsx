@@ -1,21 +1,62 @@
 // @vitest-environment happy-dom
-import { runWrite } from '@avchetan/core';
+import { runWrite, saveAnalysisMode } from '@avchetan/core';
 import { type ClientStore, seedCategoryId } from '@avchetan/db/sqlite';
 import { openTestStore } from '@avchetan/db/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppServices } from '../app-services';
+import { emitAppEvent } from '../native/events';
 import { writeContext } from '../services/actions';
 import { ServicesProvider } from '../services-context';
 import { TaughtSetting } from './taught-setting';
+import { TeachRequestProvider } from './teach-request';
+
+// Tauri's events, in memory.
+const { listeners } = vi.hoisted(() => ({
+  listeners: new Map<string, Set<(event: { payload: unknown }) => void>>(),
+}));
+vi.mock('@tauri-apps/api/event', () => ({
+  emit: async (name: string, payload: unknown) => {
+    for (const listener of listeners.get(name) ?? []) listener({ payload });
+  },
+  listen: async (name: string, listener: (event: { payload: unknown }) => void) => {
+    const all = listeners.get(name) ?? new Set();
+    listeners.set(name, all.add(listener));
+    return () => all.delete(listener);
+  },
+}));
+
+const GYM = {
+  kind: 'shortcut',
+  reason: '',
+  name: 'gym',
+  steps: [],
+  shortcut: {
+    title: 'Workout',
+    category: 'health',
+    project: '',
+    tags: [],
+    numbers: [{ key: 'duration_min', value: 60 }],
+  },
+};
+const hubTeach = vi.fn(async (_: { input: string }): Promise<unknown> => GYM);
 
 let store: ClientStore;
 beforeEach(async () => {
   ({ store } = await openTestStore());
+  await saveAnalysisMode(store, 'hub');
+  hubTeach.mockReset().mockResolvedValue(GYM);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const services = {
     store,
+    timeZone: { current: () => 'UTC' },
+    device: {
+      store,
+      platform: { network: { isOnline: () => true } },
+      hub: { teach: hubTeach },
+      words: { device: 'PC', modelsPlace: 'Settings' },
+    },
     actions: {
       run: async (name: never, args: never) => {
         const result = await runWrite(writeContext(store), name, args);
@@ -28,7 +69,9 @@ beforeEach(async () => {
   render(
     <QueryClientProvider client={client}>
       <ServicesProvider services={services}>
-        <TaughtSetting />
+        <TeachRequestProvider initial={null}>
+          <TaughtSetting />
+        </TeachRequestProvider>
       </ServicesProvider>
     </QueryClientProvider>,
   );
@@ -103,5 +146,52 @@ describe('TaughtSetting', () => {
     press('Save');
     await screen.findByText('Took pill · Health');
     expect((await recipes())[0]).toMatchObject({ body: { metrics: {}, numberMetric: null } });
+  });
+
+  it('fills the form from the AI’s answer, tries it, and saves only on Save', async () => {
+    await store.write((tx) =>
+      store.repos.rawLogs.capture(tx, {
+        content: 'Gym',
+        source: 'desktop_text',
+        capturedTz: 'UTC',
+      }),
+    );
+    type('Teach something new', 'when I type gym, log 60 minutes under health');
+    press('Teach');
+    await screen.findByRole('form', { name: 'New shortcut' });
+    expect(hubTeach).toHaveBeenCalledWith({
+      input: 'when I type gym, log 60 minutes under health',
+    });
+    await screen.findByText(/You wrote just “gym” once/);
+
+    press('Try it');
+    await screen.findByText('Log Workout · Duration: 1 h · Health');
+    type('Try typing', 'gym 45');
+    await screen.findByText('Log Workout · Duration: 45 min · Health');
+    expect(await recipes()).toHaveLength(0);
+
+    press('Save');
+    await waitFor(async () => expect(await recipes()).toHaveLength(1));
+  });
+
+  it('says what the AI got wrong before anything is saved', async () => {
+    const step = { do: 'open', text: 'zzzz', list: 'none', day: 'none', tag: '' };
+    hubTeach.mockResolvedValue({ ...GYM, kind: 'command', name: 'sync', steps: [step] });
+    type('Teach something new', '/sync opens zzzz');
+    press('Teach');
+    await screen.findByText('No page called “zzzz”. Choose one.');
+    expect(screen.getByText(/already has \/sync/)).toBeTruthy();
+    press('Save');
+    expect(await recipes()).toHaveLength(0);
+  });
+
+  it('takes a wish from /teach, once, and shows why it can’t be done', async () => {
+    hubTeach.mockResolvedValue({ ...GYM, kind: 'none', reason: "Avchetan can't send email" });
+    press('Make a command…');
+    await act(() => emitAppEvent('main:navigate', { view: 'settings', text: 'email Asha' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/can't send email/);
+    expect(hubTeach).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('form', { name: 'New command' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Make a command…' })).toBeTruthy();
   });
 });

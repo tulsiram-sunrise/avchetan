@@ -19,6 +19,7 @@ You can also make [your own commands and shortcuts](teach-avchetan.md).
 | `/open trends` | Opens a page or a Settings tab by name: `/open people`, `/open settings screen time`, `/open appearance`. Small typos are fine (`/open trnds`). While the words fit several pages, the line under the box lists them: pick one with ↑ and ↓, then press Enter. *Since v0.9.1* `/open` can be left out when every word names a page: `/setting appearance`, `/screen time` |
 | `/today`, `/tasks`, `/people`, `/trends` | Open that page at once. `/days`, the old name, opens Today too |
 | `/search plumber` | Opens Search with the words, or Search alone |
+| `/teach when I type gym, log a workout` | The AI turns what you want into a [command or shortcut of your own](teach-avchetan.md) and opens it in Settings for you to check. `/teach` alone opens the place to type it |
 
 Type `/` alone to see this list in the box. You don't need to type a whole name: a few of its letters in order find it, such as `/ulk` for `/unlock`, `/stg` for `/settings` or `/dn` for `/done`. A word from a command's description works too (`/hub` finds `/sync`), and so do words Avchetan has learned for a command. The best match is first and lit; **Enter** runs it, **↑/↓** pick another and **Tab** fills it in. A command that needs words, such as `/done`, is filled in for you to finish. When nothing matches, the line under the box says *Enter asks the AI to read it as one*.
 
@@ -35,7 +36,7 @@ The phone's capture box has `/done`, `/undo`, `/open` and the short commands `/t
 - `/done plumb` marks the matching open task as done, as on the PC. **Undo** appears under the box until you type again.
 - `/undo` takes back the newest of: the last entry you saved from the box, or the last `/done`. It remembers the last 20 while the app is open.
 - `/open` and the short commands open pages as on the PC, and the screens under **More → Settings** (`/open appearance`, `/open sync`). Review and Categories are on the PC only, and the box says so. *Since v0.9.1* `/open` can be left out when every word names a page (`/setting appearance`).
-- The other commands (`/find`, `/brief`, `/sync`, `/settings`, `/lock`, `/unlock`) are on the PC only for now, and the phone doesn't ask the AI to read an unknown command.
+- The other commands (`/find`, `/brief`, `/sync`, `/settings`, `/teach`, `/lock`, `/unlock`) are on the PC only for now, and the phone doesn't ask the AI to read an unknown command.
 - To save an entry that starts with `/`, begin it with `//`, as on the PC.
 - While the app is [locked](app-lock.md), writing works but commands don't: the box shows **Unlock** first, so no task titles are shown to someone else.
 

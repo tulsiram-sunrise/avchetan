@@ -170,6 +170,12 @@ If no other PC is paired with the hub, pair this PC with the server's setup secr
 ## recipe_failed
 **"… didn't work, so nothing was changed."** One step of a command you taught couldn't be done, and the changes made before it were taken back. Try it again. If the message says it *stopped partway*, type `/undo` in the capture box to take back what it did.
 
+## teach_not_possible
+**"Avchetan can't …"** You asked with `/teach` for something Avchetan has no step for, such as sending a message, a timer, running at a set time, or changing many tasks at once. Nothing was made. Ask for less, using [the steps a command can have](teach-avchetan.md#what-a-step-can-do), in up to 500 characters. If the AI misread you, say it in other words or make it by hand with **Make a command…** or **Make a shortcut…**.
+
+## teach_needs_model
+**"Teaching in your own words needs a model."** No AI model is set on this PC, or your hub has none for answering. Choose one in **Settings → AI → AI models**. Or make the command or shortcut by hand in **Settings → Capture box → Taught**: that needs no AI, and neither does using it afterwards.
+
 ## search_unavailable
 **"Your hub can't search by meaning right now."** The hub's search model isn't set up or didn't answer, often because Ollama isn't running on the hub's PC. Ask still works, searching by words instead. Open the Setup check to see which model is missing.
 

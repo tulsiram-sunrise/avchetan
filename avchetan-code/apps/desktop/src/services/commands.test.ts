@@ -45,6 +45,7 @@ beforeEach(async () => {
     openSettings: vi.fn(async () => {}),
     openSearch: vi.fn(async () => {}),
     openPage: vi.fn(async () => {}),
+    openTeach: vi.fn(async () => {}),
   };
   lockStatus = { configured: true, enabled: true, locked: false };
 });
@@ -290,6 +291,19 @@ describe('/open and the short commands on the PC', () => {
     expect(deps.openPage).toHaveBeenCalledWith('timeline');
     await run('/search plumber');
     expect(deps.openSearch).toHaveBeenCalledWith('plumber');
+  });
+});
+
+describe('/teach', () => {
+  it('sends the whole wish to Settings, and opens it with none', async () => {
+    expect(await plan('/teach when I type gym, log it')).toMatchObject({
+      label: expect.stringMatching(/before it is saved/),
+    });
+    await run('/teach when I type gym, log it');
+    expect(deps.openTeach).toHaveBeenCalledWith('when I type gym, log it');
+    await run('/teach');
+    expect(deps.openTeach).toHaveBeenLastCalledWith('');
+    expect(await plan(`/teach ${'a'.repeat(501)}`)).toMatchObject({ kind: 'error' });
   });
 });
 

@@ -52,6 +52,7 @@ import {
   searchResponseSchema,
   sendSealed,
   statusResponseSchema,
+  teachResponseSchema,
 } from './protocol';
 
 const TIMEOUT_MS = 30_000;
@@ -61,7 +62,7 @@ const HEALTH_TIMEOUT_MS = 4_000;
  * A local model on a processor may take minutes to answer. Longer than the hub's own limit for
  * Ask with a local model (6 minutes, core's ask.ts), so the hub's answer or error arrives first.
  */
-const ASK_TIMEOUT_MS = 420_000;
+const SLOW = { timeoutMs: 420_000 };
 /** Ask waits on it, and falls back to searching by words. */
 const SEARCH_TIMEOUT_MS = 10_000;
 
@@ -194,7 +195,7 @@ export function createApiClient({ fetch, baseUrl, credentials, now }: ApiClientO
           body: request,
           sentAt: now(),
           requestId,
-          signal: AbortSignal.timeout(ASK_TIMEOUT_MS),
+          signal: AbortSignal.timeout(SLOW.timeoutMs),
         }),
       );
       if (!response.ok || !response.body) {
@@ -214,14 +215,13 @@ export function createApiClient({ fetch, baseUrl, credentials, now }: ApiClientO
       throw new SyncError('bad_response', 'The hub stopped before finishing the answer');
     },
     brief(request: HubBriefRequest): Promise<HubBriefResponse> {
-      return call(transport, '/brief', request, briefResponseSchema, {
-        timeoutMs: ASK_TIMEOUT_MS,
-      });
+      return call(transport, '/brief', request, briefResponseSchema, SLOW);
     },
     command(request: HubCommandRequest): Promise<HubCommandResponse> {
-      return call(transport, '/command', request, commandResponseSchema, {
-        timeoutMs: ASK_TIMEOUT_MS,
-      });
+      return call(transport, '/command', request, commandResponseSchema, SLOW);
+    },
+    teach(request: { input: string }) {
+      return call(transport, '/teach', request, teachResponseSchema, SLOW);
     },
     pairing(): Promise<PairingResponse> {
       return call(transport, '/pairing', {}, pairingResponseSchema);

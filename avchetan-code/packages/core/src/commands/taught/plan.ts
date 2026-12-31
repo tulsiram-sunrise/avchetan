@@ -24,7 +24,7 @@ export function findTaught(parsed: ParsedCommand, recipes: readonly Recipe[]): R
 }
 
 /** Puts what was typed after the name into the step's blanks, as plain text. */
-function fill(step: RecipeStep, words: string): RecipeStep {
+export function fill(step: RecipeStep, words: string): RecipeStep {
   const put = (text: string) => text.replaceAll(RECIPE_BLANK, () => words);
   return Object.fromEntries(
     Object.entries(step).map(([key, value]) => [
@@ -34,7 +34,7 @@ function fill(step: RecipeStep, words: string): RecipeStep {
   ) as RecipeStep;
 }
 
-const hasBlank = (step: RecipeStep) =>
+export const hasBlank = (step: RecipeStep) =>
   Object.values(step).some((value) => typeof value === 'string' && value.includes(RECIPE_BLANK));
 
 /** Undoes changes newest first. One that fails stays in `changes`, so a retry goes on from it. */

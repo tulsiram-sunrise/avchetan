@@ -121,6 +121,8 @@ export function recipeNameKey(name: string): string {
   return name.normalize('NFC').trim().toLowerCase();
 }
 
+export const MAX_RECIPE_NAME_CHARS = 24;
+
 /** Combining marks count as part of a word: Hindi's vowel signs are marks, not letters. */
 const NAME = /^[\p{L}\p{N}][\p{L}\p{M}\p{N}-]{1,23}$/u;
 

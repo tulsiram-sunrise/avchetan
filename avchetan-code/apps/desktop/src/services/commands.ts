@@ -17,7 +17,7 @@ import {
   type UndoStack,
 } from '@avchetan/core';
 import type { ClientStore, Recipe, Task } from '@avchetan/db/sqlite';
-import { localDate, type TimeZone, type UnlockOutcome } from '@avchetan/shared';
+import { localDate, MAX_TEACH_CHARS, type TimeZone, type UnlockOutcome } from '@avchetan/shared';
 import { loadSyncStatus } from '@avchetan/sync';
 import type { AppServices } from '../app-services';
 import { emitAppEvent, type MainView } from '../native/events';
@@ -42,6 +42,8 @@ export type CommandDeps = SharedCommandDeps & {
   };
   /** Opens the main window on Settings, on `tab` when given. */
   openSettings: (tab: SettingsTab | null) => Promise<void>;
+  /** Opens Settings → Capture box → Taught, and has the AI read `wish` when there is one. */
+  openTeach: (wish: string) => Promise<void>;
   /** Opens the main window on a page. */
   openPage: (view: MainView) => Promise<void>;
 };
@@ -85,6 +87,12 @@ export function commandDeps(services: AppServices, undo: UndoStack): CommandDeps
       if (tab) saveSettingsTab(tab);
       await platform.shell.openMain('settings');
       if (tab) await emitAppEvent('main:navigate', { view: 'settings', tab });
+    },
+    async openTeach(wish) {
+      saveSettingsTab('capture');
+      // As Search's words: in memory with the window or its event, never on disk.
+      await platform.shell.openMain('settings', null, wish);
+      await emitAppEvent('main:navigate', { view: 'settings', tab: 'capture' });
     },
     async openPage(view) {
       await platform.shell.openMain(view);
@@ -146,6 +154,24 @@ async function lockNow({ lock }: CommandDeps): Promise<string> {
   return 'Locked';
 }
 
+/** `/teach`: the AI's reading is shown in Settings to check, so Enter saves nothing. */
+function planTeach(deps: CommandDeps, wish: string): CommandPlan {
+  if (wish.length > MAX_TEACH_CHARS) {
+    const message = `Say it in ${MAX_TEACH_CHARS} characters or fewer`;
+    return { kind: 'error', code: 'teach_not_possible', message };
+  }
+  return {
+    kind: 'run',
+    label: wish
+      ? 'Ask the AI to make this, then check it in Settings before it is saved'
+      : 'Open Settings to teach Avchetan something',
+    async run() {
+      await deps.openTeach(wish);
+      return { message: 'Opened Settings → Capture box → Taught', undo: null };
+    },
+  };
+}
+
 /** The plan for a known command and its text. */
 export function planFor(
   deps: CommandDeps,
@@ -184,6 +210,8 @@ export function planFor(
         },
       };
     }
+    case 'teach':
+      return planTeach(deps, text);
     case 'lock':
       return {
         kind: 'run',

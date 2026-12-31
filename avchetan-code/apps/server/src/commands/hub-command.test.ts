@@ -1,6 +1,6 @@
 import type { LlmDeps } from '@avchetan/core';
 import { createMonotonicClock } from '@avchetan/shared';
-import { commandResponseSchema, newKeyPair } from '@avchetan/sync/protocol';
+import { commandResponseSchema, newKeyPair, teachResponseSchema } from '@avchetan/sync/protocol';
 import type { LanguageModel } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -10,6 +10,7 @@ import type { ServerDatabase } from '../db/client';
 import { openTestDatabase } from '../db/testing';
 import { RawDevice, SETUP_SECRET } from '../test-devices';
 import { createHubCommand } from './hub-command';
+import { createHubTeach } from './hub-teach';
 
 const hubKey = newKeyPair();
 const NOW = '2026-11-09T10:00:00.000Z';
@@ -39,7 +40,7 @@ function mockLlm(reply: string): LlmDeps {
 }
 
 /** The hub with this command reader, and a PC paired with it. */
-async function appWith(command: AppDeps['command']) {
+async function appWith(command: AppDeps['command'], teach?: AppDeps['teach']) {
   const clock = createMonotonicClock({ source: () => Date.parse(NOW) });
   const identity = await loadServerIdentity(database.db, SETUP_SECRET);
   const app = createApp({
@@ -50,6 +51,7 @@ async function appWith(command: AppDeps['command']) {
     version: 'test',
     profile: 'hub',
     ...(command ? { command } : {}),
+    ...(teach ? { teach } : {}),
   });
   const fetch = (input: RequestInfo | URL, init?: RequestInit) =>
     Promise.resolve(app.fetch(new Request(input, init)));
@@ -57,8 +59,8 @@ async function appWith(command: AppDeps['command']) {
   return RawDevice.paired(hub, fetch, { now: () => clock.now() });
 }
 
-async function send(device: RawDevice, body: unknown) {
-  const { status, body: reply } = await device.post('/command', body);
+async function send(device: RawDevice, body: unknown, route = '/command') {
+  const { status, body: reply } = await device.post(route, body);
   return { status, json: async () => reply };
 }
 
@@ -114,5 +116,43 @@ describe('POST /v2/command', () => {
     const app = await appWith(createHubCommand({ model, llm: mockLlm('{}') }));
 
     expect((await send(app, { input: '  ' })).status).toBe(400);
+  });
+});
+
+describe('POST /v2/teach', () => {
+  const model = { provider: 'ollama', model: 'answer-model' } as const;
+  const reply = {
+    kind: 'command',
+    reason: '',
+    name: 'bug',
+    steps: [{ do: 'add_task', text: 'Fix: {words}', list: 'none', day: 'none', tag: '' }],
+    shortcut: null,
+  };
+  const teacher = (answer: unknown) =>
+    createHubTeach({ model, llm: mockLlm(JSON.stringify(answer)) });
+
+  it("turns a wish into a recipe with the hub's model", async () => {
+    const app = await appWith(undefined, teacher(reply));
+    const response = await send(app, { input: '/bug adds a task to fix it' }, '/teach');
+    expect(response.status).toBe(200);
+    expect(teachResponseSchema.parse(await response.json())).toEqual(reply);
+    expect(prompts.join()).toContain('/bug adds a task to fix it');
+  });
+
+  it('refuses an answer with a step Avchetan doesn’t have, after one more try', async () => {
+    const bad = { ...reply, steps: [{ ...reply.steps[0], do: 'send_email' }] };
+    const app = await appWith(undefined, teacher(bad));
+    const response = await send(app, { input: 'email me' }, '/teach');
+    expect(await response.json()).toMatchObject({ error: { code: 'llm_invalid_output' } });
+    expect(prompts).toHaveLength(2);
+  });
+
+  it('refuses without a model, and a wish that is empty or too long', async () => {
+    const none = await send(await appWith(undefined), { input: 'x' }, '/teach');
+    expect(none.status).toBe(503);
+    expect(await none.json()).toMatchObject({ error: { code: 'teach_needs_model' } });
+    const app = await appWith(undefined, teacher(reply));
+    expect((await send(app, { input: ' ' }, '/teach')).status).toBe(400);
+    expect((await send(app, { input: 'a'.repeat(501) }, '/teach')).status).toBe(400);
   });
 });

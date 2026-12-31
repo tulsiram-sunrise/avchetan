@@ -1,4 +1,4 @@
-import type { LocalDate } from '@avchetan/shared';
+import type { LocalDate, TeachReply } from '@avchetan/shared';
 import type { AskResult } from '../analysis/ask';
 import type { SearchHistory } from '../analysis/tools';
 import type { LearnedCommandExample } from '../commands/learning';
@@ -26,6 +26,8 @@ export type HubClient = {
     input: string;
     examples: LearnedCommandExample[];
   }): Promise<{ command: string | null; text: string }>;
+  /** The hub's model turns a wish into a recipe to check (teach-avchetan.md §3). */
+  teach(request: { input: string }): Promise<TeachReply>;
   /** Search by meaning on the hub; `null` when it can't answer. */
   search: SearchHistory;
 };

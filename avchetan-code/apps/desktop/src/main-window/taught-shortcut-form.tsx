@@ -2,34 +2,77 @@ import {
   checkShortcut,
   metricChoice,
   metricChoicesFor,
+  type ShortcutCheck,
   type ShortcutDraft,
-  type ShortcutProblems,
   shortcutDraft,
+  type TeachDraft,
   withRows,
 } from '@avchetan/core';
-import type { ShortcutBody } from '@avchetan/shared';
+import { isRecipeName, recipeNameKey, type ShortcutBody } from '@avchetan/shared';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useAction, useActiveCategories, useProjects } from '../queries/organize';
+import { useServices } from '../services-context';
 import { MetricRowsFields } from './metric-rows';
-import { fieldLabelClass, Problem, TaughtForm } from './taught-form';
-import { fieldClass } from './ui';
+import { Problem, TaughtForm } from './taught-form';
+import { fieldClass, fieldLabelClass } from './ui';
+
+type TriedShortcut = { kind: 'shortcut'; name: string; body: ShortcutBody };
+
+const problemsOf = (check: ShortcutCheck) => (check.ok ? null : check.problems);
+
+/** The word may be one already in use: said before it means something else (§3). */
+function TimesWritten({ word }: { word: string }) {
+  const { store } = useServices();
+  const name = recipeNameKey(word);
+  const times = useQuery({
+    queryKey: ['raw_logs', 'exactly', name],
+    queryFn: () => store.queries.countExactEntries(store.db, name),
+    enabled: isRecipeName(name),
+  });
+  if (!times.data) return null;
+  return (
+    <p className="text-xs text-ink-muted">
+      You wrote just “{name}” {times.data === 1 ? 'once' : `${times.data} times`}. Those entries
+      stay as they are.
+    </p>
+  );
+}
 
 /** Making or changing a capture shortcut by hand (docs/product/teach-avchetan.md §2). */
 export function ShortcutForm(props: {
   current?: { id: string; name: string; body: ShortcutBody };
+  /** What the AI understood, to check. */
+  made?: Extract<TeachDraft, { kind: 'shortcut' }> | undefined;
   onDone: () => void;
 }) {
-  const { current } = props;
+  const { current, made } = props;
   const save = useAction('recipe.save');
-  const [draft, setDraft] = useState(() => shortcutDraft(current?.name, current?.body));
-  const [problems, setProblems] = useState<ShortcutProblems | null>(null);
+  const [draft, setDraft] = useState(
+    () => made?.draft ?? shortcutDraft(current?.name, current?.body),
+  );
+  // What the AI made is checked at once; an empty form only when it is saved.
+  const [problems, setProblems] = useState(() =>
+    made ? problemsOf(checkShortcut(made.draft)) : null,
+  );
+  const [tried, setTried] = useState<TriedShortcut | null>(null);
   const change = (patch: Partial<ShortcutDraft>) => {
     setDraft((old) => ({ ...old, ...patch }));
     setProblems(null);
+    setTried(null);
+  };
+  const check = () => {
+    const checked = checkShortcut(draft, current?.body);
+    setProblems(problemsOf(checked));
+    return checked.ok ? checked : null;
+  };
+  const tryIt = () => {
+    const checked = check();
+    if (checked) setTried({ kind: 'shortcut', name: checked.name, body: checked.body });
   };
   const submit = () => {
-    const checked = checkShortcut(draft, current?.body);
-    if (!checked.ok) return setProblems(checked.problems);
+    const checked = check();
+    if (!checked) return;
     const { name, body } = checked;
     save.mutate(
       { recipe: { kind: 'shortcut', name, body }, ...(current ? { replaces: current.id } : {}) },
@@ -42,6 +85,9 @@ export function ShortcutForm(props: {
       label={current ? `Change ${current.name}` : 'New shortcut'}
       saving={save.isPending}
       error={save.error}
+      notes={made?.notes}
+      tried={tried}
+      onTry={tryIt}
       onSave={submit}
       onCancel={props.onDone}
     >
@@ -58,6 +104,7 @@ export function ShortcutForm(props: {
           />
         </label>
         <Problem text={problems?.name} />
+        {current ? null : <TimesWritten word={draft.name} />}
       </div>
       <div>
         <label className={fieldLabelClass}>

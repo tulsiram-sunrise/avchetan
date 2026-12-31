@@ -5,6 +5,7 @@
 export * from './queries/analysis';
 export * from './queries/days';
 export * from './queries/entries';
+export * from './queries/exact-entries';
 export * from './queries/extraction-queue';
 export * from './queries/tags';
 export * from './queries/task-groups';

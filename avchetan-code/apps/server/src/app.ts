@@ -5,6 +5,8 @@ import {
   HEADERS,
   type HubCommandRequestParsed,
   type HubCommandResponse,
+  type HubTeachRequest,
+  type HubTeachResponse,
   type KeyPair,
   MAX_PUSH_BYTES,
   PROTOCOL_VERSION,
@@ -29,6 +31,7 @@ import { pairingRoutes } from './routes/pairing';
 import { searchRoutes } from './routes/search';
 import { statusRoutes } from './routes/status';
 import { syncRoutes } from './routes/sync';
+import { teachRoutes } from './routes/teach';
 import { logRefusal, type SealedSession, sealedRequests } from './sealed';
 import { addressGroup } from './socket-address';
 
@@ -59,6 +62,8 @@ export type AppDeps = {
   brief?: HubBrief;
   /** Reads an unknown `/` command with the hub's model; absent when it has none. */
   command?: (request: HubCommandRequestParsed) => Promise<HubCommandResponse>;
+  /** Turns a wish into a recipe with the hub's model; absent when it has none. */
+  teach?: (request: HubTeachRequest) => Promise<HubTeachResponse>;
   /** Whether the server's own models can be used, for the Setup check. */
   checkAi?: () => Promise<ModelCheck[]>;
   /**
@@ -208,6 +213,7 @@ export function createApp(deps: AppDeps) {
   app.route('/v2', askRoutes(deps));
   app.route('/v2', briefRoutes(deps));
   app.route('/v2', commandRoutes(deps));
+  app.route('/v2', teachRoutes(deps));
   app.route('/v2', pairingRoutes(deps));
 
   app.notFound((c) => c.json(errorBody(c, 'not_found', 'No such endpoint'), 404));
