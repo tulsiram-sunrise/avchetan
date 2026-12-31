@@ -17,6 +17,11 @@ services:
       SYNC_TOKEN: ${SYNC_TOKEN:-}
       # The hub's own key (ADR-0035). Empty: made on the first start and kept in /secrets.
       HUB_SECRET_KEY: ${HUB_SECRET_KEY:-}
+      # The key of the hub's encrypted data (ADR-0045). Empty: made when the hub first encrypts it,
+      # once you have a recovery key, and kept in /secrets. If that key is lost, your recovery key
+      # opens the data:
+      #   docker compose -f deploy/home-hub/compose.yml run --rm server node server.mjs unlock
+      HUB_DATA_KEY: ${HUB_DATA_KEY:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       # The server device keeps its copy of the entries here, so a restart doesn't pull them all
       # again (rebuilt from the hub when lost; never backed up).
@@ -44,7 +49,7 @@ services:
       - hub-data:/data
       # A snapshot of hub-data each day, encrypted to your recovery key, the newest 7 kept.
       - hub-backups:/backups
-      # A token the hub made itself (no SYNC_TOKEN), readable by the server only.
+      # What the hub made itself, readable by the server only: a token (no SYNC_TOKEN) and its keys.
       - hub-secrets:/secrets
       - hub-device:/device
     ports:

@@ -383,6 +383,8 @@ To open an encrypted export, see [Open an encrypted export](backup-and-restore.m
 ## hub_data_needs_recovery_key
 **"The hub's data is locked: enter your recovery key."** The hub's data is encrypted and its key is gone, or belongs to another hub. That happens after Windows is reinstalled, or when only the data folder was moved to another machine. A copy of the key lies in that folder, encrypted to your [recovery key](backup-and-restore.md#your-recovery-key), so the recovery key opens it.
 - On a PC, paste it into **Recovery key** under **Settings → Hub & sync** and click **Open the hub's data**. When you turn on a hub with **Use data from a hub I ran before…**, the same box appears below the folder you chose; nothing is copied until the key fits.
+- For a hub in Docker, open a terminal in the `avchetan-code` folder and run `docker compose -f deploy/home-hub/compose.yml run --rm server node server.mjs unlock`. Paste your recovery key when it asks (it isn't shown) and press Enter. The hub then starts by itself within a minute. For a hub run from the source, use `pnpm --filter @avchetan/server unlock:hub` and start it again.
+- **It says `HUB_DATA_KEY` is set to another key?** Remove that setting, run `docker compose -f deploy/home-hub/compose.yml up -d`, then unlock again.
 - Use the recovery key your devices have now. If you made a new one while the hub couldn't be reached, try the one before it too.
 - No key opens it? Your devices still hold all your entries: rename the hub's data folder, start the hub, and pair them again. Or restore one of the hub's [backups](backup-and-restore.md) with the recovery key from its day.
 
@@ -390,7 +392,7 @@ To open an encrypted export, see [Open an encrypted export](backup-and-restore.m
 **"The key to the hub's data is damaged."** The hub found a key for its data, but it isn't one: it was cut short or changed. Avchetan never replaces it by itself, because a new key wouldn't open your data.
 - On a PC, the key is in Windows Credential Manager, under *hub:server:data-key*. Remove that entry and start the hub: Avchetan takes the key from the copy in the data folder, with your recovery key.
 - If you set `HUB_DATA_KEY` yourself, copy the whole value again, without spaces or line breaks.
-- If the hub keeps its key in a file (`HUB_DATA_KEY_FILE`), put that file back from a copy, or move it away and restart the hub. It then asks for your recovery key ([above](#hub_data_needs_recovery_key)).
+- If the hub keeps its key in a file (`HUB_DATA_KEY_FILE`), put that file back from a copy, or put it back with your recovery key: the command is [above](#hub_data_needs_recovery_key).
 
 ## hub_old_data_delete_failed
 **"Couldn't delete that folder."** Another program, such as a backup or sync tool or a virus scanner, has one of its files open, or part of the folder is read-only. Close that program and click **Delete…** again. Or click **Open hub folder** and delete the folder whose name starts with `pglite-data-before-restore-` yourself. Never delete `pglite-data`: that is your hub's data.

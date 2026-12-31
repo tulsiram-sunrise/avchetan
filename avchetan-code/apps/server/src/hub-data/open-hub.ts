@@ -69,7 +69,10 @@ export async function openHub(options: OpenHubOptions): Promise<HubDatabase> {
   if (!recipient) {
     onState({ kind: 'needs_recovery_key' });
     log.info('hub data stays readable until a recovery key is made');
-    return stay('no_recovery_key', database, async () => onState({ kind: 'ready' }));
+    return stay('no_recovery_key', database, async () => {
+      onState({ kind: 'ready' });
+      log.info('recovery key made: restart the hub to encrypt its data');
+    });
   }
   onState({ kind: 'encrypting' });
   try {
@@ -120,16 +123,22 @@ async function switchToEncrypted(
   });
 }
 
-/** The hub's own key, or the one a recovery key opens, checked against the files. */
+/** The key from the folder's sealed copy, checked against the files. */
+export async function keyFromRecovery(dataDir: string, keys: RecoveryKey[]): Promise<Buffer> {
+  const key = await unsealDataKey(dataDir, keys);
+  if (checkDataFolder(hubPaths(dataDir).encrypted, key) === 'wrong_key') {
+    throw new ValidationError('hub_data_needs_recovery_key', 'That key is another hub’s');
+  }
+  return key;
+}
+
+/** The hub's own key, or the one a recovery key opens. */
 async function keyFor(options: OpenHubOptions): Promise<Buffer> {
   const { dataDir, keySource, recoveryKeys = [] } = options;
   const { encrypted } = hubPaths(dataDir);
   const known = await loadDataKey(keySource);
   if (known && checkDataFolder(encrypted, known) !== 'wrong_key') return known;
-  const key = await unsealDataKey(dataDir, recoveryKeys);
-  if (checkDataFolder(encrypted, key) === 'wrong_key') {
-    throw new ValidationError('hub_data_needs_recovery_key', 'That key is another hub’s');
-  }
+  const key = await keyFromRecovery(dataDir, recoveryKeys);
   await saveDataKey(keySource, key);
   log.info('data key opened with the recovery key');
   return key;

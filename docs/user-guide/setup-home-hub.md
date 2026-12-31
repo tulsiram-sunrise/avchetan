@@ -165,7 +165,7 @@ If you ever clicked **Cancel** when Windows asked about Node.js, Windows added a
 2. Pair your phone: [Pair your phone](pair-your-phone.md).
 3. On the phone, open **More → AI models** and set both **Who organizes your entries?** and **Who answers your questions?** to **My hub** ([AI models](ai-models.md#let-your-hub-answer-a-phones-questions)).
 
-After a restart, open PowerShell in the `avchetan\avchetan-code` folder and run `pnpm --filter @avchetan/server start:hub` again. The setup secret and the key stay the same. Your data is in `apps\server\pglite-data`, and a snapshot is saved each day in `apps\server\pglite-backups` ([Back up and restore](backup-and-restore.md)).
+After a restart, open PowerShell in the `avchetan\avchetan-code` folder and run `pnpm --filter @avchetan/server start:hub` again. The setup secret and the key stay the same. Your data is in `apps\server\pglite-data`, and a snapshot is saved each day in `apps\server\pglite-backups` ([Back up and restore](backup-and-restore.md)). The data isn't encrypted unless you add a line `HUB_DATA_KEY_FILE=` with a file outside `pglite-data` to the `.env` file, for example on another disk.
 
 ## Run the hub on a home server instead (Docker)
 
@@ -175,10 +175,12 @@ For a machine that is always on, such as a home server or a second PC, without t
 2. Run `docker compose -f deploy/home-hub/compose.yml up -d --build`. The first build takes a few minutes.
 
    To have the hub organize entries for your phone with [Ollama](https://ollama.com) on the same machine, start it like this instead, with a model you have downloaded in Ollama: `EXTRACTION_PROVIDER=ollama EXTRACTION_MODEL=<model name> docker compose -f deploy/home-hub/compose.yml up -d --build`. On Windows PowerShell, run `$env:EXTRACTION_PROVIDER="ollama"; $env:EXTRACTION_MODEL="<model name>"` first, then the command without the two settings.
-3. Run `docker compose -f deploy/home-hub/compose.yml exec server cat /secrets/sync-token.txt` and copy the **setup secret** somewhere safe. The hub made it on the first start and keeps it in its own `hub-secrets` volume; it is never printed in the log. The same volume holds the hub's own key (`/secrets/hub-secret-key.txt`), which your devices recognize the hub by: keep the volume, and back it up along with the hub's data. To choose the setup secret yourself, set `SYNC_TOKEN` (at least 32 characters) before the first start, as with the other settings above.
+3. Run `docker compose -f deploy/home-hub/compose.yml exec server cat /secrets/sync-token.txt` and copy the **setup secret** somewhere safe. The hub made it on the first start and keeps it in its own `hub-secrets` volume; it is never printed in the log. The same volume holds the hub's own key (`/secrets/hub-secret-key.txt`), which your devices recognize the hub by: keep the volume, and back it up, but not in the same place as the hub's data: it also holds the key that data is encrypted with (`/secrets/hub-data-key.txt`). To choose the setup secret yourself, set `SYNC_TOKEN` (at least 32 characters) before the first start, as with the other settings above.
 4. Run `docker compose -f deploy/home-hub/compose.yml logs server` and copy the **server key**: the 43 characters after `key` on the `hub public key` line. It isn't secret.
 5. Pair a PC with the server's address (for example `http://192.168.1.20:8787`), the server key and the setup secret ([details](pair-your-phone.md#a-pc-with-a-hub-in-docker-or-in-the-cloud)), then pair your phone from a code on that PC ([Pair your phone](pair-your-phone.md)).
 
 **Docker and firewalls:** a port Docker publishes (8787 here) is opened by Docker itself, past firewalls such as `ufw` on Linux: a `ufw deny 8787` doesn't block it. On a machine reachable from the internet (not just your home network), publish the port on your home address only, for example `"192.168.1.20:8787:8787"` in `deploy/home-hub/compose.yml`, or use [Tailscale](remote-access-tailscale.md).
+
+**Encrypt the hub's data:** once a device has your [recovery key](backup-and-restore.md#your-recovery-key), run `docker compose -f deploy/home-hub/compose.yml restart`. The hub encrypts its data at that start ([details](backup-and-restore.md#your-hubs-data-is-encrypted)).
 
 Your data stays in a Docker volume on that machine, and the hub starts again by itself after a restart. To stop it, run `docker compose -f deploy/home-hub/compose.yml down`. Don't add `-v` unless you want to delete all your synced data.

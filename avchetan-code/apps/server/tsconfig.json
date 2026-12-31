@@ -8,6 +8,7 @@
     "src",
     "scripts/bench-sync.ts",
     "scripts/bench-ask.ts",
-    "scripts/bench-server-device.ts"
+    "scripts/bench-server-device.ts",
+    "scripts/test-image.ts"
   ]
 }

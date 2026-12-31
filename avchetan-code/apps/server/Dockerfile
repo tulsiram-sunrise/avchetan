@@ -31,6 +31,7 @@ ENV NODE_ENV=production \
   BACKUP_DIR=/backups \
   SYNC_TOKEN_FILE=/secrets/sync-token.txt \
   HUB_SECRET_KEY_FILE=/secrets/hub-secret-key.txt \
+  HUB_DATA_KEY_FILE=/secrets/hub-data-key.txt \
   PORT=8787 \
   BIND_HOST=0.0.0.0
 WORKDIR /app
@@ -45,8 +46,8 @@ RUN apt-get update \
 COPY --from=build /out ./
 RUN mkdir /data /backups /secrets /device \
   && chown node:node /data /backups /secrets /device && chmod 700 /secrets
-# /secrets holds a token and a hub key the server made itself, kept out of /data, whose
-# snapshots travel. /device holds the server device's copy when SERVER_DEVICE_FILE points there
+# /secrets holds what the server made itself: a token, the hub's key, and the key of a PGlite hub's
+# encrypted files (ADR-0045). They are kept out of /data, whose copies and snapshots travel. /device holds the server device's copy when SERVER_DEVICE_FILE points there
 # (the Compose files do); it is rebuilt from the hub, so it is never backed up.
 VOLUME ["/data", "/backups", "/secrets", "/device"]
 USER node

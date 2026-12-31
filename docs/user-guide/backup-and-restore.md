@@ -94,7 +94,8 @@ From v0.11.1 the hub inside Avchetan encrypts its data folder (`%APPDATA%\app.av
 - **After Windows is reinstalled,** Avchetan opens the hub's data by itself once this PC has your recovery key again. Otherwise **Settings → Hub & sync** says *Your hub's data is locked* and asks for it ([hub_data_needs_recovery_key](troubleshooting.md#hub_data_needs_recovery_key)).
 - **The hub's working copy,** next to the folder, is encrypted too (`server-device.db.encrypted`). The hub makes it again by itself, so it needs no backup. Right after the update the hub reads everything once more, and answers questions fully when it is done: under a minute for 50,000 entries.
 - **Going back to an older version:** a hub from before v0.11.1 refuses to start on encrypted data. Restore one of its backups with that version instead.
-- **What it doesn't cover:** someone signed in to your Windows account, and parts of the deleted readable files that an SSD may keep for a while. Turn on Windows Device Encryption or BitLocker as well ([Home Hub](setup-home-hub.md)).
+- **A hub in Docker** does the same with its `hub-data` volume. Its key is in the `hub-secrets` volume, so keep a copy of the two apart. After you make your recovery key, restart the hub once: `docker compose -f deploy/home-hub/compose.yml restart`. Its log then says *hub data encrypted*. If the key is lost, [one command](troubleshooting.md#hub_data_needs_recovery_key) puts it back.
+- **What it doesn't cover:** someone signed in to your Windows account, whoever takes the whole Docker machine (its key is on it too), and parts of the deleted readable files that an SSD may keep for a while. Turn on Windows Device Encryption or BitLocker as well ([Home Hub](setup-home-hub.md)).
 
 ## Restore
 

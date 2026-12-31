@@ -1,8 +1,8 @@
 const HELP = 'https://tulsiram-sunrise.github.io/avchetan/user-guide/troubleshooting';
 
-export type DatabaseStartupHint = { code: string; fix: string; help: string };
+export type StartupHint = { code: string; fix: string; help: string };
 
-const hint = (code: string, fix: string): DatabaseStartupHint => ({
+const hint = (code: string, fix: string): StartupHint => ({
   code,
   fix,
   help: `${HELP}#${code}`,
@@ -18,7 +18,7 @@ const field = (error: unknown, name: string): unknown =>
  * setup-cloud.md users actually hit. Only ever reads error codes and fields, never the URL itself,
  * because it holds the password.
  */
-export function databaseStartupHint(error: unknown): DatabaseStartupHint | null {
+export function databaseStartupHint(error: unknown): StartupHint | null {
   const code = field(error, 'code');
   if (code === 'ERR_INVALID_URL' || error instanceof URIError) {
     return hint(
@@ -46,4 +46,14 @@ export function databaseStartupHint(error: unknown): DatabaseStartupHint | null 
     );
   }
   return null;
+}
+
+/** The same for a hub whose encrypted data doesn't open. */
+export function hubDataStartupHint(error: unknown): StartupHint | null {
+  const code = field(error, 'code');
+  if (code !== 'hub_data_needs_recovery_key' && code !== 'hub_data_key_invalid') return null;
+  return hint(
+    code,
+    'The key to the hub’s data is missing or damaged. Open it with your recovery key. In Docker: docker compose -f deploy/home-hub/compose.yml run --rm server node server.mjs unlock. From the source: pnpm --filter @avchetan/server unlock:hub.',
+  );
 }
