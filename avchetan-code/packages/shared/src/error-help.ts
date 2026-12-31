@@ -300,6 +300,8 @@ export const ERROR_HELP = {
   // Command mode in the capture box (docs/product/command-mode.md).
   command_unknown: at('command_unknown', 'Couldn’t read this as a command'),
   command_no_match: at('command_no_match'),
+  recipe_needs_update: at('recipe_needs_update'),
+  recipe_failed: at('recipe_failed'),
   search_unavailable: at('search_unavailable', 'Your hub can’t search by meaning right now'),
 
   // AI models: the thrown messages already say what happened, with the provider's detail.

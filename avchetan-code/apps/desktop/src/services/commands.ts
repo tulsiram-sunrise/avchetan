@@ -3,6 +3,7 @@ import {
   type CommandOutcome,
   type CommandPlan,
   type CommandReading,
+  findTaught,
   isSharedCommand,
   learnFromReading,
   type OpenDeps,
@@ -11,11 +12,12 @@ import {
   planPage,
   planPageWords,
   planSharedCommand,
+  planTaught,
   type SharedCommandDeps,
   type UndoStack,
 } from '@avchetan/core';
-import type { ClientStore, Task } from '@avchetan/db/sqlite';
-import { localDate, type UnlockOutcome } from '@avchetan/shared';
+import type { ClientStore, Recipe, Task } from '@avchetan/db/sqlite';
+import { localDate, type TimeZone, type UnlockOutcome } from '@avchetan/shared';
 import { loadSyncStatus } from '@avchetan/sync';
 import type { AppServices } from '../app-services';
 import { emitAppEvent, type MainView } from '../native/events';
@@ -29,6 +31,9 @@ import { SETTINGS_TABS, type SettingsTab, saveSettingsTab } from './settings-tab
 /** Core's shared commands, plus the PC's own: `/settings`, `/lock`, `/unlock`. */
 export type CommandDeps = SharedCommandDeps & {
   store: ClientStore;
+  timeZone: () => TimeZone;
+  /** After a taught command saved an entry: organize it and sync, in the background. */
+  captured: () => void;
   /** The app lock (src-tauri/src/app_lock.rs). */
   lock: {
     status(): Promise<LockStatus>;
@@ -42,12 +47,17 @@ export type CommandDeps = SharedCommandDeps & {
 };
 
 export function commandDeps(services: AppServices, undo: UndoStack): CommandDeps {
-  const { store, platform, timeZone, sync, brief } = services;
+  const { store, platform, timeZone, sync, brief, extraction } = services;
   return {
     store,
     write: writeContext(store),
     words: { device: 'PC', syncPlace: 'Settings → Hub & sync → Sync' },
     today: () => localDate(store.clock.now(), timeZone.current()),
+    timeZone: timeZone.current,
+    captured() {
+      sync.schedule();
+      void extraction.wake();
+    },
     makeBrief: (day) => brief.makeNow(day),
     async syncNow() {
       await sync.syncNow();
@@ -129,6 +139,13 @@ function openDeps(deps: CommandDeps): OpenDeps {
   };
 }
 
+async function lockNow({ lock }: CommandDeps): Promise<string> {
+  const status = await lock.status();
+  if (!status.enabled) return LOCK_OFF;
+  await lock.lockNow();
+  return 'Locked';
+}
+
 /** The plan for a known command and its text. */
 export function planFor(
   deps: CommandDeps,
@@ -171,12 +188,7 @@ export function planFor(
       return {
         kind: 'run',
         label: 'Lock Avchetan now',
-        async run() {
-          const status = await deps.lock.status();
-          if (!status.enabled) return { message: LOCK_OFF, undo: null };
-          await deps.lock.lockNow();
-          return { message: 'Locked', undo: null };
-        },
+        run: async () => ({ message: await lockNow(deps), undo: null }),
       };
     case 'unlock':
       return {
@@ -197,7 +209,13 @@ export function planCommand(
   deps: CommandDeps,
   parsed: ParsedCommand,
   openTasks: readonly Task[],
+  recipes: readonly Recipe[] = [],
 ): CommandPlan {
+  const taught = findTaught(parsed, recipes);
+  if (taught) {
+    const taughtDeps = { ...deps, open: openDeps(deps), lockNow: () => lockNow(deps) };
+    return planTaught(taughtDeps, taught, parsed.text, openTasks);
+  }
   if (parsed.command) return planFor(deps, parsed.command, parsed.text, openTasks);
   if (!parsed.input) return { kind: 'hint', text: 'Type a command' };
   // `/setting appearance`: words that name a page open it; anything else is for the AI.

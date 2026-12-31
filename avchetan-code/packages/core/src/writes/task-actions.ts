@@ -5,6 +5,12 @@ import { action } from './define';
 
 /** Writes on tasks: done, cancelled, moved, repeating, reminders (product/tasks-routines-reminders.md). */
 export const TASK_ACTIONS = {
+  /** A task made by hand, by a taught command's step (docs/product/teach-avchetan.md §1). */
+  'task.add': action(
+    z.object({ title: z.string(), dueDate: z.string().nullable() }),
+    ({ store }, { title, dueDate }) =>
+      store.write((tx) => store.repos.tasks.create(tx, { title, dueDate })),
+  ),
   // Finishing or cancelling a repeating task makes the next one, never before today (§6).
   'task.setDone': action(
     idArgs.extend({ done: z.boolean() }),

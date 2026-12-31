@@ -15,7 +15,7 @@ import {
 } from './learning';
 import { matchOpenTask } from './match';
 import { captureText, isCommand, parseCommand } from './parse';
-import { rankCommands } from './rank';
+import { rankCommands, rankSuggestions } from './rank';
 
 describe('parseCommand', () => {
   it('reads the command and the text after it', () => {
@@ -235,5 +235,17 @@ describe('interpretCommand', () => {
   it('is null when the text is no command', async () => {
     doGenerate.mockResolvedValue(answer({ command: 'none', text: '' }));
     expect(await interpretCommand('order pizza', { models, examples: [] }, llm)).toBeNull();
+  });
+});
+
+describe('the list with the user’s own commands', () => {
+  const names = (word: string, own: string[]) =>
+    rankSuggestions(word, {}, own).map((row) => (row.taught ? `${row.name}*` : row.name));
+
+  it('puts them after the built-in ones, or where they fit best', () => {
+    expect(names('', ['leave']).at(-1)).toBe('leave*');
+    expect(names('lea', ['leave'])[0]).toBe('leave*');
+    expect(names('l', ['leave']).slice(0, 2)).toEqual(['lock', 'leave*']);
+    expect(names('gym', ['leave'])).not.toContain('leave*');
   });
 });

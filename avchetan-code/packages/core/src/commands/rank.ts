@@ -69,6 +69,40 @@ function compare(a: Fit, b: Fit): number {
 export function rankCommands(word: string, aliases: CommandAliases = {}): CommandName[] {
   const typed = word.toLowerCase();
   if (!typed) return [...COMMAND_NAMES];
+  const fits = fitCommands(typed, aliases);
+  return COMMAND_NAMES.filter((name) => fits.has(name)).sort((a, b) =>
+    compare(fits.get(a) as Fit, fits.get(b) as Fit),
+  );
+}
+
+/** A row of the list under the box: a built-in command, or one the user taught. */
+export type CommandSuggestion =
+  | { taught: false; name: CommandName }
+  | { taught: true; name: string };
+
+/** The same list with the user's own commands among the built-in ones, which win a tie. */
+export function rankSuggestions(
+  word: string,
+  aliases: CommandAliases,
+  taughtNames: readonly string[],
+): CommandSuggestion[] {
+  const typed = word.toLowerCase();
+  const own = taughtNames.map((name) => ({ taught: true, name }) as const);
+  if (!typed) return [...COMMAND_NAMES.map((name) => ({ taught: false, name }) as const), ...own];
+  const fits = fitCommands(typed, aliases);
+  const rows: { row: CommandSuggestion; fit: Fit }[] = [];
+  for (const name of COMMAND_NAMES) {
+    const fit = fits.get(name);
+    if (fit) rows.push({ row: { taught: false, name }, fit });
+  }
+  for (const row of own) {
+    const fit = fitWord(typed, row.name);
+    if (fit) rows.push({ row, fit });
+  }
+  return rows.sort((a, b) => compare(a.fit, b.fit)).map(({ row }) => row);
+}
+
+function fitCommands(typed: string, aliases: CommandAliases): Map<CommandName, Fit> {
   const fits = new Map<CommandName, Fit>();
   const consider = (name: CommandName, fit: Fit | null) => {
     const best = better(fits.get(name) ?? null, fit);
@@ -87,7 +121,5 @@ export function rankCommands(word: string, aliases: CommandAliases = {}): Comman
       fit && (fit.tier === EXACT ? { ...fit, tier: NAME_START } : { ...fit, gaps: fit.gaps + 1 }),
     );
   }
-  return COMMAND_NAMES.filter((name) => fits.has(name)).sort((a, b) =>
-    compare(fits.get(a) as Fit, fits.get(b) as Fit),
-  );
+  return fits;
 }

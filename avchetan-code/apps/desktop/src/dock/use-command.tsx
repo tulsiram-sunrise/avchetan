@@ -1,27 +1,21 @@
 import {
-  COMMANDS,
-  type CommandName,
   type CommandOutcome,
-  type CommandPlan,
   type CommandReading,
   createUndoStack,
-  isCommand,
   loadCommandLearning,
   opensPage,
-  parseCommand,
-  rankCommands,
   readCommand,
 } from '@avchetan/core';
 import { createLogger, toAppError } from '@avchetan/shared';
 import { useQuery } from '@tanstack/react-query';
-import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { HelpLink } from '../help-link';
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { emitAppEvent } from '../native/events';
-import { useOpenTasks } from '../queries/organize';
-import { commandDeps, confirmReading, planCommand, planFor } from '../services/commands';
+import { useOpenTasks, useRecipes } from '../queries/organize';
+import { commandDeps, confirmReading, planFor } from '../services/commands';
+import { type CommandContext, confirmKey, readTyped, runnerOf } from '../services/typed-command';
 import { useServices } from '../services-context';
-import { DOCK_LIST_ID, dockRowId } from './dock-list';
-import { PlanLine } from './plan-line';
+import { isHidden, useLockStatus } from '../use-lock';
+import { CommandPanel, type CommandReadingShown, type CommandResult } from './command-panel';
 
 const log = createLogger('commands');
 
@@ -30,15 +24,7 @@ export const undoStack = createUndoStack();
 
 const UNDO_SHOWN_MS = 10_000;
 
-type Reading = { input: string; reading: CommandReading; plan: CommandPlan };
-type Result = { message: string; undo: CommandOutcome['undo']; alias: string | null };
-
-/** Where a plan's Enter leads: one function, or none. */
-function runnerOf(plan: CommandPlan, choice: number): (() => Promise<CommandOutcome>) | null {
-  if (plan.kind === 'run') return plan.run;
-  if (plan.kind === 'choose') return plan.options[choice]?.run ?? null;
-  return null;
-}
+type Reading = CommandReadingShown & { input: string; reading: CommandReading };
 
 /**
  * Command mode for the capture box (docs/product/command-mode.md): what Enter will do, the AI
@@ -57,29 +43,35 @@ export function useCommand(
     queryFn: () => loadCommandLearning(store),
   });
   const openTasks = useOpenTasks();
+  const recipes = useRecipes();
   const deps = useMemo(() => commandDeps(services, undoStack), [services]);
 
   const [reading, setReading] = useState<Reading | null>(null);
   const [busy, setBusy] = useState<'reading' | 'running' | null>(null);
-  const [result, setResult] = useState<Result | null>(null);
+  const [result, setResult] = useState<CommandResult | null>(null);
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
   const [choice, setChoice] = useState(0);
+  const [confirming, setConfirming] = useState<string | null>(null);
   const [undoVisible, setUndoVisible] = useState(false);
   // The text as it is now, for work that finishes after an await: the box may have changed.
   const current = useRef(draft);
   current.current = draft;
 
-  const active = isCommand(draft);
-  const parsed = active ? parseCommand(draft, learning.data?.aliases ?? {}) : null;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed for each new text and task list
-  const plan = useMemo(
-    () => (parsed ? planCommand(deps, parsed, openTasks.data ?? []) : null),
-    [draft, openTasks.data, learning.data, deps],
+  const context: CommandContext = {
+    deps,
+    aliases: learning.data?.aliases ?? {},
+    openTasks: openTasks.data ?? [],
+    recipes: recipes.data ?? [],
+    locked: isHidden(useLockStatus()),
+  };
+  const { aliases, openTasks: tasks, recipes: taughtRows, locked } = context;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed for each new text and list
+  const typed = useMemo(
+    () => readTyped(draft, context),
+    [draft, tasks, aliases, taughtRows, locked, deps],
   );
-  const suggestions =
-    parsed && !parsed.command && !parsed.text
-      ? rankCommands(parsed.word, learning.data?.aliases ?? {})
-      : [];
+  const planned = typed ? runnerOf(typed.plan, choice) : null;
+  const armed = planned !== null && confirming === confirmKey(draft, choice, planned);
 
   // A new text starts over: no reading, no stale error, first choice.
   useEffect(() => {
@@ -101,6 +93,7 @@ export function useCommand(
     const ranOn = current.current;
     setBusy('running');
     setError(null);
+    setConfirming(null);
     try {
       const outcome = fromReading
         ? await confirmReading(store, fromReading.input, fromReading.reading, run)
@@ -133,7 +126,7 @@ export function useCommand(
       // The text changed while the AI read it: this reading is for words no longer there, and
       // Enter must not run it (and wipe the new text).
       if (current.current !== askedOn) return;
-      const next = planFor(deps, read.command, read.text, openTasks.data ?? []);
+      const next = planFor(deps, read.command, read.text, context.openTasks);
       if (next.kind === 'error') setError({ code: next.code, message: next.message });
       // Opening a page writes nothing: it opens without the second Enter (new-look.md §3).
       else if (next.kind === 'run' && opensPage(read.command)) {
@@ -151,23 +144,29 @@ export function useCommand(
   async function submit(): Promise<void> {
     if (busy) return;
     if (reading) {
-      const run = runnerOf(reading.plan, choice);
-      if (run) await execute(run, reading);
+      const next = runnerOf(reading.plan, choice);
+      if (next) await execute(next.run, reading);
       return;
     }
-    if (!plan) return;
-    if (plan.kind === 'ask_ai') return ask(plan.input);
-    const run = runnerOf(plan, choice);
-    if (run) await execute(run, null);
+    if (typed?.plan.kind === 'ask_ai') return ask(typed.plan.input);
+    if (!planned) return;
+    if (planned.confirm && !armed) setConfirming(confirmKey(draft, choice, planned));
+    else await execute(planned.run, null);
   }
 
   /** Esc cancels a reading, ↑↓ pick among matching tasks. True when the key was used. */
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): boolean {
-    const shown = reading?.plan ?? plan;
-    if (event.key === 'Escape' && reading) {
+    const shown = reading?.plan ?? typed?.plan;
+    // A held Enter must not be the second one too.
+    if (event.key === 'Enter' && event.repeat && armed) {
+      event.preventDefault();
+      return true;
+    }
+    if (event.key === 'Escape' && (reading || armed)) {
       event.preventDefault();
       event.stopPropagation();
       setReading(null);
+      setConfirming(null);
       return true;
     }
     if (shown?.kind === 'choose' && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
@@ -179,13 +178,18 @@ export function useCommand(
     return false;
   }
 
-  /** A command picked from the list that takes no text runs at once, as `/name` + Enter. */
-  async function runNamed(name: CommandName): Promise<void> {
+  /**
+   * A command picked from the list that takes no text runs at once, as `/name` + Enter; one with
+   * several changes shows them first, as that Enter would.
+   */
+  async function runNamed(name: string): Promise<void> {
     if (busy) return;
-    const typed = parseCommand(`/${name}`);
-    const run = typed ? runnerOf(planCommand(deps, typed, openTasks.data ?? []), 0) : null;
-    if (run) await execute(run, null);
-    else setDraft(`/${name} `);
+    const next = readTyped(`/${name}`, context)?.plan;
+    // Several tasks fit: the person picks one first.
+    const run = next?.kind === 'run' ? next : null;
+    if (run && !run.confirm) return execute(run.run, null);
+    setDraft(`/${name} `);
+    if (run) setConfirming(confirmKey(`/${name}`, 0, run));
   }
 
   /**
@@ -208,77 +212,28 @@ export function useCommand(
     }
   }
 
-  const panel: ReactNode = (
-    <div className="flex flex-col gap-1 px-1 pt-1 text-xs" aria-live="polite">
-      {active && !reading && suggestions.length > 0 ? (
-        <div
-          id={DOCK_LIST_ID}
-          role="listbox"
-          aria-label="Commands"
-          className="flex flex-col gap-0.5"
-        >
-          {suggestions.map((name, index) => (
-            <div
-              key={name}
-              id={dockRowId(index)}
-              role="option"
-              tabIndex={-1}
-              aria-selected={index === (highlight ?? 0)}
-              className={`flex gap-2 rounded px-1 ${index === (highlight ?? 0) ? 'bg-accent/15' : ''}`}
-            >
-              <span className="font-medium text-ink">{COMMANDS[name].usage}</span>
-              <span className="text-ink-muted">{COMMANDS[name].help}</span>
-            </div>
-          ))}
-        </div>
-      ) : null}
-      {active && parsed?.viaAlias ? (
-        <p className="text-ink-muted">
-          {parsed.word} = {parsed.command} (learned)
-        </p>
-      ) : null}
-      {busy === 'reading' ? <p className="text-ink-muted">Asking the AI to read this…</p> : null}
-      {reading ? (
-        <div className="flex flex-col gap-0.5 rounded-lg border border-accent/40 px-2 py-1.5">
-          <p className="text-ink-muted">
-            AI reads this as{' '}
-            <span className="font-medium text-ink">
-              /{reading.reading.command}
-              {reading.reading.text ? ` ${reading.reading.text}` : ''}
-            </span>
-          </p>
-          <PlanLine plan={reading.plan} choice={choice} />
-          <p className="text-ink-muted">Enter to run · Esc to cancel</p>
-        </div>
-      ) : active && plan && suggestions.length === 0 ? (
-        <PlanLine plan={plan} choice={choice} />
-      ) : null}
-      {error ? (
-        <p role="alert" className="text-danger">
-          {error.message}. <HelpLink code={error.code} />
-        </p>
-      ) : null}
-      {!active && result ? (
-        <p className="flex items-center gap-2 text-ink-muted">
-          <span>{result.message}</span>
-          {result.alias ? <span>· learned “{result.alias}”</span> : null}
-          {result.undo && undoVisible ? (
-            <button
-              type="button"
-              className="rounded border border-line px-1.5 py-0.5 text-ink hover:bg-surface-raised"
-              onClick={() => void undoLast(result.undo)}
-            >
-              Undo
-            </button>
-          ) : null}
-        </p>
-      ) : null}
-    </div>
+  const suggestions = reading ? [] : (typed?.suggestions ?? []);
+  const panel = (
+    <CommandPanel
+      typed={typed}
+      suggestions={suggestions}
+      highlight={highlight ?? 0}
+      asking={busy === 'reading'}
+      reading={reading}
+      choice={choice}
+      armed={armed}
+      error={error}
+      result={result}
+      undoVisible={undoVisible}
+      onUndo={(undo) => void undoLast(undo)}
+    />
   );
 
   return {
-    active,
-    suggestions: reading ? [] : suggestions,
+    active: typed !== null,
+    /** The text names a command the user taught. */
+    taught: typed?.taught ?? false,
+    suggestions,
     submit,
     runNamed,
     undoLast,

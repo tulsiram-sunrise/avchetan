@@ -49,8 +49,12 @@ The line under the box says what Enter will do, as for every command.
 - `show` results appear under the box, up to 10 lines a step with *and 4 more*. On the phone they appear in the same place.
 - Everything is checked before the first change: if `done` matches no task, nothing runs. If a change then fails, the ones before it are undone and the message says so.
 - **One Undo** takes back all of the command's changes, newest first, from the button, `/undo` or Ctrl+Z. A sync or brief isn't undone, and the preview says so.
-- `done` with several equal matches asks which task, as `/done` does.
-- **While the app is locked**, taught commands ask to unlock first.
+- `done` with several equal matches asks which task, as `/done` does. Two such steps in one command can't run: the line asks for more of a task's words.
+- The second Enter runs exactly what the first one showed. If a sync finishes a listed task in between, the box shows the new steps and asks again.
+- A sync or brief that fails doesn't take the changes back; the result says so. A `brief` step makes the brief without opening Today.
+- A weekday means the **next** one for a due date and the **last** one for `show`, never today.
+- Your commands are in the `/` list, marked *yours*. A name you taught wins over a word command mode learned.
+- **While the app is locked**, taught commands ask to unlock first, and their names aren't listed.
 
 ## 2. Capture shortcuts
 
@@ -109,7 +113,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 | Step | What |
 |---|---|
 | 1 | The `recipes` table in both dialects, the recipe schema, repository and write actions, sync tests ✅ 2026-12-31 |
-| 2 | Running commands: all steps, the preview, the second Enter, one Undo; on the PC |
+| 2 | Running commands: all steps, the preview, the second Enter, one Undo; on the PC ✅ 2026-12-31 |
 | 3 | Capture shortcuts on the PC |
 | 4 | Taught in the PC's Settings: the list and the form by hand |
 | 5 | Teaching with the AI: the prompt, `/teach`, `POST /v2/teach`, the live test with a free model |

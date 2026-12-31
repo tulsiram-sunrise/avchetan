@@ -136,6 +136,7 @@ export {
   type CommandOutcome,
   type CommandPlan,
   isSharedCommand,
+  type PlannedRun,
   planSharedCommand,
   rememberCapture,
   SHARED_COMMANDS,
@@ -175,7 +176,7 @@ export {
   type ParsedCommand,
   parseCommand,
 } from './commands/parse';
-export { rankCommands } from './commands/rank';
+export { type CommandSuggestion, rankCommands, rankSuggestions } from './commands/rank';
 export {
   BUILT_IN_ALIASES,
   COMMAND_NAMES,
@@ -185,6 +186,9 @@ export {
   LOCK_FREE_COMMANDS,
   opensPage,
 } from './commands/registry';
+export { findTaught, planTaught } from './commands/taught/plan';
+export { MAX_SHOWN, type ShownList } from './commands/taught/show';
+export type { TaughtDeps } from './commands/taught/steps';
 export { createUndoStack, MAX_UNDO, type UndoEntry, type UndoStack } from './commands/undo';
 export {
   type ConflictLine,

@@ -3,16 +3,31 @@ import type { LocalDate } from '@avchetan/shared';
 import { runWrite, type WriteContext } from '../writes/actions';
 import { matchOpenTask } from './match';
 import type { CommandName } from './registry';
+import type { ShownList } from './taught/show';
 import type { UndoStack } from './undo';
 
 /** What a command did, and how to take it back when it changed something. */
-export type CommandOutcome = { message: string; undo: (() => Promise<string>) | null };
+export type CommandOutcome = {
+  message: string;
+  undo: (() => Promise<string>) | null;
+  /** What a taught command's `show` steps found. */
+  lists?: ShownList[];
+};
+
+/** Something Enter runs, and for a taught command its steps (docs/product/teach-avchetan.md). */
+export type PlannedRun = {
+  label: string;
+  run: () => Promise<CommandOutcome>;
+  steps?: { text: string; changes: boolean }[];
+  /** It makes two or more changes: they are listed, and a second Enter runs it. */
+  confirm?: boolean;
+};
 
 /** What Enter does for the current text (docs/product/command-mode.md). */
 export type CommandPlan =
   /** Enter does nothing yet; the line says why. */
   | { kind: 'hint'; text: string }
-  | { kind: 'run'; label: string; run: () => Promise<CommandOutcome> }
+  | ({ kind: 'run' } & PlannedRun)
   /** Several tasks or pages fit equally: ↑↓ picks, Enter runs the picked one. */
   | {
       kind: 'choose';
@@ -20,7 +35,7 @@ export type CommandPlan =
       pick: 'task' | 'page';
       label: string;
       /** `key`: the task's ID, as two tasks can share a title. */
-      options: { key: string; label: string; run: () => Promise<CommandOutcome> }[];
+      options: ({ key: string } & PlannedRun)[];
     }
   /** Not a command: Enter asks the AI to read it. */
   | { kind: 'ask_ai'; input: string }
@@ -64,7 +79,7 @@ export function isSharedCommand(name: CommandName): name is SharedCommandName {
 }
 
 /** A short quote of an entry for the undo line; only its owner sees the capture box. */
-function quote(content: string): string {
+export function quote(content: string): string {
   const line = content.replace(/\s+/g, ' ').trim();
   return `“${line.length > 40 ? `${line.slice(0, 40)}…` : line}”`;
 }
@@ -102,7 +117,7 @@ function doneTask(deps: SharedCommandDeps, task: Task): () => Promise<CommandOut
   };
 }
 
-function syncMessage(
+export function syncMessage(
   state: SyncOutcome,
   { device, syncPlace }: SharedCommandDeps['words'],
 ): string {

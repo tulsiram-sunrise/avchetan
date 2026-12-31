@@ -5,6 +5,7 @@ const base: DockStateInput = {
   locked: false,
   askMode: false,
   typed: null,
+  taught: false,
   suggestions: 0,
   findWords: null,
   found: 0,
@@ -55,6 +56,11 @@ describe('dockState', () => {
       expect(unlock).toMatchObject({ lockFree: true, needsUnlock: false, commandPanelShown: true });
       const typing = dockState({ ...locked, typed: command(null, 'se'), suggestions: 2 });
       expect(typing).toMatchObject({ lockFree: true, listKind: 'commands' });
+    });
+
+    it('makes a taught command wait, even when its name starts a built-in one', () => {
+      const own = { ...locked, typed: command(null, 'syn'), taught: true };
+      expect(dockState(own)).toMatchObject({ needsUnlock: true, commandPanelShown: false });
     });
 
     it('makes other commands wait, without showing their panel or results', () => {
