@@ -1,6 +1,6 @@
 # The hub's data encrypted (v0.11.1)
 
-**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)). Steps 1 to 3 are built (2027-01-01): a PC's hub encrypts its data. Its working copy (step 4) and Docker (step 5) don't yet. Closes the gap left in [v0.6.0](security-v0.6.0.md#13-the-pcs-database-encrypted). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted). Architecture: [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md).
+**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)). Steps 1 to 4 are built (2027-01-01): a PC's hub encrypts its data and its working copy. Docker (step 5) doesn't yet. Closes the gap left in [v0.6.0](security-v0.6.0.md#13-the-pcs-database-encrypted). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted). Architecture: [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md).
 
 ## Why
 
@@ -66,9 +66,13 @@ New hubs start encrypted once a recovery key exists; until then they follow the 
 
 ## 4. The hub's working copy
 
-`server-device.db` can be rebuilt from the hub, so it needs no conversion: the readable file is deleted and pulled again once. After that the copy lives in memory and is saved as one encrypted file, on stop and at most every few minutes when it changed. A crash loses only what the next pull brings back.
+`server-device.db` can be rebuilt from the hub, so it needs no conversion: the readable file is deleted and pulled again once. After that the copy lives in memory and is saved as one encrypted file, `server-device.db.encrypted`. A crash loses only what the next pull brings back.
 
-This costs memory: about 120 MB more was measured with 50,000 entries in [v0.7.0](../decisions/0021-server-organizes-as-a-device.md#the-copy-on-disk-v070-2026-12-12). It is measured again in step 4. If the hub grows by more than 150 MB at that size, the choice comes back to the user before it is built in.
+- **When it is saved:** on stop, after 5,000 changes, and otherwise at most once an hour, each time only if something new was pulled. The plan said every few minutes, but each save writes the whole copy (81 MB with 50,000 entries), and saving seldom only makes the pull after a crash a little longer.
+- **A damaged file, or one from another hub's key,** is ignored and everything is pulled again.
+- **A hub whose data is still readable** keeps its readable working copy until it is encrypted. The readable file, and one set aside earlier as `.broken`, is deleted at the first start after that.
+
+This costs memory, so the choice was to come back to the user if the hub grew by more than 150 MB with 50,000 entries. It grows by about 96 MB ([step 4's result](#plan)).
 
 ## 5. The security review
 
@@ -83,7 +87,7 @@ One PR per step, merged before the next.
 | 1 ✅ | The encrypted file layer, with its tests: random reads, writes and truncations against a plain file; forced kills; writes cut short or lost, as in a power cut; nothing readable on disk |
 | 2 ✅ | The key, its recovery copy and the conversion in the server, with a crash test at each point |
 | 3 ✅ | The PC: Credential Manager, progress, the errors, restore, import, old restore folders |
-| 4 | The working copy, measured |
+| 4 ✅ | The working copy, measured |
 | 5 | Docker: the key, the recovery command, the image test in CI |
 | 6 | The security review and its fixes |
 | 7 | The guide: Home Hub, backup and restore, privacy, updating, troubleshooting |
@@ -96,6 +100,17 @@ Step 1 decides whether the release goes ahead as planned. If the power-cut tests
 **Step 2's result (2027-01-01).** The hub was killed while copying, after copying, after comparing and after the switch; each time the next start had every row and finished the switch. A failure at the same points leaves the hub running on whichever data is whole. On a copy of the 50,000-entry demo's hub (345 MB) the switch took 10.5 s and the hub answered after 12.7 s; none of 200 entries searched for was left readable, while it ran or after. Sync is as fast as before ([measurements](../decisions/0045-encrypted-hub-data-folder.md#power-cuts-measured-2027-01-01)). Starting is compared in step 3. Ask reads the working copy, so it is compared in step 4.
 
 **Step 3's result (2027-01-01).** Tried in the real app with made-up entries: turning on, **Encrypt now**, both keys removed from Credential Manager and the recovery key typed in, a restore, deleting old data, and moving an encrypted folder in. **Starting is over the 20% limit:** the packaged hub answers after 0.58 s, against 0.45 s for v0.11.0 on the same data (medians of five starts with the 50,000-entry demo). About 0.06 s is waiting for the disk and 0.07 s the encryption. It is a fixed cost for each start.
+
+**Step 4's result (2027-01-01): within every limit.** The packaged hub with an AI model set, on the 50,000-entry demo, against v0.11.0 on the same data (medians of four starts):
+
+| | v0.11.0 | Encrypted |
+|---|---|---|
+| Hub answers after | 0.86 s | 0.81 s |
+| Memory, running | 323 MB | 419 MB |
+| Stopping | 0.11 s | 0.09 s |
+| Ask's own work on seven questions, without the model | 0.13 s | 0.08 s |
+
+So for a hub with a model, step 3's slower start is made up for: loading the copy into memory is quicker than checking the file was. A save holds another 81 MB for a moment. None of 100 entries searched for was left readable, while the hub ran or after.
 
 ## Done when
 

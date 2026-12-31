@@ -52,13 +52,17 @@ function serverBackupSource(
   };
 }
 
-type OpenDatabase = { database: ServerDatabase; onRecoveryKey?: HubDatabase['recoveryKeyChanged'] };
+type OpenDatabase = {
+  database: ServerDatabase;
+  copyKey?: Buffer | undefined;
+  onRecoveryKey?: HubDatabase['recoveryKeyChanged'];
+};
 
 /** Opens and migrates the database, explaining the setup mistakes we know how to fix. */
 async function openDatabase(env: ServerEnv, now: () => string): Promise<OpenDatabase> {
   const config = env.database;
   if (config.driver === 'pglite') {
-    const { database, recoveryKeyChanged } = await openHub({
+    const { database, copyKey, recoveryKeyChanged } = await openHub({
       dataDir: config.dataDir,
       keySource: hubDataKeySource(env),
       recoveryKeys: recoveryKeysIn(env.RESTORE_RECOVERY_KEYS ?? ''),
@@ -69,7 +73,7 @@ async function openDatabase(env: ServerEnv, now: () => string): Promise<OpenData
         ? (state) => process.stdout.write(`${hubDataLine(state)}\n`)
         : undefined,
     });
-    return { database, onRecoveryKey: recoveryKeyChanged };
+    return { database, copyKey: copyKey ?? undefined, onRecoveryKey: recoveryKeyChanged };
   }
   try {
     const database = await openPostgres(config.url);
@@ -114,7 +118,7 @@ async function main(): Promise<void> {
   }
 
   const clock = createMonotonicClock();
-  const { database, onRecoveryKey } = await openDatabase(env, () => clock.now());
+  const { database, copyKey, onRecoveryKey } = await openDatabase(env, () => clock.now());
   const { identity, hubKey } = await loadIdentityAndKey(env, database.db);
   const models = serverModelsFromEnv(env);
   const workers = noWorkers();
@@ -129,7 +133,8 @@ async function main(): Promise<void> {
     workers,
     onRecoveryKey,
   });
-  await startWorkers(workers, { env, db: database.db, identity, hubKey, clock, models, app });
+  const { db } = database;
+  await startWorkers(workers, { env, db, copyKey, identity, hubKey, clock, models, app });
 
   const stopBackups = env.BACKUPS_ENABLED
     ? startServerBackups({
@@ -156,13 +161,13 @@ async function main(): Promise<void> {
     if (stopping) return;
     stopping = true;
     log.info('shutting down');
-    stopWorkers(workers);
+    const saved = stopWorkers(workers);
     stopBackups?.();
     let closed = false;
     const closeDatabase = () => {
       if (closed) return;
       closed = true;
-      void database.close().finally(() => process.exit(0));
+      void Promise.allSettled([saved, database.close()]).finally(() => process.exit(0));
     };
     // A request held open, such as an answer still streaming, mustn't keep the database open.
     const timer = setTimeout(() => {

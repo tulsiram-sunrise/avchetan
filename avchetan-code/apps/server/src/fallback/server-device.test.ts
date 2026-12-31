@@ -90,7 +90,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  for (const each of devices) each.stop();
+  for (const each of devices) await each.stop();
   await database.close();
 });
 
@@ -240,7 +240,7 @@ describe('the server device', () => {
 
   it('is the same device after a restart, and is not rate limited', async () => {
     const first = await serverDevice();
-    first.stop();
+    await first.stop();
     const second = await serverDevice();
     expect(first.store.deviceId).toBe(derivedId('server-device', identity.serverId));
     expect(second.store.deviceId).toBe(first.store.deviceId);
@@ -292,13 +292,13 @@ describe('server device: its copy on disk (v0.7.0 Day 2)', () => {
     folder = mkdtempSync(join(tmpdir(), 'avchetan-server-device-'));
     file = join(folder, 'server-device.db');
   });
-  afterEach(() => {
-    for (const each of devices.splice(0)) each.stop();
+  afterEach(async () => {
+    for (const each of devices.splice(0)) await each.stop();
     rmSync(folder, { recursive: true, force: true });
   });
 
   async function restart(device: ServerDevice, dataEpoch = identity.dataEpoch) {
-    device.stop();
+    await device.stop();
     devices.splice(devices.indexOf(device), 1);
     return serverDevice(15, [groq], { file, dataEpoch });
   }

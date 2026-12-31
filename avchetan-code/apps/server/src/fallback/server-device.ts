@@ -1,5 +1,3 @@
-import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
-import { dirname } from 'node:path';
 import {
   type ClaimOptions,
   createPendingProcessor,
@@ -8,7 +6,7 @@ import {
   type PendingProcessor,
   PROVIDER_ADAPTERS,
 } from '@avchetan/core';
-import { type ClientStore, openClientStore } from '@avchetan/db/sqlite';
+import type { ClientStore } from '@avchetan/db/sqlite';
 import {
   createLogger,
   type HttpFetch,
@@ -21,9 +19,9 @@ import {
 import { createSyncEngine, loadSyncStatus, type SyncEngine, saveConnection } from '@avchetan/sync';
 import { encodeKey, newKeyPair } from '@avchetan/sync/protocol';
 import type { ServerDb } from '../db/client';
-import { registerServerDevice, serverDeviceIdOf } from '../device-keys';
+import { registerServerDevice } from '../device-keys';
+import { type DeviceCopyOptions, openDeviceCopy } from './device-copy';
 import { logsLeftWaiting } from './left-waiting';
-import { createMemorySqliteExecutor, type DeviceDatabase, openFileSqlite } from './node-sqlite';
 
 const log = createLogger('server-device');
 
@@ -32,18 +30,10 @@ const INTERNAL_URL = 'https://server.internal';
 /** How many waiting logs to look at per run; the copy then picks the oldest claimable one. */
 const CANDIDATES = 50;
 
-export type ServerDeviceDeps = {
+export type ServerDeviceDeps = DeviceCopyOptions & {
   /** The app's own fetch, so the device syncs without a network. */
   fetch: HttpFetch;
   db: ServerDb;
-  serverId: string;
-  /** The hub's data epoch (ADR-0025): a copy kept from another epoch is started again. */
-  dataEpoch?: string;
-  /**
-   * Where the device keeps its copy across starts (`SERVER_DEVICE_FILE`, v0.7.0); without
-   * it, the copy lives in memory and is pulled again at every start.
-   */
-  file?: string;
   /** The hub's public key: the device seals its requests to it, like any device. */
   hubPublicKey: Uint8Array;
   models: readonly ModelConfig[];
@@ -52,8 +42,6 @@ export type ServerDeviceDeps = {
   learnFromCorrections?: boolean;
   llm: LlmDeps;
   scheduler?: Scheduler;
-  /** Injectable for tests. */
-  wallClock?: () => number;
 };
 
 export type ServerDeviceHealth = { errorCode: string | null; okAt: string };
@@ -63,7 +51,8 @@ export type ServerDevice = {
   engine: SyncEngine;
   processor: PendingProcessor;
   start: () => void;
-  stop: () => void;
+  /** Stops, then saves and closes its copy. */
+  stop: () => Promise<void>;
   /** Pull now, then look for work: another device just pushed. */
   wake: () => void;
   /**
@@ -88,70 +77,15 @@ class MemorySecrets implements SecretStore {
 
 const alwaysOnline: NetworkMonitor = { isOnline: () => true, subscribe: () => () => {} };
 
-const BROKEN_SUFFIX = '.broken';
-
-function removeDatabaseFiles(file: string) {
-  for (const suffix of ['', '-wal', '-shm']) rmSync(file + suffix, { force: true });
-}
-
-/** Opens the copy's file, or sets an unreadable one aside (`.broken`) and starts a new one. */
-function openFileOrSetAside(file: string): DeviceDatabase {
-  try {
-    return openFileSqlite(file);
-  } catch (error) {
-    // Only the error's name: the file holds entries (non-negotiable rule 11).
-    log.warn('copy unreadable, set aside and pulled again', {
-      error: (error as Error).name,
-    });
-    removeDatabaseFiles(file + BROKEN_SUFFIX);
-    for (const suffix of ['', '-wal', '-shm']) {
-      if (existsSync(file + suffix)) renameSync(file + suffix, file + BROKEN_SUFFIX + suffix);
-    }
-    return openFileSqlite(file);
-  }
-}
-
 /**
- * The device's copy: in memory, or in its file. A file from another server, or from before the
- * hub's data was restored or moved in (a new data epoch), may hold rows the hub no longer has;
- * the engine would push them all back (ADR-0025), so it is started again instead.
- */
-async function openCopy(deps: ServerDeviceDeps) {
-  const options = {
-    deviceId: serverDeviceIdOf(deps.serverId),
-    ...(deps.wallClock ? { wallClock: deps.wallClock } : {}),
-  };
-  if (!deps.file) {
-    const store = await openClientStore({ executor: createMemorySqliteExecutor(), ...options });
-    return { store, database: null };
-  }
-  mkdirSync(dirname(deps.file), { recursive: true });
-  let database = openFileOrSetAside(deps.file);
-  let store = await openClientStore({ executor: database.executor, ...options });
-  const keptServer = await store.sync.getState('server_id');
-  const keptEpoch = await store.sync.getState('data_epoch');
-  const stale =
-    (!!keptServer && keptServer !== deps.serverId) ||
-    (!!keptEpoch && !!deps.dataEpoch && keptEpoch !== deps.dataEpoch);
-  if (stale) {
-    log.info('hub data changed, copy started again');
-    database.close();
-    removeDatabaseFiles(deps.file);
-    database = openFileSqlite(deps.file);
-    store = await openClientStore({ executor: database.executor, ...options });
-  }
-  log.info('copy on disk', { kept: !stale && !!keptServer });
-  return { store, database };
-}
-
-/**
- * The server's own device (ADR-0021): a copy of the entries, in memory or in its `file`, kept in
+ * The server's own device (ADR-0021): a copy of the entries (device-copy.ts), kept in
  * step through the server's own sync API, organizing the entries other devices left waiting with
  * exactly the code the apps use. Its results sync to every device like any other device's.
  */
 export async function openServerDevice(deps: ServerDeviceDeps): Promise<ServerDevice> {
   const scheduler = deps.scheduler ?? new TimerScheduler();
-  const { store, database } = await openCopy(deps);
+  const copy = await openDeviceCopy(deps);
+  const { store } = copy;
   const secrets = new MemorySecrets();
   // Requests go through the whole of protocol 2 (ADR-0035), sealed, like any device's. Its key
   // is made on every start and held only in memory; the hub keeps the public half.
@@ -203,7 +137,10 @@ export async function openServerDevice(deps: ServerDeviceDeps): Promise<ServerDe
     network: alwaysOnline,
     scheduler,
     device: { name: 'Server', platform: 'server', extractionMode: 'self' },
-    onSynced: () => void processor.wake(),
+    onSynced: () => {
+      void processor.wake();
+      copy.synced();
+    },
   });
 
   let startedAt = store.clock.now();
@@ -221,7 +158,7 @@ export async function openServerDevice(deps: ServerDeviceDeps): Promise<ServerDe
     stop() {
       processor.stop();
       engine.stop();
-      database?.close();
+      return copy.close();
     },
     wake() {
       void engine.syncNow();

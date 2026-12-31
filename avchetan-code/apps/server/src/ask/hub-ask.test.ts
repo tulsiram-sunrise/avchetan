@@ -125,7 +125,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  device?.stop();
+  await device?.stop();
   await database.close();
 });
 

@@ -17,9 +17,19 @@ function executorOf(raw: DatabaseSync): SqliteExecutor {
   };
 }
 
-/** The copy in memory, pulled again on every start (hosts whose disk doesn't last). */
-export function createMemorySqliteExecutor(): SqliteExecutor {
-  return executorOf(new DatabaseSync(':memory:'));
+/** A database in memory, and its bytes to keep: what a SQLite file of it would hold. */
+export type MemoryDatabase = DeviceDatabase & { bytes: () => Uint8Array };
+
+/** The copy in memory: empty, or filled with the bytes kept from an earlier one. */
+export function openMemorySqlite(kept?: Uint8Array | null): MemoryDatabase {
+  const raw = new DatabaseSync(':memory:');
+  try {
+    if (kept) raw.deserialize(kept);
+  } catch (error) {
+    raw.close();
+    throw error;
+  }
+  return { executor: executorOf(raw), close: () => raw.close(), bytes: () => raw.serialize() };
 }
 
 /**

@@ -9,6 +9,7 @@ import type { ServerDb } from '../db/client';
 import { createEmbedder, type Embedder } from '../embeddings/embedder';
 import { searchLogs } from '../embeddings/search';
 import type { ServerEnv } from '../env';
+import { removeReadableCopy } from '../fallback/device-copy';
 import { openServerDevice, type ServerDevice } from '../fallback/server-device';
 import type { HubKey } from '../hub-key';
 import { createScreenTimePurge, retireServerDevice } from '../sync/purge-screen-time';
@@ -38,6 +39,8 @@ export const noWorkers = (): Workers => ({
 type StartDeps = {
   env: ServerEnv;
   db: ServerDb;
+  /** Set when the hub's data is encrypted: its device's copy then is too. */
+  copyKey?: Uint8Array | undefined;
   identity: ServerIdentity;
   hubKey: HubKey;
   clock: Clock;
@@ -57,8 +60,9 @@ async function startPurge(workers: Workers, { db, identity, clock }: StartDeps):
 
 /** Starts the server's device (organizing, answers, the brief), the purge and the embedder into `workers`. */
 export async function startWorkers(workers: Workers, deps: StartDeps): Promise<void> {
-  const { env, db, identity, hubKey, models, app } = deps;
+  const { env, db, copyKey, identity, hubKey, models, app } = deps;
   const { analysis, organizing, search, embedding, resolveEmbedding, llm } = models;
+  if (copyKey && env.SERVER_DEVICE_FILE) removeReadableCopy(env.SERVER_DEVICE_FILE);
   if (organizing.length === 0) {
     log.info('not organizing entries', {
       reason: env.FALLBACK_EXTRACTION_ENABLED ? 'no_extraction_provider' : 'disabled',
@@ -73,7 +77,8 @@ export async function startWorkers(workers: Workers, deps: StartDeps): Promise<v
       db,
       serverId: identity.serverId,
       dataEpoch: identity.dataEpoch,
-      ...(env.SERVER_DEVICE_FILE ? { file: env.SERVER_DEVICE_FILE } : {}),
+      file: env.SERVER_DEVICE_FILE,
+      copyKey,
       hubPublicKey: hubKey.publicKey,
       models: organizing,
       graceMinutes: env.FALLBACK_GRACE_MINUTES,
@@ -125,9 +130,10 @@ export async function startWorkers(workers: Workers, deps: StartDeps): Promise<v
   }
 }
 
-export function stopWorkers(workers: Workers): void {
+/** Resolves once the server's device has saved its copy. */
+export async function stopWorkers(workers: Workers): Promise<void> {
   workers.purge?.stop();
   workers.briefRunner?.stop();
-  workers.device?.stop();
   workers.embedder?.stop();
+  await workers.device?.stop();
 }

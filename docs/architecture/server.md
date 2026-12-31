@@ -64,7 +64,7 @@ FALLBACK_EXTRACTION_ENABLED=true, FALLBACK_GRACE_MINUTES=15, EXTRACTION_LEARN_FR
 SHUTDOWN_ON_STDIN_CLOSE=false  (true: stop cleanly when stdin closes; set by the desktop app for its hub, ADR-0024)
 RESET_DATA_EPOCH=false  (true: a new data epoch on this start, after data was moved in; ADR-0025)
 RESTORE_SNAPSHOT  (a hub snapshot file: restore it into the empty PGLITE_DATA_DIR and exit; how the desktop app restores its hub), RESTORE_RECOVERY_KEYS (the recovery keys that open it, or a hub folder whose own key is lost; passed for that one start, never kept)
-SERVER_DEVICE_FILE  (from v0.7.0: where the server's own device keeps its copy, ADR-0021; outside PGLITE_DATA_DIR. Unset: in memory, pulled again at every start. Set by the desktop hub and both Compose files)
+SERVER_DEVICE_FILE  (from v0.7.0: where the server's own device keeps its copy, ADR-0021; outside PGLITE_DATA_DIR. Unset: in memory, pulled again at every start. When the hub's data is encrypted: in memory, saved encrypted as <file>.encrypted, ADR-0045. Set by the desktop hub and both Compose files)
 ```
 `.env.example` documents every variable; real `.env` is git-ignored.
 
@@ -80,7 +80,7 @@ apps/server/src/
   auth.ts, device-keys.ts, hub-key.ts, pairing.ts, recovery-key.ts, token-file.ts, rate-limit.ts
   routes/             health, pairing, devices, sync, status, search, ask, brief, command, teach
   sync/               apply-push.ts, read-pull.ts, with-sync-write.ts
-  fallback/           server-device.ts, left-waiting.ts, node-sqlite.ts
+  fallback/           server-device.ts, left-waiting.ts, device-copy.ts (its copy: memory, file or encrypted), sealed-copy.ts, node-sqlite.ts
   ask/ brief/ commands/   the hub's answers, daily brief and command reading, on the server device
   embeddings/         embedder.ts (worker), jobs.ts, search.ts
   backups/            snapshots.ts, pg-dump.ts, restore.ts
