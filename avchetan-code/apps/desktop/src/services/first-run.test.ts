@@ -12,6 +12,7 @@ function hubThatIs(enabled: boolean) {
     hasData: enabled,
     restarts: 0,
     error: null,
+    data: null,
     logs: [],
   };
   return { status: async () => status };

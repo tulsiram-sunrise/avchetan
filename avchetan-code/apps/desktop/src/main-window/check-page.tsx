@@ -15,6 +15,7 @@ import { hubOllamaModels } from '../services/hub';
 import { type SettingsTab, saveSettingsTab } from '../services/settings-tabs';
 import { useServices } from '../services-context';
 import { HubChecklist, Row, type RowState } from './hub-checklist';
+import { HubDataRow } from './hub-encryption';
 import { ActionError, QuietButton } from './ui';
 
 const log = createLogger('setup-check');
@@ -183,6 +184,7 @@ function BuiltInHub(props: { status: HubStatus }) {
         running={status.phase === 'running'}
       >
         <CheckRows rows={[hubRow(status)]} />
+        <HubDataRow status={status} />
       </HubChecklist>
     </section>
   );

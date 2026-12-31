@@ -81,6 +81,8 @@ pub struct HubStatus {
     pub(super) restarts: u32,
     /// Why it stopped trying: `hub_port_in_use`, `hub_crashed`, `hub_program_missing`, …
     pub(super) error: Option<&'static str>,
+    /// How its data is kept, once the running hub has said so.
+    pub(super) data: Option<super::DataState>,
     /// The hub's recent log lines, which hold IDs, counts and durations, never entries.
     pub(super) logs: Vec<String>,
 }

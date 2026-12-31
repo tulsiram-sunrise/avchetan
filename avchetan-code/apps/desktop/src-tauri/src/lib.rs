@@ -108,6 +108,7 @@ pub fn run() {
             let hub = commands::hub::HubState::load(data_dir.join("hub"));
             hub.start_if_enabled();
             app.manage(hub);
+            commands::hub::retry_after_unlock(app.handle());
             app.manage(voice::VoiceState::new(&data_dir));
             app.manage(app_lock::LockState::default());
             app_lock::watch_session(app.handle());
@@ -155,6 +156,9 @@ pub fn run() {
             commands::hub::hub_import_data,
             commands::hub::hub_backup_list,
             commands::hub::hub_restore,
+            commands::hub::hub_unlock,
+            commands::hub::hub_old_data_list,
+            commands::hub::hub_old_data_delete,
             commands::hub::hub_folder_open,
             commands::hub::hub_free_port,
             commands::log::log_set_detailed,

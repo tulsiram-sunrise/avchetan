@@ -6,10 +6,14 @@ use std::process::{Child, ChildStdin};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use super::encryption::{data_line, DataState};
 use super::program::spawn;
 use super::{HubState, Phase};
 
 const LOG_LINES: usize = 200;
+const HUB_STOPPED: &str = "[desktop] hub stopped";
+/// Starting again can't help: the hub needs its key, which only the user can bring.
+const KEY_FAILURES: [&str; 2] = ["hub_data_needs_recovery_key", "hub_data_key_invalid"];
 /// The hub writes this line once it listens (`HUB_READY_LINE` in apps/server/src/hub-input.ts).
 const HUB_READY_LINE: &str = "avchetan-hub ready";
 const STOP_WAIT: Duration = Duration::from_secs(10);
@@ -28,6 +32,7 @@ impl HubState {
                 inner.quick_crashes = 0;
             }
             inner.error = None;
+            inner.data_state = None;
             inner.phase = Phase::Starting;
             (inner.generation, inner.config.clone())
         };
@@ -103,6 +108,10 @@ impl HubState {
                 }
                 continue;
             }
+            if let Some(state) = data_line(&line) {
+                inner.data_state = Some(state);
+                continue;
+            }
             let (level, message) = hub_line_level(&line, other_output);
             // Everything goes to the log file too: its logger's lines (IDs, counts, codes and
             // where an error was thrown) and other output, such as a crash's stack.
@@ -140,13 +149,11 @@ impl HubState {
                 .is_some_and(|started| started.elapsed() < QUICK_CRASH);
             inner.quick_crashes = if quick { inner.quick_crashes + 1 } else { 1 };
             let code = exited.map_or_else(|| "none".to_string(), |code| code.to_string());
-            push_log(
-                &mut inner.logs,
-                format!("[desktop] hub stopped (exit code {code})"),
-            );
-            if inner.quick_crashes >= MAX_QUICK_CRASHES {
+            let failure = failure_code(&inner.logs);
+            push_log(&mut inner.logs, format!("{HUB_STOPPED} (exit code {code})"));
+            if inner.quick_crashes >= MAX_QUICK_CRASHES || KEY_FAILURES.contains(&failure) {
                 inner.phase = Phase::Failed;
-                inner.error = Some(failure_code(&inner.logs));
+                inner.error = Some(failure);
                 return;
             }
             inner.phase = Phase::Restarting;
@@ -166,16 +173,23 @@ impl HubState {
     pub fn stop(&self) {
         // Phones aren't told of a hub that isn't there.
         crate::nearby::stop();
-        let (child, stdin) = {
+        let (child, stdin, wait) = {
             let mut inner = self.lock();
+            // A hub busy encrypting doesn't hear its stdin close. Stopping it at any point is
+            // safe, and the next start begins again.
+            let wait = if inner.data_state == Some(DataState::Encrypting) {
+                Duration::ZERO
+            } else {
+                STOP_WAIT
+            };
             inner.generation += 1;
             inner.phase = Phase::Off;
             inner.announcement = None;
-            (inner.child.take(), inner.stdin.take())
+            (inner.child.take(), inner.stdin.take(), wait)
         };
         drop(stdin);
         let Some(mut child) = child else { return };
-        let deadline = Instant::now() + STOP_WAIT;
+        let deadline = Instant::now() + wait;
         while Instant::now() < deadline {
             if !matches!(child.try_wait(), Ok(None)) {
                 return;
@@ -249,12 +263,20 @@ pub(super) fn push_log(logs: &mut VecDeque<String>, line: String) {
     logs.push_back(line);
 }
 
+/// Why the hub stopped, from what it logged since it last stopped.
 fn failure_code(logs: &VecDeque<String>) -> &'static str {
-    if logs.iter().any(|line| line.contains("EADDRINUSE")) {
-        "hub_port_in_use"
-    } else {
-        "hub_crashed"
-    }
+    let mut lines = logs
+        .iter()
+        .rev()
+        .take_while(|line| !line.starts_with(HUB_STOPPED));
+    lines
+        .find_map(|line| {
+            if line.contains("EADDRINUSE") {
+                return Some("hub_port_in_use");
+            }
+            KEY_FAILURES.into_iter().find(|code| line.contains(code))
+        })
+        .unwrap_or("hub_crashed")
 }
 
 #[cfg(test)]
@@ -269,6 +291,19 @@ mod tests {
         );
         assert_eq!(failure_code(&logs), "hub_port_in_use");
         assert_eq!(failure_code(&VecDeque::new()), "hub_crashed");
+    }
+
+    #[test]
+    fn names_a_missing_key_until_the_hub_is_started_again() {
+        let mut logs = VecDeque::new();
+        push_log(
+            &mut logs,
+            r#"ERROR [server] startup failed {"code":"hub_data_needs_recovery_key"}"#.into(),
+        );
+        assert_eq!(failure_code(&logs), "hub_data_needs_recovery_key");
+        push_log(&mut logs, format!("{HUB_STOPPED} (exit code 1)"));
+        push_log(&mut logs, "INFO [server] listening {}".into());
+        assert_eq!(failure_code(&logs), "hub_crashed");
     }
 
     #[test]

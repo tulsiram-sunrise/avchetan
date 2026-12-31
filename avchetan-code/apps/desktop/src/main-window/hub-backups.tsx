@@ -2,16 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { HubStatus } from '../native/hub';
 import { useServices } from '../services-context';
+import { HubOldData, megabytes, OLD_HUB_DATA_KEY } from './hub-old-data';
 import { ActionError, fieldClass, QuietButton } from './ui';
 
 const BACKUPS_KEY = ['native', 'hub-backups'] as const;
 
-function megabytes(bytes: number): string {
-  return `${(bytes / 1_048_576).toFixed(1)} MB`;
-}
-
 /** The hub's daily snapshots (docs/user-guide/backup-and-restore.md). */
-export function HubBackups(props: { onRestored: (status: HubStatus) => void }) {
+export function HubBackups(props: { hasData: boolean; onRestored: (status: HubStatus) => void }) {
   const { hub } = useServices().platform;
   const queryClient = useQueryClient();
   const backups = useQuery({ queryKey: BACKUPS_KEY, queryFn: () => hub.listBackups() });
@@ -23,12 +20,15 @@ export function HubBackups(props: { onRestored: (status: HubStatus) => void }) {
     onSuccess: (status) => {
       props.onRestored(status);
       void queryClient.invalidateQueries({ queryKey: BACKUPS_KEY });
+      void queryClient.invalidateQueries({ queryKey: OLD_HUB_DATA_KEY });
     },
   });
 
   const list = backups.data ?? [];
   const selected = chosen || list[0]?.name || '';
 
+  // While a restore runs there is no data for a moment: what it says must stay on screen.
+  if (!props.hasData && list.length === 0) return null;
   return (
     <details className="text-sm">
       <summary className="cursor-pointer text-ink-muted">
@@ -82,6 +82,7 @@ export function HubBackups(props: { onRestored: (status: HubStatus) => void }) {
             Restored. Your devices are sending it their entries again.
           </p>
         ) : null}
+        <HubOldData />
         <div className="flex gap-2">
           <QuietButton onClick={() => openFolder.mutate('backups')}>
             Open backups folder

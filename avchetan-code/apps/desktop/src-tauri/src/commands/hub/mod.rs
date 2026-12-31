@@ -4,6 +4,8 @@
 
 mod config;
 mod data;
+mod encryption;
+mod old_data;
 mod process;
 mod program;
 
@@ -20,6 +22,8 @@ use crate::error::{CommandError, CommandResult};
 pub use config::{HubConfig, HubStatus, Phase};
 pub use data::HubBackup;
 use data::{has_entries, io_failed, remove_if_present};
+pub use encryption::{DataState, DATA_KEY_SECRET};
+pub use old_data::OldHubData;
 
 /// The keychain entry holding the hub's sync token. The desktop app's own copy is `sync:token`.
 pub const TOKEN_SECRET: &str = "hub:server:token";
@@ -46,6 +50,8 @@ struct Inner {
     restarts: u32,
     quick_crashes: u32,
     error: Option<&'static str>,
+    /// How the hub said its data is kept; None until it says.
+    data_state: Option<DataState>,
     logs: VecDeque<String>,
     /// The hub's announcement on the local network while it runs (§15).
     announcement: Option<crate::mdns::Announcement>,
@@ -94,6 +100,7 @@ impl HubState {
                 restarts: 0,
                 quick_crashes: 0,
                 error: None,
+                data_state: None,
                 logs: VecDeque::new(),
                 announcement: None,
             })),
@@ -141,6 +148,7 @@ impl HubState {
             has_data: has_entries(&self.data_dir()),
             restarts: inner.restarts,
             error: inner.error,
+            data: inner.data_state.clone(),
             logs: inner.logs.iter().cloned().collect(),
         }
     }
@@ -162,6 +170,16 @@ impl HubState {
     }
 }
 
+/// After Windows is reinstalled the key to this PC's database is gone, and so is the hub's. The
+/// recovery key that opens the one opens the other, so a hub that waited for it starts then.
+pub fn retry_after_unlock(app: &tauri::AppHandle) {
+    use tauri::{Listener, Manager};
+    let handle = app.clone();
+    app.listen(crate::commands::db::READY_EVENT, move |_| {
+        handle.state::<HubState>().retry_if_locked();
+    });
+}
+
 #[tauri::command]
 pub fn hub_status(state: State<'_, HubState>) -> HubStatus {
     state.status()
@@ -174,9 +192,31 @@ pub fn hub_configure(state: State<'_, HubState>, config: HubConfig) -> CommandRe
 }
 
 #[tauri::command(async)]
-pub fn hub_import_data(state: State<'_, HubState>, source: String) -> CommandResult<HubStatus> {
-    state.import(Path::new(&source))?;
+pub fn hub_import_data(
+    state: State<'_, HubState>,
+    source: String,
+    recovery_key: Option<String>,
+) -> CommandResult<HubStatus> {
+    state.import(Path::new(&source), recovery_key.as_deref())?;
     Ok(state.status())
+}
+
+/// The hub's data is locked: its key opened with the recovery key typed in.
+#[tauri::command(async)]
+pub fn hub_unlock(state: State<'_, HubState>, recovery_key: String) -> CommandResult<HubStatus> {
+    state.unlock(&recovery_key)?;
+    Ok(state.status())
+}
+
+/// The data folders earlier restores moved aside.
+#[tauri::command(async)]
+pub fn hub_old_data_list(state: State<'_, HubState>) -> CommandResult<Vec<OldHubData>> {
+    state.old_data()
+}
+
+#[tauri::command(async)]
+pub fn hub_old_data_delete(state: State<'_, HubState>, name: String) -> CommandResult<()> {
+    state.delete_old_data(&name)
 }
 
 #[tauri::command(async)]

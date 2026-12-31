@@ -1,11 +1,12 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { recoveryRecipientOf } from '@avchetan/sync';
 import { PGlite } from '@electric-sql/pglite';
 import { describe, expect, it } from 'vitest';
 import { restoreSnapshot } from '../backups/restore';
 import { HUB_SNAPSHOTS, hubSnapshotToday, listBackups } from '../backups/snapshots';
-import { openPglite } from '../db/client';
 import { nodeDisk } from '../db/encrypted/disk';
+import type { HubDataState } from './data-state';
 import { hubFolderState, hubPaths } from './folder';
 import { openHub } from './open-hub';
 import { countNotes, ROWS, readableHubs, SECRET } from './test-hub';
@@ -38,31 +39,45 @@ describe('openHub', () => {
       'data-key.json',
       'encrypted',
     ]);
-    await openAndCheck(true);
 
     const [snapshot = ''] = await listBackups(backups, HUB_SNAPSHOTS);
-    const restored = join(dir, 'restored');
-    await restoreSnapshot(join(backups, snapshot), restored, [recoveryKey]);
-    const old = await openPglite(restored);
-    expect(await countNotes(old)).toBe(ROWS);
-    await old.close();
+    // The desktop app gives the hub's key: the restored files are encrypted from the start.
+    const again = newHub();
+    rmSync(again.options.dataDir, { recursive: true });
+    again.options.keySource = options.keySource;
+    const { dataDir, keySource } = again.options;
+    await restoreSnapshot(join(backups, snapshot), dataDir, [recoveryKey], keySource);
+    expect(again.filesWith(SECRET)).toEqual([]);
+    expect(hubFolderState(dataDir)).toBe('encrypted');
+    await again.openAndCheck(true);
   }, 120_000);
 
   it('stays readable without a place for a key, or a recovery key', async () => {
     const { dir, options } = newHub();
+    const states: HubDataState[] = [];
+    options.onState = (state) => states.push(state);
     const noKey = await openHub({ ...options, keySource: {} });
     expect(noKey.readable).toBe('no_key_setting');
+    expect(states).toEqual([]);
     await noKey.database.client.exec('update server_meta set recovery_recipient = null');
     await noKey.database.close();
     const noRecovery = await openHub(options);
     expect(noRecovery.readable).toBe('no_recovery_key');
     expect(existsSync(join(dir, 'secrets'))).toBe(false);
+    await noRecovery.recoveryKeyChanged(recoveryRecipientOf(recoveryKey));
+    expect(states).toEqual([{ kind: 'needs_recovery_key' }, { kind: 'ready' }]);
     await noRecovery.database.close();
   }, 120_000);
 
   it('stays on its readable data when the disk is too full', async () => {
     const { options } = newHub();
-    const hub = await openHub({ ...options, freeBytes: async () => 1024 });
+    const states: HubDataState[] = [];
+    const onState = (state: HubDataState) => states.push(state);
+    const hub = await openHub({ ...options, onState, freeBytes: async () => 1024 });
+    expect(states).toEqual([
+      { kind: 'encrypting' },
+      { kind: 'failed', code: 'hub_encrypt_no_space', neededMb: expect.any(Number) },
+    ]);
     expect(hub.readable).toBe('failed');
     expect(await countNotes(hub.database)).toBe(ROWS);
     await hub.database.close();

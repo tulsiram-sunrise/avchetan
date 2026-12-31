@@ -198,3 +198,9 @@ export function loadEnv(source: Record<string, string | undefined>): ServerEnv {
   const set = Object.entries(source).filter(([, value]) => value !== '');
   return envSchema.parse(Object.fromEntries(set));
 }
+
+/** Where the key of the hub's own files is kept (src/hub-data/data-key.ts). */
+export const hubDataKeySource = (env: ServerEnv) => ({
+  configured: env.HUB_DATA_KEY,
+  file: env.HUB_DATA_KEY_FILE,
+});

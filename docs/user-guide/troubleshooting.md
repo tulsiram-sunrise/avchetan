@@ -374,21 +374,26 @@ To open an encrypted export, see [Open an encrypted export](backup-and-restore.m
 
 ## hub_encrypt_failed
 **"The hub's data couldn't be encrypted yet; the hub runs on it as before."** From v0.11.1 a hub encrypts its own data once you have a [recovery key](backup-and-restore.md#your-recovery-key). Something stopped that, so nothing changed: your entries are all there and your devices sync. The hub tries again each time it starts.
-- Restart the hub. If a virus scanner, backup or sync tool was holding one of its files, that is often enough.
-- If it keeps failing, the hub's log has a line *hub data not encrypted* with the reason.
+- On a PC, click **Try again** under **Settings → Hub & sync**; elsewhere, restart the hub. If a virus scanner, backup or sync tool was holding one of its files, that is often enough.
+- If it keeps failing, the hub's log (**Recent hub log** on a PC) has a line *hub data not encrypted* with the reason.
 
 ## hub_encrypt_no_space
-**"Encrypting the hub's data needs … MB of free space."** The hub makes an encrypted copy and checks it before it deletes the readable files, so for a few minutes both are there. Free that much space on the disk that holds the hub's data and restart the hub. Until then it runs on its data as before.
+**"Encrypting the hub's data needs … MB of free space."** The hub makes an encrypted copy and checks it before it deletes the readable files, so for a few minutes both are there. Free that much space on the disk that holds the hub's data and click **Try again** under **Settings → Hub & sync**, or restart the hub. Until then it runs on its data as before.
 
 ## hub_data_needs_recovery_key
 **"The hub's data is locked: enter your recovery key."** The hub's data is encrypted and its key is gone, or belongs to another hub. That happens after Windows is reinstalled, or when only the data folder was moved to another machine. A copy of the key lies in that folder, encrypted to your [recovery key](backup-and-restore.md#your-recovery-key), so the recovery key opens it.
+- On a PC, paste it into **Recovery key** under **Settings → Hub & sync** and click **Open the hub's data**. When you turn on a hub with **Use data from a hub I ran before…**, the same box appears below the folder you chose; nothing is copied until the key fits.
 - Use the recovery key your devices have now. If you made a new one while the hub couldn't be reached, try the one before it too.
 - No key opens it? Your devices still hold all your entries: rename the hub's data folder, start the hub, and pair them again. Or restore one of the hub's [backups](backup-and-restore.md) with the recovery key from its day.
 
 ## hub_data_key_invalid
 **"The key to the hub's data is damaged."** The hub found a key for its data, but it isn't one: it was cut short or changed. Avchetan never replaces it by itself, because a new key wouldn't open your data.
+- On a PC, the key is in Windows Credential Manager, under *hub:server:data-key*. Remove that entry and start the hub: Avchetan takes the key from the copy in the data folder, with your recovery key.
 - If you set `HUB_DATA_KEY` yourself, copy the whole value again, without spaces or line breaks.
 - If the hub keeps its key in a file (`HUB_DATA_KEY_FILE`), put that file back from a copy, or move it away and restart the hub. It then asks for your recovery key ([above](#hub_data_needs_recovery_key)).
+
+## hub_old_data_delete_failed
+**"Couldn't delete that folder."** Another program, such as a backup or sync tool or a virus scanner, has one of its files open, or part of the folder is read-only. Close that program and click **Delete…** again. Or click **Open hub folder** and delete the folder whose name starts with `pglite-data-before-restore-` yourself. Never delete `pglite-data`: that is your hub's data.
 
 ## hub_restore_failed
 **"The backup couldn't be restored; the hub kept its data."** Nothing changed: the hub is back on the data it had, and running again if it was on. Open **Recent hub log** for the reason. Try an older backup, or check that the disk isn't full.

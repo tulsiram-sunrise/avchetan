@@ -1,21 +1,24 @@
 import { MODEL_PRESETS } from '@avchetan/core';
+import { toAppError } from '@avchetan/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { open } from '@tauri-apps/plugin-dialog';
 import { useEffect, useState } from 'react';
 import { HelpLink } from '../help-link';
 import type { HubStatus } from '../native/hub';
 import { askDockToSync } from '../queries/sync';
-import { hubModels, hubOllamaModels, turnOffHub, turnOnHub } from '../services/hub';
+import { type HubImport, hubModels, hubOllamaModels, turnOffHub, turnOnHub } from '../services/hub';
 import { useServices } from '../services-context';
 import { HubBackups } from './hub-backups';
 import { HubChecklist } from './hub-checklist';
+import { HUB_STATUS_KEY, HubDataRow, HubLocked } from './hub-encryption';
+import { HubImportChoice } from './hub-import';
 import { HubNearby } from './hub-nearby';
 import { HubPort } from './hub-port';
 import { ActionError, fieldClass, QuietButton } from './ui';
 
-export const HUB_STATUS_KEY = ['native', 'hub'] as const;
+const LOCKED = 'hub_data_needs_recovery_key';
 
 function statusText(status: HubStatus): string {
+  if (status.data?.kind === 'encrypting') return "Encrypting your hub's data…";
   switch (status.phase) {
     case 'off':
       return 'Off.';
@@ -48,7 +51,7 @@ export function HubSetting() {
         : 5_000,
   });
   const [presetId, setPresetId] = useState('');
-  const [importFrom, setImportFrom] = useState<string | null>(null);
+  const [importFrom, setImportFrom] = useState<HubImport | null>(null);
   const onChanged = (next: HubStatus) => queryClient.setQueryData(HUB_STATUS_KEY, next);
 
   const turnOn = useMutation({
@@ -67,12 +70,6 @@ export function HubSetting() {
     },
   });
   const turnOff = useMutation({ mutationFn: () => turnOffHub(hub), onSuccess: onChanged });
-  const choose = useMutation({
-    mutationFn: () => open({ directory: true, title: 'Choose the hub’s pglite-data folder' }),
-    onSuccess: (folder) => {
-      if (typeof folder === 'string') setImportFrom(folder);
-    },
-  });
 
   const current = status.data;
   const phase = current?.phase;
@@ -105,13 +102,16 @@ export function HubSetting() {
           {current.phase === 'failed' && current.error ? <HelpLink code={current.error} /> : null}
         </p>
       ) : null}
+      {current?.error === LOCKED ? <HubLocked onChanged={onChanged} /> : null}
       {current ? <HubPort status={current} onChanged={onChanged} /> : null}
       {current ? (
         <HubChecklist
           port={current.config.port}
           ollamaModels={ollamaModels}
           running={current.phase === 'running'}
-        />
+        >
+          <HubDataRow status={current} />
+        </HubChecklist>
       ) : null}
       <HubNearby running={phase === 'running'} />
 
@@ -136,21 +136,11 @@ export function HubSetting() {
             </select>
           </label>
           {current.hasData ? null : (
-            <div className="flex flex-col gap-1 text-sm">
-              <div className="flex items-center gap-2">
-                <QuietButton disabled={choose.isPending} onClick={() => choose.mutate()}>
-                  Use data from a hub I ran before…
-                </QuietButton>
-                {importFrom ? (
-                  <QuietButton onClick={() => setImportFrom(null)}>Start fresh instead</QuietButton>
-                ) : null}
-              </div>
-              <p className="break-all text-ink-muted">
-                {importFrom
-                  ? `Will copy ${importFrom}. Phones paired with that hub pair again with this one.`
-                  : 'Starts with no data; this PC and your phone send theirs when they connect.'}
-              </p>
-            </div>
+            <HubImportChoice
+              chosen={importFrom}
+              onChange={setImportFrom}
+              needsKey={turnOn.isError && toAppError(turnOn.error).code === LOCKED}
+            />
           )}
           <div>
             <QuietButton disabled={!chosen || turnOn.isPending} onClick={() => turnOn.mutate()}>
@@ -175,8 +165,8 @@ export function HubSetting() {
           </details>
         </>
       ) : null}
-      {current?.hasData ? <HubBackups onRestored={onChanged} /> : null}
-      <ActionError errors={[turnOn.error, turnOff.error, choose.error, status.error]} />
+      {current ? <HubBackups hasData={current.hasData} onRestored={onChanged} /> : null}
+      <ActionError errors={[turnOn.error, turnOff.error, status.error]} />
     </section>
   );
 }

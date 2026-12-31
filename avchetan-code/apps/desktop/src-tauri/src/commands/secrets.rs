@@ -36,10 +36,11 @@ fn entry(name: &str) -> CommandResult<keyring::Entry> {
 }
 
 /// Secrets only Rust reads, to hand straight to a child process: the webview can't read,
-/// replace or delete them, so script running in it never sees the hub's private key or the
-/// database key.
-const RUST_ONLY: [&str; 2] = [
+/// replace or delete them, so script running in it never sees the hub's private key or the keys
+/// of the two databases.
+const RUST_ONLY: [&str; 3] = [
     crate::commands::hub::KEY_SECRET,
+    crate::commands::hub::DATA_KEY_SECRET,
     crate::db_crypt::KEY_SECRET,
 ];
 

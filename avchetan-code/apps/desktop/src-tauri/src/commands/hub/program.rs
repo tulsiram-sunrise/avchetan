@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
 use super::data::io_failed;
+use super::encryption::data_key;
 use super::{
     HubConfig, BACKUP_FOLDER, DATA_FOLDER, KEY_SECRET, RESET_EPOCH_MARKER, SERVER_DEVICE_FILE,
     TOKEN_SECRET,
@@ -115,6 +116,7 @@ pub(super) fn spawn(dir: &Path, config: &HubConfig) -> CommandResult<Child> {
         .ok_or_else(|| CommandError::new("hub_token_missing", "The hub has no setup secret yet"))?;
     let key = hub_key()?;
     let data = dir.join(DATA_FOLDER);
+    let data_key = data_key(&data)?;
     let backups = dir.join(BACKUP_FOLDER);
     fs::create_dir_all(&backups).map_err(io_failed("hub_start_failed"))?;
 
@@ -130,7 +132,8 @@ pub(super) fn spawn(dir: &Path, config: &HubConfig) -> CommandResult<Child> {
         .env("BACKUP_DIR", &backups)
         .env("SERVER_DEVICE_FILE", dir.join(SERVER_DEVICE_FILE))
         .env("SYNC_TOKEN", token)
-        .env("HUB_SECRET_KEY", key);
+        .env("HUB_SECRET_KEY", key)
+        .env("HUB_DATA_KEY", data_key);
     if dir.join(RESET_EPOCH_MARKER).is_file() {
         command.env("RESET_DATA_EPOCH", "true");
     }

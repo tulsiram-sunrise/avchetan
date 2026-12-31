@@ -6,13 +6,16 @@ use std::process::Stdio;
 
 use serde::Serialize;
 
+use super::encryption::{is_encrypted, keep_imported_key, key_for_new_data, key_to_import};
+use super::old_data::aside_name;
 use super::process::push_log;
 use super::program::{hub_command, program_path};
-use super::{HubState, Phase, BACKUP_FOLDER, DATA_FOLDER, RESET_EPOCH_MARKER};
+use super::{HubState, Phase, BACKUP_FOLDER, RESET_EPOCH_MARKER};
 use crate::error::{CommandError, CommandResult};
 
 impl HubState {
-    pub(super) fn import(&self, source: &Path) -> CommandResult<()> {
+    /// `recovery_key`: typed in, for an encrypted folder that this PC's own keys don't open.
+    pub(super) fn import(&self, source: &Path, recovery_key: Option<&str>) -> CommandResult<()> {
         // Held to the end, so the hub can't be turned on while the data is copied in.
         let _operation = self.one_operation();
         if self.lock().phase != Phase::Off {
@@ -21,7 +24,8 @@ impl HubState {
                 "Turn the hub off before using other hub data",
             ));
         }
-        import_data(source, &self.data_dir())?;
+        let key = key_to_import(source, recovery_key)?;
+        import_data(source, &self.data_dir(), key.as_deref())?;
         self.mark_reset_epoch()
     }
 
@@ -64,7 +68,11 @@ impl HubState {
         let _operation = self.one_operation();
         let was_on = self.lock().config.enabled;
         self.stop();
-        let result = self.restore_stopped(&program, &snapshot, &keys);
+        // Without it the restored files are readable, and the next start encrypts them.
+        let key = key_for_new_data()
+            .inspect_err(|error| log::warn!("restoring without the data key: {}", error.code))
+            .ok();
+        let result = self.restore_stopped(&program, &snapshot, &keys, key.as_deref());
         // Whatever happened, a hub that was on runs again: on the restored data, or on its own.
         if was_on {
             self.start(false);
@@ -78,16 +86,18 @@ impl HubState {
         program: &Path,
         snapshot: &Path,
         keys: &[String],
+        data_key: Option<&str>,
     ) -> CommandResult<()> {
         let data = self.data_dir();
-        let aside = self
-            .dir
-            .join(format!("{DATA_FOLDER}-before-restore-{}", unix_seconds()));
+        let aside = self.dir.join(aside_name(unix_seconds()));
         if data.exists() {
             fs::rename(&data, &aside).map_err(io_failed("hub_restore_failed"))?;
         }
         let mut command = hub_command(program, &data);
         command.env("RESTORE_SNAPSHOT", snapshot);
+        if let Some(key) = data_key {
+            command.env("HUB_DATA_KEY", key);
+        }
         if !keys.is_empty() {
             // Only to the restoring process, which exits when done: the hub never keeps them.
             command.env("RESTORE_RECOVERY_KEYS", keys.join("\n"));
@@ -186,13 +196,14 @@ pub(super) fn io_failed(code: &'static str) -> impl Fn(std::io::Error) -> Comman
     move |error| CommandError::new(code, error.to_string())
 }
 
-/// A PGlite data folder always holds `PG_VERSION`.
+/// A PGlite data folder always holds `PG_VERSION`; an encrypted hub's has a note by that name.
 pub(super) fn has_entries(dir: &Path) -> bool {
-    dir.join("PG_VERSION").is_file()
+    dir.join("PG_VERSION").is_file() || is_encrypted(dir)
 }
 
 /// Copies a hub's PGlite folder (from `start:hub` or a backup) into an empty data folder.
-fn import_data(source: &Path, target: &Path) -> CommandResult<()> {
+/// `key` is that of an encrypted one.
+fn import_data(source: &Path, target: &Path, key: Option<&str>) -> CommandResult<()> {
     if !has_entries(source) {
         return Err(CommandError::new(
             "hub_import_not_hub_data",
@@ -214,6 +225,7 @@ fn import_data(source: &Path, target: &Path) -> CommandResult<()> {
     if target.exists() {
         fs::remove_dir(target).map_err(io_failed("hub_import_target_not_empty"))?;
     }
+    keep_imported_key(key)?;
     fs::rename(&partial, target).map_err(io_failed("hub_import_failed"))
 }
 
@@ -285,7 +297,7 @@ mod tests {
         let target = dir.join("hub/pglite-data");
         fs::create_dir_all(&target).unwrap();
 
-        assert!(import_data(&dir.join("old"), &target).is_err());
+        assert!(import_data(&dir.join("old"), &target, None).is_err());
         assert!(!target.join("base/link").exists());
     }
 
@@ -295,7 +307,7 @@ mod tests {
         fake_hub_data(&dir.join("old"));
         let target = dir.join("hub/pglite-data");
         fs::create_dir_all(&target).unwrap();
-        import_data(&dir.join("old"), &target).unwrap();
+        import_data(&dir.join("old"), &target, None).unwrap();
         assert_eq!(
             fs::read_to_string(target.join("base/1/table")).unwrap(),
             "rows"
@@ -307,12 +319,12 @@ mod tests {
     fn refuses_a_folder_without_hub_data_or_a_target_with_data() {
         let dir = temp_dir("refuse");
         fs::create_dir_all(dir.join("documents")).unwrap();
-        let error = import_data(&dir.join("documents"), &dir.join("target")).unwrap_err();
+        let error = import_data(&dir.join("documents"), &dir.join("target"), None).unwrap_err();
         assert_eq!(error.code, "hub_import_not_hub_data");
 
         fake_hub_data(&dir.join("old"));
         fake_hub_data(&dir.join("target"));
-        let error = import_data(&dir.join("old"), &dir.join("target")).unwrap_err();
+        let error = import_data(&dir.join("old"), &dir.join("target"), None).unwrap_err();
         assert_eq!(error.code, "hub_import_target_not_empty");
     }
 
@@ -321,7 +333,7 @@ mod tests {
         let dir = temp_dir("epoch");
         fake_hub_data(&dir.join("old"));
         let state = HubState::load(dir.join("hub"));
-        state.import(&dir.join("old")).unwrap();
+        state.import(&dir.join("old"), None).unwrap();
         assert!(dir.join("hub").join(RESET_EPOCH_MARKER).is_file());
         remove_if_present(&dir.join("hub").join(RESET_EPOCH_MARKER)).unwrap();
         remove_if_present(&dir.join("hub").join(RESET_EPOCH_MARKER)).unwrap();
@@ -335,7 +347,7 @@ mod tests {
         // No program there: the restore can't run.
         let missing = dir.join("no-such-hub-program");
 
-        let result = state.restore_stopped(&missing, &dir.join("hub-2026-11-01.tar.gz"), &[]);
+        let result = state.restore_stopped(&missing, &dir.join("hub-2026-11-01.tar.gz"), &[], None);
 
         assert_eq!(result.unwrap_err().code, "hub_restore_failed");
         assert!(has_entries(&state.data_dir()));

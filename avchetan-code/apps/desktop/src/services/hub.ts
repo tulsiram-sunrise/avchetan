@@ -67,13 +67,17 @@ const START_WAIT_MS = 120_000;
 const LOOK_EVERY_MS = 500;
 
 /** Waits until the hub on this PC answers its health check. */
-async function waitForOwnHub({ fetch, sleep }: HubDeps, url: string): Promise<void> {
+async function waitForOwnHub({ hub, fetch, sleep }: HubDeps, url: string): Promise<void> {
   const wait = sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
-  for (let waited = 0; waited < START_WAIT_MS; waited += LOOK_EVERY_MS) {
+  for (let waited = 0; waited < START_WAIT_MS; ) {
     try {
       await fetchHealth(fetch, url);
       return;
     } catch {
+      const { phase, error, data } = await hub.status();
+      if (phase === 'failed') throw new AppError(error ?? 'hub_crashed', 'The hub did not start');
+      // Encrypting a long history moved in takes as long as it takes.
+      if (data?.kind !== 'encrypting') waited += LOOK_EVERY_MS;
       await wait(LOOK_EVERY_MS);
     }
   }
@@ -98,16 +102,22 @@ async function pairWithNewSecret(deps: HubDeps, config: HubConfig): Promise<HubS
   return status;
 }
 
+/** The data folder of a hub used before; the key it was used with, when it is encrypted. */
+export type HubImport = { folder: string; recoveryKey: string };
+
 /**
  * Turns on the hub inside this app and pairs this PC with it. Phones paired with a hub whose data
  * is moved in pair again: the hub's key stays on the PC that made it.
  */
 export async function turnOnHub(
   deps: HubDeps,
-  options: { preset: ModelPreset; importFrom?: string; port?: number },
+  options: { preset: ModelPreset; importFrom?: HubImport; port?: number },
 ): Promise<HubStatus> {
   const { hub, store } = deps;
-  if (options.importFrom) await hub.importData(options.importFrom);
+  if (options.importFrom) {
+    const { folder, recoveryKey } = options.importFrom;
+    await hub.importData(folder, recoveryKey.trim() || null);
+  }
   // A port chosen before (Port, Use another port) is kept.
   const port = options.port ?? (await hub.status()).config.port ?? DEFAULT_HUB_PORT;
   const status = await pairWithNewSecret(deps, {

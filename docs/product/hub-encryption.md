@@ -1,6 +1,6 @@
 # The hub's data encrypted (v0.11.1)
 
-**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)). Steps 1 and 2 are built (2027-01-01). A hub encrypts its data when it is given a place for the key, which the desktop app (step 3) and Docker (step 5) don't do yet. Closes the gap left in [v0.6.0](security-v0.6.0.md#13-the-pcs-database-encrypted). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted). Architecture: [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md).
+**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)). Steps 1 to 3 are built (2027-01-01): a PC's hub encrypts its data. Its working copy (step 4) and Docker (step 5) don't yet. Closes the gap left in [v0.6.0](security-v0.6.0.md#13-the-pcs-database-encrypted). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted). Architecture: [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md).
 
 ## Why
 
@@ -24,7 +24,7 @@ v0.6.0 said PGlite can't be encrypted. PGlite lets a program supply its own file
 ## 1. The key
 
 - A random key only for the hub's files, made by the hub's owner program and never shown.
-- **Windows:** in Credential Manager, passed to the hub program at start like its other secrets.
+- **Windows:** made by the app and kept in Credential Manager (`hub:server:data-key`, which the app's screens can't read), passed to the hub program at start like its other secrets. When a recovery key on this PC opens the copy in the data folder, that copy decides: a folder brought from elsewhere opens by itself.
 - **Docker** (decided 2026-12-29: encrypted too): `HUB_DATA_KEY` from the settings file, or made at the first start and kept in the `/secrets` volume, apart from the data.
 - The server reads the key from `HUB_DATA_KEY`, or makes one and keeps it in `HUB_DATA_KEY_FILE`, which can't be inside the data folder. With neither, the data stays readable.
 - **A copy encrypted to the recovery key** sits in the data folder (`data-key.json`), as for the PC's database. When the key is lost (Windows reinstalled), a recovery key opens it; Settings asks for one with `hub_data_needs_recovery_key`. In Docker, a one-line command does the same.
@@ -49,7 +49,7 @@ It all happens inside `pglite-data`, because a Docker volume can't be renamed. A
 | `data-key.json` | The key, encrypted to the recovery key |
 | `PG_VERSION` | A note, not a version. It makes a hub older than v0.11.1 refuse to start; without it, that hub would make a new empty database there |
 
-- Settings shows *Encrypting your hub's data…* while this runs. Devices keep their entries and sync afterwards.
+- Settings shows *Encrypting your hub's data…* while this runs. The hub tells the app its state in lines on its output (`data-state.ts`), never the key. A recovery key made while the hub runs gives an **Encrypt now** button. Devices keep their entries and sync afterwards.
 - **Any failure** keeps the old folder in use, starts the hub on it, and shows `hub_encrypt_failed` with a fix. It tries again at the next start.
 - **A crash** at any point is finished or undone at the next start.
 - Nothing pairs again and the data epoch stays the same: the data hasn't changed.
@@ -60,8 +60,8 @@ New hubs start encrypted once a recovery key exists; until then they follow the 
 
 ## 3. Moving and restoring
 
-- **Restore a snapshot** writes an encrypted folder directly.
-- **Use data from a hub I ran before…** accepts a readable folder, which is encrypted at the next start, or an encrypted one, which asks for its recovery key.
+- **Restore a snapshot** writes an encrypted folder directly. A snapshot from before recovery keys goes back readable, by the same rule as above.
+- **Use data from a hub I ran before…** accepts a readable folder, which is encrypted at the next start, or an encrypted one, which asks for its recovery key unless this PC has it. The key is tried before anything is copied.
 - Folders left by earlier restores are listed with their dates and sizes, with **Delete**. They are never deleted without asking.
 
 ## 4. The hub's working copy
@@ -82,7 +82,7 @@ One PR per step, merged before the next.
 |---|---|
 | 1 ✅ | The encrypted file layer, with its tests: random reads, writes and truncations against a plain file; forced kills; writes cut short or lost, as in a power cut; nothing readable on disk |
 | 2 ✅ | The key, its recovery copy and the conversion in the server, with a crash test at each point |
-| 3 | The PC: Credential Manager, progress, the errors, restore, import, old restore folders |
+| 3 ✅ | The PC: Credential Manager, progress, the errors, restore, import, old restore folders |
 | 4 | The working copy, measured |
 | 5 | Docker: the key, the recovery command, the image test in CI |
 | 6 | The security review and its fixes |
@@ -93,7 +93,9 @@ Step 1 decides whether the release goes ahead as planned. If the power-cut tests
 
 **Step 1's result (2027-01-01): it goes ahead.** 212 simulated power cuts lost nothing. The same test showed that today's readable folder does lose confirmed changes, because PGlite doesn't wait for the disk; the encrypted one does ([measurements](../decisions/0045-encrypted-hub-data-folder.md#power-cuts-measured-2027-01-01)). Hubs that aren't encrypted yet wait for the disk too, from step 2 ([R50](../open-questions.md#resolved)).
 
-**Step 2's result (2027-01-01).** The hub was killed while copying, after copying, after comparing and after the switch; each time the next start had every row and finished the switch. A failure at the same points leaves the hub running on whichever data is whole. On a copy of the 50,000-entry demo's hub (345 MB) the switch took 10.5 s and the hub answered after 12.7 s; none of 200 entries searched for was left readable, while it ran or after. Sync is as fast as before ([measurements](../decisions/0045-encrypted-hub-data-folder.md#power-cuts-measured-2027-01-01)). Starting and Ask are compared on the PC in step 3.
+**Step 2's result (2027-01-01).** The hub was killed while copying, after copying, after comparing and after the switch; each time the next start had every row and finished the switch. A failure at the same points leaves the hub running on whichever data is whole. On a copy of the 50,000-entry demo's hub (345 MB) the switch took 10.5 s and the hub answered after 12.7 s; none of 200 entries searched for was left readable, while it ran or after. Sync is as fast as before ([measurements](../decisions/0045-encrypted-hub-data-folder.md#power-cuts-measured-2027-01-01)). Starting is compared in step 3. Ask reads the working copy, so it is compared in step 4.
+
+**Step 3's result (2027-01-01).** Tried in the real app with made-up entries: turning on, **Encrypt now**, both keys removed from Credential Manager and the recovery key typed in, a restore, deleting old data, and moving an encrypted folder in. **Starting is over the 20% limit:** the packaged hub answers after 0.58 s, against 0.45 s for v0.11.0 on the same data (medians of five starts with the 50,000-entry demo). About 0.06 s is waiting for the disk and 0.07 s the encryption. It is a fixed cost for each start.
 
 ## Done when
 

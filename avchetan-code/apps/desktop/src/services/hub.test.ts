@@ -54,6 +54,7 @@ function fakeHub() {
     hasData: false,
     restarts: 0,
     error: null,
+    data: null,
     logs: [],
   });
   const hub = {
@@ -63,6 +64,9 @@ function fakeHub() {
       return status();
     }),
     importData: vi.fn(async () => status()),
+    unlock: vi.fn(async () => status()),
+    listOldData: vi.fn(async () => []),
+    deleteOldData: vi.fn(async () => null),
     listBackups: vi.fn(async () => []),
     restore: vi.fn(async () => status()),
     openFolder: vi.fn(async () => null),
@@ -143,10 +147,10 @@ describe('turnOnHub', () => {
 
     await turnOnHub(
       { hub, secrets, store, fetch: ownHub().fetch },
-      { preset, importFrom: 'D:\\old\\pglite-data' },
+      { preset, importFrom: { folder: 'D:\\old\\pglite-data', recoveryKey: '' } },
     );
 
-    expect(hub.importData).toHaveBeenCalledWith('D:\\old\\pglite-data');
+    expect(hub.importData).toHaveBeenCalledWith('D:\\old\\pglite-data', null);
     expect(await isPaired(store, secrets)).toBe(true);
     expect(await loadServerUrls(store)).toEqual(['http://127.0.0.1:8787']);
     expect(hub.configure).toHaveBeenCalledWith({
@@ -185,6 +189,33 @@ describe('turnOnHub', () => {
     expect(await secrets.get(HUB_TOKEN_SECRET)).not.toBe('existing-hub-token');
   });
 
+  it('waits as long as the hub encrypts its data, but not for one that gave up', async () => {
+    const { store } = await openTestStore();
+    const secrets = new MemorySecretStore();
+    const hub = fakeHub();
+    const own = ownHub();
+    const during = { ...(await hub.status()), phase: 'starting', data: { kind: 'encrypting' } };
+    hub.status.mockResolvedValue(during as HubStatus);
+    // Half a second each: longer than the wait for any other start.
+    let looks = 0;
+    const fetch: HttpFetch = async (input, init) => {
+      looks += 1;
+      if (looks <= 500) throw new TypeError('fetch failed');
+      return own.fetch(input, init);
+    };
+    const sleep = async () => {};
+    await turnOnHub({ hub, secrets, store, fetch, sleep }, { preset });
+    expect(await isPaired(store, secrets)).toBe(true);
+
+    const failed = { ...during, phase: 'failed', error: 'hub_data_needs_recovery_key', data: null };
+    hub.status.mockResolvedValue(failed as HubStatus);
+    looks = 0;
+    await expect(turnOnHub({ hub, secrets, store, fetch, sleep }, { preset })).rejects.toThrow(
+      expect.objectContaining({ code: 'hub_data_needs_recovery_key' }),
+    );
+    expect(looks).toBe(1);
+  });
+
   it("doesn't change any token or setting when moving data in fails", async () => {
     const { store } = await openTestStore();
     const secrets = new MemorySecretStore();
@@ -194,7 +225,7 @@ describe('turnOnHub', () => {
     await expect(
       turnOnHub(
         { hub, secrets, store, fetch: ownHub().fetch },
-        { preset, importFrom: 'D:\\Documents' },
+        { preset, importFrom: { folder: 'D:\\Documents', recoveryKey: '' } },
       ),
     ).rejects.toThrow('hub_import_not_hub_data');
 
