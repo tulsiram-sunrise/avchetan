@@ -22,6 +22,8 @@ beforeEach(async () => {
     write: writeContext(store),
     words: { device: 'PC', syncPlace: 'Settings → Hub & sync → Sync' },
     today: () => '2026-11-07',
+    timeZone: () => 'UTC',
+    captured: vi.fn(),
     makeBrief: vi.fn(async () => 'made' as const),
     syncNow: vi.fn(async () => 'synced' as const),
     openDays: vi.fn(async () => {}),
@@ -286,5 +288,35 @@ describe('/open and the short commands on the PC', () => {
     expect(deps.openPage).toHaveBeenCalledWith('timeline');
     await run('/search plumber');
     expect(deps.openSearch).toHaveBeenCalledWith('plumber');
+  });
+});
+
+describe('commands the user taught', () => {
+  const teach = (name: string, steps: unknown[]) =>
+    store.write((tx) =>
+      store.repos.recipes.save(tx, { kind: 'command', name, body: { steps } } as never),
+    );
+  async function planTaughtText(text: string) {
+    const parsed = parseCommand(text);
+    if (!parsed) throw new Error('not a command');
+    return planCommand(deps, parsed, await open(), await store.repos.recipes.list(store.db));
+  }
+
+  it('runs one with the PC’s own pages and app lock', async () => {
+    await teach('away', [{ do: 'log', text: 'Stepped out' }, { do: 'lock' }]);
+    const planned = await planTaughtText('/away');
+    if (planned.kind !== 'run') throw new Error('expected a run plan');
+    expect((await planned.run()).message).toBe('Logged “Stepped out” · Locked');
+    expect(deps.lock.lockNow).toHaveBeenCalled();
+    expect(deps.captured).toHaveBeenCalled();
+
+    await teach('hub', [{ do: 'open', page: 'settings hub' }]);
+    const opens = await planTaughtText('/hub');
+    if (opens.kind === 'run') await opens.run();
+    expect(deps.openSettings).toHaveBeenCalledWith('hub');
+  });
+
+  it('leaves other words to the AI', async () => {
+    expect(await planTaughtText('/zzz now')).toMatchObject({ kind: 'ask_ai' });
   });
 });

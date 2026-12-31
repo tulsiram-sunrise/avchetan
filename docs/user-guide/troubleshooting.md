@@ -164,6 +164,12 @@ If no other PC is paired with the hub, pair this PC with the server's setup secr
 ## command_no_match
 **"No open task matches …"** `/done` looks for an open task containing the words you typed. Check the spelling, use a word from the task's title (the start of a word is enough, like `plumb` for "plumber"), or find the task in **Tasks**. A task that's already done can't match.
 
+## recipe_needs_update
+**"Update Avchetan … to use …"** You taught this command on a device with a newer version of Avchetan, and it has a step this device doesn't know yet. It never runs in part. [Update Avchetan](install-and-update.md) here and it works; nothing needs to be taught again.
+
+## recipe_failed
+**"… didn't work, so nothing was changed."** One step of a command you taught couldn't be done, and the changes made before it were taken back. Try it again. If the message says it *stopped partway*, type `/undo` in the capture box to take back what it did.
+
 ## search_unavailable
 **"Your hub can't search by meaning right now."** The hub's search model isn't set up or didn't answer, often because Ollama isn't running on the hub's PC. Ask still works, searching by words instead. Open the Setup check to see which model is missing.
 

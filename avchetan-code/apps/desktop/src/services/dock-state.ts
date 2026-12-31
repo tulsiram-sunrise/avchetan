@@ -8,6 +8,8 @@ export type DockStateInput = {
   askMode: boolean;
   /** The text is a `/command`, parsed without learned aliases; null otherwise. */
   typed: Pick<ParsedCommand, 'command' | 'text' | 'word'> | null;
+  /** The text names a command the user taught: it waits for an unlock, whatever else it fits. */
+  taught: boolean;
   /** Rows of each list that could show under the box. */
   suggestions: number;
   /** `/find words`: the words typed, and how many entries they found. */
@@ -40,10 +42,11 @@ export type DockState = {
  * aren't applied to `typed`, so an alias waits for an unlock like any other command.
  */
 export function dockState(input: DockStateInput): DockState {
-  const { locked, askMode, typed } = input;
+  const { locked, askMode, typed, taught } = input;
   const commandActive = typed !== null;
   const lockFree =
     typed !== null &&
+    !taught &&
     (typed.command
       ? LOCK_FREE_COMMANDS.has(typed.command)
       : !typed.text && rankCommands(typed.word).length > 0);

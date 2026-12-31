@@ -2,7 +2,7 @@ import {
   askQuestion,
   CAPTURE_MODE_BADGES,
   type CaptureMode,
-  type CommandName,
+  type CommandSuggestion,
   captureMode,
   captureText,
   LOCK_FREE_COMMANDS,
@@ -106,6 +106,7 @@ export function CaptureInput(props: {
     locked,
     askMode,
     typed,
+    taught: command.taught,
     suggestions: command.suggestions.length,
     findWords: words,
     found: found.length,
@@ -129,11 +130,10 @@ export function CaptureInput(props: {
     return (await unlock.mutateAsync(reason)) === 'verified';
   }
 
-  async function chooseCommand(name: CommandName) {
-    if (!LOCK_FREE_COMMANDS.has(name) && !(await unlockFirst('Unlock Avchetan to run commands'))) {
-      return;
-    }
-    await command.runNamed(name);
+  async function chooseCommand(picked: CommandSuggestion) {
+    const lockFree = !picked.taught && LOCK_FREE_COMMANDS.has(picked.name);
+    if (!lockFree && !(await unlockFirst('Unlock Avchetan to run commands'))) return;
+    await command.runNamed(picked.name);
   }
 
   /** The capture box's own keys (services/dock-keys.ts). True when the key was used. */
@@ -164,14 +164,14 @@ export function CaptureInput(props: {
         setHighlight(action.to);
         break;
       case 'complete': {
-        const name = command.suggestions[action.row];
-        if (name) setDraft(`/${name} `);
+        const row = command.suggestions[action.row];
+        if (row) setDraft(`/${row.name} `);
         break;
       }
       case 'open':
         if (listKind === 'commands') {
-          const name = command.suggestions[action.row];
-          if (name) shown(() => chooseCommand(name));
+          const row = command.suggestions[action.row];
+          if (row) shown(() => chooseCommand(row));
         } else if (listKind === 'sources') {
           const source = ask?.sources[action.row];
           if (source) openEntryDay(services.platform, source.rawLog);
@@ -226,7 +226,7 @@ export function CaptureInput(props: {
       if (outcome !== 'verified') return;
       if (askMode) return submitQuestion();
       // Already unlocked: run it directly, not through chooseCommand's unlock check again.
-      return bestCommand ? command.runNamed(bestCommand) : command.submit();
+      return bestCommand ? command.runNamed(bestCommand.name) : command.submit();
     }
     if (askMode) return submitQuestion();
     // A name still being typed runs the best match, as picking it would. "/" alone does nothing.

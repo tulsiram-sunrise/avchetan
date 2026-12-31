@@ -22,6 +22,7 @@ const DATA_TABLES = [
   'focus_blocks',
   'screen_ignored_apps',
   'screen_goals',
+  'recipes',
 ];
 
 /** Other windows refetch; the tray shows the new pending count. */

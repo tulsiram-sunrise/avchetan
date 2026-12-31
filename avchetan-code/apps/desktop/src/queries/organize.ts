@@ -27,6 +27,15 @@ export function useOpenTasks() {
   });
 }
 
+/** Commands and shortcuts the user taught (docs/product/teach-avchetan.md). */
+export function useRecipes() {
+  const { store } = useServices();
+  return useQuery({
+    queryKey: ['recipes', 'all'],
+    queryFn: () => store.repos.recipes.list(store.db),
+  });
+}
+
 /** How many tasks each group of the Tasks page holds today. */
 export function useTaskGroupCounts(today: string) {
   const { store } = useServices();
