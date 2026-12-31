@@ -20,6 +20,7 @@ describe('the phone’s places', () => {
     ['settings:privacy', 'settings:app-lock'],
     ['settings:screen', 'settings:screen-time'],
     ['search', 'search'],
+    ['log', 'settings:log'],
   ])('/open %s finds one page', (text, id) => {
     const [best, second] = rankPlaces(text, PHONE_PLACES);
     expect(best?.place.id).toBe(id);

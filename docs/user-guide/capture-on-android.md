@@ -96,6 +96,8 @@ The tabs along the bottom depend on your theme, or on the tabs you pick in **Mor
 
 **More** (called **All** or **Library** in some tab bars) lists every page and setting, grouped as on the PC: **Plan** (Tasks, Routines), **People**, **Insights** (Trends, [Screen time](screen-time.md)), **Library** (Projects, Tags), **Settings** (Appearance, Reminders, AI models, Voice, Daily brief, [Screen time settings](screen-time.md#on-the-phone), What Avchetan learned, App lock, Private tags, Sync, Your data, Setup check, [Time zone](#time-zone)) and **Help** (User guide, Report a problem, Log, About, Run setup again). **About** shows your version and has the switch **Check for new versions** ([Update](install-and-update.md#update)). **Log** shows what the app did since you opened it; its **Detailed log for 1 hour** adds each request, sync step and entry organized when you are asked for a detailed log ([Send a log](troubleshooting.md#send-a-log)).
 
+**Find it by typing.** The box at the top of **More** finds any page or setting: *backup* shows **Your data**, and *evening* shows **Daily brief** with **Evening reminder** under it. Small typos are fine. Tap a result to open its page; the words are still there when you come back. **✕** or **Back** clears the box, and so does going to another tab. It looks through the menu only: when nothing there matches, tap **Search your entries for…** to look for the words in what you wrote. *Since v0.11.1.*
+
 ## Time zone
 
 Avchetan counts days in Android's time zone. To use another one, open **More → Time zone**, find a city (*Kolkata*, *London*) or type the zone's full name (*Asia/Kolkata*), and tap it. **Use the phone's** goes back to Android's zone.

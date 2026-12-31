@@ -546,7 +546,7 @@ Split from v0.11.0 on 2026-12-29 ([R47](open-questions.md#resolved)). Spec [hub 
 
 - **The hub's database and working copy encrypted on disk,** on Windows and in Docker, with the recovery key as the way back in. The daily snapshots already are, since v0.6.0. Existing hubs switch by themselves at the first start, after a checked backup.
 - **A security review** of everything since v0.6.0, Teach Avchetan included. The [privacy guide](user-guide/privacy.md) says why the phone's database relies on Android's storage encryption, and why the home network uses the encryption every request has ([ADR-0035](decisions/0035-protocol-2-encrypted-envelope.md)) instead of HTTPS.
-- **Search in the phone's More tab** ([R49](open-questions.md#resolved), spec [more search](product/more-search.md)): a box at the top finds any page, and single settings inside a page (*evening* finds *Daily brief → Evening reminder*). Built first; it touches nothing of the encryption.
+- **Search in the phone's More tab** ([R49](open-questions.md#resolved), spec [more search](product/more-search.md)): a box at the top finds any page, and single settings inside a page (*evening* finds *Daily brief → Evening reminder*). Built first (2026-12-31); it touches nothing of the encryption.
 
 **Done when:** nothing in the hub's folder can be read; a crash at any point of the switch loses nothing; the recovery key opens the data when the key is lost; speed stays within 20%; the review's findings are fixed or listed; every page and setting in the phone's More tab can be found by its name.
 

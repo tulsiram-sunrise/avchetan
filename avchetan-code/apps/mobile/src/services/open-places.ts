@@ -1,50 +1,21 @@
 import { PAGES, type PageId, type Place, rankPlaces } from '@avchetan/core';
 import { type Href, router } from 'expo-router';
+import { MENU, PAGE_HREFS } from '../navigation/menu';
 import { useSearchState } from '../stores/search';
 
 /**
  * What `/open` can open on the phone (docs/product/new-look.md §3): the shared pages and every
- * screen under More → Settings, as `settings:<screen>`.
+ * settings screen of the More tab's list, as `settings:<screen>`.
  */
 
-const SETTINGS_SCREENS: readonly (Place & { href: Href })[] = [
-  ['appearance', 'Appearance', ['theme', 'tabs', 'dark']],
-  ['reminders', 'Reminders', ['notifications']],
-  ['ai-models', 'AI models', ['ai', 'models']],
-  ['voice', 'Voice', []],
-  ['brief', 'Daily brief', []],
-  ['screen-time', 'Screen time', ['usage', 'ignored']],
-  ['learned', 'What Avchetan learned', []],
-  ['taught', 'Taught', ['commands', 'shortcuts', 'capture']],
-  ['app-lock', 'App lock', ['lock', 'privacy']],
-  ['private-tags', 'Private tags', ['private']],
-  ['sync', 'Sync', ['hub', 'server']],
-  ['data', 'Your data', ['export', 'backup']],
-  ['check', 'Setup check', []],
-  ['time-zone', 'Time zone', []],
-  ['about', 'About', ['version', 'update']],
-].map(([id, label, words]) => ({
-  id: `settings:${id}`,
-  name: `Settings · ${label}`,
-  words: words as string[],
-  href: `/settings/${id}` as Href,
-}));
-
-const PAGE_HREFS: Record<PageId, Href | null> = {
-  today: '/',
-  tasks: '/tasks',
-  routines: '/routines',
-  people: '/people',
-  review: null,
-  trends: '/trends',
-  'screen-time': '/screen-time',
-  projects: '/projects',
-  tags: '/tags',
-  categories: null,
-  search: '/search',
-  // Settings on the phone are the More tab's list.
-  settings: '/more',
-};
+const SETTINGS_SCREENS: readonly (Place & { href: Href })[] = MENU.flatMap(({ items }) =>
+  items.flatMap((item) => {
+    if (!('href' in item) || !item.id.startsWith('settings:')) return [];
+    // More says "Screen time settings" beside the page; after "Settings ·" it's said once.
+    const name = `Settings · ${item.title.replace(/ settings$/, '')}`;
+    return [{ id: item.id, name, words: item.words, href: item.href }];
+  }),
+);
 
 export const PHONE_PLACES: readonly Place[] = [...PAGES, ...SETTINGS_SCREENS];
 

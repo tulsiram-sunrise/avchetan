@@ -1,181 +1,99 @@
-import { createLogger } from '@avchetan/shared';
-import { type Href, router } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
-import { openGuide, openReportProblem } from '../../src/help';
+import { useFocusEffect, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { BackHandler, Pressable, ScrollView, View } from 'react-native';
 import { INSTALLED_VERSION, useNewVersion } from '../../src/queries/new-version';
+import { usePalette } from '../../src/theme/theme';
 import { CaptureButton } from '../../src/ui/capture-button';
-import { SectionTitle } from '../../src/ui/parts';
-import { Text } from '../../src/ui/text';
-
-const log = createLogger('more');
-
-type Item = { title: string; hint: string } & (
-  | { href: Href }
-  | { link: () => Promise<unknown>; failure: string }
-);
+import { MenuGroups, MenuResults } from '../../src/ui/menu-list';
+import { Text, TextInput } from '../../src/ui/text';
 
 /**
- * Grouped as every menu is (docs/product/new-look.md §2): Plan · People · Insights · Library ·
- * Settings, then Help. The tab bar's own tabs are listed here too, so this list always has it all.
+ * The words in the box (docs/product/more-search.md): kept while a page opened from here covers
+ * the tab, cleared by Back and by going to another tab.
  */
-const GROUPS: { title: string; items: Item[] }[] = [
-  {
-    title: 'Plan',
-    items: [
-      { title: 'Tasks', hint: 'What to do today, soon and some day.', href: '/tasks' },
-      { title: 'Routines', hint: 'Chores to tick off, sleep and work hours.', href: '/routines' },
-    ],
-  },
-  {
-    title: 'People',
-    items: [{ title: 'People', hint: 'Who you saw, and what you promised.', href: '/people' }],
-  },
-  {
-    title: 'Insights',
-    items: [
-      { title: 'Trends', hint: 'Your numbers over weeks, months and a year.', href: '/trends' },
-      {
-        title: 'Screen time',
-        hint: 'Time in each app on your PC and phone, day by day.',
-        href: '/screen-time',
-      },
-    ],
-  },
-  {
-    title: 'Library',
-    items: [
-      { title: 'Projects', hint: "Each project's entries, totals and tasks.", href: '/projects' },
-      { title: 'Tags', hint: "Each tag's entries, totals and tasks.", href: '/tags' },
-    ],
-  },
-  {
-    title: 'Settings',
-    items: [
-      {
-        title: 'Appearance',
-        hint: 'Theme, tabs, and light or dark.',
-        href: '/settings/appearance',
-      },
-      {
-        title: 'Reminders',
-        hint: 'Whether this phone rings, and at the exact minute.',
-        href: '/settings/reminders',
-      },
-      {
-        title: 'AI models',
-        hint: 'Choose who organizes and answers.',
-        href: '/settings/ai-models',
-      },
-      { title: 'Voice', hint: 'Say entries instead of typing, offline.', href: '/settings/voice' },
-      {
-        title: 'Daily brief',
-        hint: "When it's made, and the evening reminder.",
-        href: '/settings/brief',
-      },
-      {
-        title: 'Screen time settings',
-        hint: 'Count this phone’s screen time, goals, and apps to ignore.',
-        href: '/settings/screen-time',
-      },
-      {
-        title: 'What Avchetan learned',
-        hint: 'Your fixes the AI follows, and forgetting them.',
-        href: '/settings/learned',
-      },
-      {
-        title: 'Taught',
-        hint: 'Your own commands and shortcuts, made on your PC.',
-        href: '/settings/taught',
-      },
-      {
-        title: 'App lock',
-        hint: 'Unlock with your fingerprint, face or PIN.',
-        href: '/settings/app-lock',
-      },
-      {
-        title: 'Private tags',
-        hint: 'Tags that keep an entry away from cloud AI.',
-        href: '/settings/private-tags',
-      },
-      { title: 'Sync', hint: 'Connect to your Avchetan server.', href: '/settings/sync' },
-      { title: 'Your data', hint: 'Export everything, and daily backups.', href: '/settings/data' },
-      {
-        title: 'Setup check',
-        hint: "Find out why something doesn't work.",
-        href: '/settings/check',
-      },
-      {
-        title: 'Time zone',
-        hint: 'Which day an entry belongs to, on this phone.',
-        href: '/settings/time-zone',
-      },
-    ],
-  },
-  {
-    title: 'Help',
-    items: [
-      {
-        title: 'User guide',
-        hint: 'How to set up and use Avchetan.',
-        link: openGuide,
-        failure: 'could not open the guide',
-      },
-      {
-        title: 'Report a problem',
-        hint: 'Opens a form on GitHub.',
-        link: openReportProblem,
-        failure: 'could not open the issue form',
-      },
-      {
-        title: 'Log',
-        hint: 'What the app did, to share with a problem report.',
-        href: '/settings/log',
-      },
-      {
-        title: 'About',
-        hint: 'Your version, and checking for new ones.',
-        href: '/settings/about',
-      },
-      {
-        title: 'Run setup again',
-        hint: 'Choose how this phone syncs and organizes.',
-        href: '/setup',
-      },
-    ],
-  },
-];
+function useMenuWords() {
+  const navigation = useNavigation();
+  const [words, setWords] = useState('');
+  const some = words !== '';
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!some) return;
+      const back = BackHandler.addEventListener('hardwareBackPress', () => {
+        setWords('');
+        return true;
+      });
+      return () => back.remove();
+    }, [some]),
+  );
+
+  useEffect(
+    () =>
+      navigation.addListener('blur', () => {
+        // Also sent when a page covers the tabs; then this tab is still the chosen one.
+        const tabs = navigation.getState();
+        if (tabs && tabs.routes[tabs.index]?.name !== 'more') setWords('');
+      }),
+    [navigation],
+  );
+
+  return [words, setWords] as const;
+}
 
 export default function MoreScreen() {
   const newer = useNewVersion().data;
+  const [words, setWords] = useMenuWords();
+  const typed = words.trim();
   return (
     <View className="flex-1 bg-surface">
-      {/* Room at the end so the last rows scroll clear of the + button. */}
-      <ScrollView contentContainerClassName="pb-24">
-        {GROUPS.map((group) => (
-          <View key={group.title}>
-            <SectionTitle title={group.title} />
-            {group.items.map((item) => (
-              <Pressable
-                key={item.title}
-                accessibilityRole={'href' in item ? 'button' : 'link'}
-                className="border-b border-line bg-surfaceRaised p-4"
-                onPress={() => {
-                  if ('href' in item) router.push(item.href);
-                  else void item.link().catch(() => log.warn(item.failure));
-                }}
-              >
-                <Text className="text-base text-ink">{item.title}</Text>
-                <Text className="text-sm text-inkMuted">{item.hint}</Text>
-              </Pressable>
-            ))}
-          </View>
-        ))}
-        <Text className="p-4 text-sm text-inkMuted">
-          Avchetan {INSTALLED_VERSION}
-          {newer ? `. ${newer.version} is out: see About.` : ''}
-        </Text>
+      <SearchBox words={words} onWords={setWords} />
+      {/* Its own list for results, so they start at the top. Room at the end so the last rows
+          scroll clear of the + button. */}
+      <ScrollView
+        key={typed ? 'results' : 'menu'}
+        keyboardShouldPersistTaps="handled"
+        contentContainerClassName="pb-24"
+      >
+        {typed ? <MenuResults typed={typed} /> : <MenuGroups />}
+        {typed ? null : (
+          <Text className="p-4 text-sm text-inkMuted">
+            Avchetan {INSTALLED_VERSION}
+            {newer ? `. ${newer.version} is out: see About.` : ''}
+          </Text>
+        )}
       </ScrollView>
       <CaptureButton />
+    </View>
+  );
+}
+
+function SearchBox(props: { words: string; onWords: (words: string) => void }) {
+  const palette = usePalette();
+  return (
+    <View className="px-4 py-3">
+      <View className="flex-row items-center rounded-lg border border-line bg-surfaceRaised">
+        <TextInput
+          accessibilityLabel="Search pages and settings"
+          placeholder="Search pages and settings"
+          placeholderTextColor={palette.inkMuted}
+          autoCorrect={false}
+          returnKeyType="search"
+          className="flex-1 px-3 py-2.5 text-base text-ink"
+          value={props.words}
+          onChangeText={props.onWords}
+        />
+        {props.words ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear the search"
+            hitSlop={8}
+            className="px-4 py-2"
+            onPress={() => props.onWords('')}
+          >
+            <Text className="text-base text-inkMuted">✕</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
