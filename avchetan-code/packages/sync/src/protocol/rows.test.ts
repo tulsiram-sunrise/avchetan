@@ -316,3 +316,31 @@ describe('screen goal rows (ADR-0042)', () => {
     ).toEqual([true, true, false, false]);
   });
 });
+
+describe('recipe rows (ADR-0044)', () => {
+  const row = {
+    id: '01900000-0000-5000-8000-000000000003',
+    createdAt: '2026-12-31T10:00:00.000Z',
+    updatedAt: '2026-12-31T10:00:00.000Z',
+    updatedByDevice: 'pc-1',
+    deletedAt: null,
+    kind: 'command',
+    name: 'standup',
+    body: { steps: [{ do: 'sync' }] },
+    enabled: true,
+  };
+  const schema = SYNCED_ROW_SCHEMAS.recipes;
+
+  it('passes on a kind and a step this version doesn’t know, untouched', () => {
+    const newer = { ...row, kind: 'trigger', body: { every: 'day', steps: [{ do: 'timer' }] } };
+    expect(schema?.parse(newer)).toEqual(newer);
+  });
+
+  it('refuses a body that isn’t an object, or is too big', () => {
+    const accepts = (body: unknown) => schema?.safeParse({ ...row, body }).success;
+    expect(accepts('steps')).toBe(false);
+    expect(accepts([])).toBe(false);
+    expect(accepts({ text: 'x'.repeat(4000) })).toBe(true);
+    expect(accepts({ text: 'x'.repeat(4096) })).toBe(false);
+  });
+});

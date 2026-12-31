@@ -169,6 +169,13 @@
       "when": 1798536440153,
       "tag": "0023_screen_days",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798703045370,
+      "tag": "0024_recipes",
+      "breakpoints": true
     }
   ]
 }

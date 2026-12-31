@@ -3,6 +3,7 @@ import {
   type ColumnSpec,
   preferenceKeySchema,
   preferenceValueSchema,
+  recipeBodyWireSchema,
   SYNCED_TABLE_NAMES,
   TABLES,
   type TableName,
@@ -77,6 +78,9 @@ const COLUMN_SCHEMAS: Record<string, z.ZodType> = {
   'screen_goals.app': z.string().max(260),
   'screen_goals.app_name': z.string().max(260),
   'screen_goals.minutes': z.int().min(1).max(1440),
+  // A name or step from a newer device passes on; this one doesn't run it (ADR-0044).
+  'recipes.name': z.string().min(1).max(64),
+  'recipes.body': recipeBodyWireSchema,
 };
 
 function rowSchema(table: TableName) {

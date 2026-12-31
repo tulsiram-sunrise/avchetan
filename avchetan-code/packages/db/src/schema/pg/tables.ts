@@ -404,6 +404,19 @@ export const screenGoals = pgTable(
   (t) => [seqIndex('screen_goals', t)],
 ).enableRLS();
 
+/** Commands and capture shortcuts the user taught (ADR-0044). */
+export const recipes = pgTable(
+  'recipes',
+  {
+    ...syncColumns(),
+    kind: text('kind', { enum: E.RECIPE_KINDS }).notNull(),
+    name: text('name').notNull(),
+    body: jsonb('body').$type<unknown>().notNull(),
+    enabled: boolean('enabled').notNull().default(true),
+  },
+  (t) => [seqIndex('recipes', t)],
+).enableRLS();
+
 // ------------------------------------------------------------ server-only tables
 
 export const devices = pgTable(

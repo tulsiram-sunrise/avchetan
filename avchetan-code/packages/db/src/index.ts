@@ -5,5 +5,6 @@ export * from './schema/app-icon';
 export * from './schema/enums';
 export * from './schema/late-hours';
 export * from './schema/preferences';
+export * from './schema/recipes';
 export * from './schema/screen-time-purge';
 export * from './schema/spec';

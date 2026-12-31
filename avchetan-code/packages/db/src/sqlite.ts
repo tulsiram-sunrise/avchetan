@@ -135,6 +135,12 @@ export {
 export type { Project } from './client/repos/projects';
 export type { CaptureInput, RawLog } from './client/repos/raw-logs';
 export {
+  type Recipe,
+  type RecipeFields,
+  recipeFieldsSchema,
+  recipeId,
+} from './client/repos/recipes';
+export {
   madeDayVersion,
   type Routine,
   type RoutineDay,

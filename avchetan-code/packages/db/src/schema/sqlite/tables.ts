@@ -331,6 +331,16 @@ export const screenGoals = sqliteTable('screen_goals', {
   notify: bool('notify').notNull().default(false),
 });
 
+/** Commands and capture shortcuts the user taught (ADR-0044). */
+export const recipes = sqliteTable('recipes', {
+  ...syncColumns(),
+  kind: text('kind', { enum: E.RECIPE_KINDS }).notNull(),
+  name: text('name').notNull(),
+  /** Read with `readRecipe`, which refuses what this version can't run. */
+  body: text('body', { mode: 'json' }).$type<unknown>().notNull(),
+  enabled: bool('enabled').notNull().default(true),
+});
+
 // ----------------------------------------------------------- client-local tables
 
 export const syncOutbox = sqliteTable(

@@ -1,6 +1,6 @@
 # Teach Avchetan (v0.11.0)
 
-**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)), not built yet. Builds on [command mode](command-mode.md) and [R37](../open-questions.md#resolved). Roadmap: [v0.11.0](../roadmap.md#v0110--teach-avchetan). Architecture: [ADR-0044](../decisions/0044-taught-recipes-synced-table.md).
+**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)); being built, step 1 done. Builds on [command mode](command-mode.md) and [R37](../open-questions.md#resolved). Roadmap: [v0.11.0](../roadmap.md#v0110--teach-avchetan). Architecture: [ADR-0044](../decisions/0044-taught-recipes-synced-table.md).
 
 ## Why
 
@@ -82,7 +82,7 @@ A shortcut holds the values of one activity: title, category, metrics from the [
 - **Which model:** as for unknown commands: the hub's answers model when the hub answers, through `POST /v2/teach`, else this PC's. A hub without the route gives `hub_outdated`.
 - **When it can't be done** with these steps, the AI says so in one line and nothing is made: *Avchetan can't send email*.
 - **Without a model,** **Make one by hand** opens the same form empty. So the whole feature works with no AI at all.
-- **Names:** one word, 2 to 24 letters, digits or dashes, in any language. A built-in command's name or alias is refused, and so is a name already taught for that kind. If a later version adds a built-in command with that name, the built-in one wins and the list says *Rename it to use it*. A taught name wins over a word learned from a confirmed reading.
+- **Names:** one word, 2 to 24 letters, digits or dashes, with at least one letter, in any language. A built-in command's name or alias is refused, and so is a name already taught for that kind. If a later version adds a built-in command with that name, the built-in one wins and the list says *Rename it to use it*. A taught name wins over a word learned from a confirmed reading.
 - A shortcut's word may be common, so the preview counts how many past entries were exactly this word (*You wrote just "gym" 12 times*). The count is made on the PC.
 
 ## 4. The list
@@ -108,7 +108,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 
 | Step | What |
 |---|---|
-| 1 | The `recipes` table in both dialects, the recipe schema, repository and write actions, sync tests |
+| 1 | The `recipes` table in both dialects, the recipe schema, repository and write actions, sync tests ✅ 2026-12-31 |
 | 2 | Running commands: all steps, the preview, the second Enter, one Undo; on the PC |
 | 3 | Capture shortcuts on the PC |
 | 4 | Taught in the PC's Settings: the list and the form by hand |

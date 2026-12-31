@@ -42,6 +42,7 @@ import { extractionRepo } from './repos/extraction';
 import { preferencesRepo } from './repos/preferences';
 import { projectsRepo } from './repos/projects';
 import { rawLogsRepo } from './repos/raw-logs';
+import { recipesRepo } from './repos/recipes';
 import { routinesRepo } from './repos/routines';
 import { screenGoalsRepo } from './repos/screen-goals';
 import { screenTimeRepo } from './repos/screen-time';
@@ -125,6 +126,7 @@ export async function openClientStore(options: OpenClientStoreOptions) {
     preferences: preferencesRepo(deps),
     appIcons: appIconsRepo(deps),
     screenGoals: screenGoalsRepo(deps),
+    recipes: recipesRepo(deps),
     conflicts: conflictsRepo(deps, rawLogs),
   };
   const repos = { ...baseRepos, extraction: extractionRepo(deps, baseRepos) };

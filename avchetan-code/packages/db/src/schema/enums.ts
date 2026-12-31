@@ -71,6 +71,8 @@ export type ScreenGoalDevices = (typeof SCREEN_GOAL_DEVICES)[number];
 export const SCREEN_GOAL_DIRECTIONS = ['at_most', 'at_least'] as const;
 export type ScreenGoalDirection = (typeof SCREEN_GOAL_DIRECTIONS)[number];
 
+export { RECIPE_KINDS } from '@avchetan/shared';
+
 export const CORRECTION_TARGET_TYPES = ['activity', 'task'] as const;
 export type CorrectionTargetType = (typeof CORRECTION_TARGET_TYPES)[number];
 
