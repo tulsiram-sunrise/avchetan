@@ -23,7 +23,15 @@ import {
 } from '../recovery-key';
 import { readBody } from './read-body';
 
-export function pairingRoutes({ db, clock, identity, hubKey, pairing, maxDevices }: AppDeps) {
+export function pairingRoutes({
+  db,
+  clock,
+  identity,
+  hubKey,
+  pairing,
+  maxDevices,
+  ...deps
+}: AppDeps) {
   return (
     new Hono<AppEnv>()
       .post('/pairing', async (c) => {
@@ -40,7 +48,9 @@ export function pairingRoutes({ db, clock, identity, hubKey, pairing, maxDevices
       })
       .post('/recovery-recipient', async (c) => {
         const { recipient } = readBody(c, recoveryRecipientRequestSchema);
-        return c.json({ recipient: await setRecoveryRecipient(db, identity.serverId, recipient) });
+        const set = await setRecoveryRecipient(db, identity.serverId, recipient);
+        await deps.onRecoveryKey?.(set);
+        return c.json({ recipient: set });
       })
       // A new recovery key (ADR-0037): a paired PC lists who needs a copy, then sends the copies;
       // each device takes its own when it next settles with the hub.
@@ -49,8 +59,10 @@ export function pairingRoutes({ db, clock, identity, hubKey, pairing, maxDevices
       )
       .post('/recovery-key', async (c) => {
         const request = readBody(c, newRecoveryKeyRequestSchema);
-        const deps = { db, serverId: identity.serverId, now: clock.now() };
-        return c.json(await replaceRecoveryKey(deps, c.get('deviceId'), request));
+        const at = { db, serverId: identity.serverId, now: clock.now() };
+        const replaced = await replaceRecoveryKey(at, c.get('deviceId'), request);
+        await deps.onRecoveryKey?.(replaced.recipient);
+        return c.json(replaced);
       })
       .post('/recovery-key/copy', async (c) =>
         c.json(await loadRecoveryCopy(db, identity.serverId, c.get('deviceId'))),

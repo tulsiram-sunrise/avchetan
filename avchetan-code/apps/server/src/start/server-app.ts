@@ -1,7 +1,7 @@
 import { checkModels } from '@avchetan/core';
 import { type Clock, createLogger, toAppError } from '@avchetan/shared';
 import { ApiError } from '../api-error';
-import { createApp } from '../app';
+import { type AppDeps, createApp } from '../app';
 import type { ServerIdentity } from '../auth';
 import { createHubCommand } from '../commands/hub-command';
 import { createHubTeach } from '../commands/hub-teach';
@@ -31,6 +31,7 @@ type ServerAppDeps = {
   models: ServerModels;
   /** Filled in once the app is up (start/workers.ts); until then the routes say so. */
   workers: Workers;
+  onRecoveryKey: AppDeps['onRecoveryKey'];
 };
 
 const starting = (code: string) => new ApiError(503, code, 'The server is still starting');
@@ -40,6 +41,7 @@ export function createServerApp(deps: ServerAppDeps) {
   const { env, db, identity, hubKey, clock, version, models, workers } = deps;
   const { analysis, organizing, search, checked, llm } = models;
   return createApp({
+    onRecoveryKey: deps.onRecoveryKey,
     clientAddress: socketAddress,
     db,
     identity,

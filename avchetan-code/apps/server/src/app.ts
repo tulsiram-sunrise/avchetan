@@ -52,6 +52,8 @@ export type AppDeps = {
   deviceLimits?: boolean;
   /** After a device's push is applied: entries to organize, and search text to update. */
   onPush?: (deviceId: string, acked: readonly { table: string; id: string }[]) => void;
+  /** The recovery key was set or replaced; an encrypted hub seals its data key to it. */
+  onRecoveryKey?: ((recipient: string) => Promise<void>) | undefined;
   /** Search by meaning; absent when the server has no embedding model. */
   search?: { model: string; embed: (text: string) => Promise<number[]> };
   /** The addresses for the pairing QR code. */

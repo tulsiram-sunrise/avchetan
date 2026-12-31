@@ -1,6 +1,6 @@
 # 0045 — The hub's PGlite folder is encrypted by our own file layer, with AES-XTS pages
 
-- **Status:** Accepted (decided 2026-12-29, [R47](../open-questions.md#resolved)); the file layer is built and passed step 1's power-cut tests (2027-01-01, [below](#power-cuts-measured-2027-01-01)), the rest of [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted) not yet
+- **Status:** Accepted (decided 2026-12-29, [R47](../open-questions.md#resolved)); the file layer passed step 1's power-cut tests (2027-01-01, [below](#power-cuts-measured-2027-01-01)) and the server switches a hub over (step 2); the rest of [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted) not yet
 - **Date:** 2026-12-29
 - **Builds on:** [ADR-0036](0036-recovery-key-age-identity.md) (its *Not covered* line on PGlite ends here), [ADR-0016](0016-deployment-modes-home-hub.md), [ADR-0024](0024-hub-sidecar-node-single-executable.md); changes [ADR-0021](0021-server-organizes-as-a-device.md)'s copy on disk; spec [hub encryption](../product/hub-encryption.md)
 
@@ -14,8 +14,9 @@ PGlite exports `BaseFilesystem`, a class a program can extend to supply the file
 - **AES-256-XTS**, the mode BitLocker and LUKS use for disks. It keeps a page the same size, so one database page stays one disk write and Postgres' own crash recovery works as designed.
 - **Each file** starts with a 4 KB header: a format version, a random file ID, a check of the key, and which page the file ends in and where. That end counts only while the page is the last one, so a crash between writing a page and the header never shortens a file. The header is written as one whole sector. The tweak is the file ID and the page number. It doesn't use the path, because Postgres renames its log files.
 - **A 512-byte sector of zeros on disk reads as zeros,** which is what a file that grew but wasn't written looks like after a crash.
-- **The database waits for the disk.** PGlite starts Postgres with `-F`: a change is confirmed while it is only in the system's memory. An encrypted folder is opened without it (`durableStartParams`), and the file layer passes Postgres' flushes on, which PGlite's own folders on disk never do.
-- **The key** is 64 random bytes: `HUB_DATA_KEY`, from Credential Manager on Windows or `/secrets` in Docker, with a copy as an age file encrypted to the recovery key beside the folder. The file's header lets a wrong key be told apart from a damaged file.
+- **The database waits for the disk.** PGlite starts Postgres with `-F`: a change is confirmed while it is only in the system's memory. An encrypted folder is opened without it (`durableStartParams`), and the file layer passes Postgres' flushes on, which PGlite's own folders on disk never do. **Readable folders wait too** (`DurableNodeFS`, decided 2027-01-01, [R50](../open-questions.md#resolved)): PGlite's own layer with the flush added.
+- **An existing hub is switched inside its folder:** an encrypted copy in `encrypting/`, compared table by table, then renamed to `encrypted/`. That one rename decides which data is the hub's, so a crash before it is undone and one after it is finished. Swapping two folders would need two renames, and a Docker volume can't be renamed.
+- **The key** is 64 random bytes: `HUB_DATA_KEY`, from Credential Manager on Windows or `/secrets` in Docker, with a copy encrypted to the recovery key (age, in `data-key.json`) in the folder. It is sealed again at every switch: a key left by an earlier try may be lost. The file's header lets a wrong key be told apart from a damaged file.
 - **Snapshots** are still the plain tarball inside an age file, so the recovery key alone opens them.
 - **The server device's copy** is held in memory and saved whole with `node:sqlite`'s `serialize()`, encrypted with AES-256-GCM under a key derived from the same one.
 - **PGlite stays pinned.** `BaseFilesystem` is exported but little documented, so an upgrade must pass the file layer's tests on both Windows and Linux.
@@ -60,7 +61,15 @@ The cost on the author's PC, 20,000 rows with 256-number vectors, one run each:
 | Search by meaning, first | 62 ms | 159 ms |
 | `VACUUM FULL` | 0.16 s | 0.37 s |
 
-The prototype's 16 s first start came from Windows' virus scanner, which reads a changed file at each opening; the layer now keeps recently used files open. Whether a sync stays within 20% of v0.11.0 is measured in step 2, when the hub uses the layer.
+The prototype's 16 s first start came from Windows' virus scanner, which reads a changed file at each opening; the layer now keeps recently used files open. 
+
+**Sync, measured in step 2 (2027-01-01):** `bench:sync` with the 50,000-entry demo (147,309 rows), all up and then all down to a new device. The limit is 20% over v0.11.0; the differences are noise. A push writes 500 rows in one commit, so waiting for the disk costs little.
+
+| Hub's files | Up | Down |
+|---|---|---|
+| Readable, not flushing (v0.11.0), two runs | 71.3 / 68.6 s | 31.4 / 31.9 s |
+| Readable, flushing, one run | 70.2 s | 32.7 s |
+| Encrypted, flushing, two runs | 69.7 / 70.5 s | 31.8 / 31.5 s |
 
 ## Alternatives considered
 - **AES-GCM per page.** It would also detect changed bytes, but needs 28 more bytes per page. A crash between the page and its tag would make a page unreadable that Postgres could otherwise repair. Rejected for the live files.

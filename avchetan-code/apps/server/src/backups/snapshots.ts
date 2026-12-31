@@ -117,3 +117,22 @@ export function startServerBackups(options: {
     backup: (name, keep) => writeBackup({ kind, dir, name, keep, make, recipient }),
   });
 }
+
+const KEEP_SNAPSHOTS = 7;
+
+/** Today's snapshot of a hub at once, unless it is there: before the hub's folder is changed. */
+export async function hubSnapshotToday(
+  dir: string,
+  now: string,
+  dump: () => Promise<Blob>,
+  recipient: string,
+): Promise<void> {
+  await writeBackup({
+    kind: HUB_SNAPSHOTS,
+    dir,
+    name: HUB_SNAPSHOTS.fileName(localDate(now, systemTimeZone())),
+    keep: KEEP_SNAPSHOTS,
+    make: async () => new Uint8Array(await (await dump()).arrayBuffer()),
+    recipient: async () => recipient,
+  });
+}

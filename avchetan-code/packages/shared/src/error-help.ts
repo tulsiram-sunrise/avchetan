@@ -184,6 +184,18 @@ export const ERROR_HELP = {
   hub_backup_failed: at('hub_backup_failed', 'Couldn’t read the hub’s backups'),
   hub_backup_invalid: at('hub_backup_invalid', 'Not a hub backup, or that backup is gone'),
 
+  // The hub's data encrypted (docs/product/hub-encryption.md).
+  hub_encrypt_failed: at(
+    'hub_encrypt_failed',
+    'The hub’s data couldn’t be encrypted yet; the hub runs on it as before',
+  ),
+  hub_encrypt_no_space: at('hub_encrypt_no_space'),
+  hub_data_needs_recovery_key: at(
+    'hub_data_needs_recovery_key',
+    'The hub’s data is locked: enter your recovery key',
+  ),
+  hub_data_key_invalid: at('hub_data_key_invalid', 'The key to the hub’s data is damaged'),
+
   // What a hub needs on this PC (the hub checklist and the Setup check).
   ollama_not_running: at('ollama_not_running'),
   model_missing: at('model_missing'),
