@@ -1,11 +1,12 @@
 import type { LocalDate } from '@avchetan/shared';
-import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import { activities, entities, entityMentions, rawLogs, tasks } from '../../schema/sqlite/tables';
 import type { ClientDb } from '../database';
 import type { DataScope } from '../privacy';
 import { type Entity, PROMISE_ROLES } from '../repos/entities';
 import type { Task } from '../repos/tasks';
 import { isOpenTask, taskState } from '../repos/tasks';
+import { organizedBefore } from '../shortcut-entries';
 import { live } from '../synced';
 import { liveLogs } from './facts';
 import { type EntitySummary, summarize } from './summary';
@@ -247,7 +248,7 @@ export async function entriesToRecheckForPromises(
       and(
         live(rawLogs),
         eq(rawLogs.status, 'processed'),
-        or(isNull(rawLogs.extractionVersion), lt(rawLogs.extractionVersion, options.version)),
+        organizedBefore(options.version),
         or(
           inArray(rawLogs.id, mentionedOf('raw_log')),
           inArray(rawLogs.id, viaActivities),

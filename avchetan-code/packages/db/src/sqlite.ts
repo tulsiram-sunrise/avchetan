@@ -215,6 +215,7 @@ export {
   type Setting,
   type SettingGroup,
 } from './client/settings';
+export { SHORTCUT_MODEL_PREFIX } from './client/shortcut-entries';
 export { type ClientStore, type OpenClientStoreOptions, openClientStore } from './client/store';
 export {
   getById,

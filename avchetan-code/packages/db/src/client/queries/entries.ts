@@ -1,17 +1,4 @@
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  like,
-  lt,
-  or,
-  sql,
-} from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, like, lt, or, sql } from 'drizzle-orm';
 import type { RawLogStatus } from '../../schema/enums';
 import {
   activities,
@@ -27,6 +14,7 @@ import type { Activity } from '../repos/activities';
 import { PROMISE_ROLES, type PromiseRole } from '../repos/entities';
 import type { RawLog } from '../repos/raw-logs';
 import type { Task } from '../repos/tasks';
+import { mayTeach, organizedBefore } from '../shortcut-entries';
 import { live } from '../synced';
 import { notSystem } from './helpers';
 
@@ -152,7 +140,7 @@ export async function correctedEntries(
       and(
         live(rawLogs),
         eq(rawLogs.status, 'processed'),
-        isNull(rawLogs.exampleForgottenAt),
+        mayTeach(),
         inArray(rawLogs.id, [...latest.keys()]),
         options.includePrivate ? undefined : eq(rawLogs.privacy, 'normal'),
       ),
@@ -331,7 +319,7 @@ export async function olderEntriesMentioning(
       and(
         live(rawLogs),
         eq(rawLogs.status, 'processed'),
-        or(isNull(rawLogs.extractionVersion), lt(rawLogs.extractionVersion, options.version)),
+        organizedBefore(options.version),
         or(...options.words.map((word) => like(sql`lower(${rawLogs.content})`, `%${word}%`))),
       ),
     );

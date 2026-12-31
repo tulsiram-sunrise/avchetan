@@ -59,7 +59,7 @@ The verbatim capture. Content is immutable after insert.
 | `next_attempt_at` | UTC ISO, nullable | Backoff: earliest time the next attempt may run |
 | `processed_by` | text, nullable | Device ID or `server` |
 | `processed_at` | UTC ISO, nullable | |
-| `extraction_model` | text, nullable | `provider:model` used |
+| `extraction_model` | text, nullable | `provider:model` used, or `shortcut:<recipe id>` when a [capture shortcut](../product/teach-avchetan.md#2-capture-shortcuts) filled the entry in |
 | `extraction_version` | int, nullable | Prompt/schema version used (re-extraction on upgrade is possible) |
 | `last_error` | text, nullable | Short error code + message (no content) |
 | `example_forgotten_at` | UTC ISO, nullable | The user chose **Forget** for this entry as a correction example ([ADR-0027](../decisions/0027-corrections-from-synced-edits.md)) |

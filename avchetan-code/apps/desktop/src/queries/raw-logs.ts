@@ -40,12 +40,15 @@ export function useCaptureMutation() {
       window,
       clipboard,
       spoken,
+      plain,
     }: {
       text: string;
       window: DockWindow | null;
       clipboard: DockClipboard | null;
       spoken: boolean;
-    }) => services.capture.capture(text, window, clipboard, spoken),
+      /** Not as a shortcut, whatever the text is. */
+      plain: boolean;
+    }) => services.capture.capture(text, window, clipboard, spoken, plain),
     // The row is committed by now: nothing here may fail the mutation or delay the input.
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: rawLogKeys.all });

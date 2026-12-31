@@ -17,6 +17,7 @@ A correction is an **entry where you changed what the model made from it**:
 | Deleted an activity or task the model made | "this is **not** an activity/task" (a negative example) |
 | Added a promise by hand (**Person…**) or removed one (**Not a promise**) | the task carries `(for: Priya)` or `(waiting on: Farhan)`, or a `not a promise:` line (since `extraction.v5`, feature audit bug 8) |
 
+- **An entry from a [capture shortcut](teach-avchetan.md#2-capture-shortcuts) never is one:** no model made its activity.
 - **Moving a task is not a correction.** Changing only a due date (the brief's **Move to tomorrow**, or a new date in the editor) doesn't mark the task user-edited or record a correction, so its entry is never an example and isn't listed. The cost: **Organize again** on that entry sets the date again from what the entry says. Examples also show tasks without due dates. (Decided 2026-11-06/07 while trying the build: moved tasks filled the list and taught nothing.)
 - Only items the model made (`origin = 'extraction'`) count. Your own items and system rows (the daily brief) never do.
 - Deleting the **whole entry**, or editing its text (which replaces the entry), removes it as an example.

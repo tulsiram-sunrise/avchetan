@@ -1,6 +1,6 @@
 {
   "apps/desktop/scripts/seed-demo.ts": [28],
-  "apps/desktop/src/dock/capture-input.tsx": [40, 33, 26],
+  "apps/desktop/src/dock/capture-input.tsx": [40, 26, 23],
   "apps/desktop/src/main-window/ai-models-form.tsx": [37],
   "apps/desktop/src/main-window/collection-page.tsx": [21],
   "apps/desktop/src/main-window/daily-brief.tsx": [25],

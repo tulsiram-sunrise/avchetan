@@ -1,4 +1,4 @@
-import { entityTags } from '@avchetan/db/sqlite';
+import { entityTags, seedCategoryId } from '@avchetan/db/sqlite';
 import { openTestStore } from '@avchetan/db/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { createCaptureService } from './capture';
@@ -29,6 +29,29 @@ describe('capture service', () => {
     const rawLog = await service.capture('आज gym गया', null, null, true);
 
     expect(rawLog).toMatchObject({ source: 'desktop_voice', content: 'आज gym गया' });
+  });
+
+  it('saves a shortcut organized, or as a normal entry when asked', async () => {
+    const { store } = await openTestStore();
+    const body = {
+      title: 'Workout',
+      categoryId: seedCategoryId('health'),
+      projectId: null,
+      tagPaths: [],
+      metrics: { duration_min: 60 },
+      numberMetric: 'duration_min',
+    };
+    await store.write((tx) =>
+      store.repos.recipes.save(tx, { kind: 'shortcut', name: 'gym', body }),
+    );
+    const service = createCaptureService({ store, timeZone: () => 'UTC' });
+
+    expect((await service.capture('gym 45')).status).toBe('processed');
+    expect((await service.capture('gym 45', null, null, false, true)).status).toBe('pending_llm');
+    // Dictated: a stray word there is more likely.
+    expect((await service.capture('gym', null, null, true)).status).toBe('pending_llm');
+    const copied = { kind: 'attached', text: 'made up', cut: false } as const;
+    expect((await service.capture('gym', null, copied)).status).toBe('pending_llm');
   });
 
   it('returns while organizing and sync are still running', async () => {

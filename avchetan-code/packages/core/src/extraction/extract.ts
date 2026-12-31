@@ -16,6 +16,7 @@ import {
   loadOpenChores,
 } from './input';
 import { type LlmMayCreate, normalizeExtraction } from './normalize';
+import { emptyPlan } from './plan';
 import { type ExtractionResult, extractionResultSchema } from './schema';
 
 export const EXTRACTION_PROMPT_VERSION = prompt.version;
@@ -36,20 +37,6 @@ function modelsAllowedFor(rawLog: RawLog, models: readonly ModelConfig[]): reado
   if (rawLog.privacy === 'normal') return models;
   return models.filter((model) => PROVIDER_ADAPTERS[model.provider].local);
 }
-
-const emptyPlan = (rawLog: RawLog): ExtractionPlan => ({
-  rawLogId: rawLog.id,
-  status: 'skipped',
-  model: null,
-  version: null,
-  activities: [],
-  tasks: [],
-  logTagPaths: [],
-  entities: [],
-  newCategory: null,
-  categorySuggestion: null,
-  choreTicks: [],
-});
 
 /** The model call for one log. The eval uses this directly, to see the raw answer. */
 export function extractionRequest(
@@ -75,7 +62,7 @@ export async function extractRawLog(
   llm: LlmDeps,
 ): Promise<ExtractionPlan> {
   const allowed = modelsAllowedFor(rawLog, models);
-  if (rawLog.privacy !== 'normal' && allowed.length === 0) return emptyPlan(rawLog);
+  if (rawLog.privacy !== 'normal' && allowed.length === 0) return emptyPlan(rawLog.id);
 
   const { output, provider, model } = await generateStructured(
     extractionRequest(rawLog, allowed, vocabulary, chores),
