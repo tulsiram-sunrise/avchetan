@@ -27,7 +27,7 @@ Hono (`@hono/node-server`), Drizzle (`node-postgres` or `pglite` driver, same `p
 | `POST /v2/ask` | `{ question, timeZone }`: runs the apps' Ask on the server device's copy with the hub's model ([ADR-0022](../decisions/0022-hub-answers-on-its-device.md)); streams `text`, then `done` with cited raw log IDs, or `error` (text/event-stream). 503 `ask_unavailable` without `ANALYSIS_PROVIDER`. Used by devices with `analysis.mode = hub` |
 | `POST /v2/command` | `{ input, examples }`: reads what the user typed after `/` as one of the app's commands with the hub's answers model and returns `{ command, text }` (`command` null for none; the device checks it against its own list). Gets only the typed words and the device's earlier confirmed readings, never entries. 503 `command_unavailable` without `ANALYSIS_PROVIDER`; an older hub answers 404, which devices show as `hub_outdated`. Used by desktops with `analysis.mode = hub` |
 | `POST /v2/teach` | `{ input }` (up to 500 characters): turns a wish into a [recipe](../product/teach-avchetan.md#3-teaching-pc) with the hub's answers model and returns it for the device to check; the hub saves nothing. Gets only the typed words: the device matches category, project and page names itself. 503 `teach_needs_model` without `ANALYSIS_PROVIDER`; an older hub answers 404 (`hub_outdated`). Used by desktops with `analysis.mode = hub` |
-| `POST /v2/pairing` | `{ serverId, urls }` for the pairing QR code ([deployment-modes](deployment-modes.md#pairing-no-typing-of-tokens)) |
+| `POST /v2/pairing` | `{ serverId, urls, recoveryRecipient, dataEpoch }` for the pairing QR code, the recovery key, and to confirm a new data epoch ([deployment-modes](deployment-modes.md#pairing-no-typing-of-tokens)) |
 | `POST /v2/status` | For the settings screen: `serverId`, version, profile, server time, each device not removed with its last-seen time, when it paired (`createdAt`) and whether it has a key (`paired`), and raw logs still waiting for extraction or failed. A server whose own device organizes also sends `logs.waitingLong` (ordinary entries waiting an hour past the grace period) and `serverDevice` (that device's last sync error and when it last synced), which the Setup check turns into a warning. The fallback queue, embedding backlog and last job runs join with their workers (steps 3–4); clients ignore fields they don't know |
 
 The device, sent-at time and request ID travel in headers bound to the sealed body ([ADR-0035](../decisions/0035-protocol-2-encrypted-envelope.md)). `/v1` answers `426`. Error format per [conventions/api.md](../conventions/api.md), inside the sealed reply.
@@ -56,7 +56,7 @@ SERVER_PROFILE=cloud|hub   (reported in /v2/status; nothing else depends on it)
 SYNC_TOKEN (from v0.6.0 the setup secret), SYNC_TOKEN_FILE, HUB_SECRET_KEY (the hub's X25519 key, ADR-0035) | HUB_SECRET_KEY_FILE (made on the first start when HUB_SECRET_KEY is unset, owner-only; /secrets in Docker),
 HUB_DATA_KEY (from v0.11.1: the key of the hub's encrypted files, ADR-0045) | HUB_DATA_KEY_FILE (where the hub keeps one it made; outside PGLITE_DATA_DIR; /secrets in Docker). `node server.mjs unlock` puts a lost key back with the recovery key. Neither set: the hub's folder stays readable
 PORT=8787, BIND_HOST=0.0.0.0, LOG_LEVEL=info, PAIRING_URLS (comma-separated addresses for the pairing QR, when the server can't see its own)
-BACKUPS_ENABLED (default: on with PGlite, off with Postgres), BACKUP_DIR=./pglite-backups  (daily encrypted backups, the newest 7 kept)
+BACKUPS_ENABLED (default: on with PGlite, off with Postgres), BACKUP_DIR=./pglite-backups  (daily encrypted backups, the newest 7 kept, and who was removed: hub-access-<server ID>.json, ADR-0045). With PGlite, BACKUP_DIR, SERVER_DEVICE_FILE and every key or token file must be outside PGLITE_DATA_DIR
 EXTRACTION_PROVIDER, EXTRACTION_MODEL, ANALYSIS_PROVIDER (hub answers questions), ANALYSIS_MODEL,
 EMBEDDING_PROVIDER, EMBEDDING_MODEL   (no EMBEDDING_DIMS: each row records its length; see retrieval.md)
 <PROVIDER>_API_KEY …, OLLAMA_BASE_URL (optional)
@@ -83,7 +83,7 @@ apps/server/src/
   fallback/           server-device.ts, left-waiting.ts, device-copy.ts (its copy: memory, file or encrypted), sealed-copy.ts, node-sqlite.ts
   ask/ brief/ commands/   the hub's answers, daily brief and command reading, on the server device
   embeddings/         embedder.ts (worker), jobs.ts, search.ts
-  backups/            snapshots.ts, pg-dump.ts, restore.ts
+  backups/            snapshots.ts, pg-dump.ts, restore.ts, hub-access.ts
   db/                 client.ts (uses @avchetan/db/pg), startup-hint.ts
   hub-input.ts        commands the desktop sends on stdin (ADR-0024)
 ```

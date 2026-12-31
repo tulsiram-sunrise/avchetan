@@ -134,7 +134,8 @@ jobs:
           $COMPOSE up -d --build
 
       # A new server has no recovery key yet, so its backup must wait (never a plain copy). The
-      # image's pg_dump must still dump this Postgres, and the server must be able to write /backups.
+      # image's pg_dump must still dump this Postgres, and the server must be able to write /backups:
+      # its note of who was removed (backups/hub-access.ts) is all that is there.
       - name: Health through Caddy over HTTPS, and backups ready
         run: |
           for i in $(seq 1 60); do
@@ -144,7 +145,8 @@ jobs:
                 set -e
                 pg_dump --no-owner "$DATABASE_URL" | gzip | wc -c
                 test -w /backups
-                test -z "$(ls -A /backups)"
+                ls /backups/hub-access-*.json
+                test -z "$(ls -A /backups | grep -v "^hub-access-")"
               ' && exit 0
               break
             fi

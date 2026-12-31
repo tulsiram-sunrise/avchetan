@@ -39,6 +39,7 @@ export function pairingRoutes({
           serverId: identity.serverId,
           urls: pairing?.urls() ?? [],
           recoveryRecipient: await loadRecoveryRecipient(db, identity.serverId),
+          dataEpoch: identity.dataEpoch,
         };
         return c.json(body);
       })
@@ -50,6 +51,7 @@ export function pairingRoutes({
         const { recipient } = readBody(c, recoveryRecipientRequestSchema);
         const set = await setRecoveryRecipient(db, identity.serverId, recipient);
         await deps.onRecoveryKey?.(set);
+        await deps.onAccessChanged?.();
         return c.json({ recipient: set });
       })
       // A new recovery key (ADR-0037): a paired PC lists who needs a copy, then sends the copies;
@@ -62,6 +64,7 @@ export function pairingRoutes({
         const at = { db, serverId: identity.serverId, now: clock.now() };
         const replaced = await replaceRecoveryKey(at, c.get('deviceId'), request);
         await deps.onRecoveryKey?.(replaced.recipient);
+        await deps.onAccessChanged?.();
         return c.json(replaced);
       })
       .post('/recovery-key/copy', async (c) =>
@@ -86,6 +89,7 @@ export function pairingRoutes({
           },
           { credential, deviceId: c.get('deviceId'), publicKey, ...device },
         );
+        await deps.onAccessChanged?.();
         return c.json(paired);
       })
   );

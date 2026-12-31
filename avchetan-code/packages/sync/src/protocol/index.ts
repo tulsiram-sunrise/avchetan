@@ -289,6 +289,8 @@ export const pairingResponseSchema = z.object({
   urls: z.array(z.string()),
   /** The recovery key's public half, once a device has set it (ADR-0036). */
   recoveryRecipient: recoveryRecipientSchema.nullable().default(null),
+  /** As in health, but sealed: a device checks a new epoch here first. None before v0.11.1. */
+  dataEpoch: z.uuid().optional(),
 });
 export type PairingResponse = z.infer<typeof pairingResponseSchema>;
 

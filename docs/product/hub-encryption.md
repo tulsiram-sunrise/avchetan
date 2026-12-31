@@ -1,6 +1,6 @@
 # The hub's data encrypted (v0.11.1)
 
-**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)). Steps 1 to 5 are built (2027-01-01): a hub on a PC or in Docker encrypts its data and its working copy. The security review (step 6) is next. Closes the gap left in [v0.6.0](security-v0.6.0.md#13-the-pcs-database-encrypted). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted). Architecture: [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md).
+**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)). Steps 1 to 6 are built (2027-01-01): a hub on a PC or in Docker encrypts its data and its working copy, and the security review's findings are fixed or listed. The guide (step 7) is next. Closes the gap left in [v0.6.0](security-v0.6.0.md#13-the-pcs-database-encrypted). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted). Architecture: [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md).
 
 ## Why
 
@@ -89,7 +89,7 @@ One PR per step, merged before the next.
 | 3 ✅ | The PC: Credential Manager, progress, the errors, restore, import, old restore folders |
 | 4 ✅ | The working copy, measured |
 | 5 ✅ | Docker: the key, the recovery command, the image test in CI |
-| 6 | The security review and its fixes |
+| 6 ✅ | The security review and its fixes |
 | 7 | The guide: Home Hub, backup and restore, privacy, updating, troubleshooting |
 | 8 | Test build, tried on a copy of a real hub folder, release v0.11.1 |
 
@@ -113,6 +113,18 @@ Step 1 decides whether the release goes ahead as planned. If the power-cut tests
 So for a hub with a model, step 3's slower start is made up for: loading the copy into memory is quicker than checking the file was. A save holds another 81 MB for a moment. None of 100 entries searched for was left readable, while the hub ran or after.
 
 **Step 5's result (2027-01-01).** `test:image` runs the image with the Home Hub's Compose file, here and in CI: a PC pairs and makes a recovery key, a restart encrypts the data, a search of the volumes finds no entry, the key file is deleted, another recovery key is refused, the right one unlocks the hub, and a second PC gets every entry. In Docker the switch needs a restart after the recovery key is made; the log says so. **A hub run from the source** stays readable unless `HUB_DATA_KEY_FILE` is set, since its key would lie beside its data.
+
+**Step 6's result (2027-01-01).** Nothing critical or high. One medium and four low findings:
+
+| | Finding | Now |
+|---|---|---|
+| Medium | Restoring a snapshot let a removed device back in and brought back the old recovery key | Fixed: the hub remembers both beside its backups ([ADR-0045](../decisions/0045-encrypted-hub-data-folder.md#consequences)) |
+| Low | Someone on the network could change the data epoch in the open health answer and make devices send everything again, over and over | Fixed: a new epoch is confirmed in a sealed answer ([ADR-0025](../decisions/0025-server-data-epoch.md)) |
+| Low | Moving hub data in that failed half-way left a copy, readable if the source was | Fixed: deleted at once, or at the app's next start |
+| Low | Encrypting clears the data folder, so backups, the hub's key file or its token file kept inside it were deleted | Fixed: the hub refuses to start with those settings and names the one to move |
+| Low | A data folder put in place of the hub's own is accepted, and its key replaces the stored one | Open: [Q34](../open-questions.md) |
+
+The rest was found sound: taught recipes (a recipe can only do its listed steps, whoever wrote it), themes and preferences, app icons and window titles, Bluetooth and mDNS discovery, the update check, the purge, log messages, and the apps' permissions.
 
 ## Done when
 

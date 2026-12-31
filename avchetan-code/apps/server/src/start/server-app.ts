@@ -32,6 +32,7 @@ type ServerAppDeps = {
   /** Filled in once the app is up (start/workers.ts); until then the routes say so. */
   workers: Workers;
   onRecoveryKey: AppDeps['onRecoveryKey'];
+  onAccessChanged: AppDeps['onAccessChanged'];
 };
 
 const starting = (code: string) => new ApiError(503, code, 'The server is still starting');
@@ -42,6 +43,7 @@ export function createServerApp(deps: ServerAppDeps) {
   const { analysis, organizing, search, checked, llm } = models;
   return createApp({
     onRecoveryKey: deps.onRecoveryKey,
+    onAccessChanged: deps.onAccessChanged,
     clientAddress: socketAddress,
     db,
     identity,

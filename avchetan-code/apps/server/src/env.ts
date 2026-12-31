@@ -17,6 +17,38 @@ function isInside(path: string, folder: string): boolean {
   return between === '' || (!between.startsWith('..') && !isAbsolute(between));
 }
 
+/** What must stay out of the hub's data folder, and why. A setting that isn't used is left out. */
+const OUTSIDE_DATA_DIR = {
+  SERVER_DEVICE_FILE: 'which a restore needs empty',
+  HUB_DATA_KEY_FILE: 'a copy of that folder must not hold its key',
+  HUB_SECRET_KEY_FILE: 'encrypting the hub’s data clears that folder',
+  SYNC_TOKEN_FILE: 'encrypting the hub’s data clears that folder',
+  BACKUP_DIR: 'encrypting the hub’s data clears that folder',
+} as const;
+
+function checkOutsideDataDir(
+  env: {
+    [name in keyof typeof OUTSIDE_DATA_DIR | 'HUB_SECRET_KEY' | 'SYNC_TOKEN']?: string | undefined;
+  } & { DB_DRIVER: DatabaseConfig['driver']; PGLITE_DATA_DIR: string },
+  ctx: z.RefinementCtx,
+): void {
+  if (env.DB_DRIVER !== 'pglite') return;
+  const used = {
+    ...env,
+    ...(env.HUB_SECRET_KEY ? { HUB_SECRET_KEY_FILE: undefined } : {}),
+    ...(env.SYNC_TOKEN ? { SYNC_TOKEN_FILE: undefined } : {}),
+  };
+  for (const name of Object.keys(OUTSIDE_DATA_DIR) as (keyof typeof OUTSIDE_DATA_DIR)[]) {
+    const path = used[name];
+    if (!path || !isInside(path, env.PGLITE_DATA_DIR)) continue;
+    ctx.addIssue({
+      code: 'custom',
+      path: [name],
+      message: `${name} must be outside PGLITE_DATA_DIR: ${OUTSIDE_DATA_DIR[name]}`,
+    });
+  }
+}
+
 /** Which database the server opens: PGlite's folder, or Postgres at its address. */
 export type DatabaseConfig =
   | { driver: 'pglite'; dataDir: string }
@@ -134,21 +166,7 @@ const envSchema = z
     OPENAI_COMPATIBLE_BASE_URL: z.url().optional(),
     OPENAI_COMPATIBLE_API_KEY: z.string().min(1).optional(),
   })
-  .refine(
-    (env) => !env.SERVER_DEVICE_FILE || !isInside(env.SERVER_DEVICE_FILE, env.PGLITE_DATA_DIR),
-    {
-      path: ['SERVER_DEVICE_FILE'],
-      message: 'SERVER_DEVICE_FILE must be outside PGLITE_DATA_DIR, which a restore needs empty',
-    },
-  )
-  .refine(
-    (env) => !env.HUB_DATA_KEY_FILE || !isInside(env.HUB_DATA_KEY_FILE, env.PGLITE_DATA_DIR),
-    {
-      path: ['HUB_DATA_KEY_FILE'],
-      message:
-        'HUB_DATA_KEY_FILE must be outside PGLITE_DATA_DIR: a copy of that folder must not hold its key',
-    },
-  )
+  .superRefine(checkOutsideDataDir)
   .refine((env) => !env.EXTRACTION_PROVIDER || env.EXTRACTION_MODEL, {
     path: ['EXTRACTION_MODEL'],
     message: 'EXTRACTION_MODEL is required when EXTRACTION_PROVIDER is set',

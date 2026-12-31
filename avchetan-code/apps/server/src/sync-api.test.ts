@@ -615,6 +615,7 @@ describe('pairing (security spec §2)', () => {
       serverId: identity.serverId,
       urls: ['http://192.168.1.5:8787'],
       recoveryRecipient: null,
+      dataEpoch: identity.dataEpoch,
     });
   });
 
