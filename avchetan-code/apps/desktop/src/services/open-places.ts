@@ -13,6 +13,7 @@ export const TAB_ALIASES: Record<string, SettingsTab> = {
   sync: 'hub',
   shortcut: 'capture',
   commands: 'capture',
+  taught: 'capture',
   models: 'ai',
 };
 

@@ -2,6 +2,8 @@
 
 Type `/` in the capture box on Windows to do something instead of logging it (the phone has `/done`, `/undo`, `/open` and the short commands for pages: see [On the phone](#on-the-phone)). The label above the box changes from **Capture** to **Command**, and a line under the box always says what **Enter** will do. Nothing happens until you press Enter.
 
+You can also make [your own commands and shortcuts](teach-avchetan.md).
+
 ## The commands
 
 | Type | What happens |

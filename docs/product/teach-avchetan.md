@@ -97,6 +97,7 @@ A shortcut holds the values of one activity: title, category, metrics from the [
 **Settings → Capture box → Taught** on the PC, and **More → Settings → Taught** on the phone: each recipe with its kind, what it does in one line, and a switch.
 
 - **PC:** teach, edit, turn off, delete (with Undo).
+- A row that can't run says why and what to do: a name Avchetan now uses itself, or a shortcut whose category or project was archived or deleted.
 - **Phone:** runs everything; turn off and delete only (decided 2026-12-29: the PC teaches, the phone runs).
 - A recipe from a newer version with a step this device doesn't know is listed as *Update Avchetan to use this* and never runs in part.
 - Taught commands join the `/` suggestions on both apps, marked *yours*.
@@ -118,7 +119,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 | 1 | The `recipes` table in both dialects, the recipe schema, repository and write actions, sync tests ✅ 2026-12-31 |
 | 2 | Running commands: all steps, the preview, the second Enter, one Undo; on the PC ✅ 2026-12-31 |
 | 3 | Capture shortcuts on the PC ✅ 2026-12-31 |
-| 4 | Taught in the PC's Settings: the list and the form by hand |
+| 4 | Taught in the PC's Settings: the list and the form by hand ✅ 2026-12-31 |
 | 5 | Teaching with the AI: the prompt, `/teach`, `POST /v2/teach`, the live test with a free model |
 | 6 | The phone: running both kinds, the list |
 | 7 | The guide (a new page), privacy, troubleshooting; a review |

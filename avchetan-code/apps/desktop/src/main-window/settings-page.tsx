@@ -5,12 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { HelpLink } from '../help-link';
 import { emitAppEvent } from '../native/events';
 import { useBriefSettings, useSaveBriefSettings } from '../queries/brief';
-import {
-  useSetSubmitKey,
-  useSetTimeZone,
-  useSubmitKey,
-  useTimeZoneChoice,
-} from '../queries/settings';
+import { useSetTimeZone, useTimeZoneChoice } from '../queries/settings';
 import { AUTOSTART_AVAILABLE } from '../services/autostart';
 import { changeHotkey } from '../services/hotkey';
 import {
@@ -19,7 +14,6 @@ import {
   type SettingsTab,
   saveSettingsTab,
 } from '../services/settings-tabs';
-import type { SubmitKey } from '../services/submit-key';
 import { useServices } from '../services-context';
 import { useAppEvent } from '../use-app-event';
 import { AboutSetting } from './about-setting';
@@ -35,7 +29,9 @@ import { PrivateTagsSetting } from './private-tags-setting';
 import { RemindersSetting } from './reminders-setting';
 import { ScreenTimeSetting } from './screen-time-setting';
 import { SeeThroughSetting } from './see-through-setting';
+import { SubmitKeySetting } from './submit-key-setting';
 import { SyncSetting } from './sync-setting';
+import { TaughtSetting } from './taught-setting';
 import { QuietButton } from './ui';
 import { UsageSetting } from './usage-setting';
 import { VoiceSetting } from './voice-setting';
@@ -66,6 +62,7 @@ function TabContent({ tab }: { tab: SettingsTab }) {
           <ShortcutSetting />
           <SubmitKeySetting />
           <SeeThroughSetting />
+          <TaughtSetting />
           <CommandsSetting />
           <WindowContextSetting />
           <ClipboardSnapSetting />
@@ -167,41 +164,6 @@ export function SettingsPage() {
         <TabContent tab={tab} />
       </div>
     </div>
-  );
-}
-
-const SUBMIT_KEY_OPTIONS: { value: SubmitKey; label: string }[] = [
-  { value: 'enter', label: 'Enter saves, Shift+Enter starts a new line' },
-  { value: 'shift_enter', label: 'Shift+Enter saves, Enter starts a new line' },
-];
-
-function SubmitKeySetting() {
-  const current = useSubmitKey();
-  const change = useSetSubmitKey();
-  const selected = change.isPending ? change.variables : current.data;
-
-  return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="pb-2 font-medium">Saving an entry</legend>
-      {SUBMIT_KEY_OPTIONS.map((option) => (
-        <label key={option.value} className="flex items-center gap-2 text-sm">
-          <input
-            type="radio"
-            name="submit-key"
-            value={option.value}
-            checked={selected === option.value}
-            disabled={!current.isSuccess}
-            onChange={() => change.mutate(option.value)}
-          />
-          {option.label}
-        </label>
-      ))}
-      {change.isError ? (
-        <p role="alert" className="text-sm text-danger">
-          Couldn't save this setting. Try again. <HelpLink code={toAppError(change.error).code} />
-        </p>
-      ) : null}
-    </fieldset>
   );
 }
 

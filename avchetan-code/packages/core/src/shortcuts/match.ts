@@ -1,5 +1,5 @@
 import { normalizeMetrics } from '@avchetan/db';
-import type { Category, ClientStore, Project } from '@avchetan/db/sqlite';
+import type { Category, ClientStore, Project, Recipe } from '@avchetan/db/sqlite';
 import { readRecipe, recipeNameKey, type ShortcutBody } from '@avchetan/shared';
 import { metricsText } from '../normalize/metrics-display';
 
@@ -26,10 +26,30 @@ export function readShortcutText(text: string): { name: string; number: number |
   return { name: recipeNameKey(match[1]), number: match[2] ? Number(match[2]) : null };
 }
 
-/**
- * The shortcuts that can run now. One that is off, from a newer version, or whose category or
- * project was archived or deleted is left out, so its word is a normal entry.
- */
+/** What shortcuts point at: categories by the ID saved, followed through merges, and projects. */
+export async function loadShortcutParts(store: ClientStore, db: ClientStore['db']) {
+  const categories = await store.repos.categories.listResolved(db);
+  const projects = await store.repos.projects.listActive(db);
+  return { categories, projects };
+}
+type ShortcutParts = Awaited<ReturnType<typeof loadShortcutParts>>;
+
+/** Null for one from a newer version, or whose category or project was archived or deleted. */
+export function resolveShortcut(
+  row: Pick<Recipe, 'id' | 'name' | 'kind' | 'body'>,
+  { categories, projects }: ShortcutParts,
+): Shortcut | null {
+  const read = readRecipe(row.kind, row.body);
+  if (read?.kind !== 'shortcut') return null;
+  const { body } = read;
+  const category = categories.find(({ id }) => id === body.categoryId)?.resolved;
+  if (!category || category.archivedAt || category.deletedAt) return null;
+  const project = projects.find(({ id }) => id === body.projectId) ?? null;
+  if (body.projectId && !project) return null;
+  return { id: row.id, name: row.name, body, category, project };
+}
+
+/** The shortcuts that are on and can run; the word of any other is a normal entry. */
 export async function loadShortcuts(
   store: ClientStore,
   db: ClientStore['db'] = store.db,
@@ -38,20 +58,8 @@ export async function loadShortcuts(
     (recipe) => recipe.kind === 'shortcut' && recipe.enabled,
   );
   if (rows.length === 0) return [];
-  const [categories, projects] = [
-    await store.repos.categories.listResolved(db),
-    await store.repos.projects.listActive(db),
-  ];
-  return rows.flatMap((row) => {
-    const read = readRecipe(row.kind, row.body);
-    if (read?.kind !== 'shortcut') return [];
-    const { body } = read;
-    const category = categories.find(({ id }) => id === body.categoryId)?.resolved;
-    if (!category || category.archivedAt || category.deletedAt) return [];
-    const project = projects.find(({ id }) => id === body.projectId) ?? null;
-    if (body.projectId && !project) return [];
-    return [{ id: row.id, name: row.name, body, category, project }];
-  });
+  const parts = await loadShortcutParts(store, db);
+  return rows.flatMap((row) => resolveShortcut(row, parts) ?? []);
 }
 
 /** The shortcut the whole text is, if any. A number it has no use for makes a normal entry. */
