@@ -1,3 +1,4 @@
+import { loadTaught } from '@avchetan/core';
 import type { TaskGroup } from '@avchetan/db/sqlite';
 import { firstOfMonth, localDate, monthOf, startOfDay } from '@avchetan/shared';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
@@ -33,6 +34,15 @@ export function useRecipes() {
   return useQuery({
     queryKey: ['recipes', 'all'],
     queryFn: () => store.repos.recipes.list(store.db),
+  });
+}
+
+/** The same with what each does and whether it can run, for Settings. */
+export function useTaught(pageName: (page: string) => string) {
+  const { store } = useServices();
+  return useQuery({
+    queryKey: ['recipes', 'taught'],
+    queryFn: () => loadTaught(store, pageName),
   });
 }
 

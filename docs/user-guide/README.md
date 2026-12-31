@@ -34,6 +34,7 @@ Avchetan is a personal logger and planner. Type (or say) anything — a workout,
 - [The Android widget](capture-on-android.md#add-the-widget): a capture bar on your home screen, and [the Screen time widget](screen-time.md#the-screen-time-widget)
 - [Teach Avchetan with your fixes](corrections.md): how your fixes become examples for the AI, and how to forget them
 - [Commands in the capture box](commands.md): `/done`, `/brief`, `/sync`, `/undo`, `/settings`, `/lock`, `/unlock`, and what the AI learns from your phrasing; `/done` and `/undo` on the phone too
+- [Teach Avchetan](teach-avchetan.md): your own commands (`/leaving` does several things at once) and shortcuts (`gym 45` logs a workout), with no AI
 - [Setup check](troubleshooting.md#setup-check): tests your setup and says what to fix
 - [Use your phone away from home (Tailscale)](remote-access-tailscale.md)
 - [Back up and restore](backup-and-restore.md)

@@ -6,8 +6,9 @@ import { runWrite } from '../../writes/actions';
 import { type CommandPlan, quote, type SharedCommandDeps, syncMessage } from '../handlers';
 import { matchOpenTask } from '../match';
 import { type OpenDeps, planOpen } from '../open';
-import { dueDate, dueWords } from './days';
-import { type ShownList, showList, showTitle } from './show';
+import { dueDate } from './days';
+import { stepText } from './describe';
+import { type ShownList, showList } from './show';
 
 /** What taught commands need besides the built-in ones' (docs/product/teach-avchetan.md §1). */
 export type TaughtDeps = SharedCommandDeps & {
@@ -53,7 +54,7 @@ const staying = (text: string, message: () => Promise<string>): PreparedStep => 
 
 function logStep(deps: TaughtDeps, text: string): PreparedStep {
   const { store, textSource } = deps.write;
-  return ready(`Log ${quote(text)}`, true, async () => {
+  return ready(stepText({ do: 'log', text }), true, async () => {
     const input = buildCaptureInput(text, { source: textSource, capturedTz: deps.timeZone() });
     const { id } = await store.write((tx) => store.repos.rawLogs.capture(tx, input));
     deps.captured();
@@ -71,7 +72,7 @@ function addTaskStep(
   step: Extract<RecipeStep, { do: 'add_task' }>,
 ): PreparedStep {
   const { title, due } = step;
-  return ready(`Add task ${quote(title)}${due ? `, due ${dueWords(due)}` : ''}`, true, async () => {
+  return ready(stepText(step), true, async () => {
     const { id } = await runWrite(deps.write, 'task.add', {
       title,
       dueDate: due ? dueDate(due, deps.today()) : null,
@@ -138,7 +139,7 @@ export function prepareStep(
     case 'show': {
       const shown =
         step.what === 'entries' && step.tag ? { ...step, tag: normalizeTagPath(step.tag) } : step;
-      return ready(`Show ${showTitle(shown).toLowerCase()}`, false, async () => ({
+      return ready(stepText(shown), false, async () => ({
         list: await showList(shown, {
           store: deps.write.store,
           today: deps.today(),
@@ -147,7 +148,7 @@ export function prepareStep(
       }));
     }
     case 'find':
-      return ready(`Search for “${step.words}”`, false, async () => {
+      return ready(stepText(step), false, async () => {
         await deps.openSearch(step.words);
         return { message: 'Opened Search' };
       });
@@ -155,12 +156,12 @@ export function prepareStep(
       return openStep(deps, step.page);
     case 'brief':
       return staying(
-        'Make today’s brief',
+        stepText(step),
         async () => BRIEF_MESSAGES[await deps.makeBrief(deps.today())],
       );
     case 'sync':
-      return staying('Sync now', async () => syncMessage(await deps.syncNow(), deps.words));
+      return staying(stepText(step), async () => syncMessage(await deps.syncNow(), deps.words));
     case 'lock':
-      return ready('Lock Avchetan', false, async () => ({ message: await deps.lockNow() }));
+      return ready(stepText(step), false, async () => ({ message: await deps.lockNow() }));
   }
 }

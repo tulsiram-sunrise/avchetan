@@ -186,6 +186,14 @@ export {
   LOCK_FREE_COMMANDS,
   opensPage,
 } from './commands/registry';
+export { STEP_CHOICES, stepText } from './commands/taught/describe';
+export {
+  type CommandCheck,
+  type CommandDraft,
+  checkCommand,
+  newShow,
+  newStep,
+} from './commands/taught/draft';
 export { findTaught, planTaught } from './commands/taught/plan';
 export { MAX_SHOWN, type ShownList } from './commands/taught/show';
 export type { TaughtDeps } from './commands/taught/steps';
@@ -495,12 +503,20 @@ export {
 } from './search/filters';
 export { captureEntry } from './shortcuts/capture';
 export {
+  checkShortcut,
+  type ShortcutDraft,
+  type ShortcutProblems,
+  shortcutDraft,
+  withRows,
+} from './shortcuts/draft';
+export {
   loadShortcuts,
   matchShortcut,
   type Shortcut,
   type ShortcutMatch,
   shortcutText,
 } from './shortcuts/match';
+export { loadTaught, type TaughtItem } from './shortcuts/taught-list';
 export { TASK_GROUP_TITLES } from './tasks/task-groups';
 export {
   checkForNewVersion,

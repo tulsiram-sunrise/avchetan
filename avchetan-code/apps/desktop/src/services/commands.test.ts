@@ -3,6 +3,7 @@ import {
   type CommandPlan,
   createUndoStack,
   parseCommand,
+  planOpen,
   rememberCapture,
 } from '@avchetan/core';
 import { type ClientStore, listOutbox, type Task } from '@avchetan/db/sqlite';
@@ -10,6 +11,7 @@ import { openTestStore } from '@avchetan/db/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { writeContext } from './actions';
 import { type CommandDeps, planCommand, settingsTabFor } from './commands';
+import { PC_PLACES } from './open-places';
 
 let store: ClientStore;
 let deps: CommandDeps;
@@ -318,5 +320,14 @@ describe('commands the user taught', () => {
 
   it('leaves other words to the AI', async () => {
     expect(await planTaughtText('/zzz now')).toMatchObject({ kind: 'ask_ai' });
+  });
+});
+
+describe('the open step’s pages', () => {
+  it('opens exactly the page picked in the form, by its ID', () => {
+    for (const { id, name } of PC_PLACES) {
+      const planned = planOpen({ platform: 'pc', places: PC_PLACES, open: vi.fn() }, id);
+      expect(planned).toMatchObject({ kind: 'run', label: `Open ${name}` });
+    }
   });
 });
