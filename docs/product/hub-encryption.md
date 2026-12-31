@@ -1,6 +1,6 @@
 # The hub's data encrypted (v0.11.1)
 
-**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)), not built yet. Closes the gap left in [v0.6.0](security-v0.6.0.md#13-the-pcs-database-encrypted). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted). Architecture: [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md).
+**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)). Step 1 is built (2027-01-01); the hub doesn't use it yet. Closes the gap left in [v0.6.0](security-v0.6.0.md#13-the-pcs-database-encrypted). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted). Architecture: [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md).
 
 ## Why
 
@@ -71,7 +71,7 @@ One PR per step, merged before the next.
 
 | Step | What |
 |---|---|
-| 1 | The encrypted file layer, with its tests: random reads, writes and truncations against a plain file; forced kills; writes cut short or lost, as in a power cut; nothing readable on disk |
+| 1 ✅ | The encrypted file layer, with its tests: random reads, writes and truncations against a plain file; forced kills; writes cut short or lost, as in a power cut; nothing readable on disk |
 | 2 | The key, its recovery copy and the conversion in the server, with a crash test at each point |
 | 3 | The PC: Credential Manager, progress, the errors, restore, import, old restore folders |
 | 4 | The working copy, measured |
@@ -81,6 +81,8 @@ One PR per step, merged before the next.
 | 8 | Test build, tried on a copy of a real hub folder, release v0.11.1 |
 
 Step 1 decides whether the release goes ahead as planned. If the power-cut tests lose confirmed data that plain PGlite keeps, the work stops there and the options come back to the user.
+
+**Step 1's result (2027-01-01): it goes ahead.** 212 simulated power cuts lost nothing. The same test showed that today's readable folder does lose confirmed changes, because PGlite doesn't wait for the disk; the encrypted one does ([measurements](../decisions/0045-encrypted-hub-data-folder.md#power-cuts-measured-2027-01-01)). What to do for hubs that aren't encrypted yet is [Q33](../open-questions.md).
 
 ## Done when
 

@@ -16,6 +16,7 @@
     "coverage": "vitest run --passWithNoTests --coverage --coverage.reporter=text-summary --coverage.include=src/**",
     "bench:sync": "tsx scripts/bench-sync.ts",
     "bench:ask": "tsx scripts/bench-ask.ts",
+    "power-cuts": "tsx scripts/power-cuts.ts",
     "bench:server-device": "node --expose-gc --import tsx scripts/bench-server-device.ts"
   },
   "dependencies": {
