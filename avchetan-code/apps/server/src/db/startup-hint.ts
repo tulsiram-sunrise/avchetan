@@ -1,3 +1,5 @@
+import { AppError } from '@avchetan/shared';
+
 const HELP = 'https://tulsiram-sunrise.github.io/avchetan/user-guide/troubleshooting';
 
 export type StartupHint = { code: string; fix: string; help: string };
@@ -46,6 +48,12 @@ export function databaseStartupHint(error: unknown): StartupHint | null {
     );
   }
   return null;
+}
+
+/** A setting (env var) the server can't use: which one, and what it must be. */
+export function settingsStartupHint(error: unknown): StartupHint | null {
+  if (!(error instanceof AppError) || error.code !== 'server_settings_invalid') return null;
+  return hint(error.code, error.message);
 }
 
 /** The same for a hub whose encrypted data doesn't open. */

@@ -345,7 +345,7 @@ To open an encrypted export, see [Open an encrypted export](backup-and-restore.m
 
 ## hub_crashed
 **"Couldn't start the hub."** The hub stopped five times in a row soon after starting. Open **Settings → Hub & sync → Home Hub on this PC → Recent hub log** and look at the last lines:
-- `database setup problem` or `startup failed`: the line names the cause.
+- `database setup problem`, `settings problem` or `startup failed`: the line names the cause.
 - Nothing useful: quit Avchetan from the tray, start it again, and turn on the hub. If it still fails, restore the hub's data from a backup ([Back up and restore](backup-and-restore.md)).
 
 ## hub_not_organizing
@@ -393,6 +393,10 @@ To open an encrypted export, see [Open an encrypted export](backup-and-restore.m
 - On a PC, the key is in Windows Credential Manager, under *hub:server:data-key*. Remove that entry and start the hub: Avchetan takes the key from the copy in the data folder, with your recovery key.
 - If you set `HUB_DATA_KEY` yourself, copy the whole value again, without spaces or line breaks.
 - If the hub keeps its key in a file (`HUB_DATA_KEY_FILE`), put that file back from a copy, or put it back with your recovery key: the command is [above](#hub_data_needs_recovery_key).
+
+## server_settings_invalid
+**"A setting of the hub or server isn't valid."** It shows as *settings problem* in the log of a hub in Docker, a hub run from the source, or a cloud server. The server doesn't start, because one of its settings can't be used. The line names the setting and says what it must be, never its value. Correct it where you set it (the `.env` file, `compose.yml` or your host's settings page) and start the server again.
+- **"… must be outside PGLITE_DATA_DIR"** (from v0.11.1): the hub's data folder may hold only the data, because the hub deletes everything else in it when it encrypts the data. Stop the hub, move your backups or key files to a folder beside the data folder, and set `BACKUP_DIR`, `HUB_SECRET_KEY_FILE`, `HUB_DATA_KEY_FILE` or `SYNC_TOKEN_FILE` to the new place. Move the files too, not only the setting: with a new `HUB_SECRET_KEY_FILE` that is empty, every device has to pair again.
 
 ## hub_old_data_delete_failed
 **"Couldn't delete that folder."** Another program, such as a backup or sync tool or a virus scanner, has one of its files open, or part of the folder is read-only. Close that program and click **Delete…** again. Or click **Open hub folder** and delete the folder whose name starts with `pglite-data-before-restore-` yourself. Never delete `pglite-data`: that is your hub's data.

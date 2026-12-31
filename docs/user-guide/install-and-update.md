@@ -55,6 +55,21 @@ To install a new version:
 
 Update every device that syncs together to the same version. Your version is shown in **Settings → General → About** on Windows and at the bottom of **More** and in **More → About** on Android (from v0.9.0, the last tab: **More**, **All** or **Library**).
 
+### Updating to v0.11.1
+
+Nothing needs pairing again. New: the hub [encrypts its data on the disk](backup-and-restore.md#your-hubs-data-is-encrypted), and on Android a box at the top of **More** [finds any page or setting](capture-on-android.md). Also, a device you removed now stays removed when you restore a hub backup.
+
+1. **Check that you have your recovery key saved** somewhere other than the hub's PC ([Your recovery key](backup-and-restore.md#your-recovery-key)). It is the way back into the hub's data if Windows is reinstalled.
+2. **The hub on a PC:** quit Avchetan and install the update as usual. At the first start the hub makes a backup and encrypts its data by itself, from a few seconds to a few minutes; **Settings → Hub & sync** shows *Encrypting your hub's data…*, then *Your hub's data on this PC is encrypted*. Your devices keep working and sync afterwards. It needs free space for a second copy of the data. If that is missing, or anything else goes wrong, the hub runs on its data as before and says what to do.
+3. **A hub in Docker:** in the folder you cloned, run `git pull`, then the same `docker compose … up -d --build` command you started the hub with. It encrypts its data at that start if one of your devices has a recovery key. Then copy its keys somewhere apart from the data, since they now include the key to it: `docker compose -f deploy/home-hub/compose.yml cp server:/secrets ./avchetan-hub-secrets`, and move that folder to a safe place, such as a USB drive.
+4. **A hub run from the source** stays unencrypted unless you [give its key a place](setup-home-hub.md#encrypt-a-hub-run-from-a-terminal). If you changed `BACKUP_DIR` or a key file's setting, it must not point inside the hub's data folder: the hub won't start until you move it ([server_settings_invalid](troubleshooting.md#server_settings_invalid)).
+5. **A cloud server:** pull the new image or deploy again. Its database isn't changed.
+6. **Then each device.** A device still on v0.11.0 keeps syncing as before.
+
+**Going back to v0.11.0:** a hub from before v0.11.1 doesn't start on encrypted data. If you must go back, install the old version and restore the backup the hub made just before it encrypted ([Restore](backup-and-restore.md#restore)). Your devices then send it everything they hold.
+
+If you kept data from before an earlier restore, it stays readable: delete it under **Settings → Hub & sync → Home Hub on this PC → Hub backups** once you don't need it.
+
 ### Updating to v0.11.0
 
 Nothing needs pairing again, and nothing changes until you teach something. New: [your own commands and shortcuts](teach-avchetan.md), taught on the PC and used on both. Also fixed: on a PC with no network at all, saving an entry waited for the network to come back. Update in this order:
@@ -133,7 +148,7 @@ v0.6.0 gives each device its own key, and everything a device and your hub send 
 
 ## Uninstall
 
-- **Windows:** **Settings → Apps → Installed apps**, find **Avchetan**, then **⋯ → Uninstall**. The uninstaller asks whether to delete the app's data as well. Leave that unticked to keep your entries for a later install. The keys Avchetan saved (this PC's sync key, its database key, your recovery key and any API keys) stay in Windows' Credential Manager under `app.avchetan`. Keep them while you keep the data: the database is encrypted, and without its key a later install asks for your [recovery key](backup-and-restore.md#this-pcs-database-is-encrypted). Remove them there only if you won't install Avchetan again.
+- **Windows:** **Settings → Apps → Installed apps**, find **Avchetan**, then **⋯ → Uninstall**. The uninstaller asks whether to delete the app's data as well. Leave that unticked to keep your entries for a later install. The keys Avchetan saved (this PC's sync key, its database key, the hub's keys, your recovery key and any API keys) stay in Windows' Credential Manager under `app.avchetan`. Keep them while you keep the data: the database is encrypted, and without its key a later install asks for your [recovery key](backup-and-restore.md#this-pcs-database-is-encrypted). Remove them there only if you won't install Avchetan again.
 - **Android:** press and hold the Avchetan icon, then **Uninstall**. This deletes everything the app stored on the phone. If the phone syncs with a hub or server, let it sync first. The entries come back when you install and pair again.
 
 The Home Hub's data on the PC is stored with the app's data, so deleting the app's data deletes the hub's copy of every device's entries. [Export or back up](backup-and-restore.md) first if you aren't sure.

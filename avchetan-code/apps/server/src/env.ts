@@ -1,6 +1,6 @@
 import { isAbsolute, relative, resolve } from 'node:path';
 import { LLM_PROVIDERS } from '@avchetan/core';
-import type { LogLevel } from '@avchetan/shared';
+import { type LogLevel, ValidationError } from '@avchetan/shared';
 import { SERVER_PROFILES } from '@avchetan/sync/protocol';
 import { z } from 'zod';
 
@@ -215,7 +215,14 @@ export type ServerEnv = z.infer<typeof envSchema>;
 /** Empty values count as unset, so `.env.example` can be copied as it is. */
 export function loadEnv(source: Record<string, string | undefined>): ServerEnv {
   const set = Object.entries(source).filter(([, value]) => value !== '');
-  return envSchema.parse(Object.fromEntries(set));
+  const parsed = envSchema.safeParse(Object.fromEntries(set));
+  if (parsed.success) return parsed.data;
+  // Zod's messages say what was expected, never the value, which can be a secret.
+  const problems = parsed.error.issues.map(({ path, message }) => {
+    const name = path.join('.');
+    return message.includes(name) ? message : `${name}: ${message}`;
+  });
+  throw new ValidationError('server_settings_invalid', problems.join('. '));
 }
 
 /** Where the key of the hub's own files is kept (src/hub-data/data-key.ts). */

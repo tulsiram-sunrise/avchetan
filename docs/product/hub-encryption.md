@@ -1,6 +1,6 @@
 # The hub's data encrypted (v0.11.1)
 
-**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)). Steps 1 to 6 are built (2027-01-01): a hub on a PC or in Docker encrypts its data and its working copy, and the security review's findings are fixed or listed. The guide (step 7) is next. Closes the gap left in [v0.6.0](security-v0.6.0.md#13-the-pcs-database-encrypted). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted). Architecture: [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md).
+**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)). Steps 1 to 7 are built (2027-01-01): a hub on a PC or in Docker encrypts its data and its working copy, and the security review's findings are fixed or listed. The test build (step 8) is next. Closes the gap left in [v0.6.0](security-v0.6.0.md#13-the-pcs-database-encrypted). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted). Architecture: [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md).
 
 ## Why
 
@@ -90,7 +90,7 @@ One PR per step, merged before the next.
 | 4 ✅ | The working copy, measured |
 | 5 ✅ | Docker: the key, the recovery command, the image test in CI |
 | 6 ✅ | The security review and its fixes |
-| 7 | The guide: Home Hub, backup and restore, privacy, updating, troubleshooting |
+| 7 ✅ | The guide: Home Hub, backup and restore, privacy, updating, troubleshooting |
 | 8 | Test build, tried on a copy of a real hub folder, release v0.11.1 |
 
 Step 1 decides whether the release goes ahead as planned. If the power-cut tests lose confirmed data that plain PGlite keeps, the work stops there and the options come back to the user.

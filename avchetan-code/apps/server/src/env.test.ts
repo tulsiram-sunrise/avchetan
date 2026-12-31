@@ -57,6 +57,13 @@ describe('loadEnv', () => {
     },
   );
 
+  it('says which setting is wrong, and never its value', () => {
+    const wrong = () => loadEnv({ ...hub, PORT: '99999999', HUB_SECRET_KEY: 'too-short-secret' });
+    expect(wrong).toThrow(expect.objectContaining({ code: 'server_settings_invalid' }));
+    expect(wrong).toThrow(/HUB_SECRET_KEY: Expected a key.*PORT: /);
+    expect(wrong).not.toThrow(/too-short-secret|99999999/);
+  });
+
   it('leaves alone a file setting that is not used', () => {
     const data = { ...hub, PGLITE_DATA_DIR: '/data', HUB_SECRET_KEY_FILE: '/data/key.txt' };
     expect(() => loadEnv({ ...data, HUB_SECRET_KEY: 'k'.repeat(43) })).not.toThrow();

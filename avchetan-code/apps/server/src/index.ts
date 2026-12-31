@@ -20,7 +20,7 @@ import {
   startServerBackups,
 } from './backups/snapshots';
 import { openPostgres, type ServerDatabase, type ServerDb } from './db/client';
-import { databaseStartupHint, hubDataStartupHint } from './db/startup-hint';
+import { databaseStartupHint, hubDataStartupHint, settingsStartupHint } from './db/startup-hint';
 import { loadRecoveryRecipient } from './device-keys';
 import { type DatabaseConfig, hubDataKeySource, loadEnv, type ServerEnv } from './env';
 import { hubDataLine } from './hub-data/data-state';
@@ -218,6 +218,8 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
+  const hint = settingsStartupHint(error);
+  if (hint) log.error('settings problem', hint);
   // The code only: a message can carry a connection string or a key.
   log.error('startup failed', errorFields(error));
   process.exit(1);
