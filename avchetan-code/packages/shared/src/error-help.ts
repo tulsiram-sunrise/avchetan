@@ -196,6 +196,8 @@ export const ERROR_HELP = {
   ),
   hub_data_key_invalid: at('hub_data_key_invalid', 'The key to the hub’s data is damaged'),
 
+  hub_old_data_delete_failed: at('hub_old_data_delete_failed', 'Couldn’t delete that folder'),
+
   // What a hub needs on this PC (the hub checklist and the Setup check).
   ollama_not_running: at('ollama_not_running'),
   model_missing: at('model_missing'),

@@ -13,9 +13,11 @@ import {
   sealDataKey,
   unsealDataKey,
 } from './data-key';
+import type { HubDataState } from './data-state';
 import { checkSpace, encryptHubFolder, type SwitchStep } from './encrypt-folder';
 import { fingerprint } from './fingerprint';
 import { hubFolderState, hubPaths, tidyHubFolder } from './folder';
+import { readRecipient } from './recipient';
 
 const log = createLogger('hub-data');
 
@@ -27,6 +29,8 @@ export type OpenHubOptions = {
   recoveryKeys?: RecoveryKey[];
   /** Makes and checks today's encrypted snapshot, before the switch. */
   snapshot: (dump: () => Promise<Blob>, recipient: string) => Promise<void>;
+  /** Told how the data is kept, now and when that changes. */
+  onState?: ((state: HubDataState) => void) | undefined;
   /** For tests. */
   reached?: (step: SwitchStep) => void;
   freeBytes?: () => Promise<number>;
@@ -47,26 +51,28 @@ export type HubDatabase = {
  * data, unless it had already switched, and the next start tries again.
  */
 export async function openHub(options: OpenHubOptions): Promise<HubDatabase> {
-  const { dataDir, keySource } = options;
+  const { dataDir, keySource, onState = () => {} } = options;
   await tidyHubFolder(dataDir);
   if (hubFolderState(dataDir) === 'encrypted') return openEncrypted(options);
 
   const database = await openReadable(options);
-  const stay = (readable: HubDatabase['readable'], open = database): HubDatabase => ({
-    database: open,
-    readable,
-    recoveryKeyChanged: async () => {},
-  });
+  const stay = (
+    readable: HubDatabase['readable'],
+    open = database,
+    recoveryKeyChanged = async () => {},
+  ): HubDatabase => ({ database: open, readable, recoveryKeyChanged });
   if (!canKeepKey(keySource)) return stay('no_key_setting');
-  const recipient = await readRecipient(database);
+  const recipient = await readRecipient(database.client);
   if (!recipient) {
+    onState({ kind: 'needs_recovery_key' });
     log.info('hub data stays readable until a recovery key is made');
-    return stay('no_recovery_key');
+    return stay('no_recovery_key', database, async () => onState({ kind: 'ready' }));
   }
+  onState({ kind: 'encrypting' });
   try {
     await switchToEncrypted(options, database, recipient);
   } catch (error) {
-    const { code } = toAppError(error);
+    const { code, details } = toAppError(error);
     await database.close().catch(() => log.debug('already closed'));
     // The switch's own codes say what to do; any other is only its cause.
     const shown = code.startsWith('hub_') ? code : 'hub_encrypt_failed';
@@ -76,7 +82,10 @@ export async function openHub(options: OpenHubOptions): Promise<HubDatabase> {
       return openEncrypted(options);
     }
     log.error('hub data not encrypted', { code: shown, cause: code });
-    return stay('failed', await openReadable(options));
+    const readable = await openReadable(options);
+    const neededMb = Number(details?.neededMb) || undefined;
+    onState({ kind: 'failed', code: shown, ...(neededMb ? { neededMb } : {}) });
+    return stay('failed', readable);
   }
   return openEncrypted(options);
 }
@@ -85,13 +94,6 @@ async function openReadable({ dataDir, now }: OpenHubOptions): Promise<PgliteDat
   const database = pgliteDatabase(await createPglite({ folder: dataDir }));
   await database.migrate(now);
   return database;
-}
-
-async function readRecipient({ client }: PgliteDatabase): Promise<string | null> {
-  const { rows } = await client.query<{ recipient: string | null }>(
-    'select recovery_recipient as recipient from server_meta limit 1',
-  );
-  return rows[0]?.recipient ?? null;
 }
 
 async function switchToEncrypted(
@@ -143,7 +145,8 @@ async function openEncrypted(options: OpenHubOptions): Promise<HubDatabase> {
       log.error('data key copy not written', { code: toAppError(error).code });
     }
   };
-  const recipient = await readRecipient(database);
+  const recipient = await readRecipient(database.client);
   if (recipient) await recoveryKeyChanged(recipient);
+  options.onState?.({ kind: 'encrypted' });
   return { database, readable: null, recoveryKeyChanged };
 }

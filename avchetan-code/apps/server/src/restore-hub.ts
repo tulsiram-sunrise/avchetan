@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { configureLogging, toAppError } from '@avchetan/shared';
 import { recoveryKeysIn, restoreSnapshot } from './backups/restore';
-import { loadEnv } from './env';
+import { hubDataKeySource, loadEnv } from './env';
 import { createLineSink } from './log-sink';
 
 /**
@@ -24,7 +24,7 @@ async function main(): Promise<void> {
   }
   const keyFile = process.argv[3];
   const keys = keyFile ? recoveryKeysIn(await readFile(keyFile, 'utf8')) : [];
-  await restoreSnapshot(file, env.PGLITE_DATA_DIR, keys);
+  await restoreSnapshot(file, env.PGLITE_DATA_DIR, keys, hubDataKeySource(env));
   process.stdout.write(`Restored into ${env.PGLITE_DATA_DIR}. Start the hub again.\n`);
 }
 

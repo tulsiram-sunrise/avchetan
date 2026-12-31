@@ -20,7 +20,8 @@ import {
 import { openPostgres, type ServerDatabase } from './db/client';
 import { databaseStartupHint } from './db/startup-hint';
 import { loadRecoveryRecipient } from './device-keys';
-import { type DatabaseConfig, loadEnv, type ServerEnv } from './env';
+import { type DatabaseConfig, hubDataKeySource, loadEnv, type ServerEnv } from './env';
+import { hubDataLine } from './hub-data/data-state';
 import { type HubDatabase, openHub } from './hub-data/open-hub';
 import { followHubCommands, HUB_READY_LINE } from './hub-input';
 import { createLineSink } from './log-sink';
@@ -59,10 +60,14 @@ async function openDatabase(env: ServerEnv, now: () => string): Promise<OpenData
   if (config.driver === 'pglite') {
     const { database, recoveryKeyChanged } = await openHub({
       dataDir: config.dataDir,
-      keySource: { configured: env.HUB_DATA_KEY, file: env.HUB_DATA_KEY_FILE },
+      keySource: hubDataKeySource(env),
       recoveryKeys: recoveryKeysIn(env.RESTORE_RECOVERY_KEYS ?? ''),
       snapshot: (dump, recipient) => hubSnapshotToday(env.BACKUP_DIR, now(), dump, recipient),
       now,
+      // Run by the desktop app, which shows it.
+      onState: env.SHUTDOWN_ON_STDIN_CLOSE
+        ? (state) => process.stdout.write(`${hubDataLine(state)}\n`)
+        : undefined,
     });
     return { database, onRecoveryKey: recoveryKeyChanged };
   }
@@ -102,6 +107,7 @@ async function main(): Promise<void> {
       env.RESTORE_SNAPSHOT,
       env.PGLITE_DATA_DIR,
       recoveryKeysIn(env.RESTORE_RECOVERY_KEYS ?? ''),
+      hubDataKeySource(env),
     );
     log.info('snapshot restored');
     return;

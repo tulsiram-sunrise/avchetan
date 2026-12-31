@@ -24,6 +24,8 @@ const RUST_NOT_CODES = new Set([
   'hyper_util',
   'snake_case',
   'not_text',
+  // A state the hub reports, not an error (src-tauri/src/commands/hub/encryption.rs).
+  'needs_recovery_key',
   // What the HTTP allow list reads (src-tauri/src/commands/http.rs, allow_list.rs).
   'sync_state',
   'learned_urls',

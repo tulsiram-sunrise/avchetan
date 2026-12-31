@@ -55,6 +55,7 @@ async function setup() {
     hasData: true,
     restarts: 0,
     error: null,
+    data: null,
     logs: [],
   });
   const show = vi.fn(async (_payloads: readonly Uint8Array[]) => undefined);

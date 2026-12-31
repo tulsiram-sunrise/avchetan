@@ -233,7 +233,7 @@ pub fn db_open(window: WebviewWindow, state: State<'_, DbState>) -> CommandResul
 
 /// Told to every window when a locked database opens (with the recovery key, or started fresh),
 /// so a window still showing the locked screen reloads.
-const READY_EVENT: &str = "database:ready";
+pub const READY_EVENT: &str = "database:ready";
 
 #[derive(Serialize, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
