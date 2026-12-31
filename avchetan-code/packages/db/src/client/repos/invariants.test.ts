@@ -8,6 +8,7 @@ import * as search from '../search';
 import type { ClientStore } from '../store';
 import { SYNCED_TABLES, type SyncedTableName } from '../synced';
 import { definePreference } from './preferences';
+import type { RecipeFields } from './recipes';
 import { screenDayId } from './screen-time';
 
 /**
@@ -27,6 +28,11 @@ const TEST_GOAL = {
   direction: 'at_most',
   minutes: 60,
 } as const;
+const recipeNamed = (name: string, text = 'Done for today'): RecipeFields => ({
+  kind: 'command',
+  name,
+  body: { steps: [{ do: 'log', text }] },
+});
 const UTC = 'UTC';
 const scope = { includePrivate: true };
 
@@ -136,7 +142,9 @@ async function fixtures(store: Store) {
     const appIcon = await store.repos.appIcons.save(tx, 'Code.exe', testIconPng('a'));
     if (!appIcon) throw new Error('no app icon');
     const goal = await store.repos.screenGoals.save(tx, TEST_GOAL);
+    const recipe = await store.repos.recipes.save(tx, recipeNamed('shutdown'));
     return {
+      recipe,
       goal,
       appIcon,
       bucket,
@@ -326,6 +334,13 @@ const WRITES: Record<string, Write> = {
   'screenGoals.save (changed)': (s, tx) =>
     s.repos.screenGoals.save(tx, { ...TEST_GOAL, minutes: 90 }),
   'screenGoals.remove': (s, tx, f) => s.repos.screenGoals.remove(tx, f.goal.id),
+  'recipes.save (new)': (s, tx) => s.repos.recipes.save(tx, recipeNamed('standup')),
+  'recipes.save (changed)': (s, tx, f) =>
+    s.repos.recipes.save(tx, recipeNamed('shutdown', 'Bye'), f.recipe.id),
+  'recipes.save (renamed)': (s, tx, f) =>
+    s.repos.recipes.save(tx, recipeNamed('goodbye'), f.recipe.id),
+  'recipes.setEnabled': (s, tx, f) => s.repos.recipes.setEnabled(tx, f.recipe.id, false),
+  'recipes.remove': (s, tx, f) => s.repos.recipes.remove(tx, f.recipe.id),
   'screenGoals.removeApp': (s, tx) => s.repos.screenGoals.removeApp(tx, 'CODE.EXE'),
   'screenTime.unignoreApp': (s, tx) => s.repos.screenTime.unignoreApp(tx, 'SPOTIFY.EXE'),
   'screenTime.setFocusBlockActivity': (s, tx, f) =>
@@ -523,6 +538,11 @@ const READS: Record<string, DeletedCase> = {
     remove: (s, tx) => s.repos.appIcons.deleteAll(tx),
     read: (s) => s.repos.appIcons.list(s.db),
     id: (f) => f.appIcon.id,
+  },
+  'recipes.list': {
+    remove: (s, tx, f) => s.repos.recipes.remove(tx, f.recipe.id),
+    read: (s) => s.repos.recipes.list(s.db),
+    id: (f) => f.recipe.id,
   },
   'screenGoals.list': {
     remove: (s, tx, f) => s.repos.screenGoals.remove(tx, f.goal.id),

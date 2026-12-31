@@ -157,6 +157,25 @@ export {
 } from './logger';
 export { ipv4Parts, isOnThisDevice, isPrivateNetwork, isTailscale } from './network';
 export {
+  type CommandBody,
+  commandBodySchema,
+  isRecipeName,
+  MAX_RECIPE_CHARS,
+  MAX_RECIPE_STEPS,
+  RECIPE_BLANK,
+  RECIPE_DUE_DAYS,
+  RECIPE_KINDS,
+  RECIPE_SHOW_DAYS,
+  type RecipeBody,
+  type RecipeKind,
+  type RecipeStep,
+  readRecipe,
+  recipeNameKey,
+  recipeStepSchema,
+  type ShortcutBody,
+  shortcutBodySchema,
+} from './recipe';
+export {
   describeRepeatRule,
   isOccurrence,
   type NthWeekday,

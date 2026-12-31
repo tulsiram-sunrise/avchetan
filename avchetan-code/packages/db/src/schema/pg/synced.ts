@@ -21,6 +21,7 @@ export const PG_SYNCED_TABLES = {
   preferences: S.preferences,
   app_icons: S.appIcons,
   screen_goals: S.screenGoals,
+  recipes: S.recipes,
 } as const;
 
 export type PgSyncedTableName = keyof typeof PG_SYNCED_TABLES;

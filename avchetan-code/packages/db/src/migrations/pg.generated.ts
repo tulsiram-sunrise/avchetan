@@ -249,5 +249,13 @@ export const pgMigrations: readonly Migration[] = [
       "CREATE INDEX \"screen_days_server_seq_idx\" ON \"screen_days\" USING btree (\"server_seq\");",
       "CREATE INDEX \"screen_days_logged_date_idx\" ON \"screen_days\" USING btree (\"logged_date\");"
     ]
+  },
+  {
+    "tag": "0024_recipes",
+    "statements": [
+      "CREATE TABLE \"recipes\" (\n\t\"id\" uuid PRIMARY KEY NOT NULL,\n\t\"created_at\" timestamp(3) with time zone NOT NULL,\n\t\"updated_at\" timestamp(3) with time zone NOT NULL,\n\t\"updated_by_device\" text NOT NULL,\n\t\"deleted_at\" timestamp(3) with time zone,\n\t\"server_seq\" bigint DEFAULT nextval('sync_seq') NOT NULL,\n\t\"created_on_server_at\" timestamp(3) with time zone DEFAULT now() NOT NULL,\n\t\"kind\" text NOT NULL,\n\t\"name\" text NOT NULL,\n\t\"body\" jsonb NOT NULL,\n\t\"enabled\" boolean DEFAULT true NOT NULL\n);",
+      "ALTER TABLE \"recipes\" ENABLE ROW LEVEL SECURITY;",
+      "CREATE INDEX \"recipes_server_seq_idx\" ON \"recipes\" USING btree (\"server_seq\");"
+    ]
   }
 ];

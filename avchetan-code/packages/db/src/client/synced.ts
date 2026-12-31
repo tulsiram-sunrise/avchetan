@@ -38,6 +38,7 @@ export const SYNCED_TABLES = {
   preferences: S.preferences,
   app_icons: S.appIcons,
   screen_goals: S.screenGoals,
+  recipes: S.recipes,
 } as const;
 
 export type SyncedTableName = keyof typeof SYNCED_TABLES;

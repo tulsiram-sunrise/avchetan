@@ -8,6 +8,7 @@ import { APPEARANCE_ACTIONS } from './appearance-actions';
 import { conflictArgs, idArgs, mergeArgs, nameArgs } from './args';
 import { action, type WriteAction, type WriteContext } from './define';
 import { PROJECT_WORD_ACTIONS } from './project-words';
+import { RECIPE_ACTIONS } from './recipe-actions';
 import { ROUTINE_ACTIONS } from './routine-actions';
 import { SCREEN_ACTIONS } from './screen-actions';
 import { TASK_ACTIONS } from './task-actions';
@@ -199,6 +200,7 @@ export const WRITE_ACTIONS = {
 
   ...SCREEN_ACTIONS,
   ...APPEARANCE_ACTIONS,
+  ...RECIPE_ACTIONS,
 
   'contextRule.delete': action(idArgs, ({ store }, { id }) =>
     store.write((tx) => store.repos.contextRules.remove(tx, id)),

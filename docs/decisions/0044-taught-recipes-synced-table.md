@@ -1,6 +1,6 @@
 # 0044 — Taught commands and shortcuts are data in a synced table, run by the command registry
 
-- **Status:** Accepted (decided 2026-12-29, [R47](../open-questions.md#resolved)); not built yet, [v0.11.0](../roadmap.md#v0110--teach-avchetan)
+- **Status:** Accepted (decided 2026-12-29, [R47](../open-questions.md#resolved)); the table, recipe shapes and write actions built on Step 1 of [v0.11.0](../roadmap.md#v0110--teach-avchetan)
 - **Date:** 2026-12-29
 - **Builds on:** [command registry](../patterns/command-registry.md), [ADR-0032](0032-sync-tolerates-unknown-values.md), [ADR-0027](0027-corrections-from-synced-edits.md), [teach Avchetan](../product/teach-avchetan.md), non-negotiable rules 1, 2, 4, 6, 9 and 10
 
@@ -8,7 +8,7 @@
 R37 decided that users can teach the app commands and capture shortcuts in plain words, made only of actions it already has. A model writes the first draft, and the result runs later on every device, without a model. So what is saved must be safe to run whoever wrote it, and readable by a device on another version.
 
 ## Decision
-- **A new synced table `recipes`** in both dialects, in the parity test:
+- **A new synced table `recipes`** in both dialects, migrations `sqlite/0017_recipes` and `pg/0024_recipes`, in the parity test:
 
   | Column | Notes |
   |---|---|

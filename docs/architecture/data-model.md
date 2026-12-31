@@ -276,6 +276,18 @@ What you want from your screen time, for each calendar day ([ADR-0042](../decisi
 
 ID = `derivedId('screen_goal', subject, app in lower case or project_id or devices, direction)`, so the same goal made on two devices is one row. *Ignore app* deletes the app's goals.
 
+### `recipes` (v0.11.0)
+Commands and capture shortcuts the user taught ([ADR-0044](../decisions/0044-taught-recipes-synced-table.md)). Checked data, never code.
+
+| Column | Type | Notes |
+|---|---|---|
+| `kind` | text | `command` or `shortcut` |
+| `name` | text | One word in lower case, 2 to 24 letters, digits or dashes |
+| `body` | JSON | A command's steps or a shortcut's values, at most 4,096 characters; the shapes are in `packages/shared/src/recipe.ts` |
+| `enabled` | bool | On when made |
+
+ID = `derivedId('recipe', kind, name)`, so the same name taught on two devices is one row and the last change wins. Sync checks only that the body is a small object; `readRecipe` checks what it holds before it runs and gives nothing for a kind, step or field this version doesn't know.
+
 ## Client-local tables
 
 | Table | Columns | Purpose |

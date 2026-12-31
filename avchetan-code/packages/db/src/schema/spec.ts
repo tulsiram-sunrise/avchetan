@@ -299,6 +299,18 @@ export const TABLES = {
     on_widget: flag(true),
     notify: flag(false),
   }),
+  /**
+   * Commands and capture shortcuts the user taught (ADR-0044): checked data, never code.
+   * ID = derivedId('recipe', kind, name).
+   */
+  recipes: synced({
+    kind: req('text', E.RECIPE_KINDS),
+    /** One word, in lower case. */
+    name: req('text'),
+    /** A command's steps or a shortcut's values, read with `readRecipe`; at most 4,096 characters. */
+    body: req('json'),
+    enabled: flag(true),
+  }),
 
   sync_outbox: {
     scope: 'local',

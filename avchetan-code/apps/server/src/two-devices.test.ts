@@ -91,6 +91,13 @@ async function device(
   return { store, engine, advance, network, secrets } satisfies Device;
 }
 
+/** A hand edit, as the apps make it: through core's shared writes. */
+const byHand = (each: Device) => ({
+  store: each.store,
+  today: () => '2026-10-26',
+  textSource: 'mobile_text' as const,
+});
+
 const capture = ({ store }: Device, content: string) =>
   store.write((tx) =>
     store.repos.rawLogs.capture(tx, { content, source: 'mobile_text', capturedTz: 'UTC' }),
@@ -317,6 +324,36 @@ describe('two devices and a server', () => {
     await converge(phone, desktop);
 
     expect(await snapshot(phone)).toEqual(await snapshot(desktop));
+  });
+
+  it('takes a taught command to the other device, and its new name and deletion', async () => {
+    const [desktop, phone] = [await device(), await device()];
+    const recipe = {
+      kind: 'command' as const,
+      name: 'standup',
+      body: {
+        steps: [{ do: 'show' as const, what: 'tasks_done' as const, when: 'yesterday' as const }],
+      },
+    };
+    const onPhone = async () =>
+      (await phone.store.repos.recipes.list(phone.store.db)).map(({ name, body }) => ({
+        name,
+        body,
+      }));
+    const saved = await runWrite(byHand(desktop), 'recipe.save', { recipe });
+    await converge(desktop, phone);
+    expect(await onPhone()).toEqual([{ name: 'standup', body: recipe.body }]);
+
+    const renamed = await runWrite(byHand(desktop), 'recipe.save', {
+      recipe: { ...recipe, name: 'morning' },
+      replaces: saved.id,
+    });
+    await converge(desktop, phone);
+    expect(await onPhone()).toEqual([{ name: 'morning', body: recipe.body }]);
+
+    await runWrite(byHand(phone), 'recipe.remove', { id: renamed.id });
+    await converge(phone, desktop);
+    expect(await desktop.store.repos.recipes.list(desktop.store.db)).toEqual([]);
   });
 
   it('lets the later of two offline edits win everywhere', async () => {
@@ -789,13 +826,6 @@ describe('an interrupted first download', () => {
 });
 
 describe('edits made on two devices (ADR-0034)', () => {
-  /** A hand edit, as the apps make it: through core's shared writes. */
-  const byHand = (each: Device) => ({
-    store: each.store,
-    today: () => '2026-10-26',
-    textSource: 'mobile_text' as const,
-  });
-
   async function editedOnBoth() {
     const phone = await device();
     const desktop = await device();
