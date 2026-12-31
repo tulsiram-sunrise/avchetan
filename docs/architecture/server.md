@@ -54,6 +54,7 @@ Only screen time's tombstones are purged (from v0.10.2), once every device not r
 DB_DRIVER=postgres|pglite, DATABASE_URL (postgres) | PGLITE_DATA_DIR (pglite)
 SERVER_PROFILE=cloud|hub   (reported in /v2/status; nothing else depends on it)
 SYNC_TOKEN (from v0.6.0 the setup secret), SYNC_TOKEN_FILE, HUB_SECRET_KEY (the hub's X25519 key, ADR-0035) | HUB_SECRET_KEY_FILE (made on the first start when HUB_SECRET_KEY is unset, owner-only; /secrets in Docker),
+HUB_DATA_KEY (from v0.11.1: the key of the hub's encrypted files, ADR-0045) | HUB_DATA_KEY_FILE (where the hub keeps one it made; outside PGLITE_DATA_DIR). Neither set: the hub's folder stays readable
 PORT=8787, BIND_HOST=0.0.0.0, LOG_LEVEL=info, PAIRING_URLS (comma-separated addresses for the pairing QR, when the server can't see its own)
 BACKUPS_ENABLED (default: on with PGlite, off with Postgres), BACKUP_DIR=./pglite-backups  (daily encrypted backups, the newest 7 kept)
 EXTRACTION_PROVIDER, EXTRACTION_MODEL, ANALYSIS_PROVIDER (hub answers questions), ANALYSIS_MODEL,
@@ -62,7 +63,7 @@ EMBEDDING_PROVIDER, EMBEDDING_MODEL   (no EMBEDDING_DIMS: each row records its l
 FALLBACK_EXTRACTION_ENABLED=true, FALLBACK_GRACE_MINUTES=15, EXTRACTION_LEARN_FROM_CORRECTIONS=true, BRIEF_GRACE_MINUTES=30
 SHUTDOWN_ON_STDIN_CLOSE=false  (true: stop cleanly when stdin closes; set by the desktop app for its hub, ADR-0024)
 RESET_DATA_EPOCH=false  (true: a new data epoch on this start, after data was moved in; ADR-0025)
-RESTORE_SNAPSHOT  (a hub snapshot file: restore it into the empty PGLITE_DATA_DIR and exit; how the desktop app restores its hub), RESTORE_RECOVERY_KEYS (the recovery keys that open it, passed to the restoring process only)
+RESTORE_SNAPSHOT  (a hub snapshot file: restore it into the empty PGLITE_DATA_DIR and exit; how the desktop app restores its hub), RESTORE_RECOVERY_KEYS (the recovery keys that open it, or a hub folder whose own key is lost; passed for that one start, never kept)
 SERVER_DEVICE_FILE  (from v0.7.0: where the server's own device keeps its copy, ADR-0021; outside PGLITE_DATA_DIR. Unset: in memory, pulled again at every start. Set by the desktop hub and both Compose files)
 ```
 `.env.example` documents every variable; real `.env` is git-ignored.

@@ -1,8 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { ValidationError } from '@avchetan/shared';
 import { decryptBackup, isAgeFile, parseRecoveryKey, type RecoveryKey } from '@avchetan/sync';
-import { PGlite } from '@electric-sql/pglite';
-import { vector } from '@electric-sql/pglite-pgvector';
+import { createPglite } from '../db/pglite';
 
 /**
  * The recovery keys in `text`: one per line, or a saved key file (whose `#` lines are notes).
@@ -50,7 +49,7 @@ export async function restoreSnapshot(
   }
   const plain = isAgeFile(file) ? await decryptBackup(file, keys) : file;
   const tarball = new Blob([new Uint8Array(plain)]);
-  const client = await PGlite.create(dataDir, { loadDataDir: tarball, extensions: { vector } });
+  const client = await createPglite({ folder: dataDir }, tarball);
   // The restored hub lacks what devices sent since the snapshot; a new epoch on the next start
   // tells them to send everything again (sync-protocol.md). A snapshot older than the column
   // gets it empty from its migration, which does the same.

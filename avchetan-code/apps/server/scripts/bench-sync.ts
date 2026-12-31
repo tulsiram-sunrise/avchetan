@@ -2,8 +2,10 @@
  * Times a whole history going up to a hub and down to a new device, for the sync baseline
  * (docs/roadmap.md#v060--security, Day 1; measured again after Day 8's batched sync). Dev only.
  *
- *   pnpm --filter @avchetan/server bench:sync [--db <path>] [--batch 500]
+ *   pnpm --filter @avchetan/server bench:sync [--db <path>] [--batch 500] [--hub encrypted]
  *
+ * `--hub` is how the hub keeps its files (ADR-0045): `encrypted`, `readable`, or `before`, as
+ * hubs did up to v0.11.0, without waiting for the disk.
  * `--db` is a seeded demo database (`pnpm --filter @avchetan/desktop demo:seed`); by default the
  * 50,000-entry one kept at `%APPDATA%\app.avchetan.demo-50k`. It works on a copy, so the demo
  * stays as it was. The copy meets a new hub, so it queues every row again and pushes them all,
@@ -14,6 +16,7 @@
  * the hub's database work, not the PC's calls into Rust or the network; the in-app number from
  * v0.4.0 (21 min) stays in the roadmap beside it.
  */
+import { randomBytes } from 'node:crypto';
 import { copyFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,21 +28,35 @@ import { createMonotonicClock, type HttpFetch } from '@avchetan/shared';
 import { FakeNetworkMonitor, ManualScheduler, MemorySecretStore } from '@avchetan/shared/testing';
 import { createSyncEngine, loadSyncStatus, pairWithSetupSecret } from '@avchetan/sync';
 import { encodeKey, type KeyPair, newKeyPair } from '@avchetan/sync/protocol';
+import { PGlite } from '@electric-sql/pglite';
+import { vector } from '@electric-sql/pglite-pgvector';
 import { createApp } from '../src/app';
 import { loadServerIdentity } from '../src/auth';
-import { openPglite } from '../src/db/client';
+import { pgliteDatabase } from '../src/db/client';
+import { DATA_KEY_BYTES } from '../src/db/encrypted/page-cipher';
+import { createPglite } from '../src/db/pglite';
 
 const TOKEN = 'bench-token-that-is-long-enough-to-pass-the-check';
 const URL = 'https://hub.bench';
 
 const { values: args } = parseArgs({
-  options: { db: { type: 'string' }, batch: { type: 'string', default: '500' } },
+  options: {
+    db: { type: 'string' },
+    batch: { type: 'string', default: '500' },
+    hub: { type: 'string', default: 'encrypted' },
+  },
 });
 const source = args.db ?? join(process.env.APPDATA ?? '', 'app.avchetan.demo-50k', 'avchetan.db');
 const batch = Number(args.batch);
 
 const out = (line: string) => process.stdout.write(`${line}\n`);
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+
+const openHubFolder: Record<string, (folder: string) => Promise<PGlite>> = {
+  before: (folder) => PGlite.create(folder, { extensions: { vector } }),
+  readable: (folder) => createPglite({ folder }),
+  encrypted: (folder) => createPglite({ folder, key: randomBytes(DATA_KEY_BYTES) }),
+};
 
 async function openDevice(path: string, fetch: HttpFetch, name: string, hubKey: KeyPair) {
   const { raw, executor } = createNodeSqliteExecutor(path);
@@ -74,6 +91,8 @@ async function main() {
   if (!existsSync(source)) {
     throw new Error(`No demo database at ${source}; seed one with demo:seed, or pass --db`);
   }
+  const open = openHubFolder[args.hub];
+  if (!open) throw new Error(`--hub is one of ${Object.keys(openHubFolder).join(', ')}`);
   const work = mkdtempSync(join(tmpdir(), 'avchetan-bench-sync-'));
   try {
     const copy = join(work, 'device.db');
@@ -82,7 +101,7 @@ async function main() {
       if (existsSync(source + suffix)) copyFileSync(source + suffix, copy + suffix);
     }
 
-    const database = await openPglite(join(work, 'hub'));
+    const database = pgliteDatabase(await open(join(work, 'hub')));
     const clock = createMonotonicClock();
     await database.migrate(() => clock.now());
     const identity = await loadServerIdentity(database.db, TOKEN);
@@ -101,7 +120,7 @@ async function main() {
     const fetch: HttpFetch = (input, init) => Promise.resolve(app.fetch(new Request(input, init)));
 
     const sender = await openDevice(copy, fetch, 'Bench PC', hubKey);
-    out(`batch size ${batch}; device database ${source}`);
+    out(`${args.hub} hub; batch size ${batch}; device database ${source}`);
     let began = performance.now();
     await sender.engine.syncNow();
     const upMs = performance.now() - began;

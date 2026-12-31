@@ -65,6 +65,17 @@ const envSchema = z
       .optional(),
     /** Without HUB_SECRET_KEY, the key is kept here (made on the first start), owner-only. */
     HUB_SECRET_KEY_FILE: z.string().min(1).default('./hub-secret-key.txt'),
+    /**
+     * The key of the hub's encrypted files (ADR-0045): 64 bytes base64url from the desktop app, or
+     * a long random value a host made. With neither setting the hub's folder stays readable.
+     */
+    HUB_DATA_KEY: z
+      .string()
+      .trim()
+      .min(32, 'Expected a key, or at least 32 random characters')
+      .optional(),
+    /** Without HUB_DATA_KEY, the key is kept here, owner-only. Never inside PGLITE_DATA_DIR. */
+    HUB_DATA_KEY_FILE: z.string().min(1).optional(),
     PORT: z.coerce.number().int().min(1).max(65_535).default(8787),
     BIND_HOST: z.string().min(1).default('0.0.0.0'),
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
@@ -87,7 +98,8 @@ const envSchema = z
     /** A hub snapshot to put into PGLITE_DATA_DIR, which must be empty; then the server exits. */
     RESTORE_SNAPSHOT: z.string().min(1).optional(),
     /**
-     * The recovery keys that open an encrypted RESTORE_SNAPSHOT, one per line. The desktop app
+     * The recovery keys that open an encrypted RESTORE_SNAPSHOT, or the hub's encrypted folder
+     * when its own key is lost, one per line. The desktop app
      * passes them to the restoring process only; the hub never keeps them.
      */
     RESTORE_RECOVERY_KEYS: z.string().min(1).optional(),
@@ -126,6 +138,14 @@ const envSchema = z
     {
       path: ['SERVER_DEVICE_FILE'],
       message: 'SERVER_DEVICE_FILE must be outside PGLITE_DATA_DIR, which a restore needs empty',
+    },
+  )
+  .refine(
+    (env) => !env.HUB_DATA_KEY_FILE || !isInside(env.HUB_DATA_KEY_FILE, env.PGLITE_DATA_DIR),
+    {
+      path: ['HUB_DATA_KEY_FILE'],
+      message:
+        'HUB_DATA_KEY_FILE must be outside PGLITE_DATA_DIR: a copy of that folder must not hold its key',
     },
   )
   .refine((env) => !env.EXTRACTION_PROVIDER || env.EXTRACTION_MODEL, {

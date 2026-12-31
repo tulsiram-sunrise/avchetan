@@ -13,13 +13,15 @@ import { recoveryKeysIn, restoreSnapshot } from './backups/restore';
 import {
   type BackupKind,
   HUB_SNAPSHOTS,
+  hubSnapshotToday,
   POSTGRES_DUMPS,
   startServerBackups,
 } from './backups/snapshots';
-import { openPglite, openPostgres, type ServerDatabase } from './db/client';
+import { openPostgres, type ServerDatabase } from './db/client';
 import { databaseStartupHint } from './db/startup-hint';
 import { loadRecoveryRecipient } from './device-keys';
 import { type DatabaseConfig, loadEnv, type ServerEnv } from './env';
+import { type HubDatabase, openHub } from './hub-data/open-hub';
 import { followHubCommands, HUB_READY_LINE } from './hub-input';
 import { createLineSink } from './log-sink';
 import { loadIdentityAndKey } from './start/identity';
@@ -49,17 +51,25 @@ function serverBackupSource(
   };
 }
 
+type OpenDatabase = { database: ServerDatabase; onRecoveryKey?: HubDatabase['recoveryKeyChanged'] };
+
 /** Opens and migrates the database, explaining the setup mistakes we know how to fix. */
-async function openDatabase(config: DatabaseConfig, now: () => string): Promise<ServerDatabase> {
+async function openDatabase(env: ServerEnv, now: () => string): Promise<OpenDatabase> {
+  const config = env.database;
   if (config.driver === 'pglite') {
-    const database = await openPglite(config.dataDir);
-    await database.migrate(now);
-    return database;
+    const { database, recoveryKeyChanged } = await openHub({
+      dataDir: config.dataDir,
+      keySource: { configured: env.HUB_DATA_KEY, file: env.HUB_DATA_KEY_FILE },
+      recoveryKeys: recoveryKeysIn(env.RESTORE_RECOVERY_KEYS ?? ''),
+      snapshot: (dump, recipient) => hubSnapshotToday(env.BACKUP_DIR, now(), dump, recipient),
+      now,
+    });
+    return { database, onRecoveryKey: recoveryKeyChanged };
   }
   try {
     const database = await openPostgres(config.url);
     await database.migrate(now);
-    return database;
+    return { database };
   } catch (error) {
     const hint = databaseStartupHint(error);
     if (hint) log.error('database setup problem', hint);
@@ -98,7 +108,7 @@ async function main(): Promise<void> {
   }
 
   const clock = createMonotonicClock();
-  const database = await openDatabase(env.database, () => clock.now());
+  const { database, onRecoveryKey } = await openDatabase(env, () => clock.now());
   const { identity, hubKey } = await loadIdentityAndKey(env, database.db);
   const models = serverModelsFromEnv(env);
   const workers = noWorkers();
@@ -111,6 +121,7 @@ async function main(): Promise<void> {
     version: VERSION,
     models,
     workers,
+    onRecoveryKey,
   });
   await startWorkers(workers, { env, db: database.db, identity, hubKey, clock, models, app });
 

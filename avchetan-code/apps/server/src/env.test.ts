@@ -35,4 +35,16 @@ describe('loadEnv', () => {
     );
     expect(() => loadEnv({ ...data, SERVER_DEVICE_FILE: '/data' })).toThrow();
   });
+
+  it('takes a place for the hub data key, but never inside the data folder', () => {
+    const data = { ...hub, PGLITE_DATA_DIR: '/data' };
+    expect(loadEnv(data).HUB_DATA_KEY_FILE).toBeUndefined();
+    expect(loadEnv({ ...data, HUB_DATA_KEY_FILE: '/secrets/key.txt' }).HUB_DATA_KEY_FILE).toBe(
+      '/secrets/key.txt',
+    );
+    expect(() => loadEnv({ ...data, HUB_DATA_KEY_FILE: '/data/key.txt' })).toThrow(
+      /outside PGLITE_DATA_DIR/,
+    );
+    expect(() => loadEnv({ ...data, HUB_DATA_KEY: 'short' })).toThrow(/HUB_DATA_KEY/);
+  });
 });

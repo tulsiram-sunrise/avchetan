@@ -1,11 +1,11 @@
 import { type MigrationDriver, pgMigrations, runMigrations } from '@avchetan/db/pg';
 import { createLogger } from '@avchetan/shared';
-import { PGlite } from '@electric-sql/pglite';
-import { vector } from '@electric-sql/pglite-pgvector';
+import type { PGlite } from '@electric-sql/pglite';
 import { drizzle as drizzleNodePg } from 'drizzle-orm/node-postgres';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
 import pg from 'pg';
+import { createPglite } from './pglite';
 
 const log = createLogger('db');
 
@@ -19,10 +19,10 @@ export type ServerDatabase = {
   dump?: () => Promise<Blob>;
 };
 
-/** Embedded Postgres in a folder, or in memory when no folder is given (tests). */
-export async function openPglite(dataDir?: string): Promise<ServerDatabase> {
-  // pgvector for log_embeddings, as on Postgres.
-  const client = await PGlite.create(dataDir, { extensions: { vector } });
+/** Embedded Postgres, with its own client for what only it can do. */
+export type PgliteDatabase = ServerDatabase & { client: PGlite; dump: () => Promise<Blob> };
+
+export function pgliteDatabase(client: PGlite): PgliteDatabase {
   const driver: MigrationDriver = {
     async run(statement) {
       await client.exec(statement);
@@ -32,6 +32,7 @@ export async function openPglite(dataDir?: string): Promise<ServerDatabase> {
     },
   };
   return {
+    client,
     db: drizzlePglite(client) as unknown as ServerDb,
     migrate: async (now) => {
       await runMigrations(driver, pgMigrations, { now });
@@ -39,6 +40,11 @@ export async function openPglite(dataDir?: string): Promise<ServerDatabase> {
     close: () => client.close(),
     dump: () => client.dumpDataDir('gzip'),
   };
+}
+
+/** Embedded Postgres in a readable folder, or in memory when no folder is given (tests). */
+export async function openPglite(dataDir?: string): Promise<PgliteDatabase> {
+  return pgliteDatabase(await createPglite(dataDir ? { folder: dataDir } : null));
 }
 
 export async function openPostgres(url: string): Promise<ServerDatabase> {
