@@ -1,6 +1,6 @@
-# Day planner (draft)
+# Day planner
 
-> **Status: draft.** The main choices were made one at a time on 2026-12-31 ([R48](../open-questions.md#resolved)). Scheduled for [v0.12.0](../roadmap.md#v0120--the-day-planner), to be planned in detail, with an ADR, before it starts. Nothing is built yet.
+> **Status: planned in detail** on 2027-01-01 ([R52](../open-questions.md#resolved)) for [v0.12.0](../roadmap.md#v0120--the-day-planner); nothing is built yet. The idea and its main choices are from 2026-12-31 ([R48](../open-questions.md#resolved)). Storage and the split between AI and code: [ADR-0046](../decisions/0046-day-plans-synced-tables.md).
 
 Say what you have to do and when you are free, and Avchetan makes a timetable from it.
 
@@ -12,48 +12,160 @@ Avchetan knows what is due and what was done, but not when the work will be done
 
 | You say | You get |
 |---|---|
-| *Plan tomorrow, I'm free 10 to 6: report 2h, gym, call the bank* | **A day plan** for the date or dates named, usually one or two days |
-| *Help me make a daily routine: I work 9 to 6, want to exercise, read, and sleep by 11* | **A regular schedule** that repeats |
+| *Plan tomorrow, I'm free 10 to 6: report 2h, gym, call the bank* | **A day plan** for the dates named, one to three days |
+| *Help me make a daily routine: I work 9 to 6, want to exercise, read, and sleep by 11* | **A regular schedule** that repeats, saved as [routines](tasks-routines-reminders.md#3-routines) |
 
-When the words don't make it clear, the preview says which one it made and offers the other. Nothing is saved before you check it.
+When the words don't make it clear, the preview says which one it made and offers the other. With no day named, it is today. Nothing is saved before you check it.
 
-A regular schedule is saved as [routines](tasks-routines-reminders.md#3-routines), which already repeat and have time windows, not in a second system.
-
-## A day plan
+## 1. A day plan
 
 ```
-10:00–11:30  Finish the report   ~1 h 30 min
-11:30–11:45  Call the bank       ~15 min
+10:00–12:00  Finish the report   2 h
+12:10–12:25  Call the bank       ~15 min
 13:00–14:00  Lunch               (routine)
-17:00–18:00  Gym                 1 h (your usual)
+17:00–18:00  Gym                 ~1 h (your usual)
 Didn't fit:  Clean the garage (3 h) → another day?
 ```
 
-Decided 2026-12-31:
+**What goes in.** What you typed comes first. If free time is left, open tasks that are overdue or due by that day are listed to tick. None is added by itself. A typed item that matches an open task's title is linked to it, and the preview says so. One that matches a routine with a time that day isn't added twice.
 
-- **What goes in:** what you typed first. If free time is left, open tasks that are overdue or due by that day are listed to tick. None is added by itself.
-- **Lengths you didn't give** are guessed and marked with `~`: from similar things you logged, else the AI's guess, else 30 minutes. One tap changes one.
-- **New work becomes a task** due that day. Breaks, meals and free time stay only in the plan.
-- **What doesn't fit** is said, with an offer to move it. Items are never squeezed in.
-- **During the day:** Today shows the plan with the current item marked. **Replan from now** moves what is left. Notifications at each start are a switch on each plan, off at first, and only devices set to ring use it.
+**New work becomes a task** due that day, when the plan is saved. Breaks, meals and free time stay only in the plan. A switch on each new item in the preview changes which it is.
 
-## How it would work
+### Free hours
 
-**The AI reads, code arranges.** The model turns the words into items, lengths, fixed times and free hours (one checked structured answer). Code in `packages/core` places them, so there are no overlaps or wrong sums, it can be tested, and small local models are enough. With no model, a plan can be made by picking tasks and free hours by hand.
+1. The hours you give (*free 10 to 6*).
+2. Else the day's routines with **Tasks can go here** on.
+3. Else 09:00 to 17:00, filled in and marked as a guess.
 
-## To settle in the detailed plan
+The preview always shows them, and they can be changed there. For today, hours that have passed don't count.
 
-- **Work hours:** a routine such as sleep or lunch blocks time, but work hours are when work tasks should be placed. Leaning: a switch on each routine, *Tasks can go here*, on for work hours.
-- **Where a plan is stored:** leaning towards a new synced table with one row per planned item, and an optional link to its task. A task's own due day and reminder stay as they are.
-- **Order of placing:** leaning towards fixed times, then due days, then the order typed; short breaks as a setting.
-- **What the AI may see:** leaning towards only the typed words, with tasks and past lengths matched on the device. Private tasks never go to a cloud model.
-- **Finishing:** whether marking an item done records its real length, so later guesses improve.
-- **Where it opens:** a button on Today, a `/plan` command, or both, and what the phone can do.
-- **The brief:** how a planned item that wasn't done is mentioned without repeating the missed task.
-- **Edges:** plans past midnight, a changed time zone, two devices editing one plan.
+**Tasks can go here** is a switch on each routine that has a time window. It is on for the *Work hours* starter and off for everything else. A routine with it off blocks its window, also inside hours you said are free. So *Lunch* keeps its hour. A paused routine, or a day marked skipped, blocks nothing. For a routine whose window is only when it may be done (*take medicine, 08:00–12:00*), turn the switch on; the guide says so.
 
-## Not planned
+### How long things take
+
+A length you typed is used as it is. One you didn't type is marked `~`, and one tap changes it. It comes from the first of these that has an answer:
+
+1. **Your usual:** the median of your last five similar things, when there are at least two. They are activities you logged with a duration, and planned items whose length you corrected.
+2. **The AI's guess**, between 5 minutes and 8 hours.
+3. **30 minutes.**
+
+### Placing
+
+Code does this, the same way each time for the same input:
+
+1. Items with a fixed time go at that time, also outside the free hours (*call Mum at 8 pm*).
+2. Then tasks that are overdue or due that day, then the rest in the order typed. Each takes the first gap it fits in whole.
+3. *In the morning*, *afternoon* or *evening* keeps an item to 06:00–12:00, 12:00–17:00 or 17:00–22:00. An item said to be in the evening may go there even when your free hours end earlier.
+4. **A break of 10 minutes** follows an item of an hour or more. None follows a short one, and none is added before a gap that is already there. A setting changes the length or turns breaks off.
+5. Starts are rounded to 5 minutes.
+
+**What doesn't fit is said**, never squeezed in, with *Another day*. For a new item that sets the day its task is due. For an existing task it asks before changing its due day. An item isn't split by itself: a 3-hour one with two 2-hour gaps doesn't fit, and you can enter it as two.
+
+**Ticking an offered task never pushes out something you typed.** If both don't fit, the ticked one is listed under *Didn't fit*.
+
+Two fixed items at the same time stay where you put them, and the preview says that they overlap.
+
+### The preview
+
+A list for each day. Every item can be renamed, moved up or down, given another time or length, or removed, and the rest is placed again. An item you moved or gave a time stays there. **Save** makes the plan and its tasks in one transaction, and one Undo takes both back.
+
+If the day already has a plan, the preview says so and offers **Add to it** or **Replace it**. Replacing keeps the items already done.
+
+## 2. During the day
+
+**Today shows the plan**, with the current item marked and routines drawn in at their times. On other days, the Days view shows that day's plan.
+
+- **Done is one tap.** It marks the item and its task done. Done from elsewhere (the Tasks page, `/done`, an entry), the task's item in the plan is done too, since the plan reads it from the task.
+- **How long it took:** a small line under it, *took about 1 h 30 min*, can be tapped to correct. The number runs from the item's start to your tap when that is between half and twice the planned length, else it is the planned length. **Only a length you corrected is stored**, so a late tap never spoils later guesses. It isn't logged as an activity and doesn't change day coverage.
+- **Replan from now** moves what is left into the hours that are left, and shows the preview first. Done items stay. A fixed item that hasn't started keeps its time. One whose time has passed is placed like any other.
+- **Edit** opens the same preview. **Remove plan** has Undo and leaves the tasks alone.
+- **Notify me at each start** is a switch on each plan, off at first. Only devices set to ring use it. With the [app lock](app-lock.md) on, or for a private task, the notification doesn't name it. On the phone these share the next 50 that are handed to Android with the task reminders.
+
+A task's own due day and reminder don't change when it is planned. A renamed task is renamed in the plan, a cancelled or deleted one leaves it.
+
+## 3. A regular schedule
+
+The preview lists routines: title, days, time window, whether it is counted as happening or ticked off, and *Tasks can go here*. Work and sleep are counted as happening, the rest is ticked off.
+
+- Fixed times stay. What has no time is placed by the same code around them, on a day where all of them happen.
+- An existing routine with the same title is shown as a change to it (*Sleep: 23:30–07:00 → 23:00–07:00*), not as a second one.
+- Each line has a tick. **Save** adds or changes the ticked ones, and one Undo takes them all back.
+
+## 4. Where it is
+
+| | |
+|---|---|
+| **Plan my day** | A button on Today, on both apps. It opens a page with a text box, the day, the free hours and your open tasks to tick |
+| `/plan <what you want>` | In the capture box on both apps. It opens the same page with the words already read. `/plan` alone opens it empty |
+
+Both apps can make, change and replan. The phone's **Plan** tab keeps its name and its content (tasks and routines), and the new page is titled *Plan my day*.
+
+**Without a model** the same page works: add items by hand, tick tasks, set the free hours. Only reading your words needs one.
+
+## 5. What the AI sees
+
+One request with its own prompt, `plan.v1`: **the words you typed and today's date and weekday**. Never tasks, routines, entries, past lengths or category names. The device matches those itself.
+
+It returns whether it is a day plan or a schedule, the days, the free hours, and up to 30 items with a title, and a length, time or part of the day only if you said one, a guessed length, and whether it is work or a break. Code checks it with Zod. It turns day names into dates itself and refuses a length, time or day that is out of range. A bad answer gets one more try, then `llm_invalid_output`, and your words stay in the box.
+
+**Which model:** as for teaching: the hub's answers model through `POST /v2/plan`, else this device's own. A hub without the route gives `hub_outdated`.
+
+## 6. The daily brief
+
+One line, counted by the app: *Your plan: 4 of 6 done.* A planned task that wasn't done is named once, under what was missed, as now. Things without a task, such as a walk, count in the line but aren't named. The next plan offers the task as overdue. A plan never moves anything to the next day by itself.
+
+## Edge cases
+
+| Case | What happens |
+|---|---|
+| Past midnight | The item belongs to the day the plan started. A plan can run until 12:00 the next day |
+| Another time zone | The times are the clock on the wall: 10:00 stays 10:00 where you are |
+| A daylight-saving day | Days count as 24 hours, as in day coverage |
+| Two devices change one item | The last change wins, for that item only |
+| Two devices plan the same day offline | One plan with the items of both. Overlaps are marked, and **Replan from now** sorts them out |
+| A routine changed after saving | Today shows the routine's new time and marks an overlap. The plan isn't changed by itself |
+| Everything is too long for the day | All of it is listed under *Didn't fit*, and Save is off until something is placed |
+
+## Errors
+
+New codes, each with a fix and a [troubleshooting](../user-guide/troubleshooting.md) section: `plan_needs_model` (plan by hand, or set up a model), `plan_nothing_found` (no item or time in the words, with an example).
+
+## Privacy
+
+A plan is your words, so it is treated like an entry: synced only to your own hub or server, included in exports, never logged. Logs hold the number of items, how many were placed and the time taken. A plan item linked to a task doesn't copy the title, so a private task's title isn't written in a second place, and a notification calls it *a private task*.
+
+## Plan
+
+One PR per step, merged before the next. Each visible step is tried in the demo copy first.
+
+| Step | What |
+|---|---|
+| 1 | Storage: the `day_plans` and `plan_items` tables and the routine switch's column in both dialects, repositories, shared write actions, sync tests (also with a device on v0.11.1) |
+| 2 | Placing and lengths in `packages/core`, with no screen: free hours, blocks, order, breaks, guesses, replanning |
+| 3 | *Tasks can go here* on the Routines page of both apps, and the break setting |
+| 4 | The PC: *Plan my day* by hand, the preview, the plan on Today and in the Days view |
+| 5 | The PC during the day: done, *took about*, Replan from now, edit, remove, Undo |
+| 6 | The AI: the prompt, `/plan`, `POST /v2/plan`, the live test with a free model |
+| 7 | A regular schedule, on the PC |
+| 8 | The phone: all of steps 4 to 7 |
+| 9 | Notifications on both apps, the brief's line |
+| 10 | The guide (a new page), privacy, troubleshooting; a review |
+| 11 | Test build, release v0.12.0 |
+
+## Done when
+
+- *Plan tomorrow, I'm free 10 to 6: report 2h, gym, call the bank* gives a plan with no overlap, with guessed lengths marked, and is saved with its tasks by one button and undone by one Undo.
+- Placed items never overlap each other or a blocking routine, and every item is either placed or listed under *Didn't fit* (a test with many random days). Two fixed times the user set are the only exception.
+- A plan made on the PC shows on the phone after a sync. Done there marks the task done on both.
+- The planning request holds no task, routine, entry or category name (fetch spy test).
+- Everything except reading the words works with no model set and offline.
+- The brief names a missed planned task once.
+- The guide has a page with examples to copy.
+
+## Not in this version
 
 - Reading or writing Google or Outlook calendars ([vision](vision.md#non-goals-for-now)). Meetings are typed in.
 - Changing a saved plan without being asked.
 - Planning a whole week hour by hour.
+- Splitting a long item by itself, and dragging items with the mouse or finger.
+- Logging a finished item as an activity.
