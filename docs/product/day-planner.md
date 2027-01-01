@@ -29,7 +29,7 @@ Didn't fit:  Clean the garage (3 h) → another day?
 
 **What goes in.** What you typed comes first. If free time is left, open tasks that are overdue or due by that day are listed to tick. None is added by itself. A typed item that matches an open task's title is linked to it, and the preview says so. One that matches a routine with a time that day isn't added twice.
 
-**New work becomes a task** due that day, when the plan is saved. Breaks, meals and free time stay only in the plan. A switch on each new item in the preview changes which it is.
+**New work becomes a task** due that day, when the plan is saved. Breaks, meals and free time stay only in the plan. A choice on each new item in the preview (*New task*, *Only in the plan*) changes which it is.
 
 ### Free hours
 
@@ -67,7 +67,7 @@ Two fixed items at the same time stay where you put them, and the preview says t
 
 ### The preview
 
-A list for each day. Every item can be renamed, moved up or down, given another time or length, or removed, and the rest is placed again. An item you moved or gave a time stays there. **Save** makes the plan and its tasks in one transaction, and one Undo takes both back.
+A list for each day. Every item can be renamed, moved up or down, given another time or length, or removed, and the rest is placed again. An item you moved or gave a time stays there, until *Any time* frees it again; nothing can be moved past an item whose time you set. An item that is one of your tasks is renamed on the Tasks page, not here. **Save** makes the plan and its tasks in one transaction, and one Undo takes both back.
 
 If the day already has a plan, the preview says so and offers **Add to it** or **Replace it**. Replacing keeps the items already done.
 
@@ -143,7 +143,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 | 1 | Storage: the `day_plans` and `plan_items` tables and the routine switch's column in both dialects, repositories, shared write actions, sync tests (also with an edit from an app that lacks the new column) ✅ 2027-01-01 |
 | 2 | Placing and lengths in `packages/core`, with no screen: free hours, blocks, order, breaks, guesses, replanning ✅ 2027-01-01 |
 | 3 | *Tasks can go here* on the Routines page of both apps, and the break setting ✅ 2027-01-01 |
-| 4 | The PC: *Plan my day* by hand, the preview, the plan on Today and in the Days view |
+| 4 | The PC: *Plan my day* by hand, the preview, the plan on Today and in the Days view ✅ 2027-01-01 |
 | 5 | The PC during the day: done, *took about*, Replan from now, edit, remove, Undo |
 | 6 | The AI: the prompt, `/plan`, `POST /v2/plan`, the live test with a free model |
 | 7 | A regular schedule, on the PC |

@@ -24,6 +24,7 @@ export const mainViewSchema = z.enum([
   'settings',
   'setup',
   'check',
+  'plan-day',
 ]);
 export type MainView = z.infer<typeof mainViewSchema>;
 

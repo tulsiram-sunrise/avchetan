@@ -410,11 +410,14 @@ export {
 export { exerciseLines, metricsText } from './normalize/metrics-display';
 export { normalizeTagPath, normalizeTagSegment, singularize } from './normalize/tags';
 export * from './planner/day-hours';
+export * from './planner/draft';
+export * from './planner/draft-view';
 export * from './planner/lengths';
 export { planMinute, planTime } from './planner/minutes';
 export * from './planner/place';
 export { replanDay } from './planner/replan';
 export * from './planner/settings';
+export { planSpan, planTimetable, type TimetableRow } from './planner/timetable';
 export type { ModelContext, ProviderAdapter } from './providers/adapter';
 export {
   extractionChain,
@@ -446,6 +449,7 @@ export {
 // The screens' queries, shared by both apps (queries/days.ts).
 export * from './queries/brief';
 export * from './queries/collections';
+export * from './queries/day-plan';
 export * from './queries/days';
 export * from './queries/people';
 export * from './queries/screen-goals';
@@ -560,3 +564,4 @@ export {
   type WriteName,
   type WriteResult,
 } from './writes/actions';
+export { type PlanUndo, planUndoSchema } from './writes/plan-actions';
