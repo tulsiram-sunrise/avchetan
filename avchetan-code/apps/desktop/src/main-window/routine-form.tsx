@@ -1,4 +1,10 @@
-import { draftFromRule, newRuleDraft, type RuleDraft, ruleFromDraft } from '@avchetan/core';
+import {
+  draftFromRule,
+  newRuleDraft,
+  type RuleDraft,
+  ruleFromDraft,
+  type ScheduleFields,
+} from '@avchetan/core';
 import { type Routine, routineHoldsTasks, routineRule } from '@avchetan/db/sqlite';
 import { describeRepeatRule, isValidLocalTime } from '@avchetan/shared';
 import { useState } from 'react';
@@ -20,18 +26,32 @@ type FormState = {
   holdsTasks: boolean;
 };
 
-function formFor(routine: Routine | null, today: string): FormState {
-  const rule = routine ? routineRule(routine) : null;
+/** What the form starts from; a new routine gives nothing. */
+type Initial = Partial<Omit<ScheduleFields, 'repeatRule'>> & {
+  repeatRule?: ScheduleFields['repeatRule'] | null;
+};
+
+function formFor(initial: Initial, today: string): FormState {
+  const { repeatRule } = initial;
   return {
-    title: routine?.title ?? '',
-    kind: routine?.kind === 'assumed' ? 'assumed' : 'confirm',
-    rule: rule ? draftFromRule(rule) : newRuleDraft(today),
-    timed: Boolean(routine?.windowStart),
-    windowStart: routine?.windowStart ?? '08:00',
-    windowEnd: routine?.windowEnd ?? '09:00',
-    holdsTasks: routine ? routineHoldsTasks(routine) : false,
+    title: initial.title ?? '',
+    kind: initial.kind ?? 'confirm',
+    rule: repeatRule ? draftFromRule(repeatRule) : newRuleDraft(today),
+    timed: Boolean(initial.windowStart),
+    windowStart: initial.windowStart ?? '08:00',
+    windowEnd: initial.windowEnd ?? '09:00',
+    holdsTasks: initial.holdsTasks ?? false,
   };
 }
+
+const fieldsOf = (routine: Routine): Initial => ({
+  title: routine.title,
+  kind: routine.kind === 'assumed' ? 'assumed' : 'confirm',
+  repeatRule: routineRule(routine),
+  windowStart: routine.windowStart,
+  windowEnd: routine.windowEnd,
+  holdsTasks: routineHoldsTasks(routine),
+});
 
 /** Its time window, and whether the day planner may put tasks in it. */
 function RoutineTimes(props: { value: FormState; onChange: (change: Partial<FormState>) => void }) {
@@ -94,7 +114,35 @@ export function RoutineForm(props: { routine: Routine | null; onDone: () => void
   const today = useToday();
   const create = useAction('routine.create');
   const update = useAction('routine.update');
-  const [form, setForm] = useState(() => formFor(props.routine, today));
+  const { routine, onDone } = props;
+  return (
+    <RoutineFieldsForm
+      label={routine ? `Edit ${routine.title}` : 'New routine'}
+      initial={routine ? fieldsOf(routine) : {}}
+      saving={create.isPending || update.isPending}
+      errors={[create.error, update.error]}
+      onSave={(fields) => {
+        if (routine) update.mutate({ id: routine.id, ...fields, today }, { onSuccess: onDone });
+        else create.mutate({ ...fields, today }, { onSuccess: onDone });
+      }}
+      onCancel={onDone}
+    />
+  );
+}
+
+/** A routine's name, kind, days and times; what Save does is up to the page. */
+export function RoutineFieldsForm(props: {
+  label: string;
+  initial: Initial;
+  saveLabel?: string;
+  saving?: boolean;
+  errors?: unknown[];
+  onSave: (fields: ScheduleFields) => void;
+  onCancel: () => void;
+}) {
+  const today = useToday();
+  const saving = props.saving ?? false;
+  const [form, setForm] = useState(() => formFor(props.initial, today));
   const set = (change: Partial<FormState>) => setForm((f) => ({ ...f, ...change }));
   const rule = ruleFromDraft(form.rule);
   const badTime =
@@ -106,30 +154,23 @@ export function RoutineForm(props: { routine: Routine | null; onDone: () => void
       : badTime
         ? 'Set both times.'
         : null;
-  const saving = create.isPending || update.isPending;
 
   const save = () => {
     if (problem || !rule.ok) return;
-    const fields = {
+    props.onSave({
       title: form.title,
       kind: form.kind,
       repeatRule: rule.rule,
       windowStart: form.timed ? form.windowStart : null,
       windowEnd: form.timed ? form.windowEnd : null,
       holdsTasks: form.holdsTasks,
-      today,
-    };
-    if (props.routine) {
-      update.mutate({ id: props.routine.id, ...fields }, { onSuccess: props.onDone });
-    } else {
-      create.mutate(fields, { onSuccess: props.onDone });
-    }
+    });
   };
 
   return (
     <form
       className="flex flex-col gap-3 p-4"
-      aria-label={props.routine ? `Edit ${props.routine.title}` : 'New routine'}
+      aria-label={props.label}
       onSubmit={(event) => {
         event.preventDefault();
         save();
@@ -178,11 +219,11 @@ export function RoutineForm(props: { routine: Routine | null; onDone: () => void
           className="rounded-lg bg-accent px-3 py-1 text-sm text-on-accent disabled:opacity-50"
           disabled={problem !== null || saving}
         >
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? 'Saving…' : (props.saveLabel ?? 'Save')}
         </button>
-        <QuietButton onClick={props.onDone}>Cancel</QuietButton>
+        <QuietButton onClick={props.onCancel}>Cancel</QuietButton>
       </div>
-      <ActionError errors={[create.error, update.error]} />
+      <ActionError errors={props.errors ?? []} />
     </form>
   );
 }

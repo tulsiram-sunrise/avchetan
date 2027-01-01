@@ -180,7 +180,15 @@ describe('Plan my day', () => {
   it('reads what was typed with /plan into a plan for two days', async () => {
     await saveAnalysisMode(store, 'hub');
     const next = addDays(day, 1);
-    const read = { guess: 30, at: '', part: 'none', kind: 'work' };
+    const read = {
+      guess: 30,
+      at: '',
+      until: '',
+      part: 'none',
+      kind: 'work',
+      weekdays: [],
+      hours: 'none',
+    };
     hubPlan.mockResolvedValueOnce({
       kind: 'day_plan',
       days: [day, next],

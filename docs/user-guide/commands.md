@@ -20,7 +20,7 @@ You can also make [your own commands and shortcuts](teach-avchetan.md).
 | `/today`, `/tasks`, `/people`, `/trends` | Open that page at once. `/days`, the old name, opens Today too |
 | `/search plumber` | Opens Search with the words, or Search alone |
 | `/teach when I type gym, log a workout` | The AI turns what you want into a [command or shortcut of your own](teach-avchetan.md) and opens it in Settings for you to check. `/teach` alone opens the place to type it |
-| `/plan free 10 to 6: report 2h, gym, call the bank` | The AI reads this into a [day plan](capture-on-windows.md#see-what-was-organized) and opens it for you to check. Name a day (`/plan tomorrow: …`), or up to three, for another day than today. `/plan` alone opens the page |
+| `/plan free 10 to 6: report 2h, gym, call the bank` | The AI reads this into a [day plan](capture-on-windows.md#see-what-was-organized) and opens it for you to check. Name a day (`/plan tomorrow: …`), or up to three, for another day than today. Ask for a routine (`/plan a daily routine: work 9 to 6, gym, sleep by 11`) to get [routines](capture-on-windows.md#see-what-was-organized) that repeat instead. `/plan` alone opens the page |
 
 Type `/` alone to see this list in the box. You don't need to type a whole name: a few of its letters in order find it, such as `/ulk` for `/unlock`, `/stg` for `/settings` or `/dn` for `/done`. A word from a command's description works too (`/hub` finds `/sync`), and so do words Avchetan has learned for a command. The best match is first and lit; **Enter** runs it, **↑/↓** pick another and **Tab** fills it in. A command that needs words, such as `/done`, is filled in for you to finish. When nothing matches, the line under the box says *Enter asks the AI to read it as one*.
 

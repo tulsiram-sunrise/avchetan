@@ -5,7 +5,7 @@ import {
   type PlanReplyItem,
   weekdayOf,
 } from '@avchetan/shared';
-import { minuteOfDay } from './minutes';
+import { minuteOfDay, planTime } from './minutes';
 
 /**
  * Checks what the AI read against the words that were typed. Small models fill in a start time
@@ -43,6 +43,17 @@ function saysHour(time: LocalTime, text: string): boolean {
   );
 }
 
+/** A time whose hour was typed, on the full hour when its minutes weren't; "" for any other. */
+function saidTime(time: LocalTime | '', text: string): LocalTime | '' {
+  if (!time || !saysHour(time, text)) return '';
+  const minutes = minuteOfDay(time) % 60;
+  const said =
+    minutes === 0 ||
+    (text.match(/\d+/g) ?? []).some((each) => Number(each) % 100 === minutes) ||
+    /\b(?:half|quarter)\b/.test(text);
+  return said ? time : planTime(minuteOfDay(time) - minutes);
+}
+
 /** The lengths typed, in minutes: "2h", "1.5 hours", "1 h 30", "45 min", "half an hour". */
 function typedLengths(text: string): Set<number> {
   const lengths = new Set<number>();
@@ -64,19 +75,36 @@ function typedLengths(text: string): Set<number> {
   return lengths;
 }
 
-/** A guess that is a length you typed is that length, when no other item has taken it. */
+/** The one length typed between the same commas as the item, as in "25 minutes of piano". */
+function lengthBeside(title: string, text: string): number | null {
+  const parts = text.split(/[,;.](?!\d)|\n/).filter((each) => each.includes(title.toLowerCase()));
+  const lengths = parts.length === 1 ? [...typedLengths(parts[0] ?? '')] : [];
+  return lengths.length === 1 ? (lengths[0] ?? null) : null;
+}
+
+/** A typed length the model missed: beside the item, or its guess, if no other item has it. */
+function missedLength(item: PlanReplyItem, text: string, free: Set<number>): number {
+  // One with an end, such as "7 to 8", has its length from that.
+  if (item.minutes > 0 || item.until) return item.minutes;
+  const length = [lengthBeside(item.title, text), item.guess].find(
+    (each) => each !== null && free.has(each),
+  );
+  if (!length) return 0;
+  free.delete(length);
+  return length;
+}
+
 function groundItem(
   item: PlanReplyItem,
   text: string,
   today: LocalDate,
   free: Set<number>,
 ): PlanReplyItem {
-  const typed = item.minutes === 0 && free.has(item.guess);
-  if (typed) free.delete(item.guess);
   return {
     ...item,
-    minutes: typed ? item.guess : item.minutes,
-    at: item.at && saysHour(item.at, text) ? item.at : '',
+    minutes: missedLength(item, text, free),
+    at: saidTime(item.at, text),
+    until: saidTime(item.until, text),
     day: isMadeUpToday(item.day, text, today) ? '' : item.day,
   };
 }

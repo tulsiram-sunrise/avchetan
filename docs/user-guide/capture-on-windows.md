@@ -167,6 +167,14 @@ Open Avchetan (tray icon → **Open Avchetan**). The menu has **Today**, **Plan*
   5. Under **Didn't fit** is what has no room. Give it fewer minutes, add free hours, or click **Another day…**. For one of your tasks that changes its due day.
   6. Click **Save**. New things become tasks due that day, except those you set to **Only in the plan**, such as a walk. **Undo** at the bottom of the window takes back the plan and its tasks for 10 seconds.
 
+  **A routine that repeats:** ask for one in the same box, such as *a daily routine: work 9 to 6, lunch at 1, exercise, read, sleep by 11*. Instead of a plan you get a list of [routines](#see-what-was-organized) to check:
+  - Times you said are kept. For the rest Avchetan finds a time around them while you are awake, and keeps your work hours free of everything but meals and rest. You don't have to keep the times it picks: **Edit** changes a line's name, days and time, or takes its time away.
+  - Work is taken as Monday to Friday and the rest as every day, unless you say the days.
+  - If you already have a routine of that name, its line says what it is now and changes it instead of adding a second one. *Work* and *sleep* change your *Work hours* and *Sleep* routines. A paused one starts again.
+  - Untick what you don't want, then click **Save**. **Undo** at the bottom of the window takes all of it back for 10 seconds.
+
+  A line above says whether your words were read as a plan or as a routine that repeats. If it is the wrong one, the button next to it makes the other.
+
   **Today** then shows the plan with what is on now marked, and every day keeps its own. **Change the plan** opens it again: **Add to it** keeps what is there, **Replace it** starts over but keeps what is done, and the tasks stay either way. If you name something that is already one of your open tasks, the plan uses that task.
 
   **During the day:**

@@ -1,4 +1,10 @@
-import { dayPlanQuery, PLAN_BREAK_PREFERENCE, planMinute, planSourceQuery } from '@avchetan/core';
+import {
+  dayPlanQuery,
+  PLAN_BREAK_PREFERENCE,
+  planMinute,
+  planSourceQuery,
+  scheduleSourceQuery,
+} from '@avchetan/core';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useReducer } from 'react';
 import { useServices } from '../services-context';
@@ -24,6 +30,12 @@ export function useDayPlan(day: string) {
 export function usePlanSource(days: readonly string[]) {
   const { store } = useServices();
   return useQuery(planSourceQuery(store, days));
+}
+
+/** What a regular schedule starts from: the routines there are. */
+export function useScheduleSource(today: string) {
+  const { store } = useServices();
+  return useQuery(scheduleSourceQuery(store, today));
 }
 
 /** The minute it is in the plan of `day`, kept up to date: negative before that day. */

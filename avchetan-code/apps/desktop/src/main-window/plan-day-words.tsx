@@ -78,7 +78,7 @@ export function PlanDayWords(props: {
       <p className="text-ink-muted" aria-live="polite">
         {ask.isPending
           ? 'The AI is reading this. A model on your own PC can take a minute.'
-          : 'The AI sees only these words and today’s date. Or add things one by one below, with no AI.'}
+          : 'The AI sees only these words and today’s date. Or add things one by one, with no AI.'}
       </p>
       <ActionError errors={[ask.error]} />
     </form>

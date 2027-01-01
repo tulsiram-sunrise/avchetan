@@ -419,6 +419,15 @@ export { planMinute, planTime } from './planner/minutes';
 export * from './planner/place';
 export { replanDraft } from './planner/replan';
 export * from './planner/request';
+export {
+  editLine,
+  type ScheduleDraft,
+  type ScheduleFields,
+  type ScheduleSource,
+  startSchedule,
+  tickLine,
+} from './planner/schedule';
+export { type ScheduleRow, scheduleToSave, viewSchedule } from './planner/schedule-view';
 export * from './planner/settings';
 export { planSpan, planTimetable, type TimetableRow } from './planner/timetable';
 export { tookMinutes } from './planner/took';
@@ -569,3 +578,4 @@ export {
   type WriteResult,
 } from './writes/actions';
 export { type PlanUndo, planUndoSchema } from './writes/plan-actions';
+export { type ScheduleUndo, scheduleUndoSchema } from './writes/schedule-actions';
