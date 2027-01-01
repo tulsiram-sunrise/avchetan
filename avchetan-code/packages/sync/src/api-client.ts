@@ -4,7 +4,6 @@ import {
   type AskEvent,
   askEventSchema,
   briefResponseSchema,
-  commandResponseSchema,
   type DeviceCredentials,
   deviceSession,
   encodeKey,
@@ -15,8 +14,6 @@ import {
   type HubAskResult,
   type HubBriefRequest,
   type HubBriefResponse,
-  type HubCommandRequest,
-  type HubCommandResponse,
   healthResponseSchema,
   type KeyPair,
   type NewRecoveryKeyRequest,
@@ -52,8 +49,8 @@ import {
   searchResponseSchema,
   sendSealed,
   statusResponseSchema,
-  teachResponseSchema,
 } from './protocol';
+import * as words from './protocol/command';
 
 const TIMEOUT_MS = 30_000;
 /** `/v2/health` decides which address to use, so a dead one has to fail fast. */
@@ -217,12 +214,12 @@ export function createApiClient({ fetch, baseUrl, credentials, now }: ApiClientO
     brief(request: HubBriefRequest): Promise<HubBriefResponse> {
       return call(transport, '/brief', request, briefResponseSchema, SLOW);
     },
-    command(request: HubCommandRequest): Promise<HubCommandResponse> {
-      return call(transport, '/command', request, commandResponseSchema, SLOW);
-    },
-    teach(request: { input: string }) {
-      return call(transport, '/teach', request, teachResponseSchema, SLOW);
-    },
+    command: (request: words.HubCommandRequest) =>
+      call(transport, '/command', request, words.commandResponseSchema, SLOW),
+    teach: (request: words.HubTeachRequest) =>
+      call(transport, '/teach', request, words.teachResponseSchema, SLOW),
+    plan: (request: words.HubPlanRequest) =>
+      call(transport, '/plan', request, words.planResponseSchema, SLOW),
     pairing(): Promise<PairingResponse> {
       return call(transport, '/pairing', {}, pairingResponseSchema);
     },

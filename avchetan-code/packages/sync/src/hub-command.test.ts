@@ -2,7 +2,7 @@ import { openTestStore } from '@avchetan/db/testing';
 import type { HttpFetch } from '@avchetan/shared';
 import { MemorySecretStore } from '@avchetan/shared/testing';
 import { describe, expect, it } from 'vitest';
-import { requestHubCommand, requestHubTeach } from './hub-command';
+import { requestHubCommand, requestHubPlan, requestHubTeach } from './hub-command';
 import { FakeHub, pairTestDevice, plainJson } from './testing';
 
 const HUB = 'http://127.0.0.1:8787';
@@ -30,6 +30,17 @@ async function connected() {
   await pairTestDevice(store, secrets, FAKE, { urls: [HUB] });
   return { store, secrets };
 }
+
+describe('requestHubPlan', () => {
+  it('sends only the words and the date', async () => {
+    const { store, secrets } = await connected();
+    const reply = { kind: 'none', days: [], free: [], items: [] };
+    const fetch = hub(200, reply);
+    const request = { input: 'free 10 to 6: gym', today: '2026-11-09' };
+    expect(await requestHubPlan({ store, secrets, fetch }, request)).toEqual(reply);
+    expect(JSON.parse(fetch.sent[0] ?? '')).toEqual(request);
+  });
+});
 
 describe('requestHubCommand', () => {
   it("returns the hub's reading, sending only the words and earlier readings", async () => {

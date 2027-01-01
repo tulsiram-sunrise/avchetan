@@ -19,14 +19,17 @@ export function PlanDayPreview(props: {
   nows: readonly number[];
   index: number;
   view: DraftDayView;
+  /** Which day it is, when the plan has several. */
+  name?: string | undefined;
   onDraft: (next: PlanDraft) => void;
 }) {
   const { draft, source, nows, index, view, onDraft } = props;
   const { day, rows, placed, unplaced } = view;
+  const title = props.name ? `The plan: ${props.name}` : 'The plan';
   return (
     <div className="flex flex-col gap-4">
-      <section aria-label="The plan">
-        <h2 className="mb-2 text-sm font-medium">The plan</h2>
+      <section aria-label={title}>
+        <h2 className="mb-2 text-sm font-medium">{title}</h2>
         {rows.some(({ kind }) => kind === 'item') ? (
           <ul className={`${panelClass} gap-0 text-sm [&>li]:px-4 [&>li]:py-2`}>
             {rows.map((row) =>

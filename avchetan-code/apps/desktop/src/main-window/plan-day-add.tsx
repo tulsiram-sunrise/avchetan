@@ -3,7 +3,7 @@ import type { PlanHours } from '@avchetan/db';
 import { useRef, useState } from 'react';
 import { fieldClass, fieldLabelClass } from './ui';
 
-function noteText(note: TypedNote): string {
+export function noteText(note: TypedNote): string {
   switch (note.kind) {
     case 'linked':
       return `“${note.title}” is one of your open tasks, so the plan uses that task.`;
@@ -23,12 +23,15 @@ export function lengthOf(text: string): number | null {
 /** One thing to do, by hand: its name, and a length and a time if you know them. */
 export function PlanDayAdd(props: {
   freeHours: readonly PlanHours[];
+  /** The days to choose from when the plan has several; none for a plan of one day. */
+  days: readonly string[];
   onAdd: (item: TypedItem) => TypedNote | null;
 }) {
   const [title, setTitle] = useState('');
   const [length, setLength] = useState('');
   const [time, setTime] = useState('');
   const [note, setNote] = useState<TypedNote | null>(null);
+  const [day, setDay] = useState('');
   const titleField = useRef<HTMLInputElement>(null);
 
   const add = () => {
@@ -40,7 +43,7 @@ export function PlanDayAdd(props: {
       startMin: time ? timeInPlan(time, props.freeHours) : null,
       part: null,
       kind: 'work',
-      day: 0,
+      day: props.days.length === 0 ? 0 : day === '' ? null : Number(day),
     });
     setNote(result);
     setTitle('');
@@ -90,6 +93,23 @@ export function PlanDayAdd(props: {
             onChange={(event) => setTime(event.target.value)}
           />
         </label>
+        {props.days.length > 0 ? (
+          <label className={fieldLabelClass}>
+            Day
+            <select
+              className={fieldClass}
+              value={day}
+              onChange={(event) => setDay(event.target.value)}
+            >
+              <option value="">Any</option>
+              {props.days.map((name, index) => (
+                <option key={name} value={index}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <button
           type="submit"
           disabled={!title.trim()}

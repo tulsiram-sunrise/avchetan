@@ -59,9 +59,13 @@ export function MainApp(props: {
   initialDay?: string | null;
   /** `/find words` in the capture box opened this window on Search. */
   initialSearch?: string;
+  /** What `/plan` in the capture box opened this window to plan; empty for nothing typed. */
+  initialPlan?: string | null;
 }) {
   const [view, setView] = useState<MainView>(props.initialView);
   const [target, setTarget] = useState<Target>({ ...NO_TARGET, day: props.initialDay ?? null });
+  /** `/plan`'s words until the page takes them: the window may be locked. */
+  const [planWords, setPlanWords] = useState(props.initialPlan ?? null);
   const [searchText, setSearchText] = useState(props.initialSearch ?? '');
   const [searchChoice, setSearchChoice] = useState<FilterChoice>(NO_FILTERS);
   const [searchFocus, setSearchFocus] = useState(0);
@@ -73,6 +77,11 @@ export function MainApp(props: {
   useAppEvent('main:navigate', (payload) => {
     setView(payload.view);
     if (payload.day) setTarget({ ...NO_TARGET, day: payload.day });
+    if (payload.view === 'plan-day') {
+      // Opened from elsewhere, it starts on today unless the words name a day.
+      if (view !== 'plan-day') setTarget(NO_TARGET);
+      setPlanWords(payload.text ?? null);
+    }
     if (payload.view === 'search' && payload.text) {
       setSearchText(payload.text);
       setSearchFocus((n) => n + 1);
@@ -221,7 +230,15 @@ export function MainApp(props: {
       case 'check':
         return <CheckPage />;
       case 'plan-day':
-        return <PlanDayPage requestedDay={target.day} replan={target.replan} onDone={openDay} />;
+        return (
+          <PlanDayPage
+            requestedDay={target.day}
+            replan={target.replan}
+            words={planWords}
+            onWordsTaken={() => setPlanWords(null)}
+            onDone={openDay}
+          />
+        );
     }
   })();
 

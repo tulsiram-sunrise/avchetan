@@ -328,6 +328,8 @@ export const ERROR_HELP = {
   recipe_failed: at('recipe_failed'),
   teach_not_possible: at('teach_not_possible'),
   teach_needs_model: at('teach_needs_model'),
+  plan_needs_model: at('plan_needs_model'),
+  plan_nothing_found: at('plan_nothing_found'),
   search_unavailable: at('search_unavailable', 'Your hub can’t search by meaning right now'),
 
   // AI models: the thrown messages already say what happened, with the provider's detail.

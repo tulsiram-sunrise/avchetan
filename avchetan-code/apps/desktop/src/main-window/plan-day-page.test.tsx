@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { runWrite } from '@avchetan/core';
+import { runWrite, saveAnalysisMode } from '@avchetan/core';
 import { type ClientStore, planItemTitle } from '@avchetan/db/sqlite';
 import { openTestStore } from '@avchetan/db/testing';
 import { addDays, localDate } from '@avchetan/shared';
+import { FakeNetworkMonitor } from '@avchetan/shared/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -23,11 +24,20 @@ beforeEach(async () => {
 });
 afterEach(cleanup);
 
+const hubPlan = vi.fn();
+
 function show(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const services = {
     store,
     timeZone: { current: () => 'UTC' },
+    device: {
+      store,
+      platform: { network: new FakeNetworkMonitor(true) },
+      hub: { plan: hubPlan },
+      timeZone: () => 'UTC',
+      words: { device: 'PC', modelsPlace: 'Settings → AI → AI models' },
+    },
     actions: {
       run: async (name: never, args: never) => {
         const result = await runWrite(writeContext(store), name, args);
@@ -165,6 +175,47 @@ describe('Plan my day', () => {
     const time = (await screen.findByLabelText('Time of Missed')) as HTMLInputElement;
     expect(time.value >= now).toBe(true);
     expect(screen.queryByText('This day already has a plan')).toBeNull();
+  });
+
+  it('reads what was typed with /plan into a plan for two days', async () => {
+    await saveAnalysisMode(store, 'hub');
+    const next = addDays(day, 1);
+    const read = { guess: 30, at: '', part: 'none', kind: 'work' };
+    hubPlan.mockResolvedValueOnce({
+      kind: 'day_plan',
+      days: [day, next],
+      free: [{ from: '10:00', to: '12:00' }],
+      items: [
+        { ...read, title: 'Report', minutes: 60, day: '' },
+        { ...read, title: 'Gym', minutes: 0, day: next },
+      ],
+    });
+    const onDone = vi.fn();
+    show(<PlanDayPage words="two days please" onWordsTaken={() => undefined} onDone={onDone} />);
+    const plans = await screen.findAllByRole('region', { name: /^The plan: / });
+    expect(plans).toHaveLength(2);
+    within(plans[0] as HTMLElement).getByText('10:00–11:00');
+    within(plans[1] as HTMLElement).getByText('~ a guess');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith(day));
+    expect(await planned()).toEqual(['Report']);
+    expect((await store.repos.dayPlans.on(store.db, next))?.items).toHaveLength(1);
+  });
+
+  it('keeps the words when they can’t be read, and the rest still works', async () => {
+    show(
+      <PlanDayPage
+        requestedDay={day}
+        words="free 10 to 6, gym"
+        onWordsTaken={() => undefined}
+        onDone={() => undefined}
+      />,
+    );
+    await screen.findByText(/needs a model/);
+    const box = screen.getByLabelText(/Say what you have to do/) as HTMLTextAreaElement;
+    expect(box.value).toBe('free 10 to 6, gym');
+    await type('Gym', '60');
+    screen.getByText('09:00–10:00');
   });
 
   it('says what doesn’t fit and lets it go to another day', async () => {

@@ -17,7 +17,12 @@ function nextHours(hours: readonly PlanHours[]): PlanHours {
 }
 
 /** When you are free that day (docs/product/day-planner.md#free-hours). */
-export function PlanDayHours(props: { day: DraftDay; onChange: (hours: PlanHours[]) => void }) {
+export function PlanDayHours(props: {
+  day: DraftDay;
+  /** Which day it is, when the plan has several. */
+  name?: string | undefined;
+  onChange: (hours: PlanHours[]) => void;
+}) {
   const { freeHours, hoursFrom } = props.day;
   const set = (index: number, from: string, to: string): boolean => {
     if (!from || !to) return false;
@@ -26,7 +31,9 @@ export function PlanDayHours(props: { day: DraftDay; onChange: (hours: PlanHours
   };
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm font-medium">Free hours</legend>
+      <legend className="mb-1 text-sm font-medium">
+        Free hours{props.name ? `: ${props.name}` : ''}
+      </legend>
       {freeHours.map((hours, index) => {
         const from = planTime(hours.from);
         const to = planTime(hours.to);

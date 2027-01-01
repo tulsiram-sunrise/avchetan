@@ -71,6 +71,7 @@ describe('rankCommands', () => {
       'search',
       'trends',
       'teach',
+      'plan',
     ]);
   });
 

@@ -1,7 +1,7 @@
 import { loadServerUrls } from './config';
 import { askHub } from './hub-ask';
 import { requestHubBrief } from './hub-brief';
-import { requestHubCommand, requestHubTeach } from './hub-command';
+import { requestHubCommand, requestHubPlan, requestHubTeach } from './hub-command';
 import { MAX_SEARCH_RESULTS } from './protocol';
 import { type SearchDeps, searchServer } from './search';
 
@@ -21,6 +21,7 @@ export function createHubClient(deps: SearchDeps) {
       examples: { input: string; command: string; text: string }[];
     }) => requestHubCommand(deps, request),
     teach: (request: { input: string }) => requestHubTeach(deps, request),
+    plan: (request: { input: string; today: string }) => requestHubPlan(deps, request),
     search: ({
       query,
       from,

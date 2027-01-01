@@ -1,4 +1,12 @@
-import { MAX_TEACH_CHARS, type TeachReply, teachReplySchema } from '@avchetan/shared';
+import {
+  isValidLocalDate,
+  MAX_PLAN_CHARS,
+  MAX_TEACH_CHARS,
+  type PlanReply,
+  planReplySchema,
+  type TeachReply,
+  teachReplySchema,
+} from '@avchetan/shared';
 import { z } from 'zod';
 
 /**
@@ -40,3 +48,16 @@ export type HubTeachRequest = z.infer<typeof teachRequestSchema>;
 
 export const teachResponseSchema = teachReplySchema;
 export type HubTeachResponse = TeachReply;
+
+/**
+ * `POST /v2/plan`: the hub's answers model reads what was typed for a day plan
+ * (day-planner.md §5). Only the typed words and the device's date travel.
+ */
+export const planRequestSchema = z.object({
+  input: z.string().trim().min(1).max(MAX_PLAN_CHARS),
+  today: z.string().refine(isValidLocalDate, 'Invalid date'),
+});
+export type HubPlanRequest = z.infer<typeof planRequestSchema>;
+
+export const planResponseSchema = planReplySchema;
+export type HubPlanResponse = PlanReply;

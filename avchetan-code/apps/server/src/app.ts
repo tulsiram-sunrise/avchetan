@@ -5,6 +5,8 @@ import {
   HEADERS,
   type HubCommandRequestParsed,
   type HubCommandResponse,
+  type HubPlanRequest,
+  type HubPlanResponse,
   type HubTeachRequest,
   type HubTeachResponse,
   type KeyPair,
@@ -28,6 +30,7 @@ import { commandRoutes } from './routes/command';
 import { deviceRoutes } from './routes/devices';
 import { healthRoutes, legacyHealthRoutes } from './routes/health';
 import { pairingRoutes } from './routes/pairing';
+import { planRoutes } from './routes/plan';
 import { searchRoutes } from './routes/search';
 import { statusRoutes } from './routes/status';
 import { syncRoutes } from './routes/sync';
@@ -68,6 +71,8 @@ export type AppDeps = {
   command?: (request: HubCommandRequestParsed) => Promise<HubCommandResponse>;
   /** Turns a wish into a recipe with the hub's model; absent when it has none. */
   teach?: (request: HubTeachRequest) => Promise<HubTeachResponse>;
+  /** Reads what was typed for a day plan with the hub's model; absent when it has none. */
+  plan?: (request: HubPlanRequest) => Promise<HubPlanResponse>;
   /** Whether the server's own models can be used, for the Setup check. */
   checkAi?: () => Promise<ModelCheck[]>;
   /**
@@ -218,6 +223,7 @@ export function createApp(deps: AppDeps) {
   app.route('/v2', briefRoutes(deps));
   app.route('/v2', commandRoutes(deps));
   app.route('/v2', teachRoutes(deps));
+  app.route('/v2', planRoutes(deps));
   app.route('/v2', pairingRoutes(deps));
 
   app.notFound((c) => c.json(errorBody(c, 'not_found', 'No such endpoint'), 404));

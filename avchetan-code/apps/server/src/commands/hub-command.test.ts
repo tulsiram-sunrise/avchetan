@@ -10,6 +10,7 @@ import type { ServerDatabase } from '../db/client';
 import { openTestDatabase } from '../db/testing';
 import { RawDevice, SETUP_SECRET } from '../test-devices';
 import { createHubCommand } from './hub-command';
+import { createHubPlan } from './hub-plan';
 import { createHubTeach } from './hub-teach';
 
 const hubKey = newKeyPair();
@@ -40,7 +41,11 @@ function mockLlm(reply: string): LlmDeps {
 }
 
 /** The hub with this command reader, and a PC paired with it. */
-async function appWith(command: AppDeps['command'], teach?: AppDeps['teach']) {
+async function appWith(
+  command: AppDeps['command'],
+  teach?: AppDeps['teach'],
+  plan?: AppDeps['plan'],
+) {
   const clock = createMonotonicClock({ source: () => Date.parse(NOW) });
   const identity = await loadServerIdentity(database.db, SETUP_SECRET);
   const app = createApp({
@@ -52,6 +57,7 @@ async function appWith(command: AppDeps['command'], teach?: AppDeps['teach']) {
     profile: 'hub',
     ...(command ? { command } : {}),
     ...(teach ? { teach } : {}),
+    ...(plan ? { plan } : {}),
   });
   const fetch = (input: RequestInfo | URL, init?: RequestInit) =>
     Promise.resolve(app.fetch(new Request(input, init)));
@@ -116,6 +122,36 @@ describe('POST /v2/command', () => {
     const app = await appWith(createHubCommand({ model, llm: mockLlm('{}') }));
 
     expect((await send(app, { input: '  ' })).status).toBe(400);
+  });
+});
+
+describe('POST /v2/plan', () => {
+  const words = { input: 'free 10 to 6: report 2h', today: '2026-11-09' };
+  const reply = {
+    kind: 'day_plan',
+    days: [],
+    free: [{ from: '10:00', to: '18:00' }],
+    items: [
+      { title: 'report', minutes: 120, guess: 120, at: '', part: 'none', day: '', kind: 'work' },
+    ],
+  };
+
+  it("reads the words with the hub's model", async () => {
+    const model = { provider: 'ollama', model: 'answer-model' } as const;
+    const plan = createHubPlan({ model, llm: mockLlm(JSON.stringify(reply)) });
+    const app = await appWith(undefined, undefined, plan);
+    const response = await send(app, words, '/plan');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(reply);
+    expect(prompts.join()).toContain('monday, 2026-11-09');
+    expect((await send(app, { ...words, input: ' ' }, '/plan')).status).toBe(400);
+    expect((await send(app, { ...words, today: 'today' }, '/plan')).status).toBe(400);
+  });
+
+  it('refuses without a model', async () => {
+    const response = await send(await appWith(undefined), words, '/plan');
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ error: { code: 'plan_needs_model' } });
   });
 });
 

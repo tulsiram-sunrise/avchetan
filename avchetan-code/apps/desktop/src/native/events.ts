@@ -64,7 +64,8 @@ const eventSchemas = {
     tab: settingsTabSchema.nullish(),
     /**
      * Words to search for with `view: 'search'` (`/find` in the capture box), or a wish to teach
-     * with `view: 'settings'` (`/teach`; empty opens it with nothing typed).
+     * with `view: 'settings'` (`/teach`; empty opens it with nothing typed), or what to plan with
+     * `view: 'plan-day'` (`/plan`).
      */
     text: z.string().max(500).nullish(),
   }),
