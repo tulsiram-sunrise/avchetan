@@ -4,6 +4,7 @@ import { ApiError } from '../api-error';
 import { type AppDeps, createApp } from '../app';
 import type { ServerIdentity } from '../auth';
 import { createHubCommand } from '../commands/hub-command';
+import { createHubPlan } from '../commands/hub-plan';
 import { createHubTeach } from '../commands/hub-teach';
 import type { ServerDb } from '../db/client';
 import { enqueueEmbedJobs, rawLogsTouchedBy } from '../embeddings/jobs';
@@ -93,6 +94,7 @@ export function createServerApp(deps: ServerAppDeps) {
           },
           command: createHubCommand({ model: analysis, llm }),
           teach: createHubTeach({ model: analysis, llm }),
+          plan: createHubPlan({ model: analysis, llm }),
           brief: (request) => {
             if (!workers.brief) throw starting('brief_unavailable');
             return workers.brief(request);

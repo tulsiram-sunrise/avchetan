@@ -21,7 +21,7 @@ export { askHub, askServer, type HubAnswer } from './hub-ask';
 export { requestHubBrief } from './hub-brief';
 export { hubModelRows, hubOrganizingRows } from './hub-check-rows';
 export { createHubClient } from './hub-client';
-export { requestHubCommand, requestHubTeach } from './hub-command';
+export { requestHubCommand, requestHubPlan, requestHubTeach } from './hub-command';
 export {
   findHubNearby,
   hubBroadcasts,

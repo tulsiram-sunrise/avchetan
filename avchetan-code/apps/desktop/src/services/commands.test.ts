@@ -46,6 +46,7 @@ beforeEach(async () => {
     openSearch: vi.fn(async () => {}),
     openPage: vi.fn(async () => {}),
     openTeach: vi.fn(async () => {}),
+    openPlan: vi.fn(async () => {}),
   };
   lockStatus = { configured: true, enabled: true, locked: false };
 });
@@ -304,6 +305,16 @@ describe('/teach', () => {
     await run('/teach');
     expect(deps.openTeach).toHaveBeenLastCalledWith('');
     expect(await plan(`/teach ${'a'.repeat(501)}`)).toMatchObject({ kind: 'error' });
+  });
+});
+
+describe('/plan', () => {
+  it('sends all the words to Plan my day, and opens it with none', async () => {
+    await run('/plan free 10 to 6: report 2h, gym');
+    expect(deps.openPlan).toHaveBeenCalledWith('free 10 to 6: report 2h, gym');
+    await run('/plan');
+    expect(deps.openPlan).toHaveBeenLastCalledWith('');
+    expect(await plan(`/plan ${'a'.repeat(501)}`)).toMatchObject({ kind: 'error' });
   });
 });
 

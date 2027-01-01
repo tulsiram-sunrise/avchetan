@@ -17,7 +17,13 @@ import {
   type UndoStack,
 } from '@avchetan/core';
 import type { ClientStore, Recipe, Task } from '@avchetan/db/sqlite';
-import { localDate, MAX_TEACH_CHARS, type TimeZone, type UnlockOutcome } from '@avchetan/shared';
+import {
+  localDate,
+  MAX_PLAN_CHARS,
+  MAX_TEACH_CHARS,
+  type TimeZone,
+  type UnlockOutcome,
+} from '@avchetan/shared';
 import { loadSyncStatus } from '@avchetan/sync';
 import type { AppServices } from '../app-services';
 import { emitAppEvent, type MainView } from '../native/events';
@@ -44,6 +50,8 @@ export type CommandDeps = SharedCommandDeps & {
   openSettings: (tab: SettingsTab | null) => Promise<void>;
   /** Opens Settings → Capture box → Taught, and has the AI read `wish` when there is one. */
   openTeach: (wish: string) => Promise<void>;
+  /** Opens *Plan my day*, and has the AI read `words` when there are any. */
+  openPlan: (words: string) => Promise<void>;
   /** Opens the main window on a page. */
   openPage: (view: MainView) => Promise<void>;
 };
@@ -93,6 +101,9 @@ export function commandDeps(services: AppServices, undo: UndoStack): CommandDeps
       // As Search's words: in memory with the window or its event, never on disk.
       await platform.shell.openMain('settings', null, wish);
       await emitAppEvent('main:navigate', { view: 'settings', tab: 'capture' });
+    },
+    async openPlan(words) {
+      await platform.shell.openMain('plan-day', null, words);
     },
     async openPage(view) {
       await platform.shell.openMain(view);
@@ -172,6 +183,22 @@ function planTeach(deps: CommandDeps, wish: string): CommandPlan {
   };
 }
 
+/** `/plan`: the words are read on the page, to check there, so Enter saves nothing. */
+function planDay(deps: CommandDeps, words: string): CommandPlan {
+  if (words.length > MAX_PLAN_CHARS) {
+    const message = `Say it in ${MAX_PLAN_CHARS} characters or fewer`;
+    return { kind: 'error', code: 'plan_nothing_found', message };
+  }
+  return {
+    kind: 'run',
+    label: words ? 'Make a plan from this, then check it before it is saved' : 'Open Plan my day',
+    async run() {
+      await deps.openPlan(words);
+      return { message: 'Opened Plan my day', undo: null };
+    },
+  };
+}
+
 /** The plan for a known command and its text. */
 export function planFor(
   deps: CommandDeps,
@@ -212,6 +239,8 @@ export function planFor(
     }
     case 'teach':
       return planTeach(deps, text);
+    case 'plan':
+      return planDay(deps, text);
     case 'lock':
       return {
         kind: 'run',

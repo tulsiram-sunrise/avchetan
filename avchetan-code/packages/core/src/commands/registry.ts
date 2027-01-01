@@ -67,6 +67,12 @@ export const COMMANDS = {
     takesText: true,
     opens: true,
   },
+  plan: {
+    usage: '/plan <what you have to do and when you are free>',
+    help: 'Plan your day: check it on its page before it is saved',
+    takesText: true,
+    opens: true,
+  },
 } as const;
 
 /** Names that mean a command without being learned: `/days`, the old name of Today. */
@@ -84,14 +90,13 @@ export type CommandName = keyof typeof COMMANDS;
 export const COMMAND_NAMES = Object.keys(COMMANDS) as [CommandName, ...CommandName[]];
 
 /**
- * What the AI may read an unknown `/text` as. Not `teach`: it takes the whole wish, which a
- * reading would shorten, and its first word must not be learned as another name for it.
+ * What the AI may read an unknown `/text` as. Not `teach` or `plan`: they take the whole text,
+ * which a reading would shorten, and its first word must not be learned as another name for them.
  */
-export type ReadableCommand = Exclude<CommandName, 'teach'>;
-export const READABLE_COMMANDS = COMMAND_NAMES.filter((name) => name !== 'teach') as [
-  ReadableCommand,
-  ...ReadableCommand[],
-];
+export type ReadableCommand = Exclude<CommandName, 'teach' | 'plan'>;
+export const READABLE_COMMANDS = COMMAND_NAMES.filter(
+  (name) => name !== 'teach' && name !== 'plan',
+) as [ReadableCommand, ...ReadableCommand[]];
 
 export function isCommandName(word: string): word is CommandName {
   return Object.hasOwn(COMMANDS, word);

@@ -11,17 +11,7 @@ import { recoveryCopySchema } from './recovery-copy';
 import { recoveryRecipientSchema, sealedRecoveryKeySchema } from './recovery-transfer';
 
 export { fromBase64Url, toBase64Url } from './base64url';
-export {
-  commandRequestSchema,
-  commandResponseSchema,
-  type HubCommandRequest,
-  type HubCommandRequestParsed,
-  type HubCommandResponse,
-  type HubTeachRequest,
-  type HubTeachResponse,
-  teachRequestSchema,
-  teachResponseSchema,
-} from './command';
+export * from './command';
 export {
   decodeKey,
   deviceSession,

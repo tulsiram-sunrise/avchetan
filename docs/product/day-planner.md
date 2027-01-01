@@ -106,7 +106,7 @@ Both apps can make, change and replan. The phone's **Plan** tab keeps its name a
 
 One request with its own prompt, `plan.v1`: **the words you typed and today's date and weekday**. Never tasks, routines, entries, past lengths or category names. The device matches those itself.
 
-It returns whether it is a day plan or a schedule, the days, the free hours, and up to 30 items with a title, and a length, time or part of the day only if you said one, a guessed length, and whether it is work or a break. Code checks it with Zod. It turns day names into dates itself and refuses a length, time or day that is out of range. A bad answer gets one more try, then `llm_invalid_output`, and your words stay in the box.
+It returns whether it is a day plan or a schedule, the days, the free hours, and up to 30 items with a title, and a length, time or part of the day only if you said one, a guessed length, and whether it is work or a break. Code checks it with Zod. It turns day names into dates itself and refuses a length, time or day that is out of range. A bad answer gets one more try, then `llm_invalid_output`, and your words stay in the box. Small models fill in details nobody typed, so code also checks the answer against your words: a start time whose hour you didn't type is dropped, today counts as the day only when you said it, and a length you typed is yours even when the model calls it a guess. Free hours that come back as 10:00 to 06:00 are read as until 18:00.
 
 **Which model:** as for teaching: the hub's answers model through `POST /v2/plan`, else this device's own. A hub without the route gives `hub_outdated`.
 
@@ -145,7 +145,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 | 3 | *Tasks can go here* on the Routines page of both apps, and the break setting ✅ 2027-01-01 |
 | 4 | The PC: *Plan my day* by hand, the preview, the plan on Today and in the Days view ✅ 2027-01-01 |
 | 5 | The PC during the day: done, *took about*, Replan from now, edit, remove, Undo ✅ 2027-01-01 |
-| 6 | The AI: the prompt, `/plan`, `POST /v2/plan`, the live test with a free model |
+| 6 | The AI: the prompt, `/plan`, `POST /v2/plan`, the live test with a free model ✅ 2027-01-01 (7 of 8 texts with granite4.2:8b in Ollama; the miss calls a lunch with someone a task) |
 | 7 | A regular schedule, on the PC |
 | 8 | The phone: all of steps 4 to 7 |
 | 9 | Notifications on both apps, the brief's line |

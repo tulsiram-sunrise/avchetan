@@ -1,0 +1,111 @@
+import { MemorySecretStore } from '@avchetan/shared/testing';
+import { describe, expect, it } from 'vitest';
+import { MODEL_PRESETS } from '../src/models/presets';
+import { groundReply } from '../src/planner/ground';
+import { interpretPlan } from '../src/planner/interpret';
+import { planRequest } from '../src/planner/request';
+import { modelConfigSchema } from '../src/providers/config';
+import { apiKeySecretName, createModel } from '../src/providers/registry';
+
+/**
+ * Plans read by a real model. Manual only, never in CI: `pnpm test:live test/plan.live.ts` in
+ * packages/core, with Ollama running, or LLM_EVAL_PROVIDER=groq and GROQ_API_KEY.
+ * LLM_EVAL_MODEL picks another model.
+ */
+const provider = process.env.LLM_EVAL_PROVIDER === 'groq' ? 'groq' : 'ollama';
+const secrets = new MemorySecretStore();
+const key = process.env.GROQ_API_KEY;
+const config = modelConfigSchema.parse({
+  provider,
+  model:
+    process.env.LLM_EVAL_MODEL ??
+    MODEL_PRESETS.find((preset) => preset.provider === provider)?.analysisModel,
+});
+
+/** A Wednesday. */
+const TODAY = '2026-10-28';
+const hours = (from: number, to: number) => ({ from: from * 60, to: to * 60 });
+const title = (word: RegExp) => expect.stringMatching(word);
+
+const CASES: { words: string; kind?: string; expected: object }[] = [
+  {
+    words: "Plan tomorrow, I'm free 10 to 6: report 2h, gym, call the bank",
+    expected: {
+      dates: ['2026-10-29'],
+      freeHours: [hours(10, 18)],
+      items: [
+        { title: title(/report/i), minutes: 120 },
+        { title: title(/gym/i), minutes: 0 },
+        { title: title(/bank/i), minutes: 0 },
+      ],
+    },
+  },
+  {
+    words: 'write slides for 90 minutes, dentist at 3pm, read a book in the evening',
+    expected: {
+      dates: [],
+      freeHours: [],
+      items: [
+        { title: title(/slides/i), minutes: 90, at: '' },
+        { title: title(/dentist/i), minutes: 0, at: '15:00' },
+        { title: title(/read/i), minutes: 0, part: 'evening' },
+      ],
+    },
+  },
+  {
+    words:
+      'free from 9 to 1 and 3 to 5 on friday. paint the fence, lunch with Asha, tidy the shed 45 min',
+    expected: {
+      dates: ['2026-10-30'],
+      freeHours: [hours(9, 13), hours(15, 17)],
+      items: [{ kind: 'work' }, { kind: 'break' }, { minutes: 45 }],
+    },
+  },
+  {
+    words: 'thursday: clean the kitchen 1 hour. friday: visit Mum, buy a gift',
+    expected: {
+      dates: ['2026-10-29', '2026-10-30'],
+      items: [
+        { title: title(/kitchen/i), minutes: 60, date: '2026-10-29' },
+        { title: title(/mum/i), date: '2026-10-30' },
+        { title: title(/gift/i) },
+      ],
+    },
+  },
+  {
+    words: 'help me make a daily routine: I work 9 to 6, want to exercise, read, and sleep by 11',
+    kind: 'schedule',
+    expected: {},
+  },
+  {
+    words: 'today: 25 minutes of piano, pick up the parcel at 17:30, 2 hours on the tax forms',
+    expected: {
+      dates: [TODAY],
+      items: [
+        { title: title(/piano/i), minutes: 25, at: '' },
+        { title: title(/parcel/i), minutes: 0, at: '17:30' },
+        { title: title(/tax/i), minutes: 120, at: '' },
+      ],
+    },
+  },
+  {
+    words: 'kal report likhna hai 2 ghante, phir jam ke bazaar',
+    expected: { items: [{ title: title(/report/i) }, { title: title(/bazaar/i) }] },
+  },
+  { words: 'I like the new curtains', kind: 'none', expected: { items: [] } },
+];
+
+describe.runIf(provider === 'ollama' || key)('planning with a real model', () => {
+  it.each(CASES)('$words', { timeout: 240_000 }, async ({ words, kind, expected }) => {
+    if (key) await secrets.set(apiKeySecretName(provider), key);
+    const reply = await interpretPlan({ words, today: TODAY }, [config], {
+      resolveModel: (model) => createModel(model, { fetch, secrets }),
+      recordRun: async () => {},
+    });
+    expect(reply.kind).toBe(kind ?? 'day_plan');
+    expect(
+      planRequest(groundReply(reply, words, TODAY), TODAY),
+      JSON.stringify(reply),
+    ).toMatchObject(expected);
+  });
+});

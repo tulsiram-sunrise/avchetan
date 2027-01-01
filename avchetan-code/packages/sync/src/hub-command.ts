@@ -3,6 +3,8 @@ import { connectHub } from './find-server';
 import type {
   HubCommandRequest,
   HubCommandResponse,
+  HubPlanRequest,
+  HubPlanResponse,
   HubTeachRequest,
   HubTeachResponse,
 } from './protocol';
@@ -38,3 +40,9 @@ export const requestHubTeach = (
   { store, fetch, secrets }: SearchDeps,
   request: HubTeachRequest,
 ): Promise<HubTeachResponse> => askModel({ store, fetch, secrets }, (hub) => hub.teach(request));
+
+/** Has the hub read what was typed for a day plan: only the words and today's date are sent. */
+export const requestHubPlan = (
+  { store, fetch, secrets }: SearchDeps,
+  request: HubPlanRequest,
+): Promise<HubPlanResponse> => askModel({ store, fetch, secrets }, (hub) => hub.plan(request));

@@ -9,7 +9,7 @@ declare global {
     __AVCHETAN_INITIAL_VIEW__?: string;
     /** A day to open in Days (a brief notification); checked there as YYYY-MM-DD. */
     __AVCHETAN_INITIAL_DAY__?: string;
-    /** Words `/find` in the capture box opened this window to search for, or `/teach`'s wish. */
+    /** Words `/find` in the capture box opened this window to search for, `/teach`'s wish or `/plan`'s words. */
     __AVCHETAN_INITIAL_SEARCH__?: string;
   }
 }
@@ -27,9 +27,15 @@ const words =
     : null;
 const initialSearch = initialView === 'search' ? (words ?? '') : '';
 const initialWish = initialView === 'settings' ? words : null;
+const initialPlan = initialView === 'plan-day' ? words : null;
 
 void bootstrap(() => (
   <TeachRequestProvider initial={initialWish}>
-    <MainApp initialView={initialView} initialDay={initialDay} initialSearch={initialSearch} />
+    <MainApp
+      initialView={initialView}
+      initialDay={initialDay}
+      initialSearch={initialSearch}
+      initialPlan={initialPlan}
+    />
   </TeachRequestProvider>
 ));

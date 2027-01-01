@@ -270,6 +270,7 @@ export {
 } from './device/brief-maker';
 export type { DeviceDeps } from './device/device-deps';
 export type { DeviceWords, HubClient } from './device/hub-client';
+export { readPlanWords } from './device/plan-words';
 export { readCommand } from './device/read-command';
 export { teach } from './device/teach';
 export {
@@ -412,10 +413,12 @@ export { normalizeTagPath, normalizeTagSegment, singularize } from './normalize/
 export * from './planner/day-hours';
 export * from './planner/draft';
 export * from './planner/draft-view';
+export { interpretPlan } from './planner/interpret';
 export * from './planner/lengths';
 export { planMinute, planTime } from './planner/minutes';
 export * from './planner/place';
 export { replanDraft } from './planner/replan';
+export * from './planner/request';
 export * from './planner/settings';
 export { planSpan, planTimetable, type TimetableRow } from './planner/timetable';
 export { tookMinutes } from './planner/took';
