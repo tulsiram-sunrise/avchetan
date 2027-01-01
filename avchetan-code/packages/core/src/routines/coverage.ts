@@ -7,6 +7,7 @@ import {
   type UtcInstant,
 } from '@avchetan/shared';
 import { durationText } from '../normalize/day-summary';
+import { DAY_MIN, minuteOfDay } from '../planner/minutes';
 
 /**
  * Day coverage (docs/product/tasks-routines-reminders.md §11): how much of a day is accounted
@@ -14,7 +15,6 @@ import { durationText } from '../normalize/day-summary';
  * logs. What's left is *unaccounted*, never *wasted*: an unlogged hour may have been rest.
  */
 
-const DAY_MIN = 24 * 60;
 /** Small things nobody logs: washing, eating, getting from one place to another. */
 export const SMALL_THINGS_SHARE = 0.15;
 
@@ -39,11 +39,6 @@ type Activity = { metrics: Record<string, unknown> };
 
 function positive(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
-}
-
-function minuteOfDay(time: string): number {
-  const [hours, minutes] = time.split(':').map(Number);
-  return (hours ?? 0) * 60 + (minutes ?? 0);
 }
 
 /** A window's minutes on the clock of one day; one past midnight covers both ends of it. */

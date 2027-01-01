@@ -270,5 +270,11 @@ export const pgMigrations: readonly Migration[] = [
       "CREATE INDEX \"plan_items_server_seq_idx\" ON \"plan_items\" USING btree (\"server_seq\");",
       "CREATE INDEX \"plan_items_plan_id_idx\" ON \"plan_items\" USING btree (\"plan_id\");"
     ]
+  },
+  {
+    "tag": "0026_plan_item_part",
+    "statements": [
+      "ALTER TABLE \"plan_items\" ADD COLUMN \"part\" text;"
+    ]
   }
 ];

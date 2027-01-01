@@ -178,5 +178,11 @@ export const sqliteMigrations: readonly Migration[] = [
       "CREATE INDEX `plan_items_plan_id_idx` ON `plan_items` (`plan_id`);",
       "ALTER TABLE `routines` ADD `holds_tasks` integer;"
     ]
+  },
+  {
+    "tag": "0019_plan_item_part",
+    "statements": [
+      "ALTER TABLE `plan_items` ADD `part` text;"
+    ]
   }
 ];

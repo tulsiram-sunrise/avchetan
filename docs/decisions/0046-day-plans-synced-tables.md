@@ -27,6 +27,7 @@ A plan gives work an hour on a day. It is made on one device, shown and changed 
   | `start_min`, `length_min` | Minutes from the plan day's midnight, by the clock on the wall. At most 2160, so an evening can run past midnight |
   | `fixed` | The user set the time |
   | `length_source` | `given`, `usual`, `ai` or `default`: shows `~` for the last three |
+  | `part` | `morning`, `afternoon` or `evening` when asked for, so replanning keeps it (added in step 2, migrations `sqlite/0019` and `pg/0026`) |
   | `done_at` | Only for items without a task. Otherwise the task's own state counts |
   | `actual_min` | Only when the user corrected it |
 

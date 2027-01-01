@@ -8,7 +8,7 @@ import {
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { freeHoursSchema, MAX_PLAN_ITEM_MIN, MAX_PLAN_MIN } from '../../schema/day-plans';
-import { PLAN_ITEM_KINDS, PLAN_LENGTH_SOURCES } from '../../schema/enums';
+import { DAY_PARTS, PLAN_ITEM_KINDS, PLAN_LENGTH_SOURCES } from '../../schema/enums';
 import { dayPlans, planItems, tasks } from '../../schema/sqlite/tables';
 import type { ClientDb, Tx } from '../database';
 import {
@@ -47,6 +47,7 @@ export const planItemFieldsSchema = z
     /** The person set the time, so placing again leaves it there. */
     fixed: z.boolean(),
     lengthSource: z.enum(PLAN_LENGTH_SOURCES),
+    part: z.enum(DAY_PARTS).nullable(),
   })
   .refine((item) => (item.taskId === null) !== (item.title === null), 'A task or a title')
   .refine((item) => item.startMin + item.lengthMin <= MAX_PLAN_MIN, 'Ends after the plan');
@@ -105,6 +106,7 @@ const fieldsOf = (item: PlanItem) => ({
   lengthMin: item.lengthMin,
   fixed: item.fixed,
   lengthSource: item.lengthSource,
+  part: item.part,
 });
 
 const sameFields = (row: PlanItem, next: Record<string, unknown>) =>

@@ -9,6 +9,7 @@ const placed = {
   lengthMin: 60,
   fixed: false,
   lengthSource: 'given' as const,
+  part: null,
 };
 
 async function setup() {

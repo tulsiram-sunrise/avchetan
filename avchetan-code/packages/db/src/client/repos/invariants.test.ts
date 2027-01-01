@@ -42,6 +42,7 @@ const planItem = (over: Partial<PlanItemFields> = {}): PlanItemFields => ({
   lengthMin: 30,
   fixed: false,
   lengthSource: 'given',
+  part: null,
   ...over,
 });
 const planOf = (...items: PlanItemFields[]) => ({

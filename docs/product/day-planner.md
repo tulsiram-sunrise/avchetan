@@ -45,7 +45,7 @@ The preview always shows them, and they can be changed there. For today, hours t
 
 A length you typed is used as it is. One you didn't type is marked `~`, and one tap changes it. It comes from the first of these that has an answer:
 
-1. **Your usual:** the median of your last five similar things, when there are at least two. They are activities you logged with a duration, and planned items whose length you corrected.
+1. **Your usual:** the median of your last five similar things, when there are at least two in the last year. They are activities you logged with a duration, and planned items whose length you corrected. The same title counts before a similar one; two titles are similar when they share at least half of their words (*gym* and *gym with Asha*, not *call Mum* and *call the bank*).
 2. **The AI's guess**, between 5 minutes and 8 hours.
 3. **30 minutes.**
 
@@ -55,8 +55,8 @@ Code does this, the same way each time for the same input:
 
 1. Items with a fixed time go at that time, also outside the free hours (*call Mum at 8 pm*).
 2. Then tasks that are overdue or due that day, then the rest in the order typed. Each takes the first gap it fits in whole.
-3. *In the morning*, *afternoon* or *evening* keeps an item to 06:00–12:00, 12:00–17:00 or 17:00–22:00. An item said to be in the evening may go there even when your free hours end earlier.
-4. **A break of 10 minutes** follows an item of an hour or more. None follows a short one, and none is added before a gap that is already there. A setting changes the length or turns breaks off.
+3. *In the morning*, *afternoon* or *evening* keeps an item to 06:00–12:00, 12:00–17:00 or 17:00–22:00. An item said to be in the evening may go there even when your free hours end earlier, but not before you are free that evening.
+4. **A break of 10 minutes** follows an item of an hour or more. None follows a short one, and none is needed before a routine. A break is left out when an item wouldn't fit otherwise. A setting changes the length or turns breaks off.
 5. Starts are rounded to 5 minutes.
 
 **What doesn't fit is said**, never squeezed in, with *Another day*. For a new item that sets the day its task is due. For an existing task it asks before changing its due day. An item isn't split by itself: a 3-hour one with two 2-hour gaps doesn't fit, and you can enter it as two.
@@ -77,7 +77,7 @@ If the day already has a plan, the preview says so and offers **Add to it** or *
 
 - **Done is one tap.** It marks the item and its task done. Done from elsewhere (the Tasks page, `/done`, an entry), the task's item in the plan is done too, since the plan reads it from the task.
 - **How long it took:** a small line under it, *took about 1 h 30 min*, can be tapped to correct. The number runs from the item's start to your tap when that is between half and twice the planned length, else it is the planned length. **Only a length you corrected is stored**, so a late tap never spoils later guesses. It isn't logged as an activity and doesn't change day coverage.
-- **Replan from now** moves what is left into the hours that are left, and shows the preview first. Done items stay. A fixed item that hasn't started keeps its time. One whose time has passed is placed like any other.
+- **Replan from now** moves what is left into the hours that are left, and shows the preview first. Done items stay. A fixed item that hasn't started keeps its time, and one in progress stays where it is. One whose time has passed is placed like any other.
 - **Edit** opens the same preview. **Remove plan** has Undo and leaves the tasks alone.
 - **Notify me at each start** is a switch on each plan, off at first. Only devices set to ring use it. With the [app lock](app-lock.md) on, or for a private task, the notification doesn't name it. On the phone these share the next 50 that are handed to Android with the task reminders.
 
@@ -141,7 +141,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 | Step | What |
 |---|---|
 | 1 | Storage: the `day_plans` and `plan_items` tables and the routine switch's column in both dialects, repositories, shared write actions, sync tests (also with an edit from an app that lacks the new column) ✅ 2027-01-01 |
-| 2 | Placing and lengths in `packages/core`, with no screen: free hours, blocks, order, breaks, guesses, replanning |
+| 2 | Placing and lengths in `packages/core`, with no screen: free hours, blocks, order, breaks, guesses, replanning ✅ 2027-01-01 |
 | 3 | *Tasks can go here* on the Routines page of both apps, and the break setting |
 | 4 | The PC: *Plan my day* by hand, the preview, the plan on Today and in the Days view |
 | 5 | The PC during the day: done, *took about*, Replan from now, edit, remove, Undo |

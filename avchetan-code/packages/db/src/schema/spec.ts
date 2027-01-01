@@ -339,6 +339,8 @@ export const TABLES = {
     /** The person set the time. */
     fixed: req('bool'),
     length_source: req('text', E.PLAN_LENGTH_SOURCES),
+    /** Kept so **Replan from now** leaves an evening item in the evening. */
+    part: { ...opt('text'), enum: E.DAY_PARTS },
     /** Only without a task. */
     done_at: opt('instant'),
     /** How long it took, only when the person corrected it. */

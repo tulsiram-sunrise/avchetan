@@ -17,6 +17,7 @@ const walk = (over: Partial<PlanItemFields> = {}): PlanItemFields => ({
   lengthMin: 30,
   fixed: false,
   lengthSource: 'default',
+  part: null,
   ...over,
 });
 const save = (store: Store, items: PlanItemFields[], remove: string[] = []) =>
