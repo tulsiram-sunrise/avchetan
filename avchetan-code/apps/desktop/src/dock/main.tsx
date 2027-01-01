@@ -1,4 +1,8 @@
-import { recheckOlderEntriesOnce, startScreenTimeFolding } from '@avchetan/core';
+import {
+  recheckMovedDaysOnce,
+  recheckOlderEntriesOnce,
+  startScreenTimeFolding,
+} from '@avchetan/core';
 import { startRoutineDays } from '@avchetan/db/sqlite';
 import { createLogger, localDate, toAppError } from '@avchetan/shared';
 import { enable } from '@tauri-apps/plugin-autostart';
@@ -82,9 +86,10 @@ void bootstrap(
     void settleNativeState(services);
     services.extraction.start();
     // Once after the v0.5.0 update: past entries with money or sleep are organized again.
-    recheckOlderEntriesOnce(services.store)
-      .then((queued) => {
-        if (queued > 0) void services.extraction.wake();
+    // After v0.12.0, also those the old date check put on a wrong day.
+    Promise.all([recheckOlderEntriesOnce(services.store), recheckMovedDaysOnce(services.store)])
+      .then(([older, moved]) => {
+        if (older + moved > 0) void services.extraction.wake();
       })
       .catch(failed('could not look for older entries to organize again'));
     services.sync.start();

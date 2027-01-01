@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { HubStatus } from '../native/hub';
 import { useServices } from '../services-context';
+import { DangerButton } from './buttons';
 import { HubOldData, megabytes, OLD_HUB_DATA_KEY } from './hub-old-data';
 import { ActionError, fieldClass, QuietButton } from './ui';
 
@@ -65,14 +66,15 @@ export function HubBackups(props: { hasData: boolean; onRestored: (status: HubSt
               devices then send it everything they hold, so entries made since come back too.
             </p>
             <div className="flex gap-2">
-              <QuietButton
+              <DangerButton
+                solid
                 onClick={() => {
                   setConfirming(false);
                   restore.mutate(selected);
                 }}
               >
                 Restore {selected}
-              </QuietButton>
+              </DangerButton>
               <QuietButton onClick={() => setConfirming(false)}>Cancel</QuietButton>
             </div>
           </div>

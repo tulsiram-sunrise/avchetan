@@ -12,7 +12,7 @@ import { useProjectList } from '../queries/collections';
 import { useGoalApps, useToday } from '../queries/days';
 import { useAction } from '../queries/entries';
 import { AppIcon } from './app-icon';
-import { Button, Chip, Failure, Field } from './parts';
+import { AskFirst, Button, Chip, Failure, Field } from './parts';
 import { type PickOption, PickSheet } from './pick-sheet';
 import { Text } from './text';
 
@@ -91,10 +91,12 @@ export function GoalForm(props: {
         />
         <Button label="Cancel" disabled={pending} onPress={props.onDone} />
         {current ? (
-          <Button
-            label={remove.isPending ? 'Removing…' : 'Remove goal'}
+          <AskFirst
+            button="Remove goal"
+            question="Remove this goal on all your devices? The screen time itself stays."
+            action="Remove goal"
             disabled={pending}
-            onPress={() => remove.mutate({ id: current.goal.id }, done)}
+            onConfirm={() => remove.mutate({ id: current.goal.id }, done)}
           />
         ) : null}
       </View>

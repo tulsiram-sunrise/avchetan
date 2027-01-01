@@ -11,6 +11,7 @@ import {
   useSyncNow,
   useSyncStatus,
 } from '../queries/sync';
+import { AskFirst } from './buttons';
 import { DevicesList } from './devices-list';
 import { PairDevice } from './pair-device';
 import { ActionError, fieldClass, QuietButton } from './ui';
@@ -216,9 +217,13 @@ function Addresses({ saved, removed }: { saved: readonly string[]; removed: bool
         <QuietButton disabled={syncNow.isPending} onClick={() => syncNow.mutate()}>
           Sync now
         </QuietButton>
-        <QuietButton disabled={remove.isPending} onClick={() => remove.mutate()}>
-          Disconnect
-        </QuietButton>
+        <AskFirst
+          button="Disconnect…"
+          question="Stop syncing this PC? Its entries stay here, and it has to pair again to sync."
+          action="Disconnect"
+          disabled={remove.isPending}
+          onConfirm={() => remove.mutate()}
+        />
       </div>
       <ActionError errors={[save.error, remove.error]} />
       {removed ? null : (

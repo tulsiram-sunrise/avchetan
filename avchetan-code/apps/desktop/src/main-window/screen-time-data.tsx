@@ -5,7 +5,8 @@ import { useToday } from '../queries/days';
 import { useAction } from '../queries/organize';
 import { useServices } from '../services-context';
 import { AppIcon } from './app-icon';
-import { ActionError, dangerSmallClass, fieldClass, QuietButton } from './ui';
+import { DangerButton } from './buttons';
+import { ActionError, fieldClass, QuietButton } from './ui';
 
 /**
  * Settings → Screen time → **Ignored apps**: the synced list **Ignore app** on the card adds to
@@ -131,9 +132,8 @@ export function DeleteScreenTime() {
         you logged from focus blocks stay. It can’t be undone.
       </p>
       <div className="flex gap-2">
-        <button
-          type="button"
-          className={dangerSmallClass}
+        <DangerButton
+          solid
           disabled={remove.isPending || backwards || (range === 'dates' && (!from || !to))}
           onClick={() =>
             remove.mutate(range === 'everything' ? { everything: true } : { from, to }, {
@@ -145,7 +145,7 @@ export function DeleteScreenTime() {
           }
         >
           {remove.isPending ? 'Deleting…' : 'Delete'}
-        </button>
+        </DangerButton>
         <QuietButton focusOnShow disabled={remove.isPending} onClick={() => setOpen(false)}>
           Cancel
         </QuietButton>

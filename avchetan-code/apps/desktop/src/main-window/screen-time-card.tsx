@@ -12,12 +12,13 @@ import { useDayScreenTime } from '../queries/days';
 import { useAction, useProjects } from '../queries/organize';
 import { useServices } from '../services-context';
 import { AppIcon } from './app-icon';
+import { DangerButton } from './buttons';
 import { GoalLines } from './screen-goals';
 import { RuleSuggestions } from './screen-time-assign';
 import { ScreenTimeHours } from './screen-time-hours';
 import { ProjectRow } from './screen-time-projects';
 import { useScreenTimeSettings } from './screen-time-setting';
-import { ActionError, dangerSmallClass, panelClass, QuietButton } from './ui';
+import { ActionError, panelClass, QuietButton } from './ui';
 
 /**
  * The day's screen time from every device, collapsed under the day's cards
@@ -154,7 +155,9 @@ function DeleteDay({ day }: { day: string }) {
   if (!confirming) {
     return (
       <div>
-        <QuietButton onClick={() => setConfirming(true)}>Delete this day’s screen time</QuietButton>
+        <DangerButton onClick={() => setConfirming(true)}>
+          Delete this day’s screen time
+        </DangerButton>
       </div>
     );
   }
@@ -165,14 +168,13 @@ function DeleteDay({ day }: { day: string }) {
         stay.
       </p>
       <div className="flex gap-2">
-        <button
-          type="button"
-          className={dangerSmallClass}
+        <DangerButton
+          solid
           disabled={remove.isPending}
           onClick={() => remove.mutate({ day }, { onSuccess: () => setConfirming(false) })}
         >
           {remove.isPending ? 'Deleting…' : 'Delete'}
-        </button>
+        </DangerButton>
         <QuietButton focusOnShow disabled={remove.isPending} onClick={() => setConfirming(false)}>
           Cancel
         </QuietButton>

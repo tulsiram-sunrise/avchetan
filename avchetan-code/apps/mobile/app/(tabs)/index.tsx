@@ -1,4 +1,4 @@
-import { dayCategories, dayCategoryText, isSunday } from '@avchetan/core';
+import { dayCategories, dayCategoryText, isSunday, notInPlan } from '@avchetan/core';
 import type { RawLog, Task } from '@avchetan/db/sqlite';
 import {
   addDays,
@@ -12,6 +12,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useExtractionMode, useSlotModel } from '../../src/queries/ai-models';
+import { useDayPlan } from '../../src/queries/day-plan';
 import {
   useDayActivities,
   useDayEntries,
@@ -22,7 +23,6 @@ import {
   useToday,
 } from '../../src/queries/days';
 import { usePendingCount } from '../../src/queries/entries';
-import { useRecoveryState } from '../../src/queries/recovery-key';
 import { useConnection } from '../../src/queries/sync';
 import { needsSetup } from '../../src/services/first-run';
 import { useServices } from '../../src/services-context';
@@ -87,21 +87,16 @@ function SetupBanner() {
   );
 }
 
-/** The welcome screen once, on a phone never set up; then the recovery key once (ADR-0036). */
+/** The welcome screen once, on a phone never set up. */
 function useFirstRun() {
   const { store } = useServices();
   const first = useQuery({
     queryKey: ['settings', 'setup.completed'],
     queryFn: () => needsSetup(store),
   });
-  const recovery = useRecoveryState();
-  // Apart from the key's: pairing during setup settles the key, which must not open setup again.
   useEffect(() => {
     if (first.data) router.push('/setup');
   }, [first.data]);
-  useEffect(() => {
-    if (first.data === false && recovery.data === 'show_once') router.push('/recovery-key');
-  }, [first.data, recovery.data]);
 }
 
 /** One day at a time, with a week strip that opens into the month (docs/product/days-view.md). */
@@ -170,13 +165,19 @@ function DayContent(props: { day: string; today: string; entryInView: string | n
     (tasks.data?.done.length ?? 0) + (tasks.data?.due.filter((t) => t.completedAt).length ?? 0);
   if (doneCount > 0) summary.push(doneCount === 1 ? '1 task done' : `${doneCount} tasks done`);
 
-  const overdue = tasks.data?.overdue ?? [];
+  const plan = useDayPlan(day).data?.plan;
+  const overdue = notInPlan(tasks.data?.overdue ?? [], plan);
   const groups: { title: string; rows: Task[] }[] = [
-    { title: 'Due', rows: tasks.data?.due ?? [] },
-    { title: 'Done', rows: tasks.data?.done ?? [] },
+    { title: 'Due', rows: notInPlan(tasks.data?.due ?? [], plan) },
+    { title: 'Done', rows: notInPlan(tasks.data?.done ?? [], plan) },
   ].filter((group) => group.rows.length > 0);
   const empty =
-    entries.isSuccess && tasks.isSuccess && count === 0 && groups.length === 0 && !overdue.length;
+    entries.isSuccess &&
+    tasks.isSuccess &&
+    count === 0 &&
+    groups.length === 0 &&
+    !overdue.length &&
+    !plan?.items.length;
   const refresh = usePullToSync();
   const addButton = useAddSymbol();
 
@@ -227,7 +228,6 @@ function DayContent(props: { day: string; today: string; entryInView: string | n
       <PlanCard day={day} today={today} />
       <DayCoverageCard day={day} today={today} />
       <ChoreCard day={day} />
-      {day === today ? <ScreenTimeOffer /> : null}
       {day <= today ? <ScreenTimeCard day={day} today={today} /> : null}
       {overdue.length > 0 ? <OverdueTasks rows={overdue} /> : null}
       {groups.map((group) => (
@@ -244,6 +244,8 @@ function DayContent(props: { day: string; today: string; entryInView: string | n
         entryInView={entryInView}
         scrollTo={(y) => scroll.current?.scrollTo({ y: Math.max(0, y - 120), animated: !still })}
       />
+      {/* Last: an offer never pushes down what the day holds. */}
+      {day === today ? <ScreenTimeOffer /> : null}
     </ScrollView>
   );
 }

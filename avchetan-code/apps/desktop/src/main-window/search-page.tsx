@@ -11,7 +11,7 @@ import { type PersonSummary, type RawLog, TASK_STATE_LABELS, taskState } from '@
 import { formatDueDate, formatTime, localDate } from '@avchetan/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useResolvedCategories, useToday } from '../queries/days';
-import { useActiveCategories, useProjects, useTags } from '../queries/organize';
+import { useActiveCategories, useProjects, useUsedTags } from '../queries/organize';
 import { usePeople } from '../queries/people';
 import {
   SEARCH_PAGE,
@@ -94,13 +94,13 @@ const selectClass = `${fieldClass} max-w-44`;
 function FilterBar(props: { choice: FilterChoice; onChoice: (choice: FilterChoice) => void }) {
   const { choice, onChoice } = props;
   const today = useToday();
-  const tags = useTags();
+  const tags = useUsedTags();
   const categories = useActiveCategories();
   const projects = useProjects();
   const people = usePeople();
   const set = (patch: Partial<FilterChoice>) => onChoice({ ...choice, ...patch });
   const orNone = (value: string) => (value === '' ? undefined : value);
-  const tagPaths = (tags.data ?? [])
+  const tagPaths = tags
     .filter((tag) => !tag.mergedIntoId)
     .map((tag) => tag.path)
     .sort();

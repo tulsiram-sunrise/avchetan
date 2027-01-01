@@ -90,7 +90,7 @@ function NameEditor(props: { id: string; name: string; onClose: () => void }) {
         </Text>
         <View className="flex-row flex-wrap gap-2">
           <Button
-            primary
+            danger="solid"
             label="Merge"
             disabled={merge.isPending}
             onPress={() =>

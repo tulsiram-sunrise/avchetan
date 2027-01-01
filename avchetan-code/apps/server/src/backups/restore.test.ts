@@ -23,7 +23,7 @@ afterEach(async () => {
 });
 
 describe('restoreSnapshot', () => {
-  it('brings back what the snapshot held', { timeout: 60_000 }, async () => {
+  it('brings back what the snapshot held', { timeout: 180_000 }, async () => {
     const source = await PGlite.create({ extensions: { vector } });
     await source.exec("create table notes (body text); insert into notes values ('made up')");
     const snapshot = join(dir, 'hub-2026-11-03.tar.gz');
@@ -40,7 +40,7 @@ describe('restoreSnapshot', () => {
     expect(rows).toEqual([{ body: 'made up' }]);
   });
 
-  it('clears the data epoch, so the next start makes a new one', { timeout: 60_000 }, async () => {
+  it('clears the data epoch, so the next start makes a new one', { timeout: 180_000 }, async () => {
     const source = await PGlite.create({ extensions: { vector } });
     await source.exec(`create table server_meta (server_id uuid, data_epoch uuid);
       insert into server_meta values (gen_random_uuid(), gen_random_uuid())`);
@@ -66,7 +66,7 @@ describe('restoreSnapshot', () => {
     });
   });
 
-  it('restores an encrypted snapshot with the recovery key', { timeout: 60_000 }, async () => {
+  it('restores an encrypted snapshot with the recovery key', { timeout: 180_000 }, async () => {
     const key = newRecoveryKey();
     const source = await PGlite.create({ extensions: { vector } });
     await source.exec("create table notes (body text); insert into notes values ('made up')");

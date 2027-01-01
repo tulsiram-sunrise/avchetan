@@ -87,7 +87,7 @@ export function PlanDayWords(props: {
         </label>
         <button
           type="submit"
-          className="rounded-lg bg-accent px-3 py-1 text-on-accent disabled:opacity-50"
+          className="rounded-lg border border-line px-3 py-1 hover:bg-surface disabled:opacity-50"
           disabled={ask.isPending || !text.trim()}
         >
           {ask.isPending ? 'Reading…' : 'Read it'}

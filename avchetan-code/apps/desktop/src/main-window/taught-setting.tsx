@@ -3,6 +3,7 @@ import { createLogger } from '@avchetan/shared';
 import { useState } from 'react';
 import { GUIDE_URL, openExternal } from '../help';
 import { useAction, useTaught } from '../queries/organize';
+import { DangerButton } from './buttons';
 import { CommandForm } from './taught-command-form';
 import { ShortcutForm } from './taught-shortcut-form';
 import { pageName } from './taught-step-fields';
@@ -142,7 +143,7 @@ function TaughtRow({ item, onEdit }: { item: TaughtItem; onEdit: () => void }) {
             Edit
           </QuietButton>
         ) : null}
-        <QuietButton
+        <DangerButton
           label={`Delete ${name}`}
           onClick={() =>
             undo.later({
@@ -153,7 +154,7 @@ function TaughtRow({ item, onEdit }: { item: TaughtItem; onEdit: () => void }) {
           }
         >
           Delete
-        </QuietButton>
+        </DangerButton>
       </div>
       {problem ? <p className="text-xs text-danger">{problem}</p> : null}
       <ActionError errors={[setEnabled.error, remove.error]} />

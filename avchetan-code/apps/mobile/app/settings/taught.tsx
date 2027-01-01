@@ -73,6 +73,7 @@ function TaughtRow({ item }: { item: TaughtItem }) {
       <Failure error={setEnabled.error} />
       <View className="flex-row pt-1">
         <Button
+          danger="plain"
           label="Delete"
           accessibilityLabel={`Delete ${name}`}
           onPress={() =>

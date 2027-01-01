@@ -11,7 +11,7 @@ import {
 import type { TrendFilter } from '@avchetan/db/sqlite';
 import { formatLocalDate } from '@avchetan/shared';
 import { useState } from 'react';
-import { useActiveCategories, useTags } from '../queries/organize';
+import { useActiveCategories, useUsedTags } from '../queries/organize';
 import { useTrend, useTrendActivities, useTrendKeys } from '../queries/trends';
 import { TrendChart } from './trend-chart';
 import { fieldClass, panelClass, QuietButton } from './ui';
@@ -124,8 +124,8 @@ function TrendControls(props: {
   onRange: (range: TrendRange) => void;
 }) {
   const categories = useActiveCategories();
-  const tags = useTags();
-  const tagPaths = (tags.data ?? [])
+  const tags = useUsedTags();
+  const tagPaths = tags
     .filter((tag) => !tag.mergedIntoId)
     .map((tag) => tag.path)
     .sort();

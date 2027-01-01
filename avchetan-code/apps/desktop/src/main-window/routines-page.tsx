@@ -5,6 +5,7 @@ import { useDayCoverageOn, useSetDayCoverageOn, useToday } from '../queries/days
 import { useAction } from '../queries/organize';
 import { useRoutines } from '../queries/routines';
 import { useServices } from '../services-context';
+import { DangerButton } from './buttons';
 import { PlanBreakSetting } from './plan-break-setting';
 import { RoutineForm, type RoutineKind } from './routine-form';
 import { ActionError, panelClass, QuietButton } from './ui';
@@ -62,7 +63,7 @@ function RoutineLine(props: { routine: Routine; onEdit: () => void }) {
             Pause
           </QuietButton>
         )}
-        <QuietButton
+        <DangerButton
           label={`Delete ${routine.title}`}
           onClick={() =>
             undo.later({
@@ -75,7 +76,7 @@ function RoutineLine(props: { routine: Routine; onEdit: () => void }) {
           }
         >
           Delete
-        </QuietButton>
+        </DangerButton>
       </div>
       <ActionError errors={[pause.error, resume.error]} />
     </li>

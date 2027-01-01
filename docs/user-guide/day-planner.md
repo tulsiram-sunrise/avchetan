@@ -11,7 +11,7 @@ Say what you have to do and when you are free, and Avchetan makes a timetable fr
    - **On the phone:** the button on **Today**, or **More → Plan my day**.
    - **On both:** type `/plan` in the capture box, with or without words after it. For a day ahead, open that day and use **Plan this day**.
 2. Say it all at once in the box at the top, such as `free 10 to 6: report 2h, gym, call the bank`, and choose **Read it**. The AI fills in the page; a model on your own PC can take a minute. Or use no AI: type one thing at a time and choose **Add**.
-3. Check **Free hours**. An end before the start means the next morning.
+3. Check the day and the **Free hours**. When today's free hours are over, the page opens on tomorrow and says so; change the day to plan today. An end before the start means the next morning.
 4. Under **Due by then**, tick the tasks that should go in. Avchetan adds none by itself, and a ticked task never pushes out something you typed.
 5. Look over **The plan** and change what you like ([Change what it made](#change-what-it-made)).
 6. Choose **Save**. Nothing is saved before that. **Undo** at the bottom takes the plan and its new tasks back for 10 seconds.
@@ -62,7 +62,7 @@ If the day already has a plan, **Add to it** keeps what is there. **Replace it**
 
 ![Today with a plan: the report is done and took about 2 hours, the call to the bank is on now, then lunch and the gym](images/day-planner-today.png)
 
-**Today** shows the plan, with what is on now marked.
+**Today** shows the plan, with what is on now marked. A planned task is listed there only once, in the plan.
 
 - **Done:** tick an item, and its task is done too. Finishing the task anywhere else ticks the item.
 - **took about 2 h** under a done item is a guess. Choose it to put in the real minutes, and Avchetan uses them for later guesses. Guesses you leave alone teach it nothing. **Forget this** takes your number back.
@@ -95,7 +95,7 @@ A line above the list says whether your words were read as a plan or as a routin
 
 - **"Reading your words needs a model"**: choose one in **AI models**, or add things one by one ([plan_needs_model](troubleshooting.md#plan_needs_model)).
 - **"No thing to do and no free time in this"**: say what you want to do, as in the examples above ([plan_nothing_found](troubleshooting.md#plan_nothing_found)).
-- **Everything is under *Didn't fit*:** your free hours may have passed already. Change **Free hours**, or plan another day.
+- **Everything is under *Didn't fit*:** today's free hours may have passed already. Change them, or plan another day.
 - **Something was placed during lunch or sleep:** add a routine with that time on the **Routines** page, and keep **Tasks can go here** off.
 - **A routine keeps an hour free that you want to use:** turn **Tasks can go here** on for it, for example for *take medicine, 08:00–12:00*, where the time only says when you may do it.
 - **No notification at a start:** see [When a reminder doesn't ring](reminders.md#when-a-reminder-doesnt-ring).

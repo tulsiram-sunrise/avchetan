@@ -2,6 +2,7 @@ import {
   loadAnalysisMode,
   loadExtractionMode,
   loadExtractionSettings,
+  MODEL_PRESETS,
   type ModelPreset,
   saveExtractionMode,
   saveSlotModel,
@@ -24,7 +25,9 @@ import type { Hub, HubConfig, HubStatus } from '../native/hub';
 import {
   changeHubPort,
   HUB_TOKEN_SECRET,
+  hubModels,
   pairOwnHubIfNeeded,
+  presetOf,
   syncsWithOwnHub,
   turnOffHub,
   turnOnHub,
@@ -367,5 +370,16 @@ describe('turnOffHub', () => {
 
     expect(status.phase).toBe('off');
     expect(status.config.extraction).toEqual({ provider: 'ollama', model: 'extract-model' });
+  });
+});
+
+describe('presetOf', () => {
+  it('finds the set a hub ran with, and none for a new hub', () => {
+    for (const preset of MODEL_PRESETS) {
+      const config = { enabled: false, port: 8787, ...hubModels(preset) } as HubConfig;
+      const found = presetOf(config);
+      expect(found && hubModels(found)).toEqual(hubModels(preset));
+    }
+    expect(presetOf({ enabled: false, port: 8787 } as HubConfig)).toBeUndefined();
   });
 });

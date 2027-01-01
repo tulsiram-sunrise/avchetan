@@ -110,10 +110,10 @@ Tap an entry on **Today** to see what was found in it.
 
 - **Organize again:** try again, for example after you choose a better model. Activities and tasks you edited or added stay as they are; the line under the buttons says which.
 - **Edit text:** change what you wrote. The entry keeps its original time and is organized again.
-- **Delete entry:** remove it, along with everything found in it.
+- **Delete entry:** remove it, along with everything found in it. **Undo** at the bottom of the screen brings it back for 10 seconds (from v0.12.0).
 - **Edit** under an activity: change its title or pick another category.
 - **The numbers line** under an activity (*Duration: 40 min*), or **+ Add numbers**: change, add or remove its numbers ([Fix the numbers](corrections.md#fix-the-numbers)).
-- **Delete** under an activity: remove only that activity.
+- **Delete** under an activity: remove only that activity. It has **Undo** too.
 - Tap a task to change it, finish it, move it or delete it (see [Tasks](#tasks)).
 
 Fixing what Avchetan found teaches it for next time ([Teach Avchetan with your fixes](corrections.md)).
@@ -177,7 +177,7 @@ When the phone syncs with a hub that has search on, **Similar entries** adds clo
 
 ## Ask about your entries
 
-Open the **Ask** tab and type a question, like `how many workouts this week?`. The answer lists the entries it used, and you can tap one to open it.
+Open the **Ask** tab, or **Ask** under **More** when your tabs don't include it, and type a question, like `how many workouts this week?`. The answer lists the entries it used, and you can tap one to open it.
 
 An answer from the AI comes in up to two parts: **You wrote** is only what your entries say, each with its number, and **It looks like** is the AI's own reading (a pattern, a likely reason or a suggestion), left out when it has none. When your entries don't show enough, it says so rather than guessing. A total Avchetan worked out itself has no headings, and an answer from a model that doesn't write the two parts is shown as it came.
 

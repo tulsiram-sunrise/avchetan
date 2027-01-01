@@ -561,6 +561,8 @@ Scheduled 2026-12-31 ([R48](open-questions.md#resolved)). **Planned in detail 20
 - **A regular schedule** is saved as routines.
 - **Both apps** make, change and replan, with *Plan my day* or `/plan`, and by hand without a model.
 
+- **Fixes from running both apps** (2027-01-01, [review](product/simpler-avchetan.md#what-was-fixed)): two checks that spoiled correct answers, Undo for deleted entries and activities, red for what deletes, and Ask in every phone layout.
+
 **Done when:** placed items never overlap each other or a blocking routine, and what doesn't fit is listed; one Undo takes back a plan and its tasks; a plan made on the PC can be finished on the phone; the planning request holds no task, routine, entry or category name; the brief names a missed planned task once; the guide has a page.
 
 ---

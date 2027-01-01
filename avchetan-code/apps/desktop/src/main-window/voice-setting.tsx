@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import { GUIDE_URL, openExternal } from '../help';
 import { emitAppEvent } from '../native/events';
 import { useServices } from '../services-context';
+import { DangerButton } from './buttons';
 import { ActionError, fieldClass, QuietButton } from './ui';
 
 const log = createLogger('settings');
@@ -154,9 +155,9 @@ function ModelList(props: { chosen: string; onChoose: (id: string) => void }) {
               </span>
             </label>
             {present ? (
-              <QuietButton disabled={remove.isPending} onClick={() => remove.mutate(model)}>
+              <DangerButton disabled={remove.isPending} onClick={() => remove.mutate(model)}>
                 Delete
-              </QuietButton>
+              </DangerButton>
             ) : downloading ? (
               <>
                 <progress

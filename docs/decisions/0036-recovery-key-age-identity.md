@@ -25,7 +25,7 @@ From v0.6.0, backups, exports and the PC's database are encrypted. Something has
 - a PC that pairs first with a Cloud or Docker server by its setup secret;
 - a Standalone PC or phone, at the end of the setup wizard or at the first start after the update.
 
-A device waiting to pair with a hub (a phone in Connect mode) doesn't make one: it would be a key nobody else uses. The device that made the key shows it full screen once, with **Copy**, **Save as a file** and **I've saved it**, and the app goes on only after *I've saved it* (decided 2026-12-04). Until then the key is shown again at every start.
+A device waiting to pair with a hub (a phone in Connect mode) doesn't make one: it would be a key nobody else uses. The device that made the key shows it full screen once, with **Copy**, **Save as a file** and **I've saved it**, and the app goes on only after *I've saved it* (decided 2026-12-04). Until then the key is shown again at every start. **Changed 2027-01-01, phone only:** the phone no longer opens that screen over the first entry; **Save your recovery key** stays at the top of Today, and opens it, until *I've saved it*. The PC is unchanged.
 
 **Where it is kept.** In the platform's secret store as `recovery:key` (Windows Credential Manager on the PC, Android's keystore through `expo-secure-store`), never in the database or a settings file. The PC's webview may read it, because it shows it again; the Rust side reads it too, for backups (Day 11). **Show recovery key** in Settings → Your data asks Windows Hello (the phone's fingerprint, face or PIN) whenever the device has it set up, even with the app lock off; a device without any lock shows it after a plain button and a line suggesting one (decided 2026-12-04).
 

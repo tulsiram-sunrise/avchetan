@@ -95,7 +95,7 @@ function RoutineForm(props: { routine: Routine | null }) {
             ) : (
               <Button label="Pause" onPress={() => pause.mutate(routine.id, { onSuccess: back })} />
             )}
-            <Button label="Delete" onPress={remove} />
+            <Button danger="plain" label="Delete" onPress={remove} />
           </View>
         ) : null}
         <Failure error={create.error ?? update.error ?? pause.error ?? resume.error} />

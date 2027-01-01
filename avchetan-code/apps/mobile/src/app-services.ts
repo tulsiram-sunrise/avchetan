@@ -3,6 +3,7 @@ import {
   createUsageRecorder,
   type DeviceDeps,
   type PendingProcessor,
+  recheckMovedDaysOnce,
   recheckOlderEntriesOnce,
   startScreenTimeFolding,
   type UndoStack,
@@ -63,9 +64,10 @@ async function openAppServices(platform: Platform): Promise<AppServices> {
   const device = createDeviceDeps(store, platform, appTimeZone);
   startBackups({ store, platform });
   // Once after the v0.5.0 update: past entries with money or sleep are organized again.
-  recheckOlderEntriesOnce(store)
-    .then((queued) => {
-      if (queued > 0) void extraction.wake();
+  // After v0.12.0, also those the old date check put on a wrong day.
+  Promise.all([recheckOlderEntriesOnce(store), recheckMovedDaysOnce(store)])
+    .then(([older, moved]) => {
+      if (older + moved > 0) void extraction.wake();
     })
     .catch(() => log.warn('could not look for older entries to organize again'));
   // Today's routine days (ADR-0031), and the next day's once the date changes while open.

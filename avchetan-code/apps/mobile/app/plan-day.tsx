@@ -55,7 +55,10 @@ export default function PlanDayScreen() {
   const now = usePlanMinute(day);
   const replanning = opened.replan && day === opened.day;
   if (source.data) {
-    const settled = settlePlanPage(page, source.data, replanning ? now : null);
+    const settled = settlePlanPage(page, source.data, replanning ? now : null, {
+      today,
+      minute: now,
+    });
     if (settled !== page) setPage(settled);
   }
   const draft = planPageDraft(page, days);

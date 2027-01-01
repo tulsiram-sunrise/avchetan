@@ -84,7 +84,7 @@ Requirements: Node ≥ 24, pnpm (pinned via `packageManager`; `corepack enable`)
 | `pnpm errors:check` | Every error code thrown is in `ERROR_HELP` and has its section in `troubleshooting.md` |
 | `pnpm a11y:check` | Every button, switch and text box in both apps has a name a screen reader can say |
 | `pnpm size:check` | No source file over 300 lines; the larger ones listed in `tooling/size-baseline.json` may only shrink (`--update` lowers the list after a split) |
-| `pnpm standards:check` | The rules a search can check: no `new Date()` for stored values, AI SDK only in core, no model names in source, barrels, no content in log fields ([what checks each rule](docs/conventions/checks.md)) |
+| `pnpm standards:check` | The rules a search can check: no `new Date()` for stored values, AI SDK only in core, no model names in source, barrels, no content in log fields, no hand-made danger buttons ([what checks each rule](docs/conventions/checks.md)) |
 | `pnpm complexity:check` | No function over Biome's cognitive complexity of 15; the ones listed in `tooling/complexity-baseline.json` may only get simpler (`--update` lowers the list) |
 | `pnpm --filter @avchetan/desktop looks` | The PC's screenshot tests (Windows, Microsoft Edge): Today in every theme against `apps/desktop/looks/screens/`; add `--update-snapshots` after a change meant to show |
 | `pnpm icons` | Make every app, installer and site icon from the SVGs in `assets/brand/` (commit the output) |
