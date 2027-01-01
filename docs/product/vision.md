@@ -40,7 +40,7 @@ Tracking apps fail in two ways:
 - Multi-user accounts, sharing, collaboration.
 - iOS (planned later; nothing should block it).
 - Web app.
-- Calendar/email integrations.
+- Email integrations, and writing to a calendar. Reading the phone's own calendar for the day planner was allowed on 2027-01-02, off by default ([R53](../open-questions.md#resolved)).
 - Real-time collaborative editing / CRDTs.
 - Running LLMs on the phone itself.
 
