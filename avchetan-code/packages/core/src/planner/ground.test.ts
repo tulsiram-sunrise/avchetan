@@ -7,9 +7,12 @@ const item = (over: Partial<PlanReplyItem> = {}): PlanReplyItem => ({
   minutes: 0,
   guess: 45,
   at: '',
+  until: '',
   part: 'none',
   day: '',
   kind: 'work',
+  weekdays: [],
+  hours: 'none',
   ...over,
 });
 /** A Wednesday. */
@@ -35,6 +38,21 @@ describe('checking a reading against the words', () => {
     }
   });
 
+  it('drops minutes nobody typed', () => {
+    expect(at('sleep by 11', '23:30')).toBe('23:00');
+    expect(at('sleep at half past 11', '23:30')).toBe('23:30');
+    expect(at('train at 830', '08:30')).toBe('08:30');
+  });
+
+  it('takes a length that stands beside the item', () => {
+    const read = ground('today: 25 minutes of piano, nap, 2 hours on the tax forms', [
+      item({ title: 'piano', guess: 150 }),
+      item({ title: 'nap', guess: 25 }),
+      item({ title: 'the tax forms', guess: 90 }),
+    ]);
+    expect(read.items.map((each) => each.minutes)).toEqual([25, 0, 120]);
+  });
+
   it('takes a typed length the model called its guess, once', () => {
     expect(minutes('write slides for 90 minutes', 90)).toBe(90);
     expect(minutes('clean 1 hour', 60)).toBe(60);
@@ -44,6 +62,9 @@ describe('checking a reading against the words', () => {
     expect(minutes('gym', 60)).toBe(0);
     const both = ground('report 1h, gym', [item({ minutes: 60 }), item({ guess: 60 })]);
     expect(both.items.map((each) => each.minutes)).toEqual([60, 0]);
+    const swim = item({ guess: 60, at: '07:00', until: '08:00' });
+    const after = ground('swim 7 to 8, clean 1 hour', [swim, item({ guess: 60 })]);
+    expect(after.items.map((each) => each.minutes)).toEqual([0, 60]);
   });
 
   it('leaves the day alone when today wasn’t said', () => {

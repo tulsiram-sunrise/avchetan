@@ -47,6 +47,10 @@ const itemSchema = z.object({
     .string()
     .refine(isTimeOrNone, 'A time as HH:MM, or ""')
     .describe('Its start as HH:MM, only if they said so; otherwise ""'),
+  until: z
+    .string()
+    .refine(isTimeOrNone, 'A time as HH:MM, or ""')
+    .describe('Its end as HH:MM, only if they said so; otherwise ""'),
   part: z
     .enum(['none', 'morning', 'afternoon', 'evening'])
     .describe('Only if they said so; otherwise "none"'),
@@ -54,7 +58,13 @@ const itemSchema = z.object({
     .string()
     .refine((day) => day === '' || isDay(day), 'One of the days, or ""')
     .describe('Which of the days, only if they said so; otherwise ""'),
+  weekdays: z
+    .array(z.enum(WEEKDAYS))
+    .describe('In a schedule: the days it repeats on, only if they said so; otherwise empty'),
   kind: z.enum(['work', 'break']).describe('break for meals, rest and free time; otherwise work'),
+  hours: z
+    .enum(['none', 'work', 'sleep'])
+    .describe('work for their job or school hours, sleep for the night; otherwise none'),
 });
 export type PlanReplyItem = z.infer<typeof itemSchema>;
 

@@ -75,7 +75,37 @@ const CASES: { words: string; kind?: string; expected: object }[] = [
   {
     words: 'help me make a daily routine: I work 9 to 6, want to exercise, read, and sleep by 11',
     kind: 'schedule',
-    expected: {},
+    expected: {
+      kind: 'schedule',
+      items: [
+        { title: title(/work/i), at: '09:00', until: '18:00', hours: 'work' },
+        { title: title(/exercise/i), at: '', hours: 'none' },
+        { title: title(/read/i), at: '', hours: 'none' },
+        { title: title(/sleep/i), at: '23:00', hours: 'sleep' },
+      ],
+    },
+  },
+  {
+    words:
+      'I want a weekly routine. Swimming on tuesday and friday 7 to 8 am, lunch at 1, clean the house 1 hour on saturday, sleep 11 to 6:30',
+    kind: 'schedule',
+    expected: {
+      kind: 'schedule',
+      items: [
+        { title: title(/swim/i), at: '07:00', until: '08:00', weekdays: ['tuesday', 'friday'] },
+        { title: title(/lunch/i), at: '13:00', weekdays: [], kind: 'break' },
+        { title: title(/clean/i), minutes: 60, weekdays: ['saturday'] },
+        { title: title(/sleep/i), until: '06:30', hours: 'sleep' },
+      ],
+    },
+  },
+  {
+    words: 'tomorrow: meeting 3 to 4, then gym',
+    expected: {
+      kind: 'day_plan',
+      dates: ['2026-10-29'],
+      items: [{ title: title(/meeting/i), at: '15:00', until: '16:00' }, { title: title(/gym/i) }],
+    },
   },
   {
     words: 'today: 25 minutes of piano, pick up the parcel at 17:30, 2 hours on the tax forms',

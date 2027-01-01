@@ -12,9 +12,12 @@ const item = (title: string, over: Partial<PlanReplyItem> = {}): PlanReplyItem =
   minutes: 0,
   guess: 0,
   at: '',
+  until: '',
   part: 'none',
   day: '',
   kind: 'work',
+  weekdays: [],
+  hours: 'none',
   ...over,
 });
 const reply = (over: Partial<PlanReply> = {}): PlanReply => ({

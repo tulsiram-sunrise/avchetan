@@ -2,6 +2,7 @@ import type { ClientStore } from '@avchetan/db/sqlite';
 import { addDays, type LocalDate } from '@avchetan/shared';
 import { routineHours } from '../planner/day-hours';
 import type { PlanSource } from '../planner/draft';
+import type { ScheduleSource } from '../planner/schedule';
 import { PLAN_BREAK_PREFERENCE } from '../planner/settings';
 
 /** The day planner's queries, shared by both apps as in queries/days.ts. */
@@ -42,6 +43,21 @@ export function planSourceQuery(store: ClientStore, dates: readonly LocalDate[])
         PLAN_BREAK_PREFERENCE.load(store.db),
       ]);
       return { days, openTasks, dueTasks, samples, breakMin };
+    },
+  };
+}
+
+/** All a regular schedule starts from. Nothing of it leaves the device. */
+export function scheduleSourceQuery(store: ClientStore, today: LocalDate) {
+  return {
+    queryKey: ['routines', 'schedule-source', today] as const,
+    queryFn: async (): Promise<ScheduleSource> => {
+      const [routines, samples, breakMin] = await Promise.all([
+        store.repos.routines.list(store.db),
+        store.queries.lengthSamples(store.db, addDays(today, -USUAL_DAYS)),
+        PLAN_BREAK_PREFERENCE.load(store.db),
+      ]);
+      return { today, routines, samples, breakMin };
     },
   };
 }

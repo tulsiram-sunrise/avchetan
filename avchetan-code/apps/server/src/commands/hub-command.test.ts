@@ -132,7 +132,18 @@ describe('POST /v2/plan', () => {
     days: [],
     free: [{ from: '10:00', to: '18:00' }],
     items: [
-      { title: 'report', minutes: 120, guess: 120, at: '', part: 'none', day: '', kind: 'work' },
+      {
+        title: 'report',
+        minutes: 120,
+        guess: 120,
+        at: '',
+        until: '',
+        part: 'none',
+        day: '',
+        kind: 'work',
+        weekdays: [],
+        hours: 'none',
+      },
     ],
   };
 

@@ -237,6 +237,7 @@ export function MainApp(props: {
             words={planWords}
             onWordsTaken={() => setPlanWords(null)}
             onDone={openDay}
+            onScheduleSaved={() => setView('routines')}
           />
         );
     }

@@ -87,9 +87,12 @@ A task's own due day and reminder don't change when it is planned. A renamed tas
 
 The preview lists routines: title, days, time window, whether it is counted as happening or ticked off, and *Tasks can go here*. Work and sleep are counted as happening, the rest is ticked off.
 
-- Fixed times stay. What has no time is placed by the same code around them, on a day where all of them happen.
-- An existing routine with the same title is shown as a change to it (*Sleep: 23:30–07:00 → 23:00–07:00*), not as a second one.
-- Each line has a tick. **Save** adds or changes the ticked ones, and one Undo takes them all back.
+- Fixed times stay. What has no time is placed by the same code around them, on a day where all of them happen, and around the routines you already have. It goes in the free hours you gave, else between the end of your night and its start, else between 07:00 and 22:00. What has no room is saved without a time, and the line says so. Work and sleep with no time said are 09:00 and 23:00, as the starters.
+- Only meals and rests go inside work hours. *Breakfast*, *lunch* and *dinner* go to the morning, the afternoon and the evening.
+- Work with no days said is Monday to Friday, with *Tasks can go here* on. Everything else is every day, with it off.
+- An existing routine with the same title is shown as a change to it (*Sleep: 23:30–07:00 → 23:00–07:00*), not as a second one. *Work* and *sleep* also change the *Work hours* and *Sleep* starters. What you didn't say stays as it is, and a paused one runs again.
+- A line whose time is taken by another routine on a day they share says so.
+- Each line has a tick, and **Edit** opens the same form as on the Routines page. **Save** adds or changes the ticked ones, and one Undo takes them all back.
 
 ## 4. Where it is
 
@@ -106,7 +109,7 @@ Both apps can make, change and replan. The phone's **Plan** tab keeps its name a
 
 One request with its own prompt, `plan.v1`: **the words you typed and today's date and weekday**. Never tasks, routines, entries, past lengths or category names. The device matches those itself.
 
-It returns whether it is a day plan or a schedule, the days, the free hours, and up to 30 items with a title, and a length, time or part of the day only if you said one, a guessed length, and whether it is work or a break. Code checks it with Zod. It turns day names into dates itself and refuses a length, time or day that is out of range. A bad answer gets one more try, then `llm_invalid_output`, and your words stay in the box. Small models fill in details nobody typed, so code also checks the answer against your words: a start time whose hour you didn't type is dropped, today counts as the day only when you said it, and a length you typed is yours even when the model calls it a guess. Free hours that come back as 10:00 to 06:00 are read as until 18:00.
+It returns whether it is a day plan or a schedule, the days, the free hours, and up to 30 items with a title, and a length, time, end or part of the day only if you said one, a guessed length, and whether it is work or a break; for a schedule also the days it repeats on, if you said them, and whether it is your working hours or your night. Code checks it with Zod. It turns day names into dates itself and refuses a length, time or day that is out of range. A bad answer gets one more try, then `llm_invalid_output`, and your words stay in the box. Small models fill in details nobody typed, so code also checks the answer against your words: a time whose hour you didn't type is dropped, and so are minutes you didn't type (*sleep by 11* is 23:00), today counts as the day only when you said it, and a length you typed is yours even when the model calls it a guess or leaves it out. Free hours that come back as 10:00 to 06:00 are read as until 18:00.
 
 **Which model:** as for teaching: the hub's answers model through `POST /v2/plan`, else this device's own. A hub without the route gives `hub_outdated`.
 
@@ -146,7 +149,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 | 4 | The PC: *Plan my day* by hand, the preview, the plan on Today and in the Days view ✅ 2027-01-01 |
 | 5 | The PC during the day: done, *took about*, Replan from now, edit, remove, Undo ✅ 2027-01-01 |
 | 6 | The AI: the prompt, `/plan`, `POST /v2/plan`, the live test with a free model ✅ 2027-01-01 (7 of 8 texts with granite4.2:8b in Ollama; the miss calls a lunch with someone a task) |
-| 7 | A regular schedule, on the PC |
+| 7 | A regular schedule, on the PC ✅ 2027-01-01 (all 10 live texts read with granite4.2:8b, two of them after a fix in the code's check) |
 | 8 | The phone: all of steps 4 to 7 |
 | 9 | Notifications on both apps, the brief's line |
 | 10 | The guide (a new page), privacy, troubleshooting; a review |
