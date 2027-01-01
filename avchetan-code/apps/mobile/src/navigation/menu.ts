@@ -70,6 +70,7 @@ export const MENU: readonly MenuGroup[] = [
       page('routines', 'Chores to tick off, sleep and work hours.', [
         setting('Show day coverage in Today', 'unaccounted'),
         setting('Remind me about chores left', 'reminder', 'notification'),
+        setting('Breaks in a day plan', 'planner', 'pause'),
       ]),
     ],
   },

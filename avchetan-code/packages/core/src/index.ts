@@ -414,6 +414,7 @@ export * from './planner/lengths';
 export { planMinute, planTime } from './planner/minutes';
 export * from './planner/place';
 export { replanDay } from './planner/replan';
+export * from './planner/settings';
 export type { ModelContext, ProviderAdapter } from './providers/adapter';
 export {
   extractionChain,

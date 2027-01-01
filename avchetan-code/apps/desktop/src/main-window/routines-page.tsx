@@ -1,174 +1,19 @@
-import {
-  describeRoutine,
-  draftFromRule,
-  newRuleDraft,
-  ROUTINE_STARTERS,
-  type RuleDraft,
-  ruleFromDraft,
-} from '@avchetan/core';
+import { describeRoutine, ROUTINE_STARTERS } from '@avchetan/core';
 import { type Routine, routineRule, starterRoutineId } from '@avchetan/db/sqlite';
-import { describeRepeatRule, isValidLocalTime } from '@avchetan/shared';
 import { useState } from 'react';
 import { useDayCoverageOn, useSetDayCoverageOn, useToday } from '../queries/days';
 import { useAction } from '../queries/organize';
 import { useRoutines } from '../queries/routines';
 import { useServices } from '../services-context';
-import { RuleEditor } from './rule-editor';
-import { ActionError, fieldClass, panelClass, QuietButton } from './ui';
+import { PlanBreakSetting } from './plan-break-setting';
+import { RoutineForm, type RoutineKind } from './routine-form';
+import { ActionError, panelClass, QuietButton } from './ui';
 import { useUndo } from './undo-bar';
 
-type Kind = 'assumed' | 'confirm';
-
-const KIND_LABEL: Record<Kind, string> = {
+const KIND_LABEL: Record<RoutineKind, string> = {
   confirm: 'Tick off',
   assumed: 'Assumed',
 };
-
-type FormState = {
-  title: string;
-  kind: Kind;
-  rule: RuleDraft;
-  timed: boolean;
-  windowStart: string;
-  windowEnd: string;
-};
-
-function formFor(routine: Routine | null, today: string): FormState {
-  const rule = routine ? routineRule(routine) : null;
-  return {
-    title: routine?.title ?? '',
-    kind: routine?.kind === 'assumed' ? 'assumed' : 'confirm',
-    rule: rule ? draftFromRule(rule) : newRuleDraft(today),
-    timed: Boolean(routine?.windowStart),
-    windowStart: routine?.windowStart ?? '08:00',
-    windowEnd: routine?.windowEnd ?? '09:00',
-  };
-}
-
-function RoutineForm(props: { routine: Routine | null; onDone: () => void }) {
-  const today = useToday();
-  const create = useAction('routine.create');
-  const update = useAction('routine.update');
-  const [form, setForm] = useState(() => formFor(props.routine, today));
-  const set = (change: Partial<FormState>) => setForm((f) => ({ ...f, ...change }));
-  const rule = ruleFromDraft(form.rule);
-  const badTime =
-    form.timed && (!isValidLocalTime(form.windowStart) || !isValidLocalTime(form.windowEnd));
-  const problem = !form.title.trim()
-    ? 'Give it a name.'
-    : !rule.ok
-      ? rule.problem
-      : badTime
-        ? 'Set both times.'
-        : null;
-  const saving = create.isPending || update.isPending;
-
-  const save = () => {
-    if (problem || !rule.ok) return;
-    const fields = {
-      title: form.title,
-      kind: form.kind,
-      repeatRule: rule.rule,
-      windowStart: form.timed ? form.windowStart : null,
-      windowEnd: form.timed ? form.windowEnd : null,
-      today,
-    };
-    if (props.routine) {
-      update.mutate({ id: props.routine.id, ...fields }, { onSuccess: props.onDone });
-    } else {
-      create.mutate(fields, { onSuccess: props.onDone });
-    }
-  };
-
-  return (
-    <form
-      className="flex flex-col gap-3 p-4"
-      aria-label={props.routine ? `Edit ${props.routine.title}` : 'New routine'}
-      onSubmit={(event) => {
-        event.preventDefault();
-        save();
-      }}
-    >
-      <label className="flex flex-col gap-1 text-sm">
-        Name
-        <input
-          className={fieldClass}
-          value={form.title}
-          placeholder="Water plants"
-          // biome-ignore lint/a11y/noAutofocus: the form opens because the person asked for it.
-          autoFocus
-          onChange={(event) => set({ title: event.target.value })}
-        />
-      </label>
-      <fieldset className="flex flex-col gap-1 text-sm">
-        <legend className="pb-1 font-medium">Kind</legend>
-        <label className="flex items-center gap-2">
-          <input
-            type="radio"
-            name="routine-kind"
-            checked={form.kind === 'confirm'}
-            onChange={() => set({ kind: 'confirm' })}
-          />
-          Tick it off: a chore you do, such as watering the plants
-        </label>
-        <label className="flex items-center gap-2">
-          <input
-            type="radio"
-            name="routine-kind"
-            checked={form.kind === 'assumed'}
-            onChange={() => set({ kind: 'assumed' })}
-          />
-          Assumed: it happens unless an entry says otherwise, such as sleep or work hours
-        </label>
-      </fieldset>
-      <RuleEditor draft={form.rule} onChange={(draft) => set({ rule: draft })} />
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={form.timed}
-            onChange={(event) => set({ timed: event.target.checked })}
-          />
-          At a time
-        </label>
-        {form.timed ? (
-          <>
-            <input
-              type="time"
-              aria-label="From"
-              className={fieldClass}
-              value={form.windowStart}
-              onChange={(event) => set({ windowStart: event.target.value })}
-            />
-            <span>to</span>
-            <input
-              type="time"
-              aria-label="To"
-              className={fieldClass}
-              value={form.windowEnd}
-              onChange={(event) => set({ windowEnd: event.target.value })}
-            />
-            <span className="text-xs text-ink-muted">(may end the next morning)</span>
-          </>
-        ) : null}
-      </div>
-      <p role="status" className="text-sm text-ink-muted">
-        {problem ?? (rule.ok ? describeRepeatRule(rule.rule) : null)}
-      </p>
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          className="rounded-lg bg-accent px-3 py-1 text-sm text-on-accent disabled:opacity-50"
-          disabled={problem !== null || saving}
-        >
-          {saving ? 'Saving…' : 'Save'}
-        </button>
-        <QuietButton onClick={props.onDone}>Cancel</QuietButton>
-      </div>
-      <ActionError errors={[create.error, update.error]} />
-    </form>
-  );
-}
 
 function RoutineLine(props: { routine: Routine; onEdit: () => void }) {
   const { routine } = props;
@@ -187,7 +32,7 @@ function RoutineLine(props: { routine: Routine; onEdit: () => void }) {
           <span className={paused ? 'text-ink-muted' : ''}>
             {routine.title}
             <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-[11px] text-ink-muted">
-              {KIND_LABEL[routine.kind as Kind] ?? routine.kind}
+              {KIND_LABEL[routine.kind as RoutineKind] ?? routine.kind}
             </span>
             {paused ? (
               <span className="ml-1 rounded-full bg-warn/15 px-2 py-0.5 text-[11px] font-medium text-warn">
@@ -245,7 +90,7 @@ function StarterPicker(props: { added: ReadonlySet<string>; onDone: () => void }
   const offered = ROUTINE_STARTERS.filter(
     (starter) => !props.added.has(starterRoutineId(starter.key)),
   );
-  const groups: { kind: Kind; title: string }[] = [
+  const groups: { kind: RoutineKind; title: string }[] = [
     { kind: 'confirm', title: 'To tick off' },
     { kind: 'assumed', title: 'Assumed' },
   ];
@@ -369,6 +214,7 @@ export function RoutinesPage() {
         <p className="text-sm text-ink-muted">No routines yet.</p>
       ) : null}
       <ActionError errors={[routines.error]} />
+      <PlanBreakSetting />
       <DayCoverageSetting />
     </div>
   );

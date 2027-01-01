@@ -13,6 +13,7 @@ import {
   useRoutines,
 } from '../src/queries/routines';
 import { Button, Failure, Field, SectionTitle } from '../src/ui/parts';
+import { PlanBreakSetting } from '../src/ui/plan-break-setting';
 import { Text } from '../src/ui/text';
 import { useUndo } from '../src/ui/undo-bar';
 
@@ -259,6 +260,8 @@ export default function RoutinesScreen() {
         <Text className="px-4 text-sm text-inkMuted">No routines yet.</Text>
       ) : null}
       {all.some((routine) => routine.kind === 'confirm') ? <EveningReminder /> : null}
+      <SectionTitle title="Breaks in a day plan" />
+      <PlanBreakSetting />
       <DayCoverageSetting />
       <View className="px-4">
         <Failure error={routines.error} />

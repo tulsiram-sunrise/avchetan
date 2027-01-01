@@ -1,9 +1,9 @@
 import { draftFromRule, newRuleDraft, type RuleDraft, ruleFromDraft } from '@avchetan/core';
-import { type Routine, routineRule } from '@avchetan/db/sqlite';
+import { type Routine, routineHoldsTasks, routineRule } from '@avchetan/db/sqlite';
 import { createLogger, describeRepeatRule, isValidLocalTime } from '@avchetan/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Switch, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useToday } from '../../src/queries/days';
 import {
   deleteRoutineNow,
@@ -15,6 +15,7 @@ import {
 } from '../../src/queries/routines';
 import { useServices } from '../../src/services-context';
 import { Button, Chip, Failure, Field } from '../../src/ui/parts';
+import { RoutineTimes, type RoutineTimesState } from '../../src/ui/routine-times';
 import { RuleEditor } from '../../src/ui/rule-editor';
 import { Text } from '../../src/ui/text';
 import { useUndo } from '../../src/ui/undo-bar';
@@ -27,10 +28,7 @@ type FormState = {
   title: string;
   kind: Kind;
   rule: RuleDraft;
-  timed: boolean;
-  windowStart: string;
-  windowEnd: string;
-};
+} & RoutineTimesState;
 
 function formFor(routine: Routine | null, today: string): FormState {
   const rule = routine ? routineRule(routine) : null;
@@ -41,6 +39,7 @@ function formFor(routine: Routine | null, today: string): FormState {
     timed: Boolean(routine?.windowStart),
     windowStart: routine?.windowStart ?? '08:00',
     windowEnd: routine?.windowEnd ?? '09:00',
+    holdsTasks: routine ? routineHoldsTasks(routine) : false,
   };
 }
 
@@ -99,6 +98,7 @@ function RoutineForm(props: { routine: Routine | null }) {
       repeatRule: rule.rule,
       windowStart: form.timed ? form.windowStart : null,
       windowEnd: form.timed ? form.windowEnd : null,
+      holdsTasks: form.holdsTasks,
       today,
     };
     if (routine) update.mutate({ id: routine.id, ...fields }, { onSuccess: back });
@@ -154,34 +154,7 @@ function RoutineForm(props: { routine: Routine | null }) {
               </Text>
             </View>
             <RuleEditor draft={form.rule} onChange={(draft) => set({ rule: draft })} />
-            <View className="flex-row items-center justify-between">
-              <Text className="text-sm text-ink">At a time</Text>
-              <Switch
-                accessibilityLabel="At a time"
-                value={form.timed}
-                onValueChange={(timed) => set({ timed })}
-              />
-            </View>
-            {form.timed ? (
-              <View className="flex-row gap-3">
-                <View className="flex-1">
-                  <Field
-                    label="From (HH:MM)"
-                    keyboardType="numbers-and-punctuation"
-                    value={form.windowStart}
-                    onChangeText={(windowStart) => set({ windowStart: windowStart.trim() })}
-                  />
-                </View>
-                <View className="flex-1">
-                  <Field
-                    label="To (may be next morning)"
-                    keyboardType="numbers-and-punctuation"
-                    value={form.windowEnd}
-                    onChangeText={(windowEnd) => set({ windowEnd: windowEnd.trim() })}
-                  />
-                </View>
-              </View>
-            ) : null}
+            <RoutineTimes value={form} onChange={set} />
             <Text accessibilityLiveRegion="polite" className="text-sm text-inkMuted">
               {problem ?? (rule.ok ? describeRepeatRule(rule.rule) : '')}
             </Text>

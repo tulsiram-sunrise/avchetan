@@ -1,3 +1,4 @@
+import { starterRoutineId } from '@avchetan/db/sqlite';
 import { type RepeatRule, repeatRuleSchema } from '@avchetan/shared';
 import { describe, expect, it } from 'vitest';
 import { describeRoutine } from './describe';
@@ -78,17 +79,34 @@ describe('rule drafts', () => {
 });
 
 describe('describeRoutine', () => {
+  const plain = { id: 'r1', holdsTasks: null };
+
   it('gives the rule in words, with the time window', () => {
     const repeatRule = { freq: 'daily', start: TODAY };
-    expect(describeRoutine({ repeatRule, windowStart: null, windowEnd: null })).toBe('Every day');
-    expect(describeRoutine({ repeatRule, windowStart: '22:30', windowEnd: '06:00' })).toBe(
-      'Every day · 22:30–06:00',
+    expect(describeRoutine({ ...plain, repeatRule, windowStart: null, windowEnd: null })).toBe(
+      'Every day',
+    );
+    expect(
+      describeRoutine({ ...plain, repeatRule, windowStart: '22:30', windowEnd: '06:00' }),
+    ).toBe('Every day · 22:30–06:00');
+  });
+
+  it('says when the day planner may use its time', () => {
+    const repeatRule = { freq: 'daily', start: TODAY };
+    const work = { repeatRule, windowStart: '09:00', windowEnd: '17:00', holdsTasks: null };
+    expect(describeRoutine({ ...work, id: starterRoutineId('work-hours') })).toBe(
+      'Every day · 09:00–17:00 · tasks can go here',
     );
   });
 
   it('says when a newer app set the rule', () => {
     expect(
-      describeRoutine({ repeatRule: { freq: 'hourly' }, windowStart: null, windowEnd: null }),
+      describeRoutine({
+        ...plain,
+        repeatRule: { freq: 'hourly' },
+        windowStart: null,
+        windowEnd: null,
+      }),
     ).toBe('Repeat set by a newer version of Avchetan');
   });
 });

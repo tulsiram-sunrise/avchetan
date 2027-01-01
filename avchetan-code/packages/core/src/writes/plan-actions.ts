@@ -1,6 +1,7 @@
 import { freeHoursSchema } from '@avchetan/db';
 import { planBeforeSchema, planItemFieldsSchema, type Tx } from '@avchetan/db/sqlite';
 import { z } from 'zod';
+import { PLAN_BREAK_PREFERENCE, planBreakSchema } from '../planner/settings';
 import { idArgs, localDateSchema } from './args';
 import { action, type WriteContext } from './define';
 
@@ -82,6 +83,10 @@ export const PLAN_ACTIONS = {
     z.object({ planDate: localDateSchema, notify: z.boolean() }),
     ({ store }, { planDate, notify }) =>
       store.write((tx) => store.repos.dayPlans.setNotify(tx, planDate, notify)),
+  ),
+  /** Settings: the break after an item of an hour or more, 0 for none; on every device. */
+  'plan.setBreak': action(z.object({ minutes: planBreakSchema }), ({ store }, { minutes }) =>
+    store.write((tx) => store.repos.preferences.save(tx, PLAN_BREAK_PREFERENCE, minutes)),
   ),
   /** One tap: an item with a task finishes the task, which is what the plan shows. */
   'planItem.setDone': action(
