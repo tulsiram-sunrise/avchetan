@@ -1,6 +1,6 @@
 # A simpler Avchetan: review and plan
 
-> **Status: for discussion.** Written 2027-01-01 from the docs, the roadmap, the code of both apps and the screenshots, then checked by running both apps the same night ([what happened](#what-happened-when-the-apps-were-run)). The faults it found are [fixed](#what-was-fixed); nothing else here is decided or scheduled. Decisions go to [open questions](../open-questions.md), ADRs and the [roadmap](../roadmap.md) as usual. No usage data exists, so *what to hide or remove* is judgement until [the usage count](#step-0-find-out-what-is-used) confirms it.
+> **Status: [decided](#what-was-decided) on 2027-01-02.** Written 2027-01-01 from the docs, the roadmap, the code of both apps and the screenshots, then checked by running both apps the same night ([what happened](#what-happened-when-the-apps-were-run)). The faults it found are [fixed](#what-was-fixed); the rest of the plan is in the [roadmap](../roadmap.md#v0130--simpler). What [the decisions](#what-was-decided) don't name is still a proposal. Decisions go to [open questions](../open-questions.md), ADRs and the [roadmap](../roadmap.md) as usual. No usage data exists, so *what to hide or remove* is judgement until [the usage count](#step-0-find-out-what-is-used) confirms it.
 
 ## In short
 
@@ -122,14 +122,14 @@ Settings stays at the bottom. The phone gets **one** tab bar: Today · Plan · *
 
 Today stacks the brief, week card, plan, day coverage, chores, screen time, tasks and entries, in that order. What is due comes after the screen time. Proposed:
 
-1. **One line for anything that needs you**, such as *3 things need you*. It opens the [Inbox](#one-inbox-for-everything-that-needs-you) and replaces the separate banners.
+1. **One line for anything that needs you**, such as *3 things need you*. It opens [Needs you](#needs-you-one-page-for-what-is-waiting) and replaces the separate banners.
 2. **To do**: one list with the plan, due tasks and chores together, in time order, overdue on top. Each thing is listed once.
 3. **Entries.**
 4. **Your day**: one card, closed until the evening, with the brief, screen time and unlogged time. On past days it is open and comes first.
 
-### One Inbox for everything that needs you
+### Needs you: one page for what is waiting
 
-The **Review** page sounds like the weekly review and sits under Insights. It actually lists entries that couldn't be organized, and is usually empty. Turn it into an **Inbox** that gathers what is now spread over several screens:
+The **Review** page sounds like the weekly review and sits under Insights. It actually lists entries that couldn't be organized, and is usually empty. Turn it into **Needs you**, which gathers what is now spread over several screens:
 
 - entries that weren't organized
 - *Changed on two devices*
@@ -137,14 +137,14 @@ The **Review** page sounds like the weekly review and sits under Insights. It ac
 - apps or sites that could be linked to a project
 - sync, backup and hub problems
 
-Each item has one suggested answer. When the Inbox is empty, it isn't shown.
+Each item has one suggested answer. When it is empty, it isn't shown.
 
 ### One name for each thing
 
 | Confusing today | Proposed |
 |---|---|
 | *Routine*, *chore*, *assumed*, *tick off*, *repeating task* | **Task**: something to finish, once or repeating. **Routine**: a regular part of your day. Drop *chore*. Instead of *Assumed* or *Tick it off*, ask *Do you want to tick this off each day?* |
-| *Review*, *Your week*, *daily brief* | **Inbox**, **This week**, **Daily brief** |
+| *Review*, *Your week*, *daily brief* | **Needs you**, **This week**, **Daily brief** |
 | *Cancel task* beside *Cancel* | **Won't do** |
 | *Commands*, *Taught*, *What Avchetan learned*, *window rules*, *Recognised by*, *apps that follow your project* | One page, **What Avchetan knows**, with three parts: *Your fixes*, *Your commands and shortcuts*, *How projects are recognised* |
 | *Category*, *project* and *tag* look equal | **Project** is the one you choose. Category and tags are filled in for you and edited only when wrong |
@@ -167,7 +167,7 @@ Each tab shows at most about five choices. The rest goes under **Advanced**, clo
 
 | Today | Proposed |
 |---|---|
-| The first entry on the phone opens the recovery key page | Show it once there are entries worth protecting, such as after a week, as a line in the Inbox |
+| The first entry on the phone opens the recovery key page | Show it once there are entries worth protecting, such as after a week, as a line in Needs you |
 | Ollama is running, but setup offers Groq | Choose what was found on the PC, and say so |
 | Setup asks for a look, a mode, models, the app lock, the update check and the recovery key | Ask only *Just this PC*, *PC and phone* or *Connect to my hub*. Use defaults for the rest and offer them after a few days |
 | You must know `?` and `/` | Keep them, and when a typed line is clearly a question, show **Ask this instead (Tab)**. Enter still saves, so capture stays instant |
@@ -258,8 +258,7 @@ Avchetan makes one promise: **say it once, and it is remembered, organized and b
 | Release | What | Size |
 |---|---|---|
 | **v0.12.0** (in progress) | Fix the two [wrong checks](#two-checks-that-spoil-correct-answers), and find the entries already filed on a wrong day. Finish the day planner. Add Undo for entries and activities, and the phone's missing Ask | S–M |
-| **v0.12.1 — Safe buttons** | The four kinds of button, the table above, the words, the check | S–M |
-| **v0.13.0 — Simpler** | Five places, Today's order, the Inbox, names, six Settings tabs, shorter setup, date pickers | L |
+| **v0.13.0 — Simpler** | Five places, Today's order, Needs you, names, six Settings tabs, shorter setup, date pickers | L |
 | **Two weeks of use** | No new features. Write down what annoys you, and read the usage count | — |
 | **v0.14.0 — Organizing accuracy** | [As planned](../roadmap.md#later--unscheduled), plus the [quality meter](#monitoring) | M |
 | **v0.15.0 — It notices** | The first picks from [§5](#5-beyond-what-you-asked-for) | M |
@@ -284,7 +283,7 @@ Few on purpose. All run free and on your own devices, and each makes an existing
 
 | | What you get | Why it is worth it | Size |
 |---|---|---|---|
-| ★ | **Quick check**: when code finds an entry doubtful (a number not in your words, sleep over 16 h), the Inbox asks one question with one-tap answers | Turns mistakes into teaching, where the accuracy problem is. The code checks are [already planned](../roadmap.md#later--unscheduled) | M |
+| ★ | **Quick check**: when code finds an entry doubtful (a number not in your words, sleep over 16 h), Needs you asks one question with one-tap answers | Turns mistakes into teaching, where the accuracy problem is. The code checks are [already planned](../roadmap.md#later--unscheduled) | M |
 | ★ | **Your phone's calendar, read only**: meetings block time in *Plan my day* | A plan that doesn't know your meetings is wrong by 10 am. Android gives this on the device, with no account or cloud | M |
 | ★ | **Photo to entry**: photograph a receipt, a whiteboard or a label, and its text becomes an entry | The biggest gap in capture. Android and Windows can both read text offline. The picture is deleted afterwards, as voice recordings are | M |
 | | **Health Connect, read only**: steps, sleep and workouts from a watch or the phone | No more typing sleep, and much better patterns | M |
@@ -347,34 +346,25 @@ Avchetan should also watch **itself**.
 
 **If you build only three from this section:** the quality meter, *a task you keep moving* and *closing the day*. All are small, use data you have, and are useful every day.
 
-## What this changes in your earlier decisions
+## What was decided
 
-These were your choices, so each needs your yes.
+Decided one at a time on 2027-01-02 ([R53](../open-questions.md#resolved)).
 
-| You decided | This proposes |
+| Question | Decision |
 |---|---|
-| Six themes with a free choice of layout | Keep the six themes; each uses its own layout |
-| Four tab bars on the phone | One |
-| The hub-only PC next, accuracy after it | Accuracy first, the hub-only PC later |
-| Day coverage as an option | Merge it into *Where the day went* |
-| No calendar connection ([non-goal](vision.md#non-goals-for-now)) | Read the phone's own calendar, never write to it |
-| No timed triggers for [taught commands](teach-avchetan.md) | Unchanged. The morning draft and closing the day are built in, and save nothing by themselves |
+| The wrong checks, Undo, the phone's missing Ask, safe buttons | [Fixed](#what-was-fixed) |
+| Five places and one phone tab bar | Yes. This replaces the four tab bars |
+| One page for what is waiting | Yes, called **Needs you** |
+| The new names | Yes, all of them |
+| Six Settings tabs and **Advanced** | Yes |
+| Remove the PC's Layout choice | **No, it stays** |
+| Accuracy before the hub-only PC | Yes, after v0.13.0 and about two weeks of use |
+| Read the phone's calendar | Yes, read only and off by default. It was a [non-goal](vision.md#non-goals-for-now) |
+| First from [§5](#5-beyond-what-you-asked-for) | Organizing quality, a task you keep moving, closing the day |
 
-**Kept as it is:** instant capture without a network, the original text never changed, everything free to run, private entries, Undo, and the AI never choosing a number.
+**Still proposals,** to settle when v0.13.0 is planned in detail: the new order of Today, day coverage inside *Where the day went*, the shorter setup, the shorter `/` list, date pickers, and the usage count.
 
-## Questions to decide
-
-One at a time, in this order.
-
-| # | Question | Recommendation |
-|---|---|---|
-| 1–3 | The wrong checks, Undo, the phone's missing Ask and safe buttons | Done ([what was fixed](#what-was-fixed)) |
-| 4 | Agree to five places and one phone tab bar? | Yes |
-| 5 | Agree to the new names? | Yes, and choose *Inbox* or *Needs you* |
-| 6 | Move accuracy ahead of the hub-only PC? | Yes, unless your PC is often off when the phone needs it |
-| 7 | Remove the separate Layout choice? | Yes, after the usage count |
-| 8 | Allow reading the phone's calendar? | Yes, read only and off by default |
-| 9 | Which three from §5 come first? | The quality meter, a task you keep moving, closing the day |
+**Kept as it is:** instant capture without a network, the original text never changed, everything free to run, private entries, Undo, and the AI never choosing a number. [Taught commands](teach-avchetan.md) still have no timed triggers.
 
 ## Related
 
