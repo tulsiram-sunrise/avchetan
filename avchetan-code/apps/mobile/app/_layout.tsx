@@ -21,11 +21,10 @@ import { useWidgetToday } from '../src/queries/widget-today';
 import { queryClient, refreshAll } from '../src/query-client';
 import { appLeft, appReturned, startAppLock } from '../src/services/app-lock';
 import { registerBackgroundWork } from '../src/services/background';
-import { reminderDay, scheduleBriefReminder } from '../src/services/brief-reminder';
-import { choreEveningDay } from '../src/services/chore-evening';
+import { scheduleBriefReminder } from '../src/services/brief-reminder';
 import { watchAppState } from '../src/services/foreground';
 import { isGoalNotice } from '../src/services/goal-notices';
-import { scheduleNotifications } from '../src/services/notifications';
+import { noticeDay, scheduleNotifications } from '../src/services/notifications';
 import { readScreenUsage } from '../src/services/screen-usage';
 import { draftWithShared } from '../src/services/share';
 import { isTaskReminder } from '../src/services/task-reminders';
@@ -67,8 +66,8 @@ Notifications.setNotificationHandler({
 
 /**
  * A tapped brief reminder opens Days on its day, which makes or fetches the brief; the chore
- * notification opens the day its checklist is on; a task reminder opens Tasks, a goal
- * Screen time.
+ * notification opens the day its checklist is on, a plan's the day planned; a task reminder opens
+ * Tasks, a goal Screen time.
  */
 function OpenTappedReminder() {
   const response = Notifications.useLastNotificationResponse();
@@ -83,7 +82,7 @@ function OpenTappedReminder() {
       void Notifications.clearLastNotificationResponseAsync();
       return;
     }
-    const day = reminderDay(response ?? null) ?? choreEveningDay(response ?? null);
+    const day = noticeDay(response ?? null);
     if (!day) return;
     router.navigate({ pathname: '/', params: { day } });
     void Notifications.clearLastNotificationResponseAsync();

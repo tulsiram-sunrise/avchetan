@@ -3,7 +3,7 @@
 //! (docs/product/tasks-routines-reminders.md §7) shows the task's title, or a fixed one for a
 //! task from a private entry (decided in `packages/core`), and opens Tasks. A screen time goal's
 //! (docs/product/screen-time-goals.md §1) is worded in `packages/core` too, naming nothing while
-//! the app lock is on, and opens Screen time.
+//! the app lock is on, and opens Screen time. A plan item's start opens that day.
 
 use tauri::{AppHandle, Runtime};
 #[cfg(windows)]
@@ -83,14 +83,36 @@ fn shown_title(title: &str) -> CommandResult<String> {
 #[tauri::command]
 pub fn reminder_notify(app: AppHandle, title: String) -> CommandResult<()> {
     let title = shown_title(&title)?;
-    show_titled_toast(&app, &title, "Click to open it in Tasks", "tasks")
+    show_titled_toast(&app, &title, "Click to open it in Tasks", "tasks", None)
+}
+
+/// An item of a day's plan starts (docs/product/day-planner.md, "During the day").
+#[tauri::command]
+pub fn plan_notify(app: AppHandle, title: String, day: String) -> CommandResult<()> {
+    if !is_local_date(&day) {
+        return Err(CommandError::new("invalid_date", "Invalid date"));
+    }
+    let title = shown_title(&title)?;
+    show_titled_toast(
+        &app,
+        &title,
+        "Starts now in your plan. Click to open it",
+        "timeline",
+        Some(day),
+    )
 }
 
 /// A screen time goal passed or reached.
 #[tauri::command]
 pub fn goal_notify(app: AppHandle, title: String) -> CommandResult<()> {
     let title = shown_title(&title)?;
-    show_titled_toast(&app, &title, "Click to open Screen time", "screen-time")
+    show_titled_toast(
+        &app,
+        &title,
+        "Click to open Screen time",
+        "screen-time",
+        None,
+    )
 }
 
 #[cfg(windows)]
@@ -99,6 +121,7 @@ fn show_titled_toast<R: Runtime>(
     title: &str,
     hint: &str,
     view: &'static str,
+    day: Option<String>,
 ) -> CommandResult<()> {
     let handle = app.clone();
     Toast::new(&app_id(app))
@@ -107,7 +130,7 @@ fn show_titled_toast<R: Runtime>(
         .on_activated(move |_| {
             crate::error::warn_on_err(
                 "open from a notification",
-                windows::open_main(&handle, view, None, None).map_err(|e| e.message),
+                windows::open_main(&handle, view, day.as_deref(), None).map_err(|e| e.message),
             );
             Ok(())
         })
@@ -121,6 +144,7 @@ fn show_titled_toast<R: Runtime>(
     _title: &str,
     _hint: &str,
     _view: &'static str,
+    _day: Option<String>,
 ) -> CommandResult<()> {
     Ok(())
 }

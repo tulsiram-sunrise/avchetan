@@ -22,7 +22,6 @@ export {
 export { describeRoutine } from './describe';
 export {
   describeReminder,
-  dueReminders,
   loadRingSetting,
   PC_LATE_LIMIT_MS,
   planReminders,
@@ -35,6 +34,13 @@ export {
   reminderNotice,
   saveRingSetting,
 } from './reminders';
+export {
+  dueRings,
+  loadRings,
+  PLAN_RING_PREFIX,
+  type Ring,
+  TASK_RING_PREFIX,
+} from './rings';
 export {
   draftFromRule,
   newRuleDraft,

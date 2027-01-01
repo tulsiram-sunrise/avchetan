@@ -1,10 +1,11 @@
-import { dueReminders, loadRingSetting, PC_LATE_LIMIT_MS } from '@avchetan/core';
+import { dueRings, loadRingSetting, loadRings, PC_LATE_LIMIT_MS, type Ring } from '@avchetan/core';
 import { type ClientStore, defineSetting } from '@avchetan/db/sqlite';
 import {
   addMs,
   type Cancel,
   createLogger,
   type Scheduler,
+  type TimeZone,
   toAppError,
   type UtcInstant,
 } from '@avchetan/shared';
@@ -14,8 +15,8 @@ import { loadAppLock } from './app-lock';
 const log = createLogger('reminders');
 
 /**
- * Task reminders on the PC (docs/product/tasks-routines-reminders.md §7): a Windows notification
- * while the app runs, only when *Ring for reminders on this device* is on (off by default on the
+ * Task reminders on the PC (docs/product/tasks-routines-reminders.md §7) and the starts of day
+ * plans that notify (docs/product/day-planner.md#2-during-the-day): a Windows notification while the app runs, only when *Ring for reminders on this device* is on (off by default on the
  * PC). Runs in the dock, which never closes.
  */
 export const PC_RINGS_BY_DEFAULT = false;
@@ -32,7 +33,8 @@ export type ReminderChecker = {
 
 export function createReminderChecker(deps: {
   store: ClientStore;
-  notify: (title: string) => Promise<void>;
+  timeZone: () => TimeZone;
+  notify: (ring: Ring) => Promise<unknown>;
 }): ReminderChecker {
   const { store, notify } = deps;
   // Before the first check, nothing older than the late limit counts.
@@ -52,14 +54,15 @@ export function createReminderChecker(deps: {
         return 0;
       }
       const after = since > earliest ? since : earliest;
-      const rows = await store.repos.tasks.reminders(store.db, after, 50);
       const { enabled: hideNames } = await loadAppLock(store);
-      const due = dueReminders(rows, now, hideNames).slice(-MOST_AT_ONCE);
+      const timeZone = deps.timeZone();
+      const rings = await loadRings(store, { after, timeZone, hideNames, limit: 50 });
+      const due = dueRings(rings, now).slice(-MOST_AT_ONCE);
       since = now;
       if (due.length === 0) return 0;
-      for (const notice of due) {
+      for (const ring of due) {
         try {
-          await notify(notice.title);
+          await notify(ring);
         } catch (error) {
           log.warn('could not show a reminder', { code: toAppError(error).code });
         }

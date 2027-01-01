@@ -46,6 +46,9 @@ export function createShell(invoke: Invoke) {
     notifyBrief: (day: string) => callNative(invoke, 'brief_notify', { day }, z.null()),
     /** A task reminder titled `title`; clicking it opens Tasks (src-tauri/src/notify.rs). */
     notifyReminder: (title: string) => callNative(invoke, 'reminder_notify', { title }, z.null()),
+    /** An item of `day`'s plan starts; clicking it opens that day (src-tauri/src/notify.rs). */
+    notifyPlan: (title: string, day: string) =>
+      callNative(invoke, 'plan_notify', { title, day }, z.null()),
     /** A screen time goal passed or reached; clicking it opens Screen time (notify.rs). */
     notifyGoal: (title: string) => callNative(invoke, 'goal_notify', { title }, z.null()),
     /** *Detailed log for 1 hour* turned on or off (src-tauri/src/commands/log.rs). */

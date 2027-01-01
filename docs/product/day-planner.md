@@ -79,7 +79,7 @@ If the day already has a plan, the preview says so and offers **Add to it** or *
 - **How long it took:** a small line under it, *took about 1 h 30 min*, can be tapped to correct. The number runs from the item's start to your tap when that is between half and twice the planned length, else it is the planned length. **Only a length you corrected is stored**, so a late tap never spoils later guesses. It isn't logged as an activity and doesn't change day coverage.
 - **Replan from now** moves what is left into the hours that are left, and shows the preview first. Done items stay. A fixed item that hasn't started keeps its time, and one in progress stays where it is. One whose time has passed is placed like any other. The rest keeps the order it was planned in. What has no room any more leaves the plan when you save, as the preview says; its task stays open.
 - **Edit** opens the same preview. **Remove plan** has Undo and leaves the tasks alone.
-- **Notify me at each start** is a switch on each plan, off at first. Only devices set to ring use it. With the [app lock](app-lock.md) on, or for a private task, the notification doesn't name it. On the phone these share the next 50 that are handed to Android with the task reminders.
+- **Notify me at each start** is a switch on each plan, off at first. Only devices set to ring use it. With the [app lock](app-lock.md) on, or for a private task, the notification says *Next in your plan* instead of its name. On the phone these share the next 50 that are handed to Android with the task reminders. `loadRings` in `packages/core` makes the one list both apps use. A task whose reminder is at the minute it starts rings once, and a PC that was asleep shows a missed start only while the item is still on.
 
 A task's own due day and reminder don't change when it is planned. A renamed task is renamed in the plan, a cancelled or deleted one leaves it.
 
@@ -115,7 +115,7 @@ It returns whether it is a day plan or a schedule, the days, the free hours, and
 
 ## 6. The daily brief
 
-One line, counted by the app: *Your plan: 4 of 6 done.* A planned task that wasn't done is named once, under what was missed, as now. Things without a task, such as a walk, count in the line but aren't named. The next plan offers the task as overdue. A plan never moves anything to the next day by itself.
+One line, counted by the app: *Your plan: 4 of 6 done.* It is counted live when the brief is shown, like the tasks that rolled over, so it isn't saved with the brief and the model isn't given it. A planned task that wasn't done is named once, under what was missed, as now. Things without a task, such as a walk, count in the line but aren't named. The next plan offers the task as overdue. A plan never moves anything to the next day by itself.
 
 ## Edge cases
 
@@ -151,7 +151,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 | 6 | The AI: the prompt, `/plan`, `POST /v2/plan`, the live test with a free model ✅ 2027-01-01 (7 of 8 texts with granite4.2:8b in Ollama; the miss calls a lunch with someone a task) |
 | 7 | A regular schedule, on the PC ✅ 2027-01-01 (all 10 live texts read with granite4.2:8b, two of them after a fix in the code's check) |
 | 8 | The phone: all of steps 4 to 7 ✅ 2027-01-01 (tried on the emulator with granite4.2:8b; a real phone is part of step 11) |
-| 9 | Notifications on both apps, the brief's line |
+| 9 | Notifications on both apps, the brief's line ✅ 2027-01-01 |
 | 10 | The guide (a new page), privacy, troubleshooting; a review |
 | 11 | Test build, release v0.12.0 |
 

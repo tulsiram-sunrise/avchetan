@@ -47,6 +47,7 @@ The project started from an original discussion and first specification that are
 | [product/day-planner.md](product/day-planner.md) | Day planner (v0.12.0): a timetable from the work and free time you give, or a regular schedule |
 | [product/new-look.md](product/new-look.md) | New look (v0.9.0, v0.9.1): six themes and four layouts on both apps, Appearance settings, regrouped menus, `/open`, choosing a look in setup, your own colours and the extras |
 | [product/feature-audit-2026-11.md](product/feature-audit-2026-11.md) | Feature audit (November 2026, for discussion): what was tested, bugs found, gaps and ideas |
+| [product/simpler-avchetan.md](product/simpler-avchetan.md) | A simpler Avchetan (January 2027, for discussion): fewer pages and names, safe buttons, what to build next and what to leave out |
 | [product/glossary.md](product/glossary.md) | Shared vocabulary |
 
 ### Architecture

@@ -21,11 +21,22 @@ The task then shows when it will ring, such as *⏰ Today 16:00* or *⏰ Tomorro
 
 Tapping or clicking a reminder opens **Tasks**.
 
+## Be told when something in your day plan starts
+
+A [day plan](capture-on-android.md#plan-my-day) has its own switch, **Notify me at each start**, under the plan on **Today**. It is off until you turn it on for that day's plan. *Since v0.12.0.*
+
+- The choice syncs, and every device set to ring (below) tells you. A device that isn't says so under the switch.
+- The notification has the item's name; on the phone its time too. Tap or click it to open that day.
+- What you have done, removed or cancelled doesn't ring. After you change or replan the day, the new times count.
+- A task with a reminder at the minute it starts rings once.
+- With the [app lock](app-lock.md) on, or for a task from a private entry, it says only *Next in your plan*.
+- On the PC, a start you missed while it slept shows only if that item is still on.
+
 ## Choose which devices ring
 
 Each device has its own **Ring for reminders on this device**. It isn't synced, so you choose on each one:
 
-- **The phone** rings unless you turn it off: **More → Reminders**. Turning it on asks Android to allow notifications; if you refuse, it stays off. When it's off, the phone's evening [chores reminder](capture-on-android.md#routines) stays quiet too.
+- **The phone** rings unless you turn it off: **More → Reminders**. Turning it on asks Android to allow notifications; if you refuse, it stays off. When it's off, day plans and the phone's evening [chores reminder](capture-on-android.md#routines) stay quiet too.
 - **The PC** stays quiet unless you turn it on: **Settings → General → Reminders**. It then shows a Windows notification while Avchetan is running (it runs in the tray, so it usually is). If the PC was asleep or Avchetan was closed, a reminder missed by up to an hour shows when it's back; older ones don't.
 
 ## Ring at the exact minute (phone)

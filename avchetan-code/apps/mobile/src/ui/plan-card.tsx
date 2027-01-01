@@ -15,6 +15,7 @@ import { useAction } from '../queries/entries';
 import { appTimeZone } from '../services/time-zone';
 import { CheckRow } from './check-row';
 import { Button, Failure, Field, SectionTitle } from './parts';
+import { PlanNotify } from './plan-notify';
 import { Text } from './text';
 import { useOfferPlanUndo } from './use-undoable-plan';
 
@@ -55,6 +56,7 @@ export function PlanCard({ day, today }: { day: string; today: string }) {
           day={day}
         />
       ))}
+      <PlanNotify plan={plan} day={day} today={today} />
       <View className="flex-row flex-wrap gap-2 px-4 pt-2">
         {day === today && done < plan.items.length ? (
           <Button label="Replan from now" onPress={() => openPlan(day, true)} />

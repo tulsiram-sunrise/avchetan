@@ -158,6 +158,7 @@ Say what you have to do and when you are free, and Avchetan makes a timetable. I
 
 - Tap the box to mark an item done; its task is done too. Under it is a guess, *took about 45 min*: tap it to correct it, and later plans learn from your correction.
 - **Replan from now** puts what is left into the hours that are left, and shows you first.
+- **Notify me at each start** tells you when the next thing begins ([Reminders](reminders.md#be-told-when-something-in-your-day-plan-starts)).
 - **Change the plan** opens it again, and **Remove plan** takes it away but leaves its tasks.
 
 Leaving the page before **Save** loses the plan you were making. The [app lock](app-lock.md) doesn't: after unlocking, the day plan is as you left it, as long as the app was still running. Words you had typed but not sent, and changes to a list of routines, start over.
