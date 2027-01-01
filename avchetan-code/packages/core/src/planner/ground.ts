@@ -13,6 +13,8 @@ import { minuteOfDay, planTime } from './minutes';
  * here is only a detail: the item stays, and the preview shows it for the person to change.
  */
 
+const NOON = 12 * 60;
+
 const HOURS = [
   ['twelve', 'noon', 'midday', 'midnight'],
   ['one'],
@@ -52,6 +54,21 @@ function saidTime(time: LocalTime | '', text: string): LocalTime | '' {
     (text.match(/\d+/g) ?? []).some((each) => Number(each) % 100 === minutes) ||
     /\b(?:half|quarter)\b/.test(text);
   return said ? time : planTime(minuteOfDay(time) - minutes);
+}
+
+/**
+ * "7 to 9 pm" that came back as 07:00 to 21:00 is the evening: the one "pm" is for both. Not when
+ * the first number is the larger, as in "10 to 6 pm".
+ */
+function eveningStart(from: LocalTime, to: LocalTime, text: string): LocalTime {
+  const minutes = (hour = '', minute = '0') => (Number(hour) % 12) * 60 + Number(minute);
+  const range =
+    /\b(\d{1,2})(?:[:.](\d{2}))?\s*(?:to|till?|until|-|–)\s*(\d{1,2})(?:[:.](\d{2}))?\s*p\.?m\b/g;
+  const meant = [...text.matchAll(range)].some(([, hour, minute, endHour, endMinute]) => {
+    const [start, end] = [minutes(hour, minute), minutes(endHour, endMinute)];
+    return start < end && minuteOfDay(from) === start && minuteOfDay(to) === end + NOON;
+  });
+  return meant ? planTime(minuteOfDay(from) + NOON) : from;
 }
 
 /** The lengths typed, in minutes: "2h", "1.5 hours", "1 h 30", "45 min", "half an hour". */
@@ -100,11 +117,13 @@ function groundItem(
   today: LocalDate,
   free: Set<number>,
 ): PlanReplyItem {
+  const at = saidTime(item.at, text);
+  const until = saidTime(item.until, text);
   return {
     ...item,
-    minutes: missedLength(item, text, free),
-    at: saidTime(item.at, text),
-    until: saidTime(item.until, text),
+    minutes: missedLength({ ...item, until }, text, free),
+    at: at && until ? eveningStart(at, until, text) : at,
+    until,
     day: isMadeUpToday(item.day, text, today) ? '' : item.day,
   };
 }
@@ -130,6 +149,7 @@ export function groundReply(reply: PlanReply, words: string, today: LocalDate): 
   return {
     ...reply,
     days: reply.days.filter((day) => !isMadeUpToday(day, text, today)),
+    free: reply.free.map(({ from, to }) => ({ from: eveningStart(from, to, text), to })),
     items: reply.items.map((item) => groundItem(item, text, today, lengths)),
   };
 }

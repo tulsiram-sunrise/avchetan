@@ -122,6 +122,60 @@ const CASES: { words: string; kind?: string; expected: object }[] = [
     words: 'kal report likhna hai 2 ghante, phir jam ke bazaar',
     expected: { items: [{ title: title(/report/i) }, { title: title(/bazaar/i) }] },
   },
+  // The examples of docs/user-guide/day-planner.md: what people copy has to work.
+  {
+    words: 'free 10 to 6: report 2h, gym, call the bank',
+    expected: { dates: [], freeHours: [hours(10, 18)], items: [{ minutes: 120 }, {}, {}] },
+  },
+  {
+    words: 'tomorrow: dentist at 11, groceries in the evening',
+    expected: {
+      dates: ['2026-10-29'],
+      items: [{ at: '11:00' }, { title: title(/groceries/i), at: '', part: 'evening' }],
+    },
+  },
+  {
+    words: "I'm free 7 to 9 pm: read 30 min, practise guitar",
+    expected: {
+      freeHours: [hours(19, 21)],
+      items: [
+        { minutes: 30, at: '' },
+        { title: title(/guitar/i), at: '' },
+      ],
+    },
+  },
+  {
+    words: 'saturday: clean the garage 3h. sunday: call Mum, iron shirts',
+    expected: {
+      dates: ['2026-10-31', '2026-11-01'],
+      items: [
+        { title: title(/garage/i), minutes: 180, date: '2026-10-31' },
+        { title: title(/mum/i), date: '2026-11-01' },
+        { title: title(/shirts/i), date: '2026-11-01' },
+      ],
+    },
+  },
+  {
+    words: 'free 9 to 12 and 2 to 5: slides 90 min, emails 20 min',
+    expected: {
+      freeHours: [hours(9, 12), hours(14, 17)],
+      items: [{ minutes: 90 }, { minutes: 20 }],
+    },
+  },
+  {
+    words: 'a daily routine: work 9 to 6, lunch at 1, exercise, read, sleep by 11',
+    kind: 'schedule',
+    expected: {
+      kind: 'schedule',
+      items: [
+        { at: '09:00', until: '18:00', hours: 'work' },
+        { at: '13:00' },
+        { title: title(/exercise/i), at: '' },
+        { title: title(/read/i), at: '' },
+        { at: '23:00', hours: 'sleep' },
+      ],
+    },
+  },
   { words: 'I like the new curtains', kind: 'none', expected: { items: [] } },
 ];
 

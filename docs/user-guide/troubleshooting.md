@@ -180,10 +180,10 @@ If no other PC is paired with the hub, pair this PC with the server's setup secr
 **"Teaching in your own words needs a model."** No AI model is set on this PC, or your hub has none for answering. Choose one in **Settings → AI → AI models**. Or make the command or shortcut by hand in **Settings → Capture box → Taught**: that needs no AI, and neither does using it afterwards.
 
 ## plan_needs_model
-**"Reading your words needs a model."** No AI model is set on this device, or your hub has none for answering. Choose one in **Settings → AI → AI models** (on the phone, **More → AI models**). Or plan without AI: on **Plan my day**, add things one by one, tick your due tasks and set your free hours. Everything except reading a sentence works that way.
+**"Reading your words needs a model."** No AI model is set on this device, or your hub has none for answering. Choose one in **Settings → AI → AI models** (on the phone, **More → AI models**). Or plan without AI: on **Plan my day**, add things one by one, tick your due tasks and set your free hours. Everything except reading a sentence works that way ([Plan my day](day-planner.md)).
 
 ## plan_nothing_found
-**"No thing to do and no free time in this."** The AI found nothing to plan in what you typed. Your words stay in the box. Name what you want to do, and when you are free if you like: `free 10 to 6: report 2h, gym, call the bank`. Up to 500 characters are read at once; add the rest afterwards, or one by one.
+**"No thing to do and no free time in this."** The AI found nothing to plan in what you typed. Your words stay in the box. Name what you want to do, and when you are free if you like: `free 10 to 6: report 2h, gym, call the bank`. Up to 500 characters are read at once; add the rest afterwards, or one by one. There are more [examples to copy](day-planner.md#examples-to-copy).
 
 ## search_unavailable
 **"Your hub can't search by meaning right now."** The hub's search model isn't set up or didn't answer, often because Ollama isn't running on the hub's PC. Ask still works, searching by words instead. Open the Setup check to see which model is missing.
@@ -500,6 +500,16 @@ On Android 15 and later, the switch for **Usage access** (*App usage data* on so
 4. In Avchetan, open **More → Screen time settings**, tap **Open settings** and turn the switch on.
 
 This allows only what you turn on yourself. Avchetan uses it to see which app is open and for how long, never what is in it ([Privacy](privacy.md#screen-time)). If there is no **⋮** menu, repeat step 1.
+
+## Day plan
+How it works is in [Plan my day](day-planner.md).
+- **The AI read something wrong:** change it in the list before you save, or say it in other words. A small model does better with short lists: put commas between things, and write lengths like `2h` or `45 min`.
+- **Everything is under *Didn't fit*:** for today, hours that have passed don't count. Change **Free hours**, or plan another day.
+- **Save stays grey:** nothing has a place in the plan yet, or nothing changed. On the phone, first finish the item you opened.
+- **Two things overlap:** you set both times, a routine got a new time, or two devices planned the day while they couldn't sync. **Replan from now** sorts out everything except times you set that are still to come.
+- **An item disappeared from a plan:** its task was deleted or cancelled. It comes back if you bring the task back.
+- **The phone shows no plan that the PC made:** open Avchetan on the phone so it syncs. Both apps need v0.12.0 or later.
+- **No notification at a start:** turn on **Notify me at each start** under that plan, and check [When a reminder doesn't ring](reminders.md#when-a-reminder-doesnt-ring).
 
 ## Daily brief
 **"Couldn't make the brief"** shows the reason and a **Help** link for it, usually [llm_auth](#llm_auth), [llm_no_credit](#llm_no_credit), [llm_rate_limit](#llm_rate_limit) or [server_unreachable](#server_unreachable). After fixing it, click or tap **Try again**.

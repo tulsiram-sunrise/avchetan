@@ -16,8 +16,9 @@ const log = createLogger('reminders');
 
 /**
  * Task reminders on the PC (docs/product/tasks-routines-reminders.md §7) and the starts of day
- * plans that notify (docs/product/day-planner.md#2-during-the-day): a Windows notification while the app runs, only when *Ring for reminders on this device* is on (off by default on the
- * PC). Runs in the dock, which never closes.
+ * plans that notify (docs/product/day-planner.md#2-during-the-day): a Windows notification while
+ * the app runs, only when *Ring for reminders on this device* is on (off by default on the PC).
+ * Runs in the dock, which never closes.
  */
 export const PC_RINGS_BY_DEFAULT = false;
 const CHECK_EVERY_MS = 30_000;

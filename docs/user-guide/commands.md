@@ -20,7 +20,7 @@ You can also make [your own commands and shortcuts](teach-avchetan.md).
 | `/today`, `/tasks`, `/people`, `/trends` | Open that page at once. `/days`, the old name, opens Today too |
 | `/search plumber` | Opens Search with the words, or Search alone |
 | `/teach when I type gym, log a workout` | The AI turns what you want into a [command or shortcut of your own](teach-avchetan.md) and opens it in Settings for you to check. `/teach` alone opens the place to type it |
-| `/plan free 10 to 6: report 2h, gym, call the bank` | The AI reads this into a [day plan](capture-on-windows.md#see-what-was-organized) and opens it for you to check. Name a day (`/plan tomorrow: …`), or up to three, for another day than today. Ask for a routine (`/plan a daily routine: work 9 to 6, gym, sleep by 11`) to get [routines](capture-on-windows.md#see-what-was-organized) that repeat instead. `/plan` alone opens the page |
+| `/plan free 10 to 6: report 2h, gym, call the bank` | The AI reads this into a [day plan](day-planner.md) and opens it for you to check. Name a day (`/plan tomorrow: …`), or up to three, for another day than today. Ask for a routine (`/plan a daily routine: work 9 to 6, gym, sleep by 11`) to get [routines](day-planner.md#a-routine-that-repeats) that repeat instead. `/plan` alone opens the page |
 
 Type `/` alone to see this list in the box. You don't need to type a whole name: a few of its letters in order find it, such as `/ulk` for `/unlock`, `/stg` for `/settings` or `/dn` for `/done`. A word from a command's description works too (`/hub` finds `/sync`), and so do words Avchetan has learned for a command. The best match is first and lit; **Enter** runs it, **↑/↓** pick another and **Tab** fills it in. A command that needs words, such as `/done`, is filled in for you to finish. When nothing matches, the line under the box says *Enter asks the AI to read it as one*.
 
@@ -36,7 +36,7 @@ The phone's capture box has `/done`, `/undo`, `/plan`, `/open` and the short com
 
 - `/done plumb` marks the matching open task as done, as on the PC. **Undo** appears under the box until you type again.
 - `/undo` takes back the newest of: the last entry you saved from the box, or the last `/done`. It remembers the last 20 while the app is open.
-- `/plan free 10 to 6: report 2h, gym` opens [Plan my day](capture-on-android.md#plan-my-day), where the AI reads your words into a plan to check. `/plan` alone opens the page. *Since v0.12.0.*
+- `/plan free 10 to 6: report 2h, gym` opens [Plan my day](day-planner.md), where the AI reads your words into a plan to check. `/plan` alone opens the page. *Since v0.12.0.*
 - `/open` and the short commands open pages as on the PC, and the screens under **More → Settings** (`/open appearance`, `/open sync`). To look for one by hand, use the box at the top of **More** ([Find it by typing](capture-on-android.md#the-tabs-and-more)). Review and Categories are on the PC only, and the box says so. *Since v0.9.1* `/open` can be left out when every word names a page (`/setting appearance`).
 - The commands you [taught on your PC](teach-avchetan.md#on-the-phone) are in the list too, marked *yours*. *Since v0.11.0.*
 - The other commands (`/find`, `/brief`, `/sync`, `/settings`, `/teach`, `/lock`, `/unlock`) are on the PC only for now, and the phone doesn't ask the AI to read an unknown command.

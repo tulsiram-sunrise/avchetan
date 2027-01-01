@@ -67,6 +67,28 @@ describe('checking a reading against the words', () => {
     expect(after.items.map((each) => each.minutes)).toEqual([0, 60]);
   });
 
+  it('keeps a typed length when the end the model gave was never typed', () => {
+    const read = ground('read 30 min', [item({ title: 'read', guess: 30, until: '00:00' })]);
+    expect(read.items[0]).toMatchObject({ minutes: 30, until: '' });
+  });
+
+  it('takes one pm for both ends, unless the first number is the larger', () => {
+    const from = (words: string, start: string, end: string) =>
+      groundReply(
+        { kind: 'day_plan', days: [], free: [{ from: start, to: end }], items: [] },
+        words,
+        TODAY,
+      ).free[0]?.from;
+    expect(from('free 7 to 9 pm', '07:00', '21:00')).toBe('19:00');
+    expect(from('free 7:30-9pm', '07:30', '21:00')).toBe('19:30');
+    expect(from('free 12 to 2 p.m', '12:00', '14:00')).toBe('12:00');
+    expect(from('free 10 to 6 pm', '10:00', '18:00')).toBe('10:00');
+    expect(from('free 8 am to 9 pm', '08:00', '21:00')).toBe('08:00');
+    expect(from('free 7 to 21', '07:00', '21:00')).toBe('07:00');
+    const yoga = ground('yoga 6 to 7 pm', [item({ at: '06:00', until: '19:00' })]);
+    expect(yoga.items[0]).toMatchObject({ at: '18:00', until: '19:00' });
+  });
+
   it('leaves the day alone when today wasn’t said', () => {
     expect(ground('gym', [item()], ['today']).days).toEqual([]);
     expect(ground('gym tonight', [item()], ['today']).days).toEqual(['today']);

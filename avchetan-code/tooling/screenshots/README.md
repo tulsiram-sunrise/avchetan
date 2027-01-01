@@ -37,6 +37,10 @@ The window title is `Avchetan` (main window) or `Avchetan dock`. The script sets
 
 Both talk to `emulator-5554` only, never to a phone plugged into the PC.
 
+## Pictures without the demo copy
+
+The pages can also be drawn from the made-up day of the screenshot tests (`apps/desktop/looks/`): copy `looks.pw.ts` to a temporary `*.pw.ts`, fill the made-up database, and save with `page.screenshot`. Nothing can be saved in the page, because there is no dock to write it, so put what should show into the database first. The `day-planner-*.png` pictures were made this way.
+
 ## Made-up entries
 
 Type them into the dock (as `desktop.ts` JavaScript) or on the emulator. Ordinary days work best: a run, a meal, a reminder, a meeting, a book. No real names, places or numbers.

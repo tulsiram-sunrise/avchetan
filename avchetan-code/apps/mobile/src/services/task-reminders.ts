@@ -74,9 +74,9 @@ const same = ({ content }: Notifications.NotificationRequest, ring: Ring) =>
 const isOurs = (id: string) => id.startsWith(TASK_RING_PREFIX) || id.startsWith(PLAN_RING_PREFIX);
 
 /**
- * Makes Android's scheduled reminders match the tasks and plans: the next ones ahead (up to 50 in
- * all), for what is still open, and none when this phone doesn't ring. Safe after every write and sync; only what
- * changed is touched. `force` sets them all again (after the exact-alarm permission changes).
+ * Makes Android's scheduled reminders match the tasks and plans: the next ones ahead (up to
+ * 50 in all), for what is still open, and none when this phone doesn't ring. Safe after every
+ * write and sync; only what changed is touched. `force` sets them all again (after the exact-alarm permission changes).
  */
 export async function scheduleTaskReminders(
   store: ClientStore,
