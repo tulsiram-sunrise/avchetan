@@ -1,20 +1,13 @@
-import { type DraftDay, hoursBetween, planTime } from '@avchetan/core';
+import {
+  type DraftDay,
+  HOURS_FROM_TEXT,
+  hoursBetween,
+  nextFreeHours,
+  planTime,
+} from '@avchetan/core';
 import type { PlanHours } from '@avchetan/db';
 import { CommitField } from './commit-field';
 import { QuietButton } from './ui';
-
-const FROM_TEXT: Record<DraftDay['hoursFrom'], string | null> = {
-  given: null,
-  routines: 'From your routines with Tasks can go here on.',
-  default: 'A guess: change it to when you are free.',
-};
-
-/** Another stretch to start with: the two hours after the last one, or 09:00 to 17:00. */
-function nextHours(hours: readonly PlanHours[]): PlanHours {
-  const last = Math.max(0, ...hours.map(({ to }) => to));
-  if (hours.length === 0 || last > 21 * 60) return hoursBetween('09:00', '17:00');
-  return { from: last + 60, to: last + 180 };
-}
 
 /** When you are free that day (docs/product/day-planner.md#free-hours). */
 export function PlanDayHours(props: {
@@ -65,11 +58,11 @@ export function PlanDayHours(props: {
         );
       })}
       <div className="flex items-center gap-3">
-        <QuietButton onClick={() => props.onChange([...freeHours, nextHours(freeHours)])}>
+        <QuietButton onClick={() => props.onChange([...freeHours, nextFreeHours(freeHours)])}>
           Add hours
         </QuietButton>
-        {FROM_TEXT[hoursFrom] ? (
-          <span className="text-sm text-ink-muted">{FROM_TEXT[hoursFrom]}</span>
+        {HOURS_FROM_TEXT[hoursFrom] ? (
+          <span className="text-sm text-ink-muted">{HOURS_FROM_TEXT[hoursFrom]}</span>
         ) : null}
       </div>
     </fieldset>

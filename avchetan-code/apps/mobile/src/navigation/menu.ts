@@ -67,6 +67,14 @@ export const MENU: readonly MenuGroup[] = [
     title: 'Plan',
     items: [
       page('tasks', 'What to do today, soon and some day.'),
+      {
+        id: 'plan-day',
+        title: 'Plan my day',
+        hint: 'A timetable from what you have to do and when you are free.',
+        words: ['planner', 'schedule', 'timetable'],
+        settings: [],
+        href: '/plan-day',
+      },
       page('routines', 'Chores to tick off, sleep and work hours.', [
         setting('Show day coverage in Today', 'unaccounted'),
         setting('Remind me about chores left', 'reminder', 'notification'),

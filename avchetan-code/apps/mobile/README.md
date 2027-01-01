@@ -64,3 +64,4 @@ These cost real time once. CI builds from a clean checkout and sets what it need
 - **The keyboard covers buttons.** Close it with `adb shell input keyevent 111` before tapping lower buttons. Don't use keyevent 4 (Back) for that: it leaves the screen.
 - **Git Bash mangles paths.** It turns arguments that start with `/` (such as `/sdcard/...`) into Windows paths. Run `export MSYS_NO_PATHCONV=1` first.
 - **Screenshots.** Take `adb exec-out screencap -p` from Git Bash or cmd. PowerShell's `>` re-encodes the output and corrupts the PNG.
+- **Trying the app lock.** Give the emulator a PIN with `adb shell locksettings set-pin 1234`, then unlock with `adb shell input text 1234` and `adb shell input keyevent 66`. Turn off *Hide in recent apps* to take screenshots.

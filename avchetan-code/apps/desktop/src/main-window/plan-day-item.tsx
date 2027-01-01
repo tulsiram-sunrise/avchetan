@@ -1,18 +1,19 @@
-import { type DraftItem, planSpan, planTime, type TimetableRow, timeInPlan } from '@avchetan/core';
+import {
+  type DraftItem,
+  guessText,
+  planSpan,
+  planTime,
+  readMinutes,
+  type TimetableRow,
+  timeInPlan,
+} from '@avchetan/core';
 import type { PlanHours } from '@avchetan/db';
 import { CommitField } from './commit-field';
-import { lengthOf } from './plan-day-add';
 import { fieldClass, QuietButton } from './ui';
 
 export type ItemChange = Partial<
   Pick<DraftItem, 'title' | 'kind' | 'length' | 'startMin' | 'fixed' | 'later'>
 >;
-
-/** Where a length nobody gave comes from. */
-function guessText({ length: { lengthSource } }: DraftItem): string | null {
-  if (lengthSource === 'given') return null;
-  return lengthSource === 'usual' ? '~ your usual' : '~ a guess';
-}
 
 /** An item's length, in minutes. */
 export function LengthField(props: { item: DraftItem; onChange: (change: ItemChange) => void }) {
@@ -27,7 +28,7 @@ export function LengthField(props: { item: DraftItem; onChange: (change: ItemCha
         step={5}
         value={String(item.length.lengthMin)}
         onCommit={(next) => {
-          const lengthMin = lengthOf(next);
+          const lengthMin = readMinutes(next);
           if (lengthMin === null) return false;
           props.onChange({ length: { lengthMin, lengthSource: 'given' } });
           return true;

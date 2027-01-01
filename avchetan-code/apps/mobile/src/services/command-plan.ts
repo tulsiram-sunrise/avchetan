@@ -5,6 +5,7 @@ import {
   findTaught,
   type OpenDeps,
   type ParsedCommand,
+  planDayCommand,
   planOpen,
   planPage,
   planPageWords,
@@ -22,6 +23,7 @@ import type { Recipe, Task } from '@avchetan/db/sqlite';
 export const PHONE_COMMANDS = [
   'done',
   'undo',
+  'plan',
   'open',
   'today',
   'tasks',
@@ -34,10 +36,14 @@ type PhoneCommand = (typeof PHONE_COMMANDS)[number];
 const isPhoneCommand = (name: CommandName): name is PhoneCommand =>
   (PHONE_COMMANDS as readonly string[]).includes(name);
 
-const PHONE_LIST = 'On the phone: /done and words from a task, /undo, or /open and a page';
+const PHONE_LIST =
+  'On the phone: /done and words from a task, /undo, /plan and what you have to do, or /open and a page';
 
 /** Everything a command needs from the phone but the pages, which come beside it. */
-export type PhoneCommandDeps = Omit<TaughtDeps, 'open'>;
+export type PhoneCommandDeps = Omit<TaughtDeps, 'open'> & {
+  /** Opens *Plan my day*, and has the AI read `words` when there are any. */
+  openPlan: (words: string) => Promise<void>;
+};
 
 /** Phone commands that fit what's typed after `/`, with the ones you taught, best first. */
 export function phoneSuggestions(
@@ -71,6 +77,7 @@ export function planPhoneCommand(
   if (command === 'done' || command === 'undo') {
     return planSharedCommand(deps, command, text, openTasks);
   }
+  if (command === 'plan') return planDayCommand(deps.openPlan, text);
   if (command && isPhoneCommand(command)) return planPage(open, command, text);
   if (command) {
     return {

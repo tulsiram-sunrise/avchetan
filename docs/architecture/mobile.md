@@ -32,7 +32,8 @@ app/
   capture.tsx            Native sheet (also opened by `avchetan://capture`, the widget and shares)
   log/[id].tsx           Raw log detail + extracted items, edit, re-extract
   search.tsx, trends.tsx, tags.tsx, tag.tsx, projects.tsx, project/[id].tsx,
-  people/index.tsx, people/[id].tsx, routines.tsx, routine/[id].tsx
+  people/index.tsx, people/[id].tsx, routines.tsx, routine/[id].tsx,
+  plan-day.tsx           Plan my day (also opened by `/plan`); survives the app lock's unmount
   setup.tsx              first-run choice: pair with a hub, or a model on this phone
   recovery-key.tsx
   settings/              ai-models, sync, pair, brief, reminders, voice, time-zone, private-tags,

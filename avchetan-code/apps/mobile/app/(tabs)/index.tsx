@@ -39,6 +39,7 @@ import { DaySwipe } from '../../src/ui/day-swipe';
 import { DownloadBanner } from '../../src/ui/download-banner';
 import { NewVersionLine } from '../../src/ui/new-version';
 import { SectionTitle } from '../../src/ui/parts';
+import { PlanCard } from '../../src/ui/plan-card';
 import { RecoveryKeyBanner } from '../../src/ui/recovery-key';
 import { ScreenTimeCard } from '../../src/ui/screen-time-card';
 import { ScreenTimeOffer } from '../../src/ui/screen-time-offer';
@@ -223,6 +224,7 @@ function DayContent(props: { day: string; today: string; entryInView: string | n
               : 'Nothing was logged this day.'}
         </Text>
       ) : null}
+      <PlanCard day={day} today={today} />
       <DayCoverageCard day={day} today={today} />
       <ChoreCard day={day} />
       {day === today ? <ScreenTimeOffer /> : null}

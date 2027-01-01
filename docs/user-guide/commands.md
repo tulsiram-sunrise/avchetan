@@ -1,6 +1,6 @@
 # Commands in the capture box
 
-Type `/` in the capture box on Windows to do something instead of logging it (the phone has `/done`, `/undo`, `/open` and the short commands for pages: see [On the phone](#on-the-phone)). The label above the box changes from **Capture** to **Command**, and a line under the box always says what **Enter** will do. Nothing happens until you press Enter.
+Type `/` in the capture box on Windows to do something instead of logging it (the phone has `/done`, `/undo`, `/plan`, `/open` and the short commands for pages: see [On the phone](#on-the-phone)). The label above the box changes from **Capture** to **Command**, and a line under the box always says what **Enter** will do. Nothing happens until you press Enter.
 
 You can also make [your own commands and shortcuts](teach-avchetan.md).
 
@@ -32,13 +32,14 @@ While Avchetan is [locked](app-lock.md), `/lock`, `/unlock` and `/settings` work
 
 ## On the phone
 
-The phone's capture box has `/done`, `/undo`, `/open` and the short commands `/today`, `/tasks`, `/people`, `/search` and `/trends`. Type `/` in the box and it shows them; tap one to fill it in. Instead of **Save**, the box then shows what the command will do, for example **Done: Call the plumber**. Tap it to run it. When several tasks match, tap the one you did.
+The phone's capture box has `/done`, `/undo`, `/plan`, `/open` and the short commands `/today`, `/tasks`, `/people`, `/search` and `/trends`. Type `/` in the box and it shows them; tap one to fill it in. Instead of **Save**, the box then shows what the command will do, for example **Done: Call the plumber**. Tap it to run it. When several tasks match, tap the one you did.
 
 - `/done plumb` marks the matching open task as done, as on the PC. **Undo** appears under the box until you type again.
 - `/undo` takes back the newest of: the last entry you saved from the box, or the last `/done`. It remembers the last 20 while the app is open.
+- `/plan free 10 to 6: report 2h, gym` opens [Plan my day](capture-on-android.md#plan-my-day), where the AI reads your words into a plan to check. `/plan` alone opens the page. *Since v0.12.0.*
 - `/open` and the short commands open pages as on the PC, and the screens under **More → Settings** (`/open appearance`, `/open sync`). To look for one by hand, use the box at the top of **More** ([Find it by typing](capture-on-android.md#the-tabs-and-more)). Review and Categories are on the PC only, and the box says so. *Since v0.9.1* `/open` can be left out when every word names a page (`/setting appearance`).
 - The commands you [taught on your PC](teach-avchetan.md#on-the-phone) are in the list too, marked *yours*. *Since v0.11.0.*
-- The other commands (`/find`, `/brief`, `/sync`, `/settings`, `/teach`, `/plan`, `/lock`, `/unlock`) are on the PC only for now, and the phone doesn't ask the AI to read an unknown command.
+- The other commands (`/find`, `/brief`, `/sync`, `/settings`, `/teach`, `/lock`, `/unlock`) are on the PC only for now, and the phone doesn't ask the AI to read an unknown command.
 - To save an entry that starts with `/`, begin it with `//`, as on the PC.
 - While the app is [locked](app-lock.md), writing works but commands don't: the box shows **Unlock** first, so no task titles are shown to someone else.
 

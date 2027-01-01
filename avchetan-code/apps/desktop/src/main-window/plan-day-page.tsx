@@ -1,79 +1,24 @@
 import {
-  applyPlanRequest,
-  moveDraft,
-  type PlanDraft,
-  type PlanRequest,
-  type PlanSource,
-  replanDraft,
-  startDraft,
+  openPlanPage,
+  type PlanKind,
+  planDayText,
+  planPageDays,
+  planPageDraft,
+  planPageShows,
+  readIntoPlanPage,
+  settlePlanPage,
+  showPlanPageAs,
 } from '@avchetan/core';
-import { addDays, formatLocalDate } from '@avchetan/shared';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { usePlanMinute, usePlanSource } from '../queries/day-plan';
 import { useToday } from '../queries/days';
-import { noteText } from './plan-day-add';
 import { PlanDayForm } from './plan-day-form';
 import { PlanDayWords } from './plan-day-words';
 import { PlanSchedule } from './plan-schedule';
 import { ActionError, fieldClass, QuietButton } from './ui';
 
-const dayText = (day: string, today: string) => {
-  const date = formatLocalDate(day, { weekday: 'long', day: 'numeric', month: 'long' });
-  if (day === today) return `today, ${date}`;
-  return day === addDays(today, 1) ? `tomorrow, ${date}` : date;
-};
-
-const isFor = (draft: PlanDraft | null, days: readonly string[]): draft is PlanDraft =>
-  draft?.days.map(({ date }) => date).join() === days.join();
-
-/** The draft for the days shown, and what the AI read put into it once those days are loaded. */
-function usePlanDraft(options: {
-  days: readonly string[];
-  source: PlanSource | undefined;
-  /** Starts with today's plan replanned from this minute; null for any other draft. */
-  replanFrom: number | null;
-}) {
-  const { days, source, replanFrom } = options;
-  const [draft, setDraft] = useState<PlanDraft | null>(null);
-  const [waiting, setWaiting] = useState<PlanRequest | null>(null);
-  const [notes, setNotes] = useState<string[]>([]);
-  if (source && !isFor(draft, days)) {
-    const started = draft ? moveDraft(draft, source) : startDraft(source);
-    setDraft(replanFrom !== null && !draft ? replanDraft(started, 0, replanFrom) : started);
-  } else if (source && draft && waiting) {
-    const applied = applyPlanRequest(draft, source, waiting);
-    setDraft(applied.draft);
-    setNotes([...waiting.notes, ...applied.notes.map(noteText)]);
-    setWaiting(null);
-  }
-  return { draft: isFor(draft, days) ? draft : null, setDraft, notes, apply: setWaiting };
-}
-
-type Kind = PlanRequest['kind'];
-
-/** What was read last, and whether the page shows it as a day plan or as a regular schedule. */
-function useReading(putInPlan: (request: PlanRequest) => void) {
-  const [reading, setReading] = useState<{
-    request: PlanRequest;
-    shown: Kind;
-    /** It is in the day plan already, so showing that again must not add it twice. */
-    inPlan: boolean;
-    /** Counts readings. */
-    nr: number;
-  } | null>(null);
-  const show = (request: PlanRequest, shown: Kind, inPlan: boolean, nr: number) => {
-    if (shown === 'day_plan' && !inPlan) putInPlan(request);
-    setReading({ request, shown, inPlan: inPlan || shown === 'day_plan', nr });
-  };
-  return {
-    reading,
-    onRead: (request: PlanRequest) => show(request, request.kind, false, (reading?.nr ?? 0) + 1),
-    showAs: (kind: Kind) => reading && show(reading.request, kind, reading.inPlan, reading.nr),
-  };
-}
-
 /** Says which kind was made of the words, and offers the other (day-planner.md). */
-function WhichKind(props: { shown: Kind; onShow: (kind: Kind) => void }) {
+function WhichKind(props: { shown: PlanKind; onShow: (kind: PlanKind) => void }) {
   const schedule = props.shown === 'schedule';
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -120,7 +65,7 @@ function PlanDayHeader(props: {
             />
           </label>
           <span className="text-ink-muted">
-            {days.map((each) => dayText(each, today)).join(' · ')}
+            {days.map((each) => planDayText(each, today)).join(' · ')}
           </span>
         </div>
       )}
@@ -145,26 +90,19 @@ export function PlanDayPage(props: {
   onScheduleSaved?: () => void;
 }) {
   const today = useToday();
-  const [chosen, setChosen] = useState<readonly string[]>([props.requestedDay ?? today]);
-  // Yesterday's plan can't be made any more, also when midnight passes with the page open.
-  const days = useMemo(() => {
-    const coming = chosen.filter((each) => each >= today);
-    return coming.length > 0 ? coming : [today];
-  }, [chosen, today]);
+  const [page, setPage] = useState(() => openPlanPage(props.requestedDay ?? today));
+  const days = planPageDays(page, today);
   const day = days[0] ?? today;
   const source = usePlanSource(days);
   const now = usePlanMinute(day);
   const replanning = props.replan === true && day === props.requestedDay;
-  const { draft, setDraft, notes, apply } = usePlanDraft({
-    days,
-    source: source.data,
-    replanFrom: replanning ? now : null,
-  });
-  const { reading, onRead, showAs } = useReading((request) => {
-    if (request.dates.length > 0) setChosen(request.dates);
-    apply(request);
-  });
-  const schedule = reading?.shown === 'schedule';
+  if (source.data) {
+    const settled = settlePlanPage(page, source.data, replanning ? now : null);
+    if (settled !== page) setPage(settled);
+  }
+  const draft = planPageDraft(page, days);
+  const { schedule, inFront } = planPageShows(page);
+  const notes = inFront ? [] : page.notes;
 
   return (
     <div className="flex max-w-3xl flex-col gap-5">
@@ -172,30 +110,33 @@ export function PlanDayPage(props: {
         days={days}
         today={today}
         replanning={replanning}
-        schedule={schedule}
-        onDay={(next) => setChosen([next])}
+        schedule={inFront}
+        onDay={(next) => setPage({ ...page, chosen: [next] })}
       />
       <PlanDayWords
         words={props.words ?? null}
         onWordsTaken={() => props.onWordsTaken?.()}
-        onRead={onRead}
+        onRead={(request) => setPage((p) => readIntoPlanPage(p, request))}
       />
-      {reading && reading.request.items.length > 0 ? (
-        <WhichKind shown={reading.shown} onShow={showAs} />
-      ) : null}
-      {reading && reading.request.items.length > 0 ? (
-        // Hidden, not gone, while the day plan shows: what you changed in it stays.
-        <div hidden={!schedule}>
-          <PlanSchedule
-            // A new reading starts over.
-            key={reading.nr}
-            request={reading.request}
-            onSaved={() => props.onScheduleSaved?.()}
-            onCancel={() => props.onDone(day)}
+      {schedule ? (
+        <>
+          <WhichKind
+            shown={schedule.shown}
+            onShow={(kind) => setPage(showPlanPageAs(page, kind))}
           />
-        </div>
+          {/* Hidden, not gone, while the day plan shows: what you changed in it stays. */}
+          <div hidden={!inFront}>
+            <PlanSchedule
+              // A new reading starts over.
+              key={schedule.nr}
+              request={schedule.request}
+              onSaved={() => props.onScheduleSaved?.()}
+              onCancel={() => props.onDone(day)}
+            />
+          </div>
+        </>
       ) : null}
-      {notes.length > 0 && !schedule ? (
+      {notes.length > 0 ? (
         <ul aria-label="About what was read" className="flex flex-col gap-1 text-sm">
           {notes.map((note) => (
             <li key={note}>{note}</li>
@@ -203,13 +144,13 @@ export function PlanDayPage(props: {
         </ul>
       ) : null}
       <ActionError errors={[source.error]} />
-      {draft && source.data && !schedule ? (
+      {draft && source.data && !inFront ? (
         <PlanDayForm
           draft={draft}
           source={source.data}
           now={now}
           replanning={replanning}
-          onDraft={setDraft}
+          onDraft={(next) => setPage({ ...page, draft: next })}
           onDone={() => props.onDone(day)}
         />
       ) : null}

@@ -7,7 +7,7 @@ import { lockNow } from './app-lock';
 import { scheduleBriefReminder } from './brief-reminder';
 import type { PhoneCommandDeps } from './command-plan';
 import { scheduleNotifications } from './notifications';
-import { openPlace } from './open-places';
+import { openPlace, openPlanDay } from './open-places';
 import { appTimeZone } from './time-zone';
 import { writeContext } from './writes';
 
@@ -26,6 +26,7 @@ export function phoneCommandDeps(services: AppServices): PhoneCommandDeps {
     openDays: async () => {
       router.navigate('/');
     },
+    openPlan: openPlanDay,
     openSearch: (text) => openPlace('search', text),
     changed() {
       refreshAll();

@@ -25,7 +25,7 @@ Until you choose one, your entries are saved and wait.
 
 This works without a connection too. The entry waits, and it's organized when you're back online. Opening the app does this right away. With the app closed, Android organizes a few entries at a time every so often, and it decides when.
 
-**Commands:** type `/done` and words from a task to mark it done, `/undo` to take back the entry you just saved or the last `/done`, or `/open` and a page (`/open trends`, `/today`) ([Commands](commands.md#on-the-phone)). To save an entry that starts with `/`, begin it with `//`.
+**Commands:** type `/done` and words from a task to mark it done, `/undo` to take back the entry you just saved or the last `/done`, `/plan` and what you have to do for a [day plan](#plan-my-day), or `/open` and a page (`/open trends`, `/today`) ([Commands](commands.md#on-the-phone)). To save an entry that starts with `/`, begin it with `//`.
 
 **Your own commands and shortcuts:** what you taught Avchetan on your PC works here too, such as `gym 45` to log a workout ([Teach Avchetan](teach-avchetan.md#on-the-phone)).
 
@@ -94,7 +94,7 @@ An entry's tags show under it on **Today**; tap one to open the tag's page. **Mo
 
 The tabs along the bottom depend on your theme, or on the tabs you pick in **More → Appearance** ([Appearance](appearance.md#tabs-on-the-phone)): **Today · Tasks · Ask · More** in Classic. A **✎** tab opens the box to write an entry, in place of the round **+** button. Some tab bars hold two pages in one tab: **Plan** has Tasks and Routines, **Insights** has Trends and Screen time.
 
-**More** (called **All** or **Library** in some tab bars) lists every page and setting, grouped as on the PC: **Plan** (Tasks, Routines), **People**, **Insights** (Trends, [Screen time](screen-time.md)), **Library** (Projects, Tags), **Settings** (Appearance, Reminders, AI models, Voice, Daily brief, [Screen time settings](screen-time.md#on-the-phone), What Avchetan learned, App lock, Private tags, Sync, Your data, Setup check, [Time zone](#time-zone)) and **Help** (User guide, Report a problem, Log, About, Run setup again). **About** shows your version and has the switch **Check for new versions** ([Update](install-and-update.md#update)). **Log** shows what the app did since you opened it; its **Detailed log for 1 hour** adds each request, sync step and entry organized when you are asked for a detailed log ([Send a log](troubleshooting.md#send-a-log)).
+**More** (called **All** or **Library** in some tab bars) lists every page and setting, grouped as on the PC: **Plan** (Tasks, [Plan my day](#plan-my-day), Routines), **People**, **Insights** (Trends, [Screen time](screen-time.md)), **Library** (Projects, Tags), **Settings** (Appearance, Reminders, AI models, Voice, Daily brief, [Screen time settings](screen-time.md#on-the-phone), What Avchetan learned, App lock, Private tags, Sync, Your data, Setup check, [Time zone](#time-zone)) and **Help** (User guide, Report a problem, Log, About, Run setup again). **About** shows your version and has the switch **Check for new versions** ([Update](install-and-update.md#update)). **Log** shows what the app did since you opened it; its **Detailed log for 1 hour** adds each request, sync step and entry organized when you are asked for a detailed log ([Send a log](troubleshooting.md#send-a-log)).
 
 **Find it by typing.** The box at the top of **More** finds any page or setting: *backup* shows **Your data**, and *evening* shows **Daily brief** with **Evening reminder** under it. Small typos are fine. Tap a result to open its page; the words are still there when you come back. **✕** or **Back** clears the box, and so does going to another tab. It looks through the menu only: when nothing there matches, tap **Search your entries for…** to look for the words in what you wrote. *Since v0.11.1.*
 
@@ -139,6 +139,28 @@ Tasks found in your entries appear on the **Tasks** tab: *Overdue*, *Today*, *Co
 - Each group shows how many it holds and its first 50; tap **Show more** for the next 50. People and a person's entries work the same way.
 
 ![The Tasks tab listing two tasks with their due dates](images/capture-on-android-tasks.png)
+
+## Plan my day
+
+Say what you have to do and when you are free, and Avchetan makes a timetable. It works as [on the PC](capture-on-windows.md#see-what-was-organized). Nothing is saved until you tap **Save**. *Since v0.12.0.*
+
+1. On **Today**, tap **Plan my day** (**Plan this day** on a day ahead). It is under **More** too, and `/plan` in the capture box opens it.
+2. Type it all at once in the box at the top, such as *free 10 to 6: report 2h, gym, call the bank*, and tap **Read it**: the AI fills in the page. Or use no AI: type one thing at a time and tap **Add**. Without minutes, Avchetan uses what similar things usually took you, or 30 minutes, and marks it `~`.
+3. Check **Free hours**. Tap **Change** to correct them or **Add hours** for more. To plan another day, tap **Change day**.
+4. Under **Due by then**, tick the tasks that go in the plan.
+5. Look over **The plan**. Tap an item to change its name, time or minutes, move it earlier or later, or remove it; **OK** places the rest again. **Save** waits until you have finished the item you opened.
+6. What has no room is under **Didn't fit**. Give it fewer minutes, or tap **Another day**; for a task you already have, that changes its due day.
+7. Tap **Save**. New things become tasks due that day, except those set to **Only in the plan**. **Undo** shows at the bottom for 10 seconds.
+
+**A routine that repeats:** ask for one in the same box, such as *a daily routine: work 9 to 6, lunch at 1, gym, sleep by 11*. You get a list of routines to check instead: untick what you don't want, tap **Edit** to change one, then **Save**. If your words were read as the wrong kind, the button above the list makes the other.
+
+**During the day**, **Today** shows the plan with what is on now marked.
+
+- Tap the box to mark an item done; its task is done too. Under it is a guess, *took about 45 min*: tap it to correct it, and later plans learn from your correction.
+- **Replan from now** puts what is left into the hours that are left, and shows you first.
+- **Change the plan** opens it again, and **Remove plan** takes it away but leaves its tasks.
+
+Leaving the page before **Save** loses the plan you were making. The [app lock](app-lock.md) doesn't: after unlocking, the day plan is as you left it, as long as the app was still running. Words you had typed but not sent, and changes to a list of routines, start over.
 
 ## Routines
 
