@@ -77,6 +77,10 @@ export { RECIPE_KINDS } from '@avchetan/shared';
 export const PLAN_ITEM_KINDS = ['work', 'break'] as const;
 export type PlanItemKind = (typeof PLAN_ITEM_KINDS)[number];
 
+/** The part of the day an item was asked for (*in the evening*). */
+export const DAY_PARTS = ['morning', 'afternoon', 'evening'] as const;
+export type DayPart = (typeof DAY_PARTS)[number];
+
 /** Where an item's length came from; all but `given` are guesses, shown with `~`. */
 export const PLAN_LENGTH_SOURCES = ['given', 'usual', 'ai', 'default'] as const;
 export type PlanLengthSource = (typeof PLAN_LENGTH_SOURCES)[number];

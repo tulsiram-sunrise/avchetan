@@ -409,6 +409,11 @@ export {
 } from './normalize/metric-totals';
 export { exerciseLines, metricsText } from './normalize/metrics-display';
 export { normalizeTagPath, normalizeTagSegment, singularize } from './normalize/tags';
+export * from './planner/day-hours';
+export * from './planner/lengths';
+export { planMinute, planTime } from './planner/minutes';
+export * from './planner/place';
+export { replanDay } from './planner/replan';
 export type { ModelContext, ProviderAdapter } from './providers/adapter';
 export {
   extractionChain,

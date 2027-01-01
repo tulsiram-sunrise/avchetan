@@ -444,6 +444,7 @@ export const planItems = pgTable(
     lengthMin: integer('length_min').notNull(),
     fixed: boolean('fixed').notNull(),
     lengthSource: text('length_source', { enum: E.PLAN_LENGTH_SOURCES }).notNull(),
+    part: text('part', { enum: E.DAY_PARTS }),
     doneAt: instant('done_at'),
     actualMin: integer('actual_min'),
   },

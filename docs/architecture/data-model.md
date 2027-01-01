@@ -312,6 +312,7 @@ ID = `derivedId('day_plan', plan_date)`, so a day planned on two devices is one 
 | `start_min` / `length_min` | int | Minutes from the plan day's midnight, by the clock on the wall; the item ends by 2160 (12:00 the next day) |
 | `fixed` | bool | The user set the time |
 | `length_source` | enum | `given`, `usual`, `ai`, `default`; all but `given` are guesses |
+| `part` | enum, nullable | `morning`, `afternoon`, `evening`: the part of the day asked for, kept when replanning |
 | `done_at` | UTC ISO, nullable | Only without a task |
 | `actual_min` | int, nullable | How long it took, only when the user corrected it |
 

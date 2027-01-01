@@ -363,6 +363,7 @@ describe('day plan rows (ADR-0046)', () => {
     lengthMin: 30,
     fixed: true,
     lengthSource: 'given',
+    part: 'evening',
     doneAt: null,
     actualMin: null,
   };

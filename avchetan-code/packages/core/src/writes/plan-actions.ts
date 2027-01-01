@@ -12,6 +12,7 @@ const newTaskItemSchema = z.object({
   lengthMin: z.int(),
   fixed: z.boolean(),
   lengthSource: planItemFieldsSchema.shape.lengthSource,
+  part: planItemFieldsSchema.shape.part,
 });
 
 const planItemSchema = z.union([newTaskItemSchema, planItemFieldsSchema]);

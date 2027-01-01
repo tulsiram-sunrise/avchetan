@@ -382,6 +382,7 @@ describe('two devices and a server', () => {
           lengthMin: 60,
           fixed: false,
           lengthSource: 'given',
+          part: null,
         },
       ],
     });
@@ -415,6 +416,7 @@ describe('two devices and a server', () => {
             lengthMin: 30,
             fixed: false,
             lengthSource: 'given',
+            part: null,
           },
         ],
       });

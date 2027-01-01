@@ -183,6 +183,13 @@
       "when": 1798807171466,
       "tag": "0025_day_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798808446892,
+      "tag": "0026_plan_item_part",
+      "breakpoints": true
     }
   ]
 }
