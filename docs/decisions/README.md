@@ -49,6 +49,7 @@ Short records of significant decisions: context, decision, consequences. Accepte
 | [0043](0043-folding-and-purging-screen-time.md) | Old screen time is folded into days, and its deleted rows are purged once every device has them | Accepted |
 | [0044](0044-taught-recipes-synced-table.md) | Taught commands and shortcuts are checked data in a synced table, run by the command registry | Accepted |
 | [0045](0045-encrypted-hub-data-folder.md) | The hub's PGlite folder is encrypted by our own file layer, with AES-XTS pages | Accepted |
+| [0046](0046-day-plans-synced-tables.md) | A day plan is two synced tables; the AI reads the words and code places the items | Accepted |
 
 ## Template
 

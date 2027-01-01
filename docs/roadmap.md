@@ -554,7 +554,14 @@ Days (one PR each, merged before the next): 1 ADR-0041, the `app_icons` table, t
 
 ## v0.12.0 — The day planner
 
-Scheduled 2026-12-31 ([R48](open-questions.md#resolved)), to be planned in detail (with an ADR) when it starts. Draft: [day planner](product/day-planner.md). Say what you have to do and when you are free, and Avchetan makes a timetable: **a day plan** for the dates you name, or **a regular schedule** saved as routines. The AI reads the words; code places the items, guesses missing lengths and says what doesn't fit. You check it before it is saved, and **Replan from now** moves what is left.
+Scheduled 2026-12-31 ([R48](open-questions.md#resolved)). **Planned in detail 2027-01-01** ([R52](open-questions.md#resolved); spec [day planner](product/day-planner.md), [ADR-0046](decisions/0046-day-plans-synced-tables.md)); eleven steps, one PR each. Say what you have to do and when you are free, and Avchetan makes a timetable. The AI reads the words; code places the items, guesses missing lengths and says what doesn't fit. You check it before it is saved.
+
+- **A day plan** for the one to three days you name: what you typed, then overdue and due tasks offered to tick, around your routines, with short breaks. New work becomes a task.
+- **During the day** Today shows it with the current item marked. One tap finishes an item and its task, and **Replan from now** moves what is left. Notifications are a switch on each plan, off at first.
+- **A regular schedule** is saved as routines.
+- **Both apps** make, change and replan, with *Plan my day* or `/plan`, and by hand without a model.
+
+**Done when:** placed items never overlap each other or a blocking routine, and what doesn't fit is listed; one Undo takes back a plan and its tasks; a plan made on the PC can be finished on the phone; the planning request holds no task, routine, entry or category name; the brief names a missed planned task once; the guide has a page.
 
 ---
 

@@ -122,7 +122,7 @@ So for a hub with a model, step 3's slower start is made up for: loading the cop
 | Low | Someone on the network could change the data epoch in the open health answer and make devices send everything again, over and over | Fixed: a new epoch is confirmed in a sealed answer ([ADR-0025](../decisions/0025-server-data-epoch.md)) |
 | Low | Moving hub data in that failed half-way left a copy, readable if the source was | Fixed: deleted at once, or at the app's next start |
 | Low | Encrypting clears the data folder, so backups, the hub's key file or its token file kept inside it were deleted | Fixed: the hub refuses to start with those settings and names the one to move |
-| Low | A data folder put in place of the hub's own is accepted, and its key replaces the stored one | Open: [Q34](../open-questions.md) |
+| Low | A data folder put in place of the hub's own is accepted, and its key replaces the stored one | Left as it is ([R51](../open-questions.md#resolved)): it gives nothing to read |
 
 The rest was found sound: taught recipes (a recipe can only do its listed steps, whoever wrote it), themes and preferences, app icons and window titles, Bluetooth and mDNS discovery, the update check, the purge, log messages, and the apps' permissions.
 
