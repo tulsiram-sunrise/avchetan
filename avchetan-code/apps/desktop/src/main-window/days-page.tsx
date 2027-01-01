@@ -23,7 +23,7 @@ export function DaysPage(props: {
   /** Opens a tag's page (from a chip under an entry). */
   onOpenTag?: (path: string) => void;
   /** Opens *Plan my day* for a day. */
-  onPlan: (day: string) => void;
+  onPlan: (day: string, replan: boolean) => void;
 }) {
   const today = useToday();
   const [day, setDay] = useState(props.requestedDay ?? today);
@@ -119,7 +119,7 @@ export function DaysPage(props: {
         onToday={() => select(today)}
         entryInView={day === props.requestedDay ? (props.requestedEntry ?? null) : null}
         onOpenTag={props.onOpenTag}
-        onPlan={() => props.onPlan(day)}
+        onPlan={(replan = false) => props.onPlan(day, replan)}
       />
     </div>
   );

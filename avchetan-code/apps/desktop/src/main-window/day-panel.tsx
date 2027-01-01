@@ -33,7 +33,7 @@ export function DayPanel(props: {
   onToday: () => void;
   entryInView: string | null;
   onOpenTag?: ((path: string) => void) | undefined;
-  onPlan: () => void;
+  onPlan: (replan?: boolean) => void;
 }) {
   const { day, today } = props;
   const entries = useDayEntries(day);

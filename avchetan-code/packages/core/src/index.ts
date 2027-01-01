@@ -415,9 +415,10 @@ export * from './planner/draft-view';
 export * from './planner/lengths';
 export { planMinute, planTime } from './planner/minutes';
 export * from './planner/place';
-export { replanDay } from './planner/replan';
+export { replanDraft } from './planner/replan';
 export * from './planner/settings';
 export { planSpan, planTimetable, type TimetableRow } from './planner/timetable';
+export { tookMinutes } from './planner/took';
 export type { ModelContext, ProviderAdapter } from './providers/adapter';
 export {
   extractionChain,

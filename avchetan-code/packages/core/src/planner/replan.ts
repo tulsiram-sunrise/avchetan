@@ -1,35 +1,25 @@
-import type { PlanItem } from '@avchetan/db/sqlite';
-import { type PlaceDay, type PlacedDay, type PlaceItem, placeDay } from './place';
+import type { DraftItem, PlanDraft } from './draft';
 
 /**
  * **Replan from now** (docs/product/day-planner.md#2-during-the-day): what is left goes into the
- * hours that are left, in the order it was planned. `day.earliest` is now.
+ * hours that are left, in the order it was planned. Done items stay, and their time is free again.
  */
 
-type Item = Pick<PlanItem, 'id' | 'startMin' | 'lengthMin' | 'fixed' | 'part'>;
-
-/**
- * Where a planned item may go now. One in progress stays where it is, and so does a fixed one
- * that hasn't started; one whose time has passed is placed like any other.
- */
-function toPlace(item: Item, now: number): PlaceItem {
-  const inProgress = item.startMin <= now && now < item.startMin + item.lengthMin;
-  const stays = inProgress || (item.fixed && item.startMin > now);
-  return {
-    key: item.id,
-    lengthMin: item.lengthMin,
-    fixedStart: stays ? item.startMin : null,
-    part: item.part,
-    due: false,
-    offered: false,
-  };
+/** In progress, or a time the person set that hasn't come yet. Anything else is placed again. */
+function staysPut({ startMin, fixed, length }: DraftItem, now: number): boolean {
+  if (startMin === null) return false;
+  const inProgress = startMin <= now && now < startMin + length.lengthMin;
+  return inProgress || (fixed && startMin > now);
 }
 
-/** `items`: the plan's items that aren't done. Done ones stay, and their time is free again. */
-export function replanDay(day: PlaceDay, items: readonly Item[]): PlacedDay {
-  const inOrder = [...items].sort((a, b) => a.startMin - b.startMin);
-  return placeDay(
-    day,
-    inOrder.map((item) => toPlace(item, day.earliest)),
-  );
+/** A draft of a saved plan with what is left of day `index` free to be placed again. */
+export function replanDraft(draft: PlanDraft, index: number, now: number): PlanDraft {
+  return {
+    ...draft,
+    items: draft.items.map((item) =>
+      item.itemId === null || item.done || item.day !== index || staysPut(item, now)
+        ? item
+        : { ...item, startMin: null, fixed: false, keepsOrder: true },
+    ),
+  };
 }

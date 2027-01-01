@@ -40,7 +40,7 @@ function toPlace(item: DraftItem, lastDate: string): PlaceItem {
     lengthMin: item.length.lengthMin,
     fixedStart: item.startMin,
     part: item.part,
-    due: item.dueDate !== null && item.dueDate <= lastDate,
+    due: !item.keepsOrder && item.dueDate !== null && item.dueDate <= lastDate,
     offered: item.offered,
   };
 }
@@ -198,25 +198,30 @@ function isChanged(day: DraftDay, next: SaveItem): boolean {
 
 const sameHours = (a: readonly PlanHours[], b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-function dayToSave(draft: PlanDraft, { day, placed }: DraftDayView): SaveArgs['days'] {
-  // A plan with nothing in it isn't made.
-  if (placed.length === 0) return [];
+/**
+ * A plan with nothing in it isn't made. One that exists may end with only what is done, or empty
+ * when the rest goes to another day.
+ */
+function hasNothing({ day, rows, placed }: DraftDayView, later: readonly DraftItem[]): boolean {
+  const done = rows.some((row) => row.kind === 'item' && row.item.done);
+  return placed.length === 0 && (day.plan === null || (!done && later.length === 0));
+}
+
+function dayToSave(view: DraftDayView, later: readonly DraftItem[]): SaveArgs['days'] {
+  if (hasNothing(view, later)) return [];
+  const { day, rows, placed } = view;
   const freeHours = joinHours(day.freeHours);
   const items = placed.map(toSave).filter((item) => isChanged(day, item));
-  const kept = new Set(draftItems(draft).map(({ itemId }) => itemId));
-  const unsaved = new Set(
-    draftItems(draft).flatMap(({ itemId, later }) => (itemId && later !== null ? itemId : [])),
-  );
-  const remove = (day.plan?.items ?? [])
-    .map(({ item }) => item.id)
-    .filter((id) => !kept.has(id) || unsaved.has(id));
+  // What was removed, replaced, has no room any more or goes to another day leaves the plan.
+  const kept = new Set(rows.map((row) => (row.kind === 'item' ? row.item.itemId : null)));
+  const remove = (day.plan?.items ?? []).map(({ item }) => item.id).filter((id) => !kept.has(id));
   const same = items.length + remove.length === 0 && sameHours(freeHours, day.plan?.plan.freeHours);
   return same ? [] : [{ planDate: day.date, freeHours, items, remove }];
 }
 
 /** What **Save** writes, or null when no day would have anything in it or nothing changed. */
-export function draftToSave(draft: PlanDraft, view: DraftView): SaveArgs | null {
-  const days = view.days.flatMap((day) => dayToSave(draft, day));
+export function draftToSave(view: DraftView): SaveArgs | null {
+  const days = view.days.flatMap((day) => dayToSave(day, view.later));
   if (days.length === 0) return null;
   const later = view.later.flatMap(({ taskId, title, later: dueDate }) =>
     dueDate === null ? [] : [{ taskId, title, dueDate }],

@@ -37,7 +37,8 @@ export function PlanDayUnplaced(props: {
         ))}
       </ul>
       <p className="mt-1 text-sm text-ink-muted">
-        Save leaves these out. Give one fewer minutes, add free hours, or pick another day.
+        Save leaves these out of the plan; a task you already have stays open. Give one fewer
+        minutes, add free hours, or pick another day.
       </p>
     </section>
   );

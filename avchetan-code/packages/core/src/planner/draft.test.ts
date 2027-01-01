@@ -55,7 +55,7 @@ async function setup() {
   const task = (title: string, dueDate: string | null) =>
     store.write((tx) => store.repos.tasks.create(tx, { title, dueDate }));
   const save = async (draft: PlanDraft, from: PlanSource) => {
-    const args = draftToSave(draft, viewDraft(draft, from, [0]));
+    const args = draftToSave(viewDraft(draft, from, [0]));
     if (!args) throw new Error('nothing to save');
     return runWrite(write, 'plan.save', args);
   };
@@ -194,11 +194,8 @@ describe('saving a draft', () => {
 
     const again = await source();
     const draft = startDraft(again);
-    expect(draftToSave(draft, viewDraft(draft, again, [0]))).toBeNull();
-    const args = draftToSave(
-      add(draft, again, typed('Read')),
-      viewDraft(add(draft, again, typed('Read')), again, [0]),
-    );
+    expect(draftToSave(viewDraft(draft, again, [0]))).toBeNull();
+    const args = draftToSave(viewDraft(add(draft, again, typed('Read')), again, [0]));
     expect(args?.days[0]?.items).toHaveLength(1);
     await save(add(draft, again, typed('Read')), again);
     expect(await saved()).toEqual(['09:00 Report', '10:10 Walk', '11:20 Read']);
@@ -213,8 +210,11 @@ describe('saving a draft', () => {
 
     const again = await source();
     const draft = changeDay(startDraft(again), 0, { replace: true });
-    // With nothing new there is no plan to save.
-    expect(draftToSave(draft, viewDraft(draft, again, [0]))).toBeNull();
+    // With nothing new, only what is done stays.
+    expect(draftToSave(viewDraft(draft, again, [0]))?.days[0]).toMatchObject({
+      items: [],
+      remove: [plan?.items[1]?.item.id],
+    });
     const undo = await save(add(draft, again, typed('Read')), again);
     expect(await saved()).toEqual(['09:00 Report', '09:00 Read']);
     await runWrite(write, 'plan.undo', undo);
