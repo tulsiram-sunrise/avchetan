@@ -48,6 +48,7 @@ The project started from an original discussion and first specification that are
 | [product/new-look.md](product/new-look.md) | New look (v0.9.0, v0.9.1): six themes and four layouts on both apps, Appearance settings, regrouped menus, `/open`, choosing a look in setup, your own colours and the extras |
 | [product/feature-audit-2026-11.md](product/feature-audit-2026-11.md) | Feature audit (November 2026, for discussion): what was tested, bugs found, gaps and ideas |
 | [product/simpler-avchetan.md](product/simpler-avchetan.md) | A simpler Avchetan (January 2027, decided; v0.13.0): fewer pages and names, safe buttons, what to build next and what to leave out |
+| [product/simpler-v0.13.0.md](product/simpler-v0.13.0.md) | Simpler (v0.13.0), planned: five menu items, Needs you, Today's new order, names, six Settings tabs, a shorter setup |
 | [product/glossary.md](product/glossary.md) | Shared vocabulary |
 
 ### Architecture

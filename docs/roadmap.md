@@ -569,13 +569,18 @@ Scheduled 2026-12-31 ([R48](open-questions.md#resolved)). **Planned in detail 20
 
 ## v0.13.0 — Simpler
 
-Decided 2027-01-02 ([R53](open-questions.md#resolved)) from the review [a simpler Avchetan](product/simpler-avchetan.md). To be planned in detail when it starts; a picture of the new menus comes before any code.
+Decided 2027-01-02 ([R53](open-questions.md#resolved)) from the review [a simpler Avchetan](product/simpler-avchetan.md). **Planned in detail 2027-01-02** ([R54](open-questions.md#resolved), spec [simpler](product/simpler-v0.13.0.md)); fourteen steps, one PR each.
 
 - **Five menu items** on both apps: Today, Plan, Ask, Insights, Library, with tabs inside. The PC keeps its four layouts.
 - **One tab bar** on the phone in every theme: Today, Plan, **+**, Ask, More.
 - **Needs you:** one page for everything waiting for the user, in place of Review, with a line on Today that is hidden when it is empty.
 - **Clearer names:** only *task* and *routine*, *Won't do*, *What Avchetan knows*, *This week*. The old words still work in search.
 - **Six Settings tabs,** with what is rarely used under **Advanced**.
+- **Today in a new order:** Needs you, one To do list, entries, then *Your day*.
+- **Fewer steps:** a shorter setup, six commands under `/`, *Ask this instead*, Android's date and time pickers, a shorter task screen.
+- **What you use:** counts on this device only.
+
+**Done when:** every page and setting can be reached from the new menus and by its old name; Today lists nothing twice; v0.12 and v0.13 devices sync with nothing lost ([all criteria](product/simpler-v0.13.0.md#done-when)).
 
 **After it:** about two weeks of use with no new features, before v0.14.0.
 

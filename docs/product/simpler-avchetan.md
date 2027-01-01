@@ -362,7 +362,7 @@ Decided one at a time on 2027-01-02 ([R53](../open-questions.md#resolved)).
 | Read the phone's calendar | Yes, read only and off by default. It was a [non-goal](vision.md#non-goals-for-now) |
 | First from [§5](#5-beyond-what-you-asked-for) | Organizing quality, a task you keep moving, closing the day |
 
-**Still proposals,** to settle when v0.13.0 is planned in detail: the new order of Today, day coverage inside *Where the day went*, the shorter setup, the shorter `/` list, date pickers, and the usage count.
+**Settled the same day** ([R54](../open-questions.md#resolved)): the new order of Today, the shorter setup, the shorter `/` list, date pickers and the usage count, all in the [v0.13.0 spec](simpler-v0.13.0.md). The rest is still a proposal.
 
 **Kept as it is:** instant capture without a network, the original text never changed, everything free to run, private entries, Undo, and the AI never choosing a number. [Taught commands](teach-avchetan.md) still have no timed triggers.
 
