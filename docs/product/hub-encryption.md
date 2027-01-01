@@ -1,6 +1,6 @@
 # The hub's data encrypted (v0.11.1)
 
-**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)). All eight steps are done (2027-01-01): a hub on a PC or in Docker encrypts its data and its working copy, and the security review's findings are fixed or listed. The release waits for the user's word. Closes the gap left in [v0.6.0](security-v0.6.0.md#13-the-pcs-database-encrypted). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted). Architecture: [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md).
+**Status:** planned in detail 2026-12-29 ([R47](../open-questions.md#resolved)). Released 2027-01-01 as [v0.11.1](https://github.com/tulsiram-sunrise/avchetan/releases/tag/v0.11.1): a hub on a PC or in Docker encrypts its data and its working copy, and the security review's findings are fixed or listed. Closes the gap left in [v0.6.0](security-v0.6.0.md#13-the-pcs-database-encrypted). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted). Architecture: [ADR-0045](../decisions/0045-encrypted-hub-data-folder.md).
 
 ## Why
 
