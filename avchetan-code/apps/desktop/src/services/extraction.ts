@@ -17,6 +17,8 @@ const DATA_TABLES = [
   'entities',
   'routines',
   'routine_days',
+  'day_plans',
+  'plan_items',
   'screen_buckets',
   'screen_days',
   'focus_blocks',

@@ -372,17 +372,21 @@ describe('two devices and a server', () => {
     const [desktop, phone] = [await device(), await device()];
     const planDate = '2026-10-26';
     await runWrite(byHand(desktop), 'plan.save', {
-      planDate,
-      freeHours: [{ from: 600, to: 1080 }],
-      items: [
+      days: [
         {
-          newTask: true,
-          title: 'Report',
-          startMin: 600,
-          lengthMin: 60,
-          fixed: false,
-          lengthSource: 'given',
-          part: null,
+          planDate,
+          freeHours: [{ from: 600, to: 1080 }],
+          items: [
+            {
+              newTask: true,
+              title: 'Report',
+              startMin: 600,
+              lengthMin: 60,
+              fixed: false,
+              lengthSource: 'given',
+              part: null,
+            },
+          ],
         },
       ],
     });
@@ -405,18 +409,22 @@ describe('two devices and a server', () => {
       [phone, 'Read'],
     ] as const) {
       await runWrite(byHand(each), 'plan.save', {
-        planDate,
-        freeHours: [{ from: 600, to: 1080 }],
-        items: [
+        days: [
           {
-            taskId: null,
-            title,
-            kind: 'break',
-            startMin: 600,
-            lengthMin: 30,
-            fixed: false,
-            lengthSource: 'given',
-            part: null,
+            planDate,
+            freeHours: [{ from: 600, to: 1080 }],
+            items: [
+              {
+                taskId: null,
+                title,
+                kind: 'break',
+                startMin: 600,
+                lengthMin: 30,
+                fixed: false,
+                lengthSource: 'given',
+                part: null,
+              },
+            ],
           },
         ],
       });

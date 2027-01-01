@@ -1,5 +1,5 @@
 import type { LocalDate } from '@avchetan/shared';
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { tasks } from '../../schema/sqlite/tables';
 import type { ClientDb } from '../database';
 import { type DataScope, notFromPrivateLog } from '../privacy';
@@ -97,6 +97,22 @@ export function openTasks(db: ClientDb, limit = 500): Promise<Task[]> {
     .where(and(live(tasks), openTaskWhere()))
     .orderBy(sql`${tasks.dueDate} is null`, asc(tasks.dueDate), asc(tasks.createdAt))
     .limit(limit);
+}
+
+/** Open tasks overdue or due by `date`, oldest first, without those you wait on someone for. */
+export function tasksDueBy(db: ClientDb, date: LocalDate): Promise<Task[]> {
+  return db
+    .select()
+    .from(tasks)
+    .where(
+      and(
+        live(tasks),
+        openTaskWhere(),
+        lte(tasks.dueDate, date),
+        sql`not ${inArray(tasks.id, waitingOnSomeone(db))}`,
+      ),
+    )
+    .orderBy(asc(tasks.dueDate), asc(tasks.createdAt));
 }
 
 /** Tasks finished in [from, to) (UTC instants), with private ones left out unless allowed. */

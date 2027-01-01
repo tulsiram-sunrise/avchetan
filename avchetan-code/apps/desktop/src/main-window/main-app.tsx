@@ -17,6 +17,7 @@ import type { PaletteItem } from './frame/palette-items';
 import { isTyping } from './keys';
 import { KeysSheet } from './keys-sheet';
 import { PeoplePage } from './people-page';
+import { PlanDayPage } from './plan-day-page';
 import { ProjectsPage } from './projects-page';
 import { RecoveryKeyScreen } from './recovery-key';
 import { ReviewPage } from './review-page';
@@ -154,6 +155,10 @@ export function MainApp(props: {
             requestedDay={target.day}
             requestedEntry={target.entryId}
             onOpenTag={openTag}
+            onPlan={(day) => {
+              setTarget({ ...NO_TARGET, day });
+              setView('plan-day');
+            }}
           />
         );
       case 'search':
@@ -212,6 +217,8 @@ export function MainApp(props: {
         return <SetupPage onDone={() => setView('timeline')} />;
       case 'check':
         return <CheckPage />;
+      case 'plan-day':
+        return <PlanDayPage requestedDay={target.day} onDone={openDay} />;
     }
   })();
 

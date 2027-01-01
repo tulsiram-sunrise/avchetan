@@ -91,6 +91,8 @@ function validate(title: string | undefined, dueDate: string | null | undefined)
 
 export function tasksRepo(deps: RepoDeps) {
   const repo = {
+    getById: (db: ClientDb, id: string) => getById(db, tasks, id),
+
     create(tx: Tx, input: NewTask): Promise<Task> {
       validate(input.title, input.dueDate);
       return insertSynced(tx, deps, tasks, {

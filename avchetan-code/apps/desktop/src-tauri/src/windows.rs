@@ -2,12 +2,11 @@
 
 use std::time::Duration;
 
+use serde::Serialize;
 use tauri::{
     AppHandle, Emitter, Manager, PhysicalPosition, Runtime, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder, Window, WindowEvent,
 };
-
-use serde::Serialize;
 
 use crate::app_lock::{self, LockState};
 use crate::clipboard::{self, ClipboardRead};
@@ -18,7 +17,7 @@ pub const DOCK: &str = "dock";
 pub const MAIN: &str = "main";
 
 /// The main window's pages (`mainViewSchema`, src/native/events.ts); a new window opens on no other.
-pub const MAIN_VIEWS: [&str; 14] = [
+pub const MAIN_VIEWS: [&str; 15] = [
     "timeline",
     "search",
     "tasks",
@@ -33,6 +32,7 @@ pub const MAIN_VIEWS: [&str; 14] = [
     "settings",
     "setup",
     "check",
+    "plan-day",
 ];
 
 /// Hide the dock this long after it loses focus, unless it got focus back (tray clicks).

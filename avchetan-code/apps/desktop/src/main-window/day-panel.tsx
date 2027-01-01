@@ -17,6 +17,7 @@ import { ChoreCard } from './chore-card';
 import { DailyBrief } from './daily-brief';
 import { DayCoverageCard } from './day-coverage-card';
 import { DayEntries, useEntryLook } from './day-entries';
+import { PlanCard, PlanMyDayButton } from './plan-card';
 import { ScreenTimeCard } from './screen-time-card';
 import { SummaryRow } from './summary-row';
 import { TimelineEntry } from './timeline';
@@ -32,6 +33,7 @@ export function DayPanel(props: {
   onToday: () => void;
   entryInView: string | null;
   onOpenTag?: ((path: string) => void) | undefined;
+  onPlan: () => void;
 }) {
   const { day, today } = props;
   const entries = useDayEntries(day);
@@ -72,6 +74,7 @@ export function DayPanel(props: {
         ) : (
           <QuietButton onClick={props.onToday}>Today</QuietButton>
         )}
+        <PlanMyDayButton day={day} today={today} onPlan={props.onPlan} />
       </header>
 
       <SummaryRow
@@ -106,6 +109,8 @@ export function DayPanel(props: {
               : 'Nothing was logged this day.'}
         </p>
       ) : null}
+
+      <PlanCard day={day} today={today} onPlan={props.onPlan} />
 
       <DayCoverageCard day={day} today={today} />
 

@@ -67,6 +67,7 @@ const OTHER_TITLES: Partial<Record<MainView, string>> = {
   search: 'Search',
   setup: 'Setup',
   check: 'Setup check',
+  'plan-day': 'Plan my day',
 };
 
 /** The page's name, as the top bar and the window show it. */

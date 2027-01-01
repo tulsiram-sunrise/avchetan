@@ -21,16 +21,21 @@ type Pending = {
   key: string;
   message: string;
   commit: () => Promise<void>;
+  /** For a change already made: what takes it back. */
+  undo?: () => Promise<unknown>;
 };
 
 type Undo = {
   /** Hides `key`, shows the message with *Undo*, and makes the change unless undone in time. */
   later(pending: Pending): void;
+  /** The same message for a change already made; *Undo* runs `undo`. */
+  offer(done: { message: string; undo: () => Promise<unknown> }): void;
   isHidden(key: string): boolean;
 };
 
 const UndoContext = createContext<Undo>({
   later: (pending) => void pending.commit(),
+  offer: () => undefined,
   isHidden: () => false,
 });
 
@@ -62,24 +67,30 @@ export function UndoProvider({ children }: { children: ReactNode }) {
 
   const undo = useCallback(() => {
     clearTimeout(timer.current);
+    const waiting = current.current;
     current.current = null;
     setPending(null);
+    waiting?.undo?.().catch((thrown: unknown) => {
+      log.warn('undo failed');
+      setError(thrown);
+    });
   }, []);
 
-  const value = useMemo<Undo>(
-    () => ({
-      later(next) {
-        commit();
-        setError(null);
-        current.current = next;
-        setPending(next);
-        timer.current = setTimeout(commit, UNDO_MS);
-      },
+  const value = useMemo<Undo>(() => {
+    const show = (next: Pending) => {
+      commit();
+      setError(null);
+      current.current = next;
+      setPending(next);
+      timer.current = setTimeout(commit, UNDO_MS);
+    };
+    return {
+      later: show,
+      offer: (done) => show({ ...done, key: '', commit: async () => undefined }),
       // From state, so rows render again when it changes.
       isHidden: (key) => pending?.key === key,
-    }),
-    [commit, pending],
-  );
+    };
+  }, [commit, pending]);
 
   useEffect(() => {
     window.addEventListener('pagehide', commit);
