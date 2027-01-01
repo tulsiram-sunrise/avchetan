@@ -97,7 +97,10 @@ function DatabaseEncryption() {
     );
   }
   return (
-    <p role="status" className="text-sm text-danger">
+    <p
+      role="status"
+      className={`text-sm ${encryption.data === 'encrypt_failed' ? 'text-danger' : 'text-ink-muted'}`}
+    >
       {ENCRYPTION_TEXT[encryption.data]}{' '}
       <HelpLink
         code={

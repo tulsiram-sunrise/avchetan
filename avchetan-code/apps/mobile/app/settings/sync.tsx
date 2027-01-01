@@ -10,7 +10,7 @@ import {
   useSyncStatus,
 } from '../../src/queries/sync';
 import { FindMyPc } from '../../src/ui/find-my-pc';
-import { Button, Failure, Field, HelpLink, SetupCheckLink } from '../../src/ui/parts';
+import { AskFirst, Button, Failure, Field, HelpLink, SetupCheckLink } from '../../src/ui/parts';
 import { Text } from '../../src/ui/text';
 
 function SyncStatusLine() {
@@ -118,10 +118,12 @@ export default function SyncScreen() {
                 disabled={syncNow.isPending}
                 onPress={() => syncNow.mutate()}
               />
-              <Button
-                label="Disconnect"
+              <AskFirst
+                button="Disconnect…"
+                question="Stop syncing this phone? Its entries stay here, and it has to pair again to sync."
+                action="Disconnect"
                 disabled={remove.isPending}
-                onPress={() => remove.mutate()}
+                onConfirm={() => remove.mutate()}
               />
             </>
           ) : null}

@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { OldHubData } from '../native/hub';
 import { useServices } from '../services-context';
-import { ActionError, dangerSmallClass, QuietButton } from './ui';
+import { DangerButton } from './buttons';
+import { ActionError, QuietButton } from './ui';
 
 export const OLD_HUB_DATA_KEY = ['native', 'hub-old-data'] as const;
 
@@ -29,25 +30,20 @@ function OldDataRow(props: { old: OldHubData }) {
         </span>
         {confirming ? (
           <>
-            <button
-              type="button"
-              className={dangerSmallClass}
-              disabled={remove.isPending}
-              onClick={() => remove.mutate()}
-            >
+            <DangerButton solid disabled={remove.isPending} onClick={() => remove.mutate()}>
               {remove.isPending ? 'Deleting…' : 'Delete for good'}
-            </button>
+            </DangerButton>
             <QuietButton focusOnShow onClick={() => setConfirming(false)}>
               Cancel
             </QuietButton>
           </>
         ) : (
-          <QuietButton
+          <DangerButton
             label={`Delete the hub data kept on ${day}`}
             onClick={() => setConfirming(true)}
           >
             Delete…
-          </QuietButton>
+          </DangerButton>
         )}
       </div>
       <ActionError errors={[remove.error]} />

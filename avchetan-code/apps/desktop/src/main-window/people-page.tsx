@@ -12,9 +12,10 @@ import {
   usePerson,
   usePersonEntries,
 } from '../queries/people';
+import { MergeSelect } from './buttons';
 import { PrivateLock } from './private-mark';
 import { TaskCheckbox, TaskStatus, taskTitleClass, useTaskMenu } from './task-actions';
-import { ActionError, EditableText, MergeSelect, panelClass, QuietButton, ShowMore } from './ui';
+import { ActionError, EditableText, panelClass, QuietButton, ShowMore } from './ui';
 
 const log = createLogger('people');
 
@@ -169,7 +170,6 @@ function PersonPage(props: { id: string; onBack: () => void; onOpen: (id: string
   const people = usePeople();
   const rename = useAction('entity.rename');
   const merge = useAction('entity.merge');
-  const [confirmInto, setConfirmInto] = useState<{ id: string; name: string } | null>(null);
   const detail = person.data;
 
   if (person.isSuccess && !detail) {
@@ -211,10 +211,11 @@ function PersonPage(props: { id: string; onBack: () => void; onOpen: (id: string
           {others.length > 0 ? (
             <MergeSelect
               options={others}
-              onMerge={(intoId) => {
-                const into = others.find((option) => option.id === intoId);
-                setConfirmInto(into ? { id: into.id, name: into.label } : null);
-              }}
+              name={entity.name}
+              disabled={merge.isPending}
+              onMerge={(intoId) =>
+                merge.mutate({ id: entity.id, intoId }, { onSuccess: () => props.onOpen(intoId) })
+              }
             />
           ) : null}
         </div>
@@ -227,29 +228,6 @@ function PersonPage(props: { id: string; onBack: () => void; onOpen: (id: string
             .filter(Boolean)
             .join(' · ')}
         </p>
-        {confirmInto ? (
-          <div
-            role="alertdialog"
-            className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm"
-          >
-            <span>
-              Merge {entity.name} into {confirmInto.name}? Everything moves there, and this can't be
-              undone.
-            </span>
-            <QuietButton
-              disabled={merge.isPending}
-              onClick={() =>
-                merge.mutate(
-                  { id: entity.id, intoId: confirmInto.id },
-                  { onSuccess: () => props.onOpen(confirmInto.id) },
-                )
-              }
-            >
-              Merge
-            </QuietButton>
-            <QuietButton onClick={() => setConfirmInto(null)}>Cancel</QuietButton>
-          </div>
-        ) : null}
         <ActionError errors={[rename.error, merge.error]} />
       </div>
 

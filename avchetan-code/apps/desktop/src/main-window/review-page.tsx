@@ -5,6 +5,7 @@ import { HelpLink } from '../help-link';
 import { useLogsToReview } from '../queries/organize';
 import { EntryActions } from './timeline-items';
 import { panelClass } from './ui';
+import { useUndo } from './undo-bar';
 
 /** Why the entry wasn't organized, with the fix. */
 function LastError({ lastError }: { lastError: string }) {
@@ -17,6 +18,8 @@ function LastError({ lastError }: { lastError: string }) {
 }
 
 function LogLine({ rawLog }: { rawLog: RawLog }) {
+  // Deleted, and waiting for Undo.
+  if (useUndo().isHidden(rawLog.id)) return null;
   return (
     <li className="flex flex-col gap-2 px-4 py-3 text-sm">
       <div className="flex items-start gap-3">

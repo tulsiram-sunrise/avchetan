@@ -3,21 +3,26 @@ import type { Activity, RawLog, Task } from '@avchetan/db/sqlite';
 import { formatDueDate } from '@avchetan/shared';
 import { useState } from 'react';
 import { useAction, useActiveCategories, useCategoryNames } from '../queries/organize';
+import { useServices } from '../services-context';
+import { DangerButton } from './buttons';
 import { MetricsEditor } from './metrics-editor';
 import { TaskCheckbox, TaskStatus, taskTitleClass, useTaskMenu } from './task-actions';
 import { TaskPromises } from './task-promises';
 import { ActionError, EditableText, fieldClass, QuietButton } from './ui';
+import { useUndo } from './undo-bar';
 import { RuleForm } from './window-context-setting';
 
 export function ActivityRow({ activity }: { activity: Activity }) {
   const names = useCategoryNames();
   const categories = useActiveCategories();
   const edit = useAction('activity.edit');
-  const remove = useAction('activity.delete');
+  const { actions } = useServices();
+  const undo = useUndo();
   const metrics = metricsText(activity.metrics);
   const [editingNumbers, setEditingNumbers] = useState(false);
   const isActive = categories.data?.some((category) => category.id === activity.categoryId);
 
+  if (undo.isHidden(activity.id)) return null;
   return (
     <li className="flex flex-col gap-0.5">
       <div className="flex flex-wrap items-center gap-2">
@@ -50,13 +55,20 @@ export function ActivityRow({ activity }: { activity: Activity }) {
         >
           {metrics ? 'Edit numbers' : 'Add numbers'}
         </QuietButton>
-        <QuietButton
+        <DangerButton
           label={`Delete ${activity.title}`}
-          disabled={remove.isPending}
-          onClick={() => remove.mutate({ id: activity.id })}
+          onClick={() =>
+            undo.later({
+              key: activity.id,
+              message: 'Activity deleted.',
+              commit: async () => {
+                await actions.run('activity.delete', { id: activity.id });
+              },
+            })
+          }
         >
           Delete
-        </QuietButton>
+        </DangerButton>
       </div>
       {editingNumbers ? (
         <MetricsEditor activity={activity} onClose={() => setEditingNumbers(false)} />
@@ -68,7 +80,7 @@ export function ActivityRow({ activity }: { activity: Activity }) {
           {line}
         </p>
       ))}
-      <ActionError errors={[edit.error, remove.error]} />
+      <ActionError errors={[edit.error]} />
     </li>
   );
 }
@@ -100,11 +112,11 @@ export function EntryActions({ rawLog, kept }: { rawLog: RawLog; kept?: string |
   const [text, setText] = useState(rawLog.content);
   const requeue = useAction('log.requeue');
   const editContent = useAction('log.editContent');
-  const remove = useAction('log.delete');
+  const { actions } = useServices();
+  const undo = useUndo();
   const setPrivacy = useAction('log.setPrivacy');
   const [confirmPrivate, setConfirmPrivate] = useState(false);
-  const busy =
-    requeue.isPending || editContent.isPending || remove.isPending || setPrivacy.isPending;
+  const busy = requeue.isPending || editContent.isPending || setPrivacy.isPending;
   const isPrivate = rawLog.privacy !== 'normal';
   const window = windowContextOf(rawLog.context);
   const [makingRule, setMakingRule] = useState(false);
@@ -144,9 +156,6 @@ export function EntryActions({ rawLog, kept }: { rawLog: RawLog; kept?: string |
           <QuietButton disabled={busy} onClick={() => setEditing(true)}>
             Edit text
           </QuietButton>
-          <QuietButton disabled={busy} onClick={() => remove.mutate({ id: rawLog.id })}>
-            Delete entry
-          </QuietButton>
           {isPrivate ? (
             <QuietButton
               disabled={busy}
@@ -162,6 +171,20 @@ export function EntryActions({ rawLog, kept }: { rawLog: RawLog; kept?: string |
           {window && !makingRule ? (
             <QuietButton onClick={() => setMakingRule(true)}>Make a rule from this</QuietButton>
           ) : null}
+          <DangerButton
+            disabled={busy}
+            onClick={() =>
+              undo.later({
+                key: rawLog.id,
+                message: 'Entry deleted.',
+                commit: async () => {
+                  await actions.run('log.delete', { id: rawLog.id });
+                },
+              })
+            }
+          >
+            Delete entry
+          </DangerButton>
         </div>
       )}
       {kept && !editing ? <p>{kept}</p> : null}
@@ -196,7 +219,7 @@ export function EntryActions({ rawLog, kept }: { rawLog: RawLog; kept?: string |
       {window && makingRule ? (
         <RuleForm sample={window} onDone={() => setMakingRule(false)} />
       ) : null}
-      <ActionError errors={[requeue.error, editContent.error, remove.error, setPrivacy.error]} />
+      <ActionError errors={[requeue.error, editContent.error, setPrivacy.error]} />
     </div>
   );
 }

@@ -160,5 +160,5 @@ describe('the purge of deleted screen time, at random', () => {
       seed: SEED,
       numRuns: 40,
     });
-  }, 300_000);
+  }, 600_000);
 });

@@ -7,23 +7,38 @@ import {
 } from '@avchetan/shared';
 import { isConnectionError } from '@avchetan/sync';
 import { router } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, type TextInputProps, View } from 'react-native';
 import { openHelp } from '../help';
 import { usePalette } from '../theme/theme';
+import { Icon } from './icon';
 import { Text, TextInput } from './text';
 
 const log = createLogger('help');
+
+const BUTTON_LOOKS = {
+  normal: { frame: 'border border-line', words: 'text-ink' },
+  primary: { frame: 'bg-accent', words: 'text-onAccent' },
+  plain: { frame: 'border border-line', words: 'text-danger' },
+  solid: { frame: 'bg-danger', words: 'text-onDanger' },
+};
 
 export function Button(props: {
   label: string;
   onPress: () => void;
   primary?: boolean;
+  /**
+   * Deletes, disconnects or can't be undone: red words with a bin. `solid` is the last step,
+   * inside the question that asks first (docs/conventions/ui.md#buttons).
+   */
+  danger?: 'plain' | 'solid';
   disabled?: boolean;
   /** What TalkBack says when the visible label needs its context (*Link Figma to a project*). */
   accessibilityLabel?: string;
 }) {
-  const { label, onPress, primary, disabled } = props;
+  const { label, onPress, primary, danger, disabled } = props;
+  const palette = usePalette();
+  const { frame, words } = BUTTON_LOOKS[danger ?? (primary ? 'primary' : 'normal')];
   return (
     <Pressable
       accessibilityRole="button"
@@ -31,14 +46,59 @@ export function Button(props: {
       accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
       onPress={onPress}
-      className={`rounded-lg px-4 py-2.5 ${primary ? 'bg-accent' : 'border border-line'} ${
+      className={`flex-row items-center gap-1.5 rounded-lg px-4 py-2.5 ${frame} ${
         disabled ? 'opacity-50' : ''
       }`}
     >
-      <Text className={`text-sm font-medium ${primary ? 'text-onAccent' : 'text-ink'}`}>
-        {label}
-      </Text>
+      {danger ? (
+        <Icon
+          name="trash"
+          size={16}
+          color={danger === 'solid' ? palette.onDanger : palette.danger}
+        />
+      ) : null}
+      <Text className={`text-sm font-medium ${words}`}>{label}</Text>
     </Pressable>
+  );
+}
+
+/** A danger button that asks before it does something with no Undo. */
+export function AskFirst(props: {
+  button: string;
+  question: string;
+  action: string;
+  disabled?: boolean;
+  onConfirm: () => void;
+}) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) {
+    return (
+      <Button
+        danger="plain"
+        label={props.button}
+        disabled={props.disabled ?? false}
+        onPress={() => setAsking(true)}
+      />
+    );
+  }
+  return (
+    <View className="w-full gap-2 rounded-lg border border-line p-3">
+      <Text accessibilityLiveRegion="polite" className="text-sm text-ink">
+        {props.question}
+      </Text>
+      <View className="flex-row flex-wrap gap-2">
+        <Button
+          danger="solid"
+          label={props.action}
+          disabled={props.disabled ?? false}
+          onPress={() => {
+            setAsking(false);
+            props.onConfirm();
+          }}
+        />
+        <Button label="Cancel" onPress={() => setAsking(false)} />
+      </View>
+    </View>
   );
 }
 

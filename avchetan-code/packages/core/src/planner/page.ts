@@ -1,4 +1,4 @@
-import type { LocalDate } from '@avchetan/shared';
+import { addDays, type LocalDate } from '@avchetan/shared';
 import { moveDraft, type PlanDraft, type PlanSource, startDraft } from './draft';
 import { replanDraft } from './replan';
 import { applyPlanRequest, type PlanRequest } from './request';
@@ -57,6 +57,16 @@ export function planPageShows(page: PlanPage): { schedule: PlanReading | null; i
   return { schedule, inFront: schedule?.shown === 'schedule' };
 }
 
+const TODAY_IS_OVER =
+  'Today’s free hours are over, so this is for tomorrow. Change the day to plan today.';
+
+/** Today, with no plan yet and no free hours left in it. */
+const isOver = ({ days }: PlanDraft, clock: { today: LocalDate; minute: number }) =>
+  days.length === 1 &&
+  days[0]?.date === clock.today &&
+  !days[0].plan &&
+  days[0].freeHours.every(({ to }) => to <= clock.minute);
+
 /**
  * The page once `source` is loaded for its days: a draft for them, then what was read put into it.
  * The same page when there is nothing to do. `replanFrom` starts with the plan replanned from that
@@ -66,12 +76,17 @@ export function settlePlanPage(
   page: PlanPage,
   source: PlanSource,
   replanFrom: number | null,
+  /** Today and the minute it is: a page just opened on a day that is over moves on. */
+  clock?: { today: LocalDate; minute: number },
 ): PlanPage {
   const days = source.days.map(({ date }) => date);
   const draft = planPageDraft(page, days);
   if (!draft) {
     if (page.draft) return { ...page, draft: moveDraft(page.draft, source) };
     const started = startDraft(source);
+    if (clock && replanFrom === null && !page.waiting && isOver(started, clock)) {
+      return { ...page, chosen: [addDays(clock.today, 1)], notes: [TODAY_IS_OVER] };
+    }
     return { ...page, draft: replanFrom === null ? started : replanDraft(started, 0, replanFrom) };
   }
   if (!page.waiting) return page;

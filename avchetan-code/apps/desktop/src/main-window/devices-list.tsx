@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { HelpLink } from '../help-link';
 import { useMakeNewRecoveryKey } from '../queries/recovery-key';
 import { useHubDevices, useRemoveHubDevice } from '../queries/sync';
+import { DangerButton } from './buttons';
 import { ActionError, QuietButton } from './ui';
 
 const PLATFORM: Record<DevicePlatform, string> = {
@@ -72,9 +73,9 @@ function DeviceRow(props: {
           ) : null}
         </div>
         {isThisPc || confirming ? null : (
-          <QuietButton label={`Remove ${device.name}`} onClick={() => setConfirming(true)}>
+          <DangerButton label={`Remove ${device.name}`} onClick={() => setConfirming(true)}>
             Remove
-          </QuietButton>
+          </DangerButton>
         )}
       </div>
       {confirming ? (
@@ -98,9 +99,8 @@ function DeviceRow(props: {
             </label>
           </div>
           <div className="flex gap-2">
-            <button
-              type="button"
-              className="rounded-lg bg-danger px-3 py-1 text-xs text-on-danger disabled:opacity-50"
+            <DangerButton
+              solid
               disabled={remove.isPending}
               onClick={() =>
                 remove.mutate(device.id, {
@@ -112,7 +112,7 @@ function DeviceRow(props: {
               }
             >
               {remove.isPending ? 'Removing…' : 'Remove'}
-            </button>
+            </DangerButton>
             <QuietButton
               focusOnShow
               disabled={remove.isPending}

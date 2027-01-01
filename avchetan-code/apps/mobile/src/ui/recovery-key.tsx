@@ -162,11 +162,15 @@ export function RecoveryKeySection() {
   );
 }
 
-/** On Days, while the hub has a key this phone doesn't hold. */
+/**
+ * On Days, while there is something to do about the key: save the one this phone made (shown
+ * from here rather than over the first entry, ADR-0036), or enter the one the hub has.
+ */
 export function RecoveryKeyBanner() {
   const state = useRecoveryState();
   const palette = usePalette();
-  if (state.data !== 'enter_key') return null;
+  if (state.data !== 'enter_key' && state.data !== 'show_once') return null;
+  const fresh = state.data === 'show_once';
   return (
     <View
       accessibilityRole="alert"
@@ -174,13 +178,19 @@ export function RecoveryKeyBanner() {
       // NativeWind drops the opacity of a theme colour (bg-warn/15 draws nothing on Android).
       style={{ backgroundColor: `${palette.warn}26` }}
     >
-      <Text className="text-sm font-medium text-ink">Enter your recovery key on this phone</Text>
+      <Text className="text-sm font-medium text-ink">
+        {fresh ? 'Save your recovery key' : 'Enter your recovery key on this phone'}
+      </Text>
       <Text className="text-sm text-inkMuted">
-        Your hub has a recovery key this phone doesn't have yet. Until you enter it, this phone
-        can't make encrypted backups.
+        {fresh
+          ? 'It opens your backups if this phone is lost. It takes a minute: save it somewhere other than this phone.'
+          : "Your hub has a recovery key this phone doesn't have yet. Until you enter it, this phone can't make encrypted backups."}
       </Text>
       <View className="flex-row">
-        <Button label="Enter recovery key" onPress={() => router.push('/settings/data')} />
+        <Button
+          label={fresh ? 'Save recovery key' : 'Enter recovery key'}
+          onPress={() => router.push(fresh ? '/recovery-key' : '/settings/data')}
+        />
       </View>
     </View>
   );

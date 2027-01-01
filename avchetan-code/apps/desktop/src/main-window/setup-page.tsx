@@ -9,6 +9,7 @@ import { prepareRecoveryKey } from '../services/recovery-key';
 import { useServices } from '../services-context';
 import { AiModelsSetting } from './ai-models-setting';
 import { useAppLockSetting, useChangeAppLock, useHelloAvailable } from './app-lock-setting';
+import { MainButton } from './buttons';
 import { ChooseLook } from './choose-look';
 import { HUB_STATUS_KEY } from './hub-encryption';
 import { HubSetting } from './hub-setting';
@@ -130,9 +131,9 @@ export function SetupPage(props: { onDone: () => void }) {
       <NewVersionSwitch />
       <div className="flex gap-2">
         <QuietButton onClick={() => setMode(null)}>Back</QuietButton>
-        <QuietButton disabled={finish.isPending} onClick={() => finish.mutate(mode)}>
+        <MainButton disabled={finish.isPending} onClick={() => finish.mutate(mode)}>
           {hubOff ? 'Finish without the hub' : 'Finish'}
-        </QuietButton>
+        </MainButton>
       </div>
       <ActionError errors={[finish.error]} />
     </div>

@@ -15,12 +15,9 @@ import {
   repeatRuleSchema,
 } from '@avchetan/shared';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import ReanimatedSwipeable, {
-  type SwipeableMethods,
-  SwipeDirection,
-} from 'react-native-gesture-handler/ReanimatedSwipeable';
+import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useToday } from '../queries/days';
 import { useRepeatTask, useStopRepeating, useTaskRules } from '../queries/routines';
 import {
@@ -43,6 +40,7 @@ import { ReminderEditor, useReminderLabel } from './task-reminder';
 import { SwipeAction } from './task-swipe-action';
 import { Text } from './text';
 import { useUndo } from './undo-bar';
+import { useTaskSwipes } from './use-task-swipes';
 
 export function TaskCheck({ task }: { task: Task }) {
   const palette = usePalette();
@@ -275,6 +273,7 @@ function TaskEditor({ task, onClose }: { task: Task; onClose: () => void }) {
         />
         <Button label="Close" onPress={onClose} />
         <Button
+          danger="plain"
           label="Delete"
           onPress={() => {
             onClose();
@@ -295,66 +294,10 @@ function TaskEditor({ task, onClose }: { task: Task; onClose: () => void }) {
   );
 }
 
-/**
- * Swipe right: done. Swipe left: move to tomorrow. Each shows an undo message
- * (product/tasks-routines-reminders.md §1). Screen readers get the same as actions.
- */
-function useSwipes(task: Task) {
-  const swipeable = useRef<SwipeableMethods>(null);
-  const today = useToday();
-  const setDone = useSetTaskDone();
-  const move = useMoveTask();
-  const undo = useUndo();
-  const { tomorrow } = moveDates(today);
-
-  const markDone = () =>
-    setDone.mutate(
-      { id: task.id, done: true },
-      {
-        onSuccess: () =>
-          undo.offer({
-            message: 'Task done.',
-            undo: () => setDone.mutateAsync({ id: task.id, done: false }),
-          }),
-      },
-    );
-  const moveToTomorrow = () => {
-    const before = task.dueDate;
-    move.mutate(
-      { id: task.id, dueDate: tomorrow },
-      {
-        onSuccess: () =>
-          undo.offer({
-            message: 'Moved to tomorrow.',
-            undo: () => move.mutateAsync({ id: task.id, dueDate: before }),
-          }),
-      },
-    );
-  };
-
-  return {
-    swipeable,
-    error: setDone.error ?? move.error,
-    onOpen: (direction: SwipeDirection) => {
-      swipeable.current?.close();
-      if (direction === SwipeDirection.RIGHT) markDone();
-      else moveToTomorrow();
-    },
-    accessibilityActions: [
-      { name: 'done', label: 'Mark done' },
-      { name: 'tomorrow', label: 'Move to tomorrow' },
-    ],
-    onAccessibilityAction: (name: string) => {
-      if (name === 'done') markDone();
-      if (name === 'tomorrow') moveToTomorrow();
-    },
-  };
-}
-
 export function TaskRow({ task }: { task: Task }) {
   const [editing, setEditing] = useState(false);
   const undo = useUndo();
-  const swipes = useSwipes(task);
+  const swipes = useTaskSwipes(task);
   const open = taskState(task) === 'open';
   const rule = useTaskRule(task);
   const reminder = useReminderLabel(task);

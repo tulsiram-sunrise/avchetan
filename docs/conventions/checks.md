@@ -18,6 +18,7 @@ Every rule in [CLAUDE.md](../../CLAUDE.md) and these conventions is checked by a
 | No model names in source: only in `presets.json` and settings | `pnpm standards:check` (`model-id`) |
 | `index.ts` only for a package's `exports` | `pnpm standards:check` (`barrel`) |
 | No content, secrets or `error.message` in log fields at `info` and up | `pnpm standards:check` (`log-content`) |
+| No solid red button made by hand: the shared one has its bin and its question ([UI](ui.md#buttons)) | `pnpm standards:check` (`danger-button`) |
 | Rust: `rustfmt`, clippy clean, log with the `log` crate (no `println!`, `eprintln!`, `dbg!`), no `unwrap()`/`expect()` outside start-up | `cargo fmt --check`, `cargo clippy -D warnings` with `[lints.clippy]` in `Cargo.toml` (tests may unwrap: `clippy.toml`) |
 | Both schema dialects match the spec; no UNIQUE on synced tables | `schema-parity.test.ts` |
 | Migrations bundled and up to date; they keep earlier rows | `migrations.test.ts`, `migrations-with-rows.test.ts` |

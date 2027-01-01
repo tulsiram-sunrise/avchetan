@@ -44,6 +44,26 @@ const read = (kind: PlanReply['kind'], title: string, days: string[] = []) => {
 };
 const titles = (page: PlanPage) => page.draft?.items.map(({ title }) => title);
 
+describe('opening Plan my day late', () => {
+  const open = (minute: number, page = openPlanPage(TODAY)) =>
+    settlePlanPage(page, source(TODAY), null, { today: TODAY, minute });
+
+  it('moves on to tomorrow once today’s free hours are over, and says so', () => {
+    const page = open(23 * 60 + 30);
+    expect(page.chosen).toEqual(['2026-10-29']);
+    expect(page.notes[0]).toContain('for tomorrow');
+  });
+
+  it('stays on today while there are free hours, and when today is picked after that', () => {
+    expect(open(12 * 60).chosen).toEqual([TODAY]);
+    const tomorrow = settlePlanPage(open(23 * 60), source('2026-10-29'), null, {
+      today: TODAY,
+      minute: 23 * 60,
+    });
+    expect(open(23 * 60, { ...tomorrow, chosen: [TODAY] }).chosen).toEqual([TODAY]);
+  });
+});
+
 describe('Plan my day while it is open', () => {
   it('moves what was typed along with the days read from the words', () => {
     let page = settle(openPlanPage(TODAY));

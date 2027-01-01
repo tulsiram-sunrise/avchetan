@@ -7,6 +7,7 @@ import { ENTRY_CLASS, type EntryLook } from './day-entries';
 import { EntryClipboard } from './entry-clipboard';
 import { PrivateLock, WaitsForLocalAi } from './private-mark';
 import { ActivityRow, EntryActions, TaskRow } from './timeline-items';
+import { useUndo } from './undo-bar';
 
 /** How long an entry opened from search stays outlined. */
 const OUTLINE_MS = 2500;
@@ -39,6 +40,8 @@ export function TimelineEntry(props: {
     const timer = setTimeout(() => setOutlined(false), OUTLINE_MS);
     return () => clearTimeout(timer);
   }, [props.inView]);
+  // Deleted, and waiting for Undo.
+  if (useUndo().isHidden(rawLog.id)) return null;
   return (
     <li
       ref={row}

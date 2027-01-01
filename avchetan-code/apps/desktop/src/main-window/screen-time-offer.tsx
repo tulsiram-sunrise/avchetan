@@ -1,5 +1,6 @@
 import { createLogger } from '@avchetan/shared';
 import { GUIDE_URL, openExternal } from '../help';
+import { MainButton } from './buttons';
 import { useScreenTimeSettings } from './screen-time-setting';
 import { ActionError, QuietButton } from './ui';
 
@@ -39,12 +40,12 @@ export function ScreenTimeOffer() {
         <QuietButton disabled={change.isPending} onClick={() => change.mutate({ offered: true })}>
           Not now
         </QuietButton>
-        <QuietButton
+        <MainButton
           disabled={change.isPending}
           onClick={() => change.mutate({ enabled: true, offered: true })}
         >
           Turn on
-        </QuietButton>
+        </MainButton>
       </div>
       <ActionError errors={[change.error]} />
     </section>

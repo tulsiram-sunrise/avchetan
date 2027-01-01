@@ -1,6 +1,6 @@
 # A simpler Avchetan: review and plan
 
-> **Status: for discussion.** Written 2027-01-01 from the docs, the roadmap, the code of both apps and the screenshots. Nothing here is decided or scheduled. Decisions go to [open questions](../open-questions.md), ADRs and the [roadmap](../roadmap.md) as usual. The app wasn't driven by hand for this review, and no usage data exists, so *what to hide or remove* is judgement until [the usage count](#step-0-find-out-what-is-used) confirms it.
+> **Status: for discussion.** Written 2027-01-01 from the docs, the roadmap, the code of both apps and the screenshots, then checked by running both apps the same night ([what happened](#what-happened-when-the-apps-were-run)). The faults it found are [fixed](#what-was-fixed); nothing else here is decided or scheduled. Decisions go to [open questions](../open-questions.md), ADRs and the [roadmap](../roadmap.md) as usual. No usage data exists, so *what to hide or remove* is judgement until [the usage count](#step-0-find-out-what-is-used) confirms it.
 
 ## In short
 
@@ -8,13 +8,14 @@
 
 The cause is pace. There were 16 releases in eight weeks, and nine of them (v0.8.0 to v0.11.1) in the nine days to 1 January. Each feature was planned well on its own. None had time to be used before the next arrived, and nothing was ever taken away.
 
-The five things to do, in order:
+The six things to do, in order:
 
-1. **Make deleting safe and visible.** *Delete entry* looks like every other button and deletes at once, with no undo, on both apps ([§2](#2-buttons-and-screens)).
-2. **Show less.** Ten pages become five, ten Settings tabs become six, and Today shows what to do first ([§1](#1-reshape)).
-3. **Give each thing one name and one place** ([§1](#one-name-for-each-thing)).
-4. **Make organizing more accurate before adding features.** Everything else is built on it ([§3](#3-the-big-picture)).
-5. **Then add a few things that notice and act for you** ([§4](#4-features-worth-adding), [§5](#5-beyond-what-you-asked-for)).
+1. **Fix two checks that spoil correct answers.** *Fixed.* One moves things you did today to last week ([below](#two-checks-that-spoil-correct-answers)).
+2. **Make deleting safe and visible.** *Fixed.* *Delete entry* looked like every other button and deleted at once, with no undo, on both apps ([§2](#2-buttons-and-screens)).
+3. **Show less.** Ten pages become five, ten Settings tabs become six, and Today shows what to do first ([§1](#1-reshape)).
+4. **Give each thing one name and one place** ([§1](#one-name-for-each-thing)).
+5. **Make organizing more accurate before adding features.** Everything else is built on it ([§3](#3-the-big-picture)).
+6. **Then add a few things that notice and act for you** ([§4](#4-features-worth-adding), [§5](#5-beyond-what-you-asked-for)).
 
 ## What was found
 
@@ -28,10 +29,78 @@ The five things to do, in order:
 | Blocks that can appear on Today above your entries | 8 on the PC, and more on the phone with its banners |
 | User guide | about 52,000 words |
 
-**Two bugs found on the way:**
+**Two bugs found by reading, then seen in the running apps** (Ask in Calm and Bento; deleting an entry on both apps, and an activity on the PC):
 
 - **Ask can't be reached on the phone in Calm, Mica, Journal and Bento.** Their tab bars have no Ask tab ([`tab-bars.ts`](../../avchetan-code/apps/mobile/src/navigation/tab-bars.ts)), More doesn't list it, and the phone's capture box doesn't take `?`.
 - **Deleting an entry or an activity has no undo**, although tasks and routines have one.
+
+## What happened when the apps were run
+
+Both apps were run on 2027-01-01 with made-up entries: the PC app from today's code with its own hub and `granite4.2:3b` on a PC without a graphics card, and the phone app on an emulator, paired with that hub.
+
+### Two checks that spoil correct answers
+
+Small models make mistakes, so the app checks their answers against your words. Two of those checks are themselves wrong. Both were reproduced by calling the code directly, so **a better model doesn't help**.
+
+| You write (on Friday 1 January) | What happens | Cause |
+|---|---|---|
+| *Met Priya for lunch, promised to send her the slides **by Monday*** | The lunch is filed on **Monday 28 December**, and People says Priya was last seen then. The entry says *✓ Organized* and Review says nothing is wrong | [`checkDate`](../../avchetan-code/packages/core/src/extraction/date-check.ts): the lunch's own words name no day, so it uses the *Monday* from the other half of the sentence, even when the model correctly said today |
+| *Team meeting went well, report is due **Wednesday*** | The meeting moves to last Wednesday | The same |
+| *Free 10 to 6 tomorrow: write report 2h, gym 1h **at 5pm**, call the bank* | All three are planned at 17:00, on top of each other | [`groundReply`](../../avchetan-code/packages/core/src/planner/ground.ts): a time passes if its hour stands **anywhere** in the text, not beside that item |
+
+The first matters most: one sentence with something done and something due is how people write, and the wrong day reaches trends, people and briefs without a sign. Entries already stored may have it too, so the fix should also find them: activities filed on an earlier weekday that the entry names only for a task.
+
+### What worked well
+
+- **Capture is instant:** 29 to 60 ms per entry, with the PC busy.
+- **Planning without AI** placed the same three things perfectly, with a break between them.
+- **Pairing and sync:** the phone had the PC's entries, tasks, chores and people within seconds.
+- **Undo** for a task, a routine and a plan. Setup check, and the way out when the hub's port is taken, are clear too.
+
+### What got in the way
+
+| Where | What happened |
+|---|---|
+| **Delete entry, Delete activity** | Gone at once: no question, no Undo. An entry was tried on both apps, an activity on the PC |
+| **Merge a tag** | Picking a name in the list merged it at once: no question, no Undo |
+| **Red in the wrong place** | In *Your data*, a harmless notice (*will be encrypted the next time Avchetan starts*) is red, while every delete is grey |
+| **First minutes on the phone** | Saving the very first entry opens a full page with the recovery key. Back on Today, the entry sits **below** a setup notice, the calendar, a brief notice, a reminder offer, *Plan my day* and a screen time offer |
+| **First minutes on the PC** | Ollama was found, yet *Just this PC* starts on Groq and asks for a key. *Finish* is grey between two blue *Save* buttons |
+| **Ask** | 35 seconds. It found the promise, but said *by Monday* without the date, and added *You keep promises to friends by following through*, from one promise not yet kept |
+| **Plan my day** | Reading the words took 61 seconds. The PC page has three equal blue buttons (*Read it*, *Add*, *Save*). At 23:30 it opens on today, with free hours that are over |
+| **A day with a plan** | Each planned task is listed twice, under *Plan* and again under *Due* |
+| **What the AI dropped** | *Felt tired* wasn't kept as energy or mood, and the promise wasn't linked to Priya: her page says *No open promises*. *Buy milk tomorrow* keeps the word *tomorrow* in its title |
+| **The hub** | Turned off and on again, it has forgotten which models you chose, and *Turn on* stays grey until you choose again |
+| **Deleted entries leave tags** | The entry with `#food` was deleted; the tag stayed in Tags, Search and Trends with nothing in it |
+
+### The automatic checks
+
+| Check | Result |
+|---|---|
+| Lint, types, standards, size, complexity, errors, accessibility, licences, links | Pass |
+| Tests of shared, db, core, sync, mobile and desktop | Pass |
+| Server tests | 297 passed and **5 timed out** with the PC busy. The three files pass when run alone (10 tests, 101 s), so their time limits are too tight for a busy PC |
+| Desktop screenshot tests | 14 of 14 pass |
+| Desktop shell in Rust | Format and lint pass, 142 tests pass |
+
+The tests miss both wrong checks. The date check is tested with something done and something due in one sentence, but only with *tomorrow*, which can't be a past day; a weekday can. The planner's check is tested with one item at a time.
+
+**Not tried:** voice, app lock, notifications, widgets, paid or cloud AI, screen time over a real day, a database with years of entries, and a real phone.
+
+### What was fixed
+
+Fixed on 2027-01-01, for v0.12.0. The tables above describe the apps before.
+
+- **The date check:** a weekday from another part of the entry, or a deadline (*by Monday*), no longer moves an activity. Entries it had moved are found and organized again, once on each device; what you edited stays.
+- **The planner's time check:** a time counts only for the item it stands beside.
+- **Deleting:** an entry and an activity have Undo on both apps. Merging, deleting a window rule, removing a key and disconnecting ask first. What deletes is red with a bin ([UI conventions](../conventions/ui.md)).
+- **Ask** is under **More** on the phone, in every layout.
+- **First minutes:** the phone asks you to save the recovery key from Today instead of opening it over your first entry, and the screen time offer is last. The PC suggests Ollama when it finds it, and *Finish* is the main button.
+- **Plan my day** opens on tomorrow when today's free hours are over. *Save* is its only blue button on the PC. Today lists a planned task once.
+- **The hub** keeps its chosen models when it is turned off and on. Tags nothing uses are left out of Search and Trends.
+- **Server tests** have longer time limits.
+
+**Not fixed:** how well the small model organizes and answers (*felt tired* dropped, promises not linked, *tomorrow* left in a title, Ask's advice and its speed), typed dates instead of a date picker on the phone, and tags nothing uses still listed on the Tags page.
 
 ## 1. Reshape
 
@@ -54,7 +123,7 @@ Settings stays at the bottom. The phone gets **one** tab bar: Today · Plan · *
 Today stacks the brief, week card, plan, day coverage, chores, screen time, tasks and entries, in that order. What is due comes after the screen time. Proposed:
 
 1. **One line for anything that needs you**, such as *3 things need you*. It opens the [Inbox](#one-inbox-for-everything-that-needs-you) and replaces the separate banners.
-2. **To do**: one list with the plan, due tasks and chores together, in time order, overdue on top.
+2. **To do**: one list with the plan, due tasks and chores together, in time order, overdue on top. Each thing is listed once.
 3. **Entries.**
 4. **Your day**: one card, closed until the evening, with the brief, screen time and unlogged time. On past days it is open and comes first.
 
@@ -98,6 +167,8 @@ Each tab shows at most about five choices. The rest goes under **Advanced**, clo
 
 | Today | Proposed |
 |---|---|
+| The first entry on the phone opens the recovery key page | Show it once there are entries worth protecting, such as after a week, as a line in the Inbox |
+| Ollama is running, but setup offers Groq | Choose what was found on the PC, and say so |
 | Setup asks for a look, a mode, models, the app lock, the update check and the recovery key | Ask only *Just this PC*, *PC and phone* or *Connect to my hub*. Use defaults for the rest and offer them after a few days |
 | You must know `?` and `/` | Keep them, and when a typed line is clearly a question, show **Ask this instead (Tab)**. Enter still saves, so capture stays instant |
 | `/` lists 16 commands | List the six most useful: done, find, plan, brief, undo, teach. The others still work when typed |
@@ -117,6 +188,8 @@ Each tab shows at most about five choices. The rest goes under **Advanced**, clo
 ## 2. Buttons and screens
 
 ### What is wrong
+
+The table shows the apps before [the fixes](#what-was-fixed).
 
 The person who said every button looks the same was right. On the PC almost every action uses one grey outline, `QuietButton`, in over 200 places. There is no shared main button, so its style was copied by hand in at least nine variants. On the phone the shared button is either blue or outlined. **It has no red version at all.**
 
@@ -178,13 +251,13 @@ Avchetan makes one promise: **say it once, and it is remembered, organized and b
 | **Plan → do** | Strong and new. Its parts are spread over four features | One *To do* list |
 | **Look back → learn** | Rich, but spread over the brief, week card, trends, screen time and Ask | One Insights page, and findings that lead to an action |
 
-**Organizing accuracy is the feature with the most impact.** Trends, promises, the brief, patterns and Ask all repeat its mistakes. It is scheduled last, after the hub-only PC.
+**Organizing accuracy is the feature with the most impact.** Trends, promises, the brief, patterns and Ask all repeat its mistakes. It is scheduled last, after the hub-only PC. The live run showed that part of it is [the app's own checks](#two-checks-that-spoil-correct-answers), which are quick to fix, and that the full test should be run again after that.
 
 ### Suggested order
 
 | Release | What | Size |
 |---|---|---|
-| **v0.12.0** (in progress) | Finish the day planner. Add Undo for entries and activities, and the phone's missing Ask | S |
+| **v0.12.0** (in progress) | Fix the two [wrong checks](#two-checks-that-spoil-correct-answers), and find the entries already filed on a wrong day. Finish the day planner. Add Undo for entries and activities, and the phone's missing Ask | S–M |
 | **v0.12.1 — Safe buttons** | The four kinds of button, the table above, the words, the check | S–M |
 | **v0.13.0 — Simpler** | Five places, Today's order, the Inbox, names, six Settings tabs, shorter setup, date pickers | L |
 | **Two weeks of use** | No new features. Write down what annoys you, and read the usage count | — |
@@ -295,14 +368,13 @@ One at a time, in this order.
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | Put Undo for entries and activities, and the phone's missing Ask, into v0.12.0? | Yes, they are small, and the first can lose data |
-| 2 | Make *Safe buttons* the next release after it? | Yes |
-| 3 | Agree to five places and one phone tab bar? | Yes |
-| 4 | Agree to the new names? | Yes, and choose *Inbox* or *Needs you* |
-| 5 | Move accuracy ahead of the hub-only PC? | Yes, unless your PC is often off when the phone needs it |
-| 6 | Remove the separate Layout choice? | Yes, after the usage count |
-| 7 | Allow reading the phone's calendar? | Yes, read only and off by default |
-| 8 | Which three from §5 come first? | The quality meter, a task you keep moving, closing the day |
+| 1–3 | The wrong checks, Undo, the phone's missing Ask and safe buttons | Done ([what was fixed](#what-was-fixed)) |
+| 4 | Agree to five places and one phone tab bar? | Yes |
+| 5 | Agree to the new names? | Yes, and choose *Inbox* or *Needs you* |
+| 6 | Move accuracy ahead of the hub-only PC? | Yes, unless your PC is often off when the phone needs it |
+| 7 | Remove the separate Layout choice? | Yes, after the usage count |
+| 8 | Allow reading the phone's calendar? | Yes, read only and off by default |
+| 9 | Which three from §5 come first? | The quality meter, a task you keep moving, closing the day |
 
 ## Related
 

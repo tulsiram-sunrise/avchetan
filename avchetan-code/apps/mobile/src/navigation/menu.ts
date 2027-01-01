@@ -86,6 +86,14 @@ export const MENU: readonly MenuGroup[] = [
   {
     title: 'Insights',
     items: [
+      {
+        id: 'ask',
+        title: 'Ask',
+        hint: 'Ask about what you wrote, in your own words.',
+        words: ['question', 'answers', 'chat'],
+        settings: [],
+        href: '/ask',
+      },
       page('trends', 'Your numbers over weeks, months and a year.'),
       page('screen-time', 'Time in each app on your PC and phone, day by day.'),
     ],

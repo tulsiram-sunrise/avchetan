@@ -1,12 +1,20 @@
-import { MODEL_PRESETS } from '@avchetan/core';
+import { MODEL_PRESETS, type ModelPreset } from '@avchetan/core';
 import { toAppError } from '@avchetan/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { HelpLink } from '../help-link';
 import type { HubStatus } from '../native/hub';
 import { askDockToSync } from '../queries/sync';
-import { type HubImport, hubModels, hubOllamaModels, turnOffHub, turnOnHub } from '../services/hub';
+import {
+  type HubImport,
+  hubModels,
+  hubOllamaModels,
+  presetOf,
+  turnOffHub,
+  turnOnHub,
+} from '../services/hub';
 import { useServices } from '../services-context';
+import { MainButton } from './buttons';
 import { HubBackups } from './hub-backups';
 import { HubChecklist } from './hub-checklist';
 import { HUB_STATUS_KEY, HubDataRow, HubLocked } from './hub-encryption';
@@ -37,6 +45,16 @@ function statusText(status: HubStatus): string {
   }
 }
 
+/** The set of models the hub ran with before it was turned off; a new hub has none. */
+const lastPresetId = (status: HubStatus | undefined) =>
+  (status && presetOf(status.config)?.id) ?? '';
+
+/** What Ollama must have: for the hub that runs, or for the chosen set. */
+function ollamaModelsOf(running: HubStatus | undefined, chosen: ModelPreset | undefined) {
+  if (running) return hubOllamaModels(running.config);
+  return chosen ? hubOllamaModels(hubModels(chosen)) : [];
+}
+
 /** Runs the Home Hub inside this app (docs/user-guide/setup-home-hub.md). */
 export function HubSetting() {
   const services = useServices();
@@ -50,7 +68,8 @@ export function HubSetting() {
         ? 1_000
         : 5_000,
   });
-  const [presetId, setPresetId] = useState('');
+  const [picked, setPicked] = useState('');
+  const presetId = picked || lastPresetId(status.data);
   const [importFrom, setImportFrom] = useState<HubImport | null>(null);
   const onChanged = (next: HubStatus) => queryClient.setQueryData(HUB_STATUS_KEY, next);
 
@@ -79,12 +98,7 @@ export function HubSetting() {
   }, [phase]);
   const on = current ? current.phase !== 'off' : false;
   const chosen = MODEL_PRESETS.find((p) => p.id === presetId);
-  const ollamaModels =
-    on && current
-      ? hubOllamaModels(current.config)
-      : chosen
-        ? hubOllamaModels(hubModels(chosen))
-        : [];
+  const ollamaModels = ollamaModelsOf(on ? current : undefined, chosen);
 
   return (
     <section className="flex flex-col gap-2">
@@ -122,7 +136,7 @@ export function HubSetting() {
             <select
               className={fieldClass}
               value={presetId}
-              onChange={(event) => setPresetId(event.target.value)}
+              onChange={(event) => setPicked(event.target.value)}
             >
               {/* No default: a set for a graphics card is slow on a PC without one. */}
               <option value="" disabled>
@@ -143,9 +157,9 @@ export function HubSetting() {
             />
           )}
           <div>
-            <QuietButton disabled={!chosen || turnOn.isPending} onClick={() => turnOn.mutate()}>
+            <MainButton disabled={!chosen || turnOn.isPending} onClick={() => turnOn.mutate()}>
               {turnOn.isPending ? 'Turning on…' : 'Turn on the hub'}
-            </QuietButton>
+            </MainButton>
           </div>
         </>
       ) : null}

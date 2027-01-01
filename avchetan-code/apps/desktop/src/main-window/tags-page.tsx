@@ -1,8 +1,9 @@
 import { slugifyPath } from '@avchetan/shared';
 import { useState } from 'react';
 import { useAction, useTags } from '../queries/organize';
+import { MergeSelect } from './buttons';
 import { CollectionPage } from './collection-page';
-import { ActionError, EditableText, MergeSelect, panelClass, QuietButton } from './ui';
+import { ActionError, EditableText, panelClass, QuietButton } from './ui';
 
 type TagRow = { id: string; path: string; color: string | null; uses: number };
 
@@ -35,7 +36,12 @@ function TagLine(props: {
           </button>
           <span className="text-xs text-ink-muted">{tag.uses}</span>
         </div>
-        <MergeSelect options={others} onMerge={(intoId) => merge.mutate({ id: tag.id, intoId })} />
+        <MergeSelect
+          name={`#${tag.path}`}
+          options={others}
+          disabled={merge.isPending}
+          onMerge={(intoId) => merge.mutate({ id: tag.id, intoId })}
+        />
       </div>
       <ActionError errors={[merge.error, recolor.error]} />
     </li>

@@ -45,7 +45,7 @@ describe('the More tab’s list', () => {
   });
 
   it('opens a page that is there', () => {
-    const tabs = new Set(['/tasks', '/people']);
+    const tabs = new Set(['/tasks', '/people', '/ask']);
     const dead = items.filter(
       (item) => 'href' in item && !tabs.has(String(item.href)) && !pageFile(item),
     );

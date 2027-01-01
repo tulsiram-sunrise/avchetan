@@ -124,7 +124,7 @@ export function DatabaseLocked(props: { code: LockedCode; files: DataFiles }) {
           <>
             <button
               type="button"
-              className={quietClass}
+              className="rounded-lg bg-danger px-3 py-1.5 text-sm text-on-danger disabled:opacity-50"
               disabled={busy}
               onClick={() => void attempt(() => files.startFresh())}
             >

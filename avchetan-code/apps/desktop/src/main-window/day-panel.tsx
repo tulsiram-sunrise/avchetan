@@ -1,8 +1,9 @@
-import { dayCategories, dayCategoryText, isSunday } from '@avchetan/core';
+import { dayCategories, dayCategoryText, isSunday, notInPlan } from '@avchetan/core';
 import type { Activity, Category, RawLog, Task } from '@avchetan/db/sqlite';
 import { formatLocalDate, localDate, monthOf } from '@avchetan/shared';
 import { useMemo } from 'react';
 import { useEntryTags } from '../queries/collections';
+import { useDayPlan } from '../queries/day-plan';
 import {
   useDayActivities,
   useDayEntries,
@@ -39,6 +40,7 @@ export function DayPanel(props: {
   const entries = useDayEntries(day);
   const dayActivities = useDayActivities(day);
   const tasks = useDayTasks(day, today);
+  const plan = useDayPlan(day).data?.plan;
   const categories = useResolvedCategories();
   const ids = useMemo(() => (entries.data ?? []).map((log) => log.id), [entries.data]);
   const extracted = useExtracted(ids);
@@ -118,7 +120,15 @@ export function DayPanel(props: {
 
       {day <= today ? <ScreenTimeCard day={day} today={today} /> : null}
 
-      {tasks.data ? <DayTasks tasks={tasks.data} /> : null}
+      {tasks.data ? (
+        <DayTasks
+          tasks={{
+            due: notInPlan(tasks.data.due, plan),
+            done: notInPlan(tasks.data.done, plan),
+            overdue: notInPlan(tasks.data.overdue, plan),
+          }}
+        />
+      ) : null}
 
       {entries.data && entries.data.length > 0 ? (
         <section aria-label="Entries">

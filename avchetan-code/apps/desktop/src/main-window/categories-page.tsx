@@ -9,8 +9,9 @@ import {
   useCategoryUsage,
 } from '../queries/organize';
 import { ArchiveButton, ArchivedList } from './archived-list';
+import { MergeSelect } from './buttons';
 import { ColourField } from './colour-field';
-import { ActionError, EditableText, fieldClass, MergeSelect, panelClass, QuietButton } from './ui';
+import { ActionError, EditableText, fieldClass, panelClass, QuietButton } from './ui';
 import { useUndo } from './undo-bar';
 
 /** The dot before a category's name; it opens its colour below the line. */
@@ -87,6 +88,8 @@ function CategoryLine(props: { category: Category; others: Category[]; uses: num
         {category.origin === 'seed' ? null : (
           <>
             <MergeSelect
+              name={category.name}
+              disabled={merge.isPending}
               options={others.map((other) => ({ id: other.id, label: other.name }))}
               onMerge={(intoId) => merge.mutate({ id: category.id, intoId })}
             />
