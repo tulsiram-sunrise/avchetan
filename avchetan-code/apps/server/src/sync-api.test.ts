@@ -241,7 +241,8 @@ describe('signing in (ADR-0035)', () => {
   it('lets a first download pull hundreds of pages in a minute, not unlimited', async () => {
     for (let i = 0; i < 600; i += 1) await pull();
     expect((await send('/sync/pull', { cursor: 0 })).status).toBe(429);
-  });
+    // 600 sealed requests: 8 s on a free machine, 40 s on a busy CI runner.
+  }, 120_000);
 
   it('refuses a body over the limit', async () => {
     const reply = await send('/sync/push', { padding: 'x'.repeat(MAX_PUSH_BYTES + 1) });
