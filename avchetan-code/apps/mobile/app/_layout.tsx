@@ -187,6 +187,7 @@ function AppRoutes({ startup }: { startup: Startup }) {
               <Stack.Screen name="trends" options={{ title: 'Trends' }} />
               <Stack.Screen name="screen-time" options={{ title: 'Screen time' }} />
               <Stack.Screen name="settings/appearance" options={{ title: 'Appearance' }} />
+              <Stack.Screen name="plan-day" options={{ title: 'Plan my day' }} />
               <Stack.Screen name="routines" options={{ title: 'Routines' }} />
               <Stack.Screen name="routine/[id]" options={{ title: 'Routine' }} />
               <Stack.Screen name="settings/ai-models" options={{ title: 'AI models' }} />

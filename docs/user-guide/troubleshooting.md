@@ -180,7 +180,7 @@ If no other PC is paired with the hub, pair this PC with the server's setup secr
 **"Teaching in your own words needs a model."** No AI model is set on this PC, or your hub has none for answering. Choose one in **Settings → AI → AI models**. Or make the command or shortcut by hand in **Settings → Capture box → Taught**: that needs no AI, and neither does using it afterwards.
 
 ## plan_needs_model
-**"Reading your words needs a model."** No AI model is set on this PC, or your hub has none for answering. Choose one in **Settings → AI → AI models**. Or plan without AI: on **Plan my day**, add things one by one, tick your due tasks and set your free hours. Everything except reading a sentence works that way.
+**"Reading your words needs a model."** No AI model is set on this device, or your hub has none for answering. Choose one in **Settings → AI → AI models** (on the phone, **More → AI models**). Or plan without AI: on **Plan my day**, add things one by one, tick your due tasks and set your free hours. Everything except reading a sentence works that way.
 
 ## plan_nothing_found
 **"No thing to do and no free time in this."** The AI found nothing to plan in what you typed. Your words stay in the box. Name what you want to do, and when you are free if you like: `free 10 to 6: report 2h, gym, call the bank`. Up to 500 characters are read at once; add the rest afterwards, or one by one.

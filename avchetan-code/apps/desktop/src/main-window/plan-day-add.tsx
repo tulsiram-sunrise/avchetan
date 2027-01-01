@@ -1,24 +1,13 @@
-import { planTime, type TypedItem, type TypedNote, timeInPlan } from '@avchetan/core';
+import {
+  planNoteText,
+  readMinutes,
+  type TypedItem,
+  type TypedNote,
+  timeInPlan,
+} from '@avchetan/core';
 import type { PlanHours } from '@avchetan/db';
 import { useRef, useState } from 'react';
 import { fieldClass, fieldLabelClass } from './ui';
-
-export function noteText(note: TypedNote): string {
-  switch (note.kind) {
-    case 'linked':
-      return `“${note.title}” is one of your open tasks, so the plan uses that task.`;
-    case 'already':
-      return `“${note.title}” is already in this plan.`;
-    case 'routine':
-      return `“${note.title}” is one of your routines, at ${planTime(note.from)} that day, so it isn’t added again.`;
-  }
-}
-
-/** Minutes typed by hand; null when left empty or not a length an item can have. */
-export function lengthOf(text: string): number | null {
-  const minutes = Math.round(Number(text));
-  return text.trim() && minutes >= 1 && minutes <= 24 * 60 ? minutes : null;
-}
 
 /** One thing to do, by hand: its name, and a length and a time if you know them. */
 export function PlanDayAdd(props: {
@@ -38,7 +27,7 @@ export function PlanDayAdd(props: {
     if (!title.trim()) return;
     const result = props.onAdd({
       title,
-      lengthMin: lengthOf(length),
+      lengthMin: readMinutes(length),
       aiGuess: null,
       startMin: time ? timeInPlan(time, props.freeHours) : null,
       part: null,
@@ -120,7 +109,7 @@ export function PlanDayAdd(props: {
       </div>
       <p role="status" className="text-ink-muted">
         {note
-          ? noteText(note)
+          ? planNoteText(note)
           : 'Leave the minutes empty and Avchetan uses what it usually takes you, or 30 minutes.'}
       </p>
     </form>

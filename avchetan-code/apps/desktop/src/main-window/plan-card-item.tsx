@@ -1,10 +1,9 @@
-import { durationText, tookMinutes } from '@avchetan/core';
+import { durationText, readMinutes, tookMinutes } from '@avchetan/core';
 import { type PlannedItem, planItemDone, planItemTitle } from '@avchetan/db/sqlite';
 import { useState } from 'react';
 import { useAction } from '../queries/organize';
 import { useServices } from '../services-context';
 import { CommitField } from './commit-field';
-import { lengthOf } from './plan-day-add';
 import { ActionError, QuietButton } from './ui';
 
 /** One item of a saved plan: done in one tap, and how long it took under it. */
@@ -58,7 +57,7 @@ function Took({ planned, day }: { planned: PlannedItem; day: string }) {
             className="w-20"
             value={String(minutes)}
             onCommit={(next) => {
-              const length = lengthOf(next);
+              const length = readMinutes(next);
               if (length === null) return false;
               save(length);
               return true;

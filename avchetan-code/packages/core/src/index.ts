@@ -176,6 +176,7 @@ export {
   type ParsedCommand,
   parseCommand,
 } from './commands/parse';
+export { planDayCommand } from './commands/plan-day';
 export { type CommandSuggestion, rankCommands, rankSuggestions } from './commands/rank';
 export {
   BUILT_IN_ALIASES,
@@ -416,6 +417,7 @@ export * from './planner/draft-view';
 export { interpretPlan } from './planner/interpret';
 export * from './planner/lengths';
 export { planMinute, planTime } from './planner/minutes';
+export * from './planner/page';
 export * from './planner/place';
 export { replanDraft } from './planner/replan';
 export * from './planner/request';
@@ -429,6 +431,7 @@ export {
 } from './planner/schedule';
 export { type ScheduleRow, scheduleToSave, viewSchedule } from './planner/schedule-view';
 export * from './planner/settings';
+export * from './planner/texts';
 export { planSpan, planTimetable, type TimetableRow } from './planner/timetable';
 export { tookMinutes } from './planner/took';
 export type { ModelContext, ProviderAdapter } from './providers/adapter';

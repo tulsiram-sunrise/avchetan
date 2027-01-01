@@ -1,6 +1,7 @@
 import { PAGES, type PageId, type Place, rankPlaces } from '@avchetan/core';
 import { type Href, router } from 'expo-router';
 import { MENU, PAGE_HREFS } from '../navigation/menu';
+import { usePlanWords } from '../stores/plan-page';
 import { useSearchState } from '../stores/search';
 
 /**
@@ -42,6 +43,16 @@ export async function openPlace(id: string, text: string): Promise<void> {
     SETTINGS_SCREENS.find((screen) => screen.id === id)?.href ?? PAGE_HREFS[id as PageId];
   if (!href) return;
   if (id === 'search') useSearchState.getState().setText(text);
+  leaveFor(href);
+}
+
+/** `/plan`: *Plan my day*, which has the AI read the words. */
+export async function openPlanDay(words: string): Promise<void> {
+  usePlanWords.setState({ words });
+  leaveFor('/plan-day');
+}
+
+function leaveFor(href: Href) {
   openedPage = true;
   if (router.canGoBack()) router.back();
   router.navigate(href);

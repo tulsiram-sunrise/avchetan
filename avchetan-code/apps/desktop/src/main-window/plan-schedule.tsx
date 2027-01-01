@@ -1,10 +1,11 @@
 import {
-  describeRoutine,
   editLine,
   type PlanRequest,
   type ScheduleDraft,
   type ScheduleRow,
   type ScheduleSource,
+  scheduleChangeText,
+  scheduleLineText,
   scheduleToSave,
   startSchedule,
   tickLine,
@@ -108,22 +109,14 @@ function ScheduleForm(props: {
   );
 }
 
-/** What the line does to the routines you have, in words. */
-function changeText({ line: { routine }, state }: ScheduleRow): string | null {
-  if (!routine) return null;
-  if (state === 'same') return 'You have this already, so nothing changes.';
-  const paused = routine.pausedAt === null ? '' : ', paused; saving starts it again';
-  return `Changes your routine ${routine.title}. Now: ${describeRoutine(routine)}${paused}`;
-}
-
 function ScheduleLineRow(props: {
   row: ScheduleRow;
   onTick: (ticked: boolean) => void;
   onEdit: () => void;
 }) {
   const { line, fields, state, noRoom, overlaps } = props.row;
-  const changes = changeText(props.row);
-  const when = describeRoutine({ id: line.routine?.id ?? '', ...fields });
+  const changes = scheduleChangeText(props.row);
+  const when = scheduleLineText(props.row);
   return (
     <div className="flex items-start gap-3 px-4 py-2.5 text-sm">
       <label className="flex min-w-0 flex-1 items-start gap-2">

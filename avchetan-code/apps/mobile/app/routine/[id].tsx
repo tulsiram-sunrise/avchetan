@@ -1,8 +1,6 @@
-import { draftFromRule, newRuleDraft, type RuleDraft, ruleFromDraft } from '@avchetan/core';
-import { type Routine, routineHoldsTasks, routineRule } from '@avchetan/db/sqlite';
-import { createLogger, describeRepeatRule, isValidLocalTime } from '@avchetan/shared';
+import { type Routine, routineRule } from '@avchetan/db/sqlite';
+import { createLogger } from '@avchetan/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useToday } from '../../src/queries/days';
 import {
@@ -14,34 +12,12 @@ import {
   useUpdateRoutine,
 } from '../../src/queries/routines';
 import { useServices } from '../../src/services-context';
-import { Button, Chip, Failure, Field } from '../../src/ui/parts';
-import { RoutineTimes, type RoutineTimesState } from '../../src/ui/routine-times';
-import { RuleEditor } from '../../src/ui/rule-editor';
+import { Button, Failure } from '../../src/ui/parts';
+import { RoutineFieldsForm, routineFieldsOf } from '../../src/ui/routine-fields';
 import { Text } from '../../src/ui/text';
 import { useUndo } from '../../src/ui/undo-bar';
 
 const log = createLogger('routines');
-
-type Kind = 'assumed' | 'confirm';
-
-type FormState = {
-  title: string;
-  kind: Kind;
-  rule: RuleDraft;
-} & RoutineTimesState;
-
-function formFor(routine: Routine | null, today: string): FormState {
-  const rule = routine ? routineRule(routine) : null;
-  return {
-    title: routine?.title ?? '',
-    kind: routine?.kind === 'assumed' ? 'assumed' : 'confirm',
-    rule: rule ? draftFromRule(rule) : newRuleDraft(today),
-    timed: Boolean(routine?.windowStart),
-    windowStart: routine?.windowStart ?? '08:00',
-    windowEnd: routine?.windowEnd ?? '09:00',
-    holdsTasks: routine ? routineHoldsTasks(routine) : false,
-  };
-}
 
 /** Add (`/routine/new`) or edit a routine, with pause and delete. */
 export default function RoutineScreen() {
@@ -74,36 +50,8 @@ function RoutineForm(props: { routine: Routine | null }) {
   const update = useUpdateRoutine();
   const pause = usePauseRoutine();
   const resume = useResumeRoutine();
-  const [form, setForm] = useState(() => formFor(routine, today));
-  const set = (change: Partial<FormState>) => setForm((f) => ({ ...f, ...change }));
   const readable = routine === null || routineRule(routine) !== null;
-  const rule = ruleFromDraft(form.rule);
-  const badTime =
-    form.timed && (!isValidLocalTime(form.windowStart) || !isValidLocalTime(form.windowEnd));
-  const problem = !form.title.trim()
-    ? 'Give it a name.'
-    : !rule.ok
-      ? rule.problem
-      : badTime
-        ? 'Set both times as HH:MM, such as 22:30.'
-        : null;
-  const saving = create.isPending || update.isPending;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/routines'));
-
-  const save = () => {
-    if (problem || !rule.ok) return;
-    const fields = {
-      title: form.title,
-      kind: form.kind,
-      repeatRule: rule.rule,
-      windowStart: form.timed ? form.windowStart : null,
-      windowEnd: form.timed ? form.windowEnd : null,
-      holdsTasks: form.holdsTasks,
-      today,
-    };
-    if (routine) update.mutate({ id: routine.id, ...fields }, { onSuccess: back });
-    else create.mutate(fields, { onSuccess: back });
-  };
 
   const remove = () => {
     if (!routine) return;
@@ -123,50 +71,14 @@ function RoutineForm(props: { routine: Routine | null }) {
       <Stack.Screen options={{ title: routine ? 'Edit routine' : 'New routine' }} />
       <View className="gap-4 p-4">
         {readable ? (
-          <>
-            <Field
-              label="Name"
-              autoCapitalize="sentences"
-              placeholder="Water plants"
-              value={form.title}
-              onChangeText={(title) => set({ title })}
-            />
-            <View className="gap-1.5">
-              <Text className="text-sm text-ink">Kind</Text>
-              <View className="flex-row flex-wrap gap-2">
-                <Chip
-                  label="Tick it off"
-                  menu={false}
-                  active={form.kind === 'confirm'}
-                  onPress={() => set({ kind: 'confirm' })}
-                />
-                <Chip
-                  label="Assumed"
-                  menu={false}
-                  active={form.kind === 'assumed'}
-                  onPress={() => set({ kind: 'assumed' })}
-                />
-              </View>
-              <Text className="text-xs text-inkMuted">
-                {form.kind === 'confirm'
-                  ? 'A chore you do and tick off, such as watering the plants.'
-                  : 'It happens unless an entry says otherwise, such as sleep or work hours.'}
-              </Text>
-            </View>
-            <RuleEditor draft={form.rule} onChange={(draft) => set({ rule: draft })} />
-            <RoutineTimes value={form} onChange={set} />
-            <Text accessibilityLiveRegion="polite" className="text-sm text-inkMuted">
-              {problem ?? (rule.ok ? describeRepeatRule(rule.rule) : '')}
-            </Text>
-            <View className="flex-row">
-              <Button
-                primary
-                label={saving ? 'Saving…' : 'Save'}
-                disabled={problem !== null || saving}
-                onPress={save}
-              />
-            </View>
-          </>
+          <RoutineFieldsForm
+            initial={routine ? routineFieldsOf(routine) : {}}
+            saving={create.isPending || update.isPending}
+            onSave={(fields) => {
+              if (routine) update.mutate({ id: routine.id, ...fields, today }, { onSuccess: back });
+              else create.mutate({ ...fields, today }, { onSuccess: back });
+            }}
+          />
         ) : (
           <Text className="text-sm text-inkMuted">
             A newer version of Avchetan set how this one repeats. Update Avchetan on this phone to

@@ -19,6 +19,7 @@ beforeEach(async () => {
     makeBrief: vi.fn(async () => 'made' as const),
     syncNow: vi.fn(async () => 'synced' as const),
     openDays: vi.fn(async () => {}),
+    openPlan: vi.fn(async () => {}),
     openSearch: vi.fn(async () => {}),
     changed: vi.fn(),
     undo: createUndoStack(),
@@ -55,6 +56,7 @@ describe('the phone’s commands', () => {
       'people',
       'search',
       'trends',
+      'plan',
     ]);
     expect(names('dn')).toEqual(['done']);
     expect(names('ulk')).toEqual([]);
@@ -63,7 +65,7 @@ describe('the phone’s commands', () => {
   it('says what it can do for a bare /', async () => {
     expect(await plan('/')).toEqual({
       kind: 'hint',
-      text: 'On the phone: /done and words from a task, /undo, or /open and a page',
+      text: 'On the phone: /done and words from a task, /undo, /plan and what you have to do, or /open and a page',
     });
   });
 
@@ -107,14 +109,22 @@ describe('the phone’s commands', () => {
   it.each([
     [
       '/sync',
-      '/sync is on the PC only for now. On the phone: /done and words from a task, /undo, or /open and a page',
+      '/sync is on the PC only for now. On the phone: /done and words from a task, /undo, /plan and what you have to do, or /open and a page',
     ],
     [
       '/fly away',
-      'Not a command. On the phone: /done and words from a task, /undo, or /open and a page',
+      'Not a command. On the phone: /done and words from a task, /undo, /plan and what you have to do, or /open and a page',
     ],
   ])('keeps to its own commands: %s', async (text, message) => {
     expect(await plan(text)).toMatchObject({ kind: 'error', message });
+  });
+
+  it('opens Plan my day with the words, and saves nothing itself', async () => {
+    const before = await listOutbox(store.db);
+    await run('/plan tomorrow: report 2h, gym');
+    expect(deps.openPlan).toHaveBeenCalledWith('tomorrow: report 2h, gym');
+    expect(await listOutbox(store.db)).toEqual(before);
+    expect(await plan(`/plan ${'x'.repeat(501)}`)).toMatchObject({ kind: 'error' });
   });
 
   it('asks you to tap a command that fits a part of a word', async () => {

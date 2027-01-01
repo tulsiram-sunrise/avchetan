@@ -150,7 +150,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 | 5 | The PC during the day: done, *took about*, Replan from now, edit, remove, Undo ✅ 2027-01-01 |
 | 6 | The AI: the prompt, `/plan`, `POST /v2/plan`, the live test with a free model ✅ 2027-01-01 (7 of 8 texts with granite4.2:8b in Ollama; the miss calls a lunch with someone a task) |
 | 7 | A regular schedule, on the PC ✅ 2027-01-01 (all 10 live texts read with granite4.2:8b, two of them after a fix in the code's check) |
-| 8 | The phone: all of steps 4 to 7 |
+| 8 | The phone: all of steps 4 to 7 ✅ 2027-01-01 (tried on the emulator with granite4.2:8b; a real phone is part of step 11) |
 | 9 | Notifications on both apps, the brief's line |
 | 10 | The guide (a new page), privacy, troubleshooting; a review |
 | 11 | Test build, release v0.12.0 |
