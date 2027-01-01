@@ -7,6 +7,7 @@ import { normalizeTagPath } from '../normalize/tags';
 import { APPEARANCE_ACTIONS } from './appearance-actions';
 import { conflictArgs, idArgs, mergeArgs, nameArgs } from './args';
 import { action, type WriteAction, type WriteContext } from './define';
+import { PLAN_ACTIONS } from './plan-actions';
 import { PROJECT_WORD_ACTIONS } from './project-words';
 import { RECIPE_ACTIONS } from './recipe-actions';
 import { ROUTINE_ACTIONS } from './routine-actions';
@@ -201,6 +202,7 @@ export const WRITE_ACTIONS = {
   ...SCREEN_ACTIONS,
   ...APPEARANCE_ACTIONS,
   ...RECIPE_ACTIONS,
+  ...PLAN_ACTIONS,
 
   'contextRule.delete': action(idArgs, ({ store }, { id }) =>
     store.write((tx) => store.repos.contextRules.remove(tx, id)),

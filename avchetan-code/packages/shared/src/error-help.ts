@@ -31,6 +31,9 @@ export const ERROR_HELP = {
   invalid_starter: at('other_errors', 'The app needs a restart'),
   // Totals the app's own screen-time code made wrong: a bug, never something typed.
   invalid_screen_time: at('other_errors', BUG),
+  invalid_plan: own(
+    'Something in the plan isn’t valid. Check its times and lengths, then save again',
+  ),
   invalid_recipe: own('Something in it isn’t valid. Check each step or value, then save again'),
   invalid_recipe_name: own(
     'Use one word of 2 to 24 letters, digits or dashes, with at least one letter',

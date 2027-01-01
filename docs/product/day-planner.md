@@ -1,6 +1,6 @@
 # Day planner
 
-> **Status: planned in detail** on 2027-01-01 ([R52](../open-questions.md#resolved)) for [v0.12.0](../roadmap.md#v0120--the-day-planner); nothing is built yet. The idea and its main choices are from 2026-12-31 ([R48](../open-questions.md#resolved)). Storage and the split between AI and code: [ADR-0046](../decisions/0046-day-plans-synced-tables.md).
+> **Status: planned in detail** on 2027-01-01 ([R52](../open-questions.md#resolved)) for [v0.12.0](../roadmap.md#v0120--the-day-planner); being built, see [the steps](#plan). The idea and its main choices are from 2026-12-31 ([R48](../open-questions.md#resolved)). Storage and the split between AI and code: [ADR-0046](../decisions/0046-day-plans-synced-tables.md).
 
 Say what you have to do and when you are free, and Avchetan makes a timetable from it.
 
@@ -140,7 +140,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 
 | Step | What |
 |---|---|
-| 1 | Storage: the `day_plans` and `plan_items` tables and the routine switch's column in both dialects, repositories, shared write actions, sync tests (also with a device on v0.11.1) |
+| 1 | Storage: the `day_plans` and `plan_items` tables and the routine switch's column in both dialects, repositories, shared write actions, sync tests (also with an edit from an app that lacks the new column) ✅ 2027-01-01 |
 | 2 | Placing and lengths in `packages/core`, with no screen: free hours, blocks, order, breaks, guesses, replanning |
 | 3 | *Tasks can go here* on the Routines page of both apps, and the break setting |
 | 4 | The PC: *Plan my day* by hand, the preview, the plan on Today and in the Days view |

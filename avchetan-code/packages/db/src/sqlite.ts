@@ -109,6 +109,20 @@ export {
 } from './client/repos/categories';
 export type { ContextRule, ContextRuleFields } from './client/repos/context-rules';
 export {
+  type DayPlan,
+  dayPlanId,
+  type PlanBefore,
+  type PlanChange,
+  type PlanItem,
+  type PlanItemFields,
+  type PlannedItem,
+  type PlanOnDay,
+  planBeforeSchema,
+  planItemDone,
+  planItemFieldsSchema,
+  planItemTitle,
+} from './client/repos/day-plans';
+export {
   type Entity,
   type EntityMention,
   isUnnamedPerson,
@@ -141,14 +155,17 @@ export {
   recipeId,
 } from './client/repos/recipes';
 export {
+  type RoutineFields,
+  routineHoldsTasks,
+  starterRoutineId,
+} from './client/repos/routine-fields';
+export {
   madeDayVersion,
   type Routine,
   type RoutineDay,
-  type RoutineFields,
   type RoutineOnDay,
   routineDayId,
   routineRule,
-  starterRoutineId,
 } from './client/repos/routines';
 export {
   type ScreenGoal,

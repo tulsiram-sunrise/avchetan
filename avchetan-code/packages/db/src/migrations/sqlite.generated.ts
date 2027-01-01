@@ -169,5 +169,14 @@ export const sqliteMigrations: readonly Migration[] = [
     "statements": [
       "CREATE TABLE `recipes` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`updated_by_device` text NOT NULL,\n\t`deleted_at` text,\n\t`kind` text NOT NULL,\n\t`name` text NOT NULL,\n\t`body` text NOT NULL,\n\t`enabled` integer DEFAULT true NOT NULL\n);"
     ]
+  },
+  {
+    "tag": "0018_day_plans",
+    "statements": [
+      "CREATE TABLE `day_plans` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`updated_by_device` text NOT NULL,\n\t`deleted_at` text,\n\t`plan_date` text NOT NULL,\n\t`free_hours` text NOT NULL,\n\t`notify` integer DEFAULT false NOT NULL\n);",
+      "CREATE TABLE `plan_items` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`updated_by_device` text NOT NULL,\n\t`deleted_at` text,\n\t`plan_id` text NOT NULL,\n\t`task_id` text,\n\t`title` text,\n\t`kind` text NOT NULL,\n\t`start_min` integer NOT NULL,\n\t`length_min` integer NOT NULL,\n\t`fixed` integer NOT NULL,\n\t`length_source` text NOT NULL,\n\t`done_at` text,\n\t`actual_min` integer\n);",
+      "CREATE INDEX `plan_items_plan_id_idx` ON `plan_items` (`plan_id`);",
+      "ALTER TABLE `routines` ADD `holds_tasks` integer;"
+    ]
   }
 ];

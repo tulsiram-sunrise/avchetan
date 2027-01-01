@@ -25,6 +25,11 @@ export type ColumnSpec = {
   enum?: readonly string[];
   /** For a column added later: what an older client that doesn't send it means. */
   default?: boolean;
+  /**
+   * For a nullable column added later to a table people edit: a row without it, from an older app,
+   * leaves the stored value as it is instead of clearing it.
+   */
+  keepWhenMissing?: boolean;
 };
 
 /** synced = both dialects; local = SQLite clients only; server = Postgres only. */
@@ -184,6 +189,8 @@ export const TABLES = {
     tag_id: opt('uuid'),
     /** Paused: no new days are made until it is resumed. */
     paused_at: opt('instant'),
+    /** *Tasks can go here* (ADR-0046). Null is the default, read with `routineHoldsTasks`. */
+    holds_tasks: { ...opt('bool'), keepWhenMissing: true },
   }),
   /** One day of a routine. ID = derivedId('routine_day', routine_id, scheduled_date). */
   routine_days: synced({
@@ -310,6 +317,32 @@ export const TABLES = {
     /** A command's steps or a shortcut's values, read with `readRecipe`; at most 4,096 characters. */
     body: req('json'),
     enabled: flag(true),
+  }),
+  /** The plan for one date (ADR-0046). ID = derivedId('day_plan', plan_date). */
+  day_plans: synced({
+    plan_date: req('local_date'),
+    /** `[{from, to}]` in minutes from that day's midnight, read with `readFreeHours`. */
+    free_hours: req('json'),
+    /** *Notify me at each start*. */
+    notify: flag(false),
+  }),
+  plan_items: synced({
+    plan_id: req('uuid'),
+    /** Its task, whose title and done state are never copied here. */
+    task_id: opt('uuid'),
+    /** Only without a task. */
+    title: opt('text'),
+    kind: req('text', E.PLAN_ITEM_KINDS),
+    /** Minutes from the plan day's midnight, by the clock on the wall; may pass 24 hours. */
+    start_min: req('int'),
+    length_min: req('int'),
+    /** The person set the time. */
+    fixed: req('bool'),
+    length_source: req('text', E.PLAN_LENGTH_SOURCES),
+    /** Only without a task. */
+    done_at: opt('instant'),
+    /** How long it took, only when the person corrected it. */
+    actual_min: opt('int'),
   }),
 
   sync_outbox: {

@@ -34,4 +34,6 @@ export const routineFields = z.object({
   repeatRule: repeatRuleSchema,
   windowStart: z.string().nullable(),
   windowEnd: z.string().nullable(),
+  /** *Tasks can go here* (docs/product/day-planner.md); left out, it stays as it is. */
+  holdsTasks: z.boolean().nullable().optional(),
 });

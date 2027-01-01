@@ -37,6 +37,7 @@ import { activitiesRepo } from './repos/activities';
 import { appIconsRepo } from './repos/app-icons';
 import { categoriesRepo } from './repos/categories';
 import { contextRulesRepo } from './repos/context-rules';
+import { dayPlansRepo } from './repos/day-plans';
 import { entitiesRepo } from './repos/entities';
 import { extractionRepo } from './repos/extraction';
 import { preferencesRepo } from './repos/preferences';
@@ -127,6 +128,7 @@ export async function openClientStore(options: OpenClientStoreOptions) {
     appIcons: appIconsRepo(deps),
     screenGoals: screenGoalsRepo(deps),
     recipes: recipesRepo(deps),
+    dayPlans: dayPlansRepo(deps),
     conflicts: conflictsRepo(deps, rawLogs),
   };
   const repos = { ...baseRepos, extraction: extractionRepo(deps, baseRepos) };

@@ -176,6 +176,13 @@
       "when": 1798703045370,
       "tag": "0024_recipes",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798807171466,
+      "tag": "0025_day_plans",
+      "breakpoints": true
     }
   ]
 }

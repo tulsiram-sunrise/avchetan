@@ -36,6 +36,7 @@ projects 1───* activities *───1 raw_logs 1───* tasks *──�
                     └──── entity_mentions (polymorphic) ──* entities
 context_rules ──(maps app/title patterns)──> projects / tags
 routines 1───* routine_days *───0..1 raw_logs (the entry that ticked it)
+day_plans 1───* plan_items *───0..1 tasks
 ```
 
 ## Synced tables
@@ -196,6 +197,7 @@ A regular schedule or chore ([tasks, routines and reminders §3](../product/task
 | `window_start` / `window_end` | text, nullable | Local `HH:MM`, both or neither; the end may be past midnight (22:30–06:00) |
 | `category_id` / `tag_id` | UUID, nullable | |
 | `paused_at` | UTC ISO, nullable | Paused: no new days are made |
+| `holds_tasks` | bool, nullable | *Tasks can go here* for the day planner (v0.12.0, [ADR-0046](../decisions/0046-day-plans-synced-tables.md)). Null is the default: on for the *Work hours* starter, off for the rest. A push without it, from an older app, keeps the stored value |
 
 A starter routine's ID = `derivedId('routine', 'starter', key)`; others use `newId()`.
 
@@ -287,6 +289,33 @@ Commands and capture shortcuts the user taught ([ADR-0044](../decisions/0044-tau
 | `enabled` | bool | On when made |
 
 ID = `derivedId('recipe', kind, name)`, so the same name taught on two devices is one row and the last change wins. Sync checks only that the body is a small object; `readRecipe` checks what it holds before it runs and gives nothing for a kind, step or field this version doesn't know.
+
+### `day_plans` (v0.12.0)
+The plan for one date ([day planner](../product/day-planner.md), [ADR-0046](../decisions/0046-day-plans-synced-tables.md)).
+
+| Column | Type | Notes |
+|---|---|---|
+| `plan_date` | local date | The day the plan starts |
+| `free_hours` | JSON | `[{from, to}]` in minutes from that day's midnight, read with `readFreeHours` |
+| `notify` | bool | *Notify me at each start*; off when made |
+
+ID = `derivedId('day_plan', plan_date)`, so a day planned on two devices is one plan.
+
+### `plan_items` (v0.12.0)
+
+| Column | Type | Notes |
+|---|---|---|
+| `plan_id` | UUID | |
+| `task_id` | UUID, nullable | Its task. The title and done state are read from the task, never copied |
+| `title` | text, nullable | Only without a task |
+| `kind` | enum | `work`, `break` |
+| `start_min` / `length_min` | int | Minutes from the plan day's midnight, by the clock on the wall; the item ends by 2160 (12:00 the next day) |
+| `fixed` | bool | The user set the time |
+| `length_source` | enum | `given`, `usual`, `ai`, `default`; all but `given` are guesses |
+| `done_at` | UTC ISO, nullable | Only without a task |
+| `actual_min` | int, nullable | How long it took, only when the user corrected it |
+
+IDs use `newId()`. An item whose task is cancelled or deleted isn't shown.
 
 ## Client-local tables
 

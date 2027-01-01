@@ -57,6 +57,27 @@ describe('applyPush', () => {
     expect(changes[0]?.row).toMatchObject({ status: 'processed', updatedByDevice: 'a-device' });
   });
 
+  it('keeps a routine’s switch when an older app edits the routine (ADR-0046)', async () => {
+    const { store } = await openTestStore({ start: NOW, newId: () => crypto.randomUUID() });
+    const row = await store.write((tx) =>
+      store.repos.routines.create(tx, {
+        title: 'Lunch',
+        kind: 'assumed',
+        repeatRule: { freq: 'daily', start: '2026-10-26' },
+        holdsTasks: true,
+      }),
+    );
+    await applyPush(database.db, [{ table: 'routines', row }], NOW, 'new-app');
+    // An app from before v0.12.0 sends the row without the column.
+    const { holdsTasks: _, ...older } = row;
+    const updatedAt = '2026-10-26T10:00:20.000Z';
+    const edited = { ...older, title: 'Late lunch', updatedAt };
+    await applyPush(database.db, [{ table: 'routines', row: edited }], NOW, 'old-app');
+
+    const { changes } = await readPull(database.db, 0, 10);
+    expect(changes[0]?.row).toMatchObject({ title: 'Late lunch', holdsTasks: true });
+  });
+
   describe('a table at a time (security spec §6)', () => {
     async function tasks(count: number) {
       const { store } = await openTestStore({ start: NOW, newId: () => crypto.randomUUID() });
