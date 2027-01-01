@@ -55,6 +55,15 @@ To install a new version:
 
 Update every device that syncs together to the same version. Your version is shown in **Settings → General → About** on Windows and at the bottom of **More** and in **More → About** on Android (from v0.9.0, the last tab: **More**, **All** or **Library**).
 
+### Updating to v0.12.0
+
+Nothing needs pairing again. New: [Plan my day](day-planner.md) makes a timetable from what you have to do and when you are free. Also new: **Undo** for a deleted entry or activity, red buttons for what deletes, and **Ask** under **More** in every phone layout. Update in this order:
+
+1. **The hub first**, if it runs in Docker or on your cloud server (pull the new image or deploy again). A hub on the PC's desktop app updates with it. An older hub doesn't know day plans: a device keeps them, shows *… changes wait for your hub. Update your hub.*, and sends them as soon as the hub is updated. Reading your words with **My hub** also needs the new hub ([hub_outdated](troubleshooting.md#hub_outdated)); planning by hand doesn't.
+2. **Then each device.** A device still on v0.11.1 keeps syncing, but doesn't show plans until you update it.
+
+**Some entries are organized again, once.** Earlier versions could file something you did on a past weekday when the same entry named a deadline, as in *Met Priya, slides by Monday*. Each device looks for those entries at its first start and organizes them again in the background. What you changed by hand stays as it is.
+
 ### Updating to v0.11.1
 
 Nothing needs pairing again. New: the hub [encrypts its data on the disk](backup-and-restore.md#your-hubs-data-is-encrypted), and on Android a box at the top of **More** [finds any page or setting](capture-on-android.md). Also, a device you removed now stays removed when you restore a hub backup.
