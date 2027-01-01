@@ -3,7 +3,6 @@ import { formatDueDate } from '@avchetan/shared';
 import { describe, expect, it } from 'vitest';
 import {
   describeReminder,
-  dueReminders,
   loadRingSetting,
   planReminders,
   reminderDraft,
@@ -43,21 +42,6 @@ describe('task reminders (§7)', () => {
     const rows = [row('a', '2026-11-20T16:00:00.000Z'), row('p', '2026-11-20T16:05:00.000Z', true)];
     const titles = planReminders(rows, true).map((notice) => notice.title);
     expect(titles).toEqual(['Reminder: a task', 'Reminder: a task']);
-  });
-
-  it('shows on the PC only what is due and at most an hour late', () => {
-    const now = '2026-11-20T16:00:00.000Z';
-    const due = dueReminders(
-      [
-        row('late', '2026-11-20T14:30:00.000Z'),
-        row('recent', '2026-11-20T15:10:00.000Z'),
-        row('now', now),
-        row('later', '2026-11-20T16:01:00.000Z'),
-      ],
-      now,
-      false,
-    );
-    expect(due.map((notice) => notice.taskId)).toEqual(['recent', 'now']);
   });
 
   it('turns a local date and time into the instant, across a clock change', () => {

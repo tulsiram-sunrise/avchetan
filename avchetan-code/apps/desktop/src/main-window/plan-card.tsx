@@ -3,6 +3,7 @@ import { type PlannedItem, planItemDone } from '@avchetan/db/sqlite';
 import { useDayPlan, usePlanMinute } from '../queries/day-plan';
 import { useAction } from '../queries/organize';
 import { PlanCardItem } from './plan-card-item';
+import { PlanNotify } from './plan-notify';
 import { ActionError, panelClass, QuietButton } from './ui';
 import { useOfferPlanUndo } from './use-undoable-plan';
 
@@ -55,6 +56,7 @@ export function PlanCard(props: {
           />
         ))}
       </ul>
+      <PlanNotify plan={plan} day={day} today={today} />
     </section>
   );
 }

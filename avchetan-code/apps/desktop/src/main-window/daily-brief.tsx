@@ -16,6 +16,7 @@ import { useAction } from '../queries/organize';
 import { useWaitingDue } from '../queries/people';
 import { useServices } from '../services-context';
 import { OnScreen, PART_HEADING } from './brief-on-screen';
+import { PlanLine } from './plan-notify';
 import { ActionError, QuietButton } from './ui';
 
 /**
@@ -135,6 +136,7 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
           <p className="text-sm">{reading}</p>
         </>
       ) : null}
+      <PlanLine day={props.day} />
       {/* Counted by the app, not written and not the model's reading (v0.8.0 Day 8). */}
       <OnScreen day={props.day} text={'lines' in text ? null : text.onScreen} />
       <div className="flex flex-wrap items-center gap-2 text-sm">

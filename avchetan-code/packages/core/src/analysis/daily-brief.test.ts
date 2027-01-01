@@ -7,6 +7,7 @@ import { buildCaptureInput } from '../capture';
 import type { LlmDeps } from '../llm/generate-structured';
 import { SYSTEM } from '../prompts/daily-brief.v5';
 import type { ModelConfig } from '../providers/config';
+import { type BriefText, briefNotes, parseBriefNotes } from './brief-notes';
 import {
   createBriefRunner,
   dueBriefDays,
@@ -14,15 +15,7 @@ import {
   saveBriefFailure,
   saveBriefSettings,
 } from './brief-schedule';
-import {
-  type BriefText,
-  briefNotes,
-  dailyBriefId,
-  entriesSinceBrief,
-  findDailyBrief,
-  makeDailyBrief,
-  parseBriefNotes,
-} from './daily-brief';
+import { dailyBriefId, entriesSinceBrief, findDailyBrief, makeDailyBrief } from './daily-brief';
 import { isFrictionTag } from './review-rules';
 
 const DAY = '2026-10-26';

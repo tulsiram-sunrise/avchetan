@@ -8,6 +8,7 @@ export * from './queries/entries';
 export * from './queries/exact-entries';
 export * from './queries/extraction-queue';
 export * from './queries/plan-lengths';
+export * from './queries/plan-notify';
 export * from './queries/tags';
 export * from './queries/task-groups';
 export { searchLogs } from './search';

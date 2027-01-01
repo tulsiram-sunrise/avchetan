@@ -25,7 +25,8 @@ export default function RemindersScreen() {
           <View className="flex-1 pr-3">
             <Text className="text-base text-ink">Ring for reminders on this device</Text>
             <Text className="text-sm text-inkMuted">
-              Task reminders and the chores evening notification. Set for this phone only.
+              Task reminders, the starts in a day plan that notifies, and the chores evening
+              notification. Set for this phone only.
             </Text>
           </View>
           <Switch

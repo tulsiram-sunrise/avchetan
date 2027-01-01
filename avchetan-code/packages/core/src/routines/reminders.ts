@@ -65,22 +65,6 @@ export function planReminders(rows: readonly ReminderRow[], hideNames: boolean):
   return rows.map((row) => reminderNotice(row, hideNames)).filter((notice) => notice !== null);
 }
 
-/**
- * The reminders a running PC shows now: due since it last looked (`since`, exclusive) and not
- * more than an hour late, so waking the PC after a weekend doesn't bring a pile of them.
- */
-export function dueReminders(
-  rows: readonly ReminderRow[],
-  now: UtcInstant,
-  hideNames: boolean,
-): ReminderNotice[] {
-  const nowMs = Date.parse(now);
-  return planReminders(rows, hideNames).filter((notice) => {
-    const at = Date.parse(notice.at);
-    return at <= nowMs && nowMs - at <= PC_LATE_LIMIT_MS;
-  });
-}
-
 /** The instant for a reminder picked as a local date and time. */
 export function reminderInstant(date: LocalDate, time: LocalTime, timeZone: TimeZone): UtcInstant {
   if (!isValidLocalDate(date) || !isValidLocalTime(time)) {

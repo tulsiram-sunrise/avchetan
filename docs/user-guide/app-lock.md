@@ -31,6 +31,7 @@ If the switch can't be turned on, the device has no lock to use:
 
 While the app lock is turned on, notifications never contain what you wrote, even just after you unlocked. They only say things like *Your daily brief is ready*, and tapping one asks you to unlock first:
 - A [reminder](reminders.md) says *Reminder: a task*, and the evening [chores reminder](capture-on-android.md#routines) only how many are left (from v0.10.1; before, both showed their names).
+- The start of an item in a [day plan](reminders.md#be-told-when-something-in-your-day-plan-starts) says *Next in your plan* and its time.
 - A [screen time goal's](screen-time.md#be-told-when-you-pass-or-reach-a-goal) names no app or project.
 
 **The Screen time widget (phone):** while the app lock is on, it hides your screen time. **More → Screen time settings** can show the total, or the total and your top apps, instead ([The Screen time widget](screen-time.md#the-screen-time-widget)).

@@ -1,24 +1,28 @@
 import {
   loadRingSetting,
-  planReminders,
+  loadRings,
+  PLAN_RING_PREFIX,
   REMINDERS_AHEAD,
-  type ReminderNotice,
+  type Ring,
+  TASK_RING_PREFIX,
 } from '@avchetan/core';
 import type { ClientStore } from '@avchetan/db/sqlite';
-import { createLogger, toAppError } from '@avchetan/shared';
+import { createLogger, isValidLocalDate, type LocalDate, toAppError } from '@avchetan/shared';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { loadAppLock } from './app-lock';
+import { appTimeZone } from './time-zone';
 
 const log = createLogger('task-reminders');
 
 /**
- * Task reminders on the phone (docs/product/tasks-routines-reminders.md §7): handed to Android's
- * alarms as local notifications, so nothing waits in the background. Without the *Alarms &
+ * Task reminders on the phone (docs/product/tasks-routines-reminders.md §7) and the starts of day
+ * plans that notify (docs/product/day-planner.md#2-during-the-day): handed to Android's alarms as
+ * local notifications, so nothing waits in the background. Without the *Alarms &
  * reminders* permission Android may deliver them a few minutes late; with it, at the minute.
  */
-const CHANNEL_ID = 'reminders';
-const ID_PREFIX = 'task-reminder-';
+const REMINDERS_CHANNEL = 'reminders';
+const PLAN_CHANNEL = 'day-plan';
 /** The phone rings unless the person turns it off (R25). */
 export const PHONE_RINGS_BY_DEFAULT = true;
 
@@ -26,10 +30,12 @@ let channelReady = false;
 
 async function ensureChannel(): Promise<void> {
   if (channelReady || Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+  const importance = Notifications.AndroidImportance.HIGH;
+  await Notifications.setNotificationChannelAsync(REMINDERS_CHANNEL, {
     name: 'Task reminders',
-    importance: Notifications.AndroidImportance.HIGH,
+    importance,
   });
+  await Notifications.setNotificationChannelAsync(PLAN_CHANNEL, { name: 'Day plan', importance });
   channelReady = true;
 }
 
@@ -60,13 +66,16 @@ export async function askForExactAlarms(store: ClientStore): Promise<boolean> {
   return granted;
 }
 
-const same = (request: Notifications.NotificationRequest, notice: ReminderNotice) =>
-  request.content.title === notice.title &&
-  (request.content.data as { at?: unknown } | null)?.at === notice.at;
+const same = ({ content }: Notifications.NotificationRequest, ring: Ring) =>
+  content.title === ring.title &&
+  content.body === ring.body &&
+  (content.data as { at?: unknown } | null)?.at === ring.at;
+
+const isOurs = (id: string) => id.startsWith(TASK_RING_PREFIX) || id.startsWith(PLAN_RING_PREFIX);
 
 /**
- * Makes Android's scheduled reminders match the tasks: the next ones ahead (up to 50), for open
- * tasks only, and none when this phone doesn't ring. Safe after every write and sync; only what
+ * Makes Android's scheduled reminders match the tasks and plans: the next ones ahead (up to 50 in
+ * all), for what is still open, and none when this phone doesn't ring. Safe after every write and sync; only what
  * changed is touched. `force` sets them all again (after the exact-alarm permission changes).
  */
 export async function scheduleTaskReminders(
@@ -82,36 +91,38 @@ export async function scheduleTaskReminders(
     ]);
     const wanted =
       ring && permission.granted
-        ? planReminders(
-            await store.repos.tasks.reminders(store.db, store.clock.now(), REMINDERS_AHEAD),
-            lock.enabled,
-          )
+        ? await loadRings(store, {
+            after: store.clock.now(),
+            timeZone: appTimeZone(),
+            hideNames: lock.enabled,
+            limit: REMINDERS_AHEAD,
+          })
         : [];
-    const byId = new Map(wanted.map((notice) => [`${ID_PREFIX}${notice.taskId}`, notice]));
+    const byId = new Map(wanted.map((ring) => [ring.key, ring]));
     const kept = new Set<string>();
     for (const request of scheduled) {
-      if (!request.identifier.startsWith(ID_PREFIX)) continue;
-      const notice = byId.get(request.identifier);
-      if (notice && !options.force && same(request, notice)) {
+      if (!isOurs(request.identifier)) continue;
+      const ring = byId.get(request.identifier);
+      if (ring && !options.force && same(request, ring)) {
         kept.add(request.identifier);
         continue;
       }
       await Notifications.cancelScheduledNotificationAsync(request.identifier);
     }
     if (byId.size > kept.size) await ensureChannel();
-    for (const [identifier, notice] of byId) {
+    for (const [identifier, ring] of byId) {
       if (kept.has(identifier)) continue;
       await Notifications.scheduleNotificationAsync({
         identifier,
         content: {
-          title: notice.title,
-          body: notice.body,
-          data: { taskId: notice.taskId, at: notice.at },
+          title: ring.title,
+          body: ring.body,
+          data: { at: ring.at, planDate: ring.planDate },
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: Date.parse(notice.at),
-          channelId: CHANNEL_ID,
+          date: Date.parse(ring.at),
+          channelId: ring.planDate ? PLAN_CHANNEL : REMINDERS_CHANNEL,
         },
       });
     }
@@ -122,5 +133,15 @@ export async function scheduleTaskReminders(
 
 /** Whether a tapped notification is a task reminder (it opens Tasks). */
 export function isTaskReminder(response: Notifications.NotificationResponse | null): boolean {
-  return response?.notification.request.identifier.startsWith(ID_PREFIX) ?? false;
+  return response?.notification.request.identifier.startsWith(TASK_RING_PREFIX) ?? false;
+}
+
+/** The day whose plan a tapped notification is about, if it is one. */
+export function planNoticeDay(
+  response: Notifications.NotificationResponse | null,
+): LocalDate | null {
+  const request = response?.notification.request;
+  if (!request?.identifier.startsWith(PLAN_RING_PREFIX)) return null;
+  const day = (request.content.data as { planDate?: unknown } | null)?.planDate;
+  return typeof day === 'string' && isValidLocalDate(day) ? day : null;
 }

@@ -5,9 +5,11 @@ Every evening, Avchetan can write a short look back at your day. It appears at t
 A brief has two parts, like an answer in Ask. Under **You wrote** is what your day's entries, tasks and chores say:
 
 - **✓ Went well**: what you got done, how much time you logged and the chores you ticked.
-- **! Needs attention**: what was missed (tasks due that day and not done, tasks only partly done, chores not ticked, and a sleep or work-hours routine you marked as not happening), then pain, tiredness or anything that blocked you. Below it, **tasks that rolled over**: open tasks that were due that day or earlier, each with **Move to tomorrow**. A task you finish or move later leaves this list. The whole part is left out when nothing needs attention.
+- **! Needs attention**: what was missed (tasks due or planned that day and not done, tasks only partly done, chores not ticked, and a sleep or work-hours routine you marked as not happening), then pain, tiredness or anything that blocked you. Below it, **tasks that rolled over**: open tasks that were due that day or earlier, each with **Move to tomorrow**. A task you finish or move later leaves this list. The whole part is left out when nothing needs attention.
 
 Under **It looks like** is the AI's own reading: one observation or suggestion for tomorrow. It's left out when nothing in the day suggests one. A brief made before v0.7.0 shows its last line there too.
+
+If the day had a [day plan](capture-on-android.md#plan-my-day), a line counts it: *Your plan: 4 of 6 done.* Avchetan counts it as it is now, so it changes when you tick something later. *Since v0.12.0.*
 
 If you use [screen time](screen-time.md), **On screen** shows the day's screen time: the total (with the PC's and the phone's part when both counted), each project, focus blocks and time after 23:00. Avchetan writes this line itself, not the AI, and it never names an app. The AI may use it for its reading, for example linking late screen time with feeling tired.
 

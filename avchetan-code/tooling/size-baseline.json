@@ -18,7 +18,6 @@
     "apps/mobile/src/ui/task-row.tsx": 409,
     "apps/server/src/device-keys.ts": 351,
     "packages/core/src/analysis/ask.ts": 410,
-    "packages/core/src/analysis/daily-brief.ts": 320,
     "packages/core/src/analysis/patterns.ts": 402,
     "packages/core/src/analysis/weekly-review.ts": 441,
     "packages/core/src/extraction/normalize.ts": 428,
@@ -27,9 +26,9 @@
     "packages/db/src/client/repos/extraction.ts": 307,
     "packages/db/src/client/repos/routines.ts": 306,
     "packages/shared/src/repeat-rule.ts": 367,
-    "packages/sync/src/api-client.ts": 314,
+    "packages/sync/src/api-client.ts": 311,
     "packages/sync/src/pairing.ts": 392,
-    "packages/sync/src/protocol/index.ts": 393,
+    "packages/sync/src/protocol/index.ts": 383,
     "packages/sync/src/setup-check.ts": 322
   },
   "exceptions": {

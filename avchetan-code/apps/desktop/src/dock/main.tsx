@@ -147,13 +147,15 @@ void bootstrap(
       today: () => localDate(services.store.clock.now(), services.timeZone.current()),
       onFolded: () => void announce(services.store, services.platform),
     });
-    // Task reminders, when this PC is set to ring (product/tasks-routines-reminders.md §7).
+    // Task reminders and plan starts, when this PC is set to ring (product/tasks-routines-reminders.md §7).
     startReminders(
       createReminderChecker({
         store: services.store,
-        notify: async (title) => {
-          await services.platform.shell.notifyReminder(title);
-        },
+        timeZone: services.timeZone.current,
+        notify: ({ title, planDate }) =>
+          planDate
+            ? services.platform.shell.notifyPlan(title, planDate)
+            : services.platform.shell.notifyReminder(title),
       }),
       services.platform.scheduler,
     );

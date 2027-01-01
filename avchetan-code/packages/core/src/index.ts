@@ -24,6 +24,15 @@ export {
   ask,
 } from './analysis/ask';
 export {
+  type BriefText,
+  briefNotes,
+  briefTextSchema,
+  ON_SCREEN_HEADING,
+  ON_SCREEN_LABEL,
+  type ParsedBrief,
+  parseBriefNotes,
+} from './analysis/brief-notes';
+export {
   BRIEF_ENABLED_SETTING,
   BRIEF_FAILURE_SETTING,
   BRIEF_TIME_SETTING,
@@ -43,9 +52,6 @@ export {
   saveBriefSettings,
 } from './analysis/brief-schedule';
 export {
-  type BriefText,
-  briefNotes,
-  briefTextSchema,
   collectBriefFacts,
   DAILY_BRIEF_KIND,
   DAILY_BRIEF_TITLE,
@@ -56,10 +62,6 @@ export {
   type MakeBriefRequest,
   type MakeBriefResult,
   makeDailyBrief,
-  ON_SCREEN_HEADING,
-  ON_SCREEN_LABEL,
-  type ParsedBrief,
-  parseBriefNotes,
 } from './analysis/daily-brief';
 export type { Candidate, WeekChange, WeekTotals } from './analysis/patterns';
 export { isFrictionTag, mayReadPrivate } from './analysis/review-rules';
@@ -419,6 +421,7 @@ export * from './planner/lengths';
 export { planMinute, planTime } from './planner/minutes';
 export * from './planner/page';
 export * from './planner/place';
+export { planBriefText } from './planner/plan-brief';
 export { replanDraft } from './planner/replan';
 export * from './planner/request';
 export {
@@ -486,14 +489,16 @@ export {
   describeReminder,
   describeRoutine,
   draftFromRule,
-  dueReminders,
+  dueRings,
   findStarter,
   instantAt,
   loadChoreEveningSettings,
   loadRingSetting,
+  loadRings,
   newRuleDraft,
   openChores,
   PC_LATE_LIMIT_MS,
+  PLAN_RING_PREFIX,
   parseChoreEveningSettings,
   planChoreEvening,
   planReminders,
@@ -501,6 +506,7 @@ export {
   type ReminderNotice,
   type ReminderRow,
   RING_SETTING,
+  type Ring,
   ROUTINE_STARTERS,
   type RoutineStarter,
   type RuleDraft,
@@ -513,6 +519,7 @@ export {
   saveChoreEveningSettings,
   saveRingSetting,
   starterFields,
+  TASK_RING_PREFIX,
 } from './routines';
 // Screen time: sessions from the PC's collector into hours and focus blocks (v0.8.0).
 export * from './screen-time';

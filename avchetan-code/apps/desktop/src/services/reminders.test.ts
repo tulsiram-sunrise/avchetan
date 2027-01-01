@@ -19,7 +19,11 @@ async function setup(ring = true) {
       return store.repos.tasks.setReminder(tx, task.id, at);
     });
   const checker = () =>
-    createReminderChecker({ store, notify: async (title) => void shown.push(title) });
+    createReminderChecker({
+      store,
+      timeZone: () => 'UTC',
+      notify: async ({ title }) => void shown.push(title),
+    });
   return { ...test, shown, remind, checker };
 }
 
@@ -45,15 +49,14 @@ describe('PC reminders (§7)', () => {
   });
 
   it('shows one missed within the hour after a start, but not one shown before', async () => {
-    const { store, shown, remind, checker } = await setup();
+    const { shown, remind, checker } = await setup();
     await remind('Missed', '2026-11-20T08:20:00.000Z');
     await remind('Too old', '2026-11-20T07:50:00.000Z');
     expect(await checker().check()).toBe(1);
     expect(shown).toEqual(['Missed']);
 
     // The app starts again: what was shown stays shown.
-    const again = createReminderChecker({ store, notify: async (title) => void shown.push(title) });
-    expect(await again.check()).toBe(0);
+    expect(await checker().check()).toBe(0);
   });
 
   it('names no task while the app lock is on', async () => {
@@ -63,6 +66,32 @@ describe('PC reminders (§7)', () => {
     advance(2 * MINUTE);
     expect(await checker().check()).toBe(1);
     expect(shown).toEqual(['Reminder: a task']);
+  });
+
+  it('shows the start of an item in a plan that notifies, while the item lasts', async () => {
+    const { store, shown, checker, advance } = await setup();
+    const day = '2026-11-20';
+    const at = (title: string, startMin: number) => ({
+      taskId: null,
+      title,
+      kind: 'break' as const,
+      startMin,
+      lengthMin: 20,
+      fixed: false,
+      lengthSource: 'given' as const,
+      part: null,
+    });
+    const items = [at('Over', 510), at('Walk', 541), at('Read', 600)];
+    await store.write(async (tx) => {
+      await store.repos.dayPlans.save(tx, { planDate: day, freeHours: [], items });
+      await store.repos.dayPlans.setNotify(tx, day, true);
+    });
+    const pc = checker();
+    expect(await pc.check()).toBe(0);
+    advance(2 * MINUTE);
+    expect(await pc.check()).toBe(1);
+    expect(await pc.check()).toBe(0);
+    expect(shown).toEqual(['Walk']);
   });
 
   it('skips a done task', async () => {

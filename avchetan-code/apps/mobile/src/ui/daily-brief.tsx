@@ -26,6 +26,7 @@ import { appTimeZone } from '../services/time-zone';
 import { OnScreen } from './brief-on-screen';
 import { Panel } from './panel';
 import { Button, Failure, HelpLink } from './parts';
+import { PlanLine } from './plan-notify';
 import { shortDay } from './task-promises';
 import { Text } from './text';
 
@@ -186,6 +187,7 @@ function BriefCard(props: { brief: Activity; day: string; today: string; making:
           <Text className="text-sm text-ink">{reading}</Text>
         </>
       ) : null}
+      <PlanLine day={props.day} />
       {/* Counted by the app, not written and not the model's reading (v0.8.0 Day 8). */}
       <OnScreen day={props.day} text={'lines' in text ? null : text.onScreen} />
       <View className="items-start gap-2">
