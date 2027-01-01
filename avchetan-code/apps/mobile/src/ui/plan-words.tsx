@@ -3,6 +3,7 @@ import { MAX_PLAN_CHARS } from '@avchetan/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, View } from 'react-native';
+import { openGuidePage } from '../help';
 import { useToday } from '../queries/days';
 import { useAppLock } from '../services/app-lock';
 import { useServices } from '../services-context';
@@ -80,7 +81,14 @@ export function PlanWords(props: { onRead: (request: PlanRequest) => void }) {
       <Text accessibilityLiveRegion="polite" className="text-xs text-inkMuted">
         {ask.isPending
           ? 'The AI is reading this. A model on your own PC can take a minute.'
-          : 'The AI sees only these words and today’s date. Or add things one by one, with no AI.'}
+          : 'The AI sees only these words and today’s date. Or add things one by one, with no AI.'}{' '}
+        <Text
+          accessibilityRole="link"
+          className="text-accent underline"
+          onPress={() => void openGuidePage('day-planner#examples-to-copy').catch(() => undefined)}
+        >
+          Examples to copy
+        </Text>
       </Text>
       <Failure error={ask.error} />
     </View>

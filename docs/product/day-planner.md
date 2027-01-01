@@ -109,7 +109,7 @@ Both apps can make, change and replan. The phone's **Plan** tab keeps its name a
 
 One request with its own prompt, `plan.v1`: **the words you typed and today's date and weekday**. Never tasks, routines, entries, past lengths or category names. The device matches those itself.
 
-It returns whether it is a day plan or a schedule, the days, the free hours, and up to 30 items with a title, and a length, time, end or part of the day only if you said one, a guessed length, and whether it is work or a break; for a schedule also the days it repeats on, if you said them, and whether it is your working hours or your night. Code checks it with Zod. It turns day names into dates itself and refuses a length, time or day that is out of range. A bad answer gets one more try, then `llm_invalid_output`, and your words stay in the box. Small models fill in details nobody typed, so code also checks the answer against your words: a time whose hour you didn't type is dropped, and so are minutes you didn't type (*sleep by 11* is 23:00), today counts as the day only when you said it, and a length you typed is yours even when the model calls it a guess or leaves it out. Free hours that come back as 10:00 to 06:00 are read as until 18:00.
+It returns whether it is a day plan or a schedule, the days, the free hours, and up to 30 items with a title, and a length, time, end or part of the day only if you said one, a guessed length, and whether it is work or a break; for a schedule also the days it repeats on, if you said them, and whether it is your working hours or your night. Code checks it with Zod. It turns day names into dates itself and refuses a length, time or day that is out of range. A bad answer gets one more try, then `llm_invalid_output`, and your words stay in the box. Small models fill in details nobody typed, so code also checks the answer against your words: a time whose hour you didn't type is dropped, and so are minutes you didn't type (*sleep by 11* is 23:00), today counts as the day only when you said it, and a length you typed is yours even when the model calls it a guess or leaves it out. Free hours that come back as 10:00 to 06:00 are read as until 18:00. *7 to 9 pm* that comes back as 07:00 to 21:00 starts at 19:00: the one *pm* is for both, unless the first number is the larger (*10 to 6 pm*).
 
 **Which model:** as for teaching: the hub's answers model through `POST /v2/plan`, else this device's own. A hub without the route gives `hub_outdated`.
 
@@ -135,7 +135,7 @@ New codes, each with a fix and a [troubleshooting](../user-guide/troubleshooting
 
 ## Privacy
 
-A plan is your words, so it is treated like an entry: synced only to your own hub or server, included in exports, never logged. Logs hold the number of items, how many were placed and the time taken. A plan item linked to a task doesn't copy the title, so a private task's title isn't written in a second place, and a notification calls it *a private task*.
+A plan is your words, so it is treated like an entry: synced only to your own hub or server, included in exports, never logged. Logs hold the number of items, how many were placed and the time taken. A plan item linked to a task doesn't copy the title, so a private task's title isn't written in a second place, and a notification says *Next in your plan*. `!private` has no effect in the plan's box, since a plan isn't an entry; the guide says so.
 
 ## Plan
 
@@ -152,7 +152,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 | 7 | A regular schedule, on the PC ✅ 2027-01-01 (all 10 live texts read with granite4.2:8b, two of them after a fix in the code's check) |
 | 8 | The phone: all of steps 4 to 7 ✅ 2027-01-01 (tried on the emulator with granite4.2:8b; a real phone is part of step 11) |
 | 9 | Notifications on both apps, the brief's line ✅ 2027-01-01 |
-| 10 | The guide (a new page), privacy, troubleshooting; a review |
+| 10 | The guide ([Plan my day](../user-guide/day-planner.md), linked from the page in both apps), privacy, troubleshooting; a review ✅ 2027-01-02 |
 | 11 | Test build, release v0.12.0 |
 
 ## Done when

@@ -7,8 +7,8 @@ import { planNoticeDay, scheduleTaskReminders } from './task-reminders';
 
 /**
  * Everything this phone rings for that depends on the data: task reminders, the starts of
- * day plans and the chore evening (docs/product/tasks-routines-reminders.md §4, §7). Called after writes, syncs, a new
- * day and settings changes; each only touches what changed.
+ * day plans and the chore evening (docs/product/tasks-routines-reminders.md §4, §7). Called after
+ * writes, syncs, a new day and settings changes; each only touches what changed.
  */
 export async function scheduleNotifications(store: ClientStore): Promise<void> {
   await Promise.all([scheduleTaskReminders(store), scheduleChoreEvening(store)]);

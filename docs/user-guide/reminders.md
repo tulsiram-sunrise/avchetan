@@ -23,7 +23,7 @@ Tapping or clicking a reminder opens **Tasks**.
 
 ## Be told when something in your day plan starts
 
-A [day plan](capture-on-android.md#plan-my-day) has its own switch, **Notify me at each start**, under the plan on **Today**. It is off until you turn it on for that day's plan. *Since v0.12.0.*
+A [day plan](day-planner.md) has its own switch, **Notify me at each start**, under the plan on **Today**. It is off until you turn it on for that day's plan. *Since v0.12.0.*
 
 - The choice syncs, and every device set to ring (below) tells you. A device that isn't says so under the switch.
 - The notification has the item's name; on the phone its time too. Tap or click it to open that day.

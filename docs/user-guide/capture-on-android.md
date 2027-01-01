@@ -142,24 +142,7 @@ Tasks found in your entries appear on the **Tasks** tab: *Overdue*, *Today*, *Co
 
 ## Plan my day
 
-Say what you have to do and when you are free, and Avchetan makes a timetable. It works as [on the PC](capture-on-windows.md#see-what-was-organized). Nothing is saved until you tap **Save**. *Since v0.12.0.*
-
-1. On **Today**, tap **Plan my day** (**Plan this day** on a day ahead). It is under **More** too, and `/plan` in the capture box opens it.
-2. Type it all at once in the box at the top, such as *free 10 to 6: report 2h, gym, call the bank*, and tap **Read it**: the AI fills in the page. Or use no AI: type one thing at a time and tap **Add**. Without minutes, Avchetan uses what similar things usually took you, or 30 minutes, and marks it `~`.
-3. Check **Free hours**. Tap **Change** to correct them or **Add hours** for more. To plan another day, tap **Change day**.
-4. Under **Due by then**, tick the tasks that go in the plan.
-5. Look over **The plan**. Tap an item to change its name, time or minutes, move it earlier or later, or remove it; **OK** places the rest again. **Save** waits until you have finished the item you opened.
-6. What has no room is under **Didn't fit**. Give it fewer minutes, or tap **Another day**; for a task you already have, that changes its due day.
-7. Tap **Save**. New things become tasks due that day, except those set to **Only in the plan**. **Undo** shows at the bottom for 10 seconds.
-
-**A routine that repeats:** ask for one in the same box, such as *a daily routine: work 9 to 6, lunch at 1, gym, sleep by 11*. You get a list of routines to check instead: untick what you don't want, tap **Edit** to change one, then **Save**. If your words were read as the wrong kind, the button above the list makes the other.
-
-**During the day**, **Today** shows the plan with what is on now marked.
-
-- Tap the box to mark an item done; its task is done too. Under it is a guess, *took about 45 min*: tap it to correct it, and later plans learn from your correction.
-- **Replan from now** puts what is left into the hours that are left, and shows you first.
-- **Notify me at each start** tells you when the next thing begins ([Reminders](reminders.md#be-told-when-something-in-your-day-plan-starts)).
-- **Change the plan** opens it again, and **Remove plan** takes it away but leaves its tasks.
+Say what you have to do and when you are free, and Avchetan makes a timetable. Tap **Plan my day** on **Today** (**Plan this day** on a day ahead), open it under **More**, or type `/plan` in the capture box. It works as on the PC: [Plan my day](day-planner.md) has the steps and examples to copy. *Since v0.12.0.*
 
 Leaving the page before **Save** loses the plan you were making. The [app lock](app-lock.md) doesn't: after unlocking, the day plan is as you left it, as long as the app was still running. Words you had typed but not sent, and changes to a list of routines, start over.
 

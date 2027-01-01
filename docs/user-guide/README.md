@@ -26,6 +26,7 @@ Avchetan is a personal logger and planner. Type (or say) anything — a workout,
 
 ## More
 
+- [Plan my day](day-planner.md): say what you have to do and when you are free, and get a timetable, with [examples to copy](day-planner.md#examples-to-copy)
 - [Reminders](reminders.md): a time on a task, which devices ring, and ringing at the exact minute
 - [Daily brief](daily-brief.md): a short look back at each day, the evening reminder, and the [Your week](daily-brief.md#your-week-sundays) card on Sundays
 - [Private entries](ai-models.md#private-entries): `!private` and private tags keep an entry away from cloud AI

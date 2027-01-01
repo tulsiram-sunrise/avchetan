@@ -48,4 +48,25 @@ describe('the plan in the daily brief', () => {
     expect(facts?.missed.notDone).toEqual(['Call the bank', 'Report']);
     expect(facts?.tasksDone).toEqual(['Invoice']);
   });
+
+  it('keeps a planned task from a private entry away from a cloud model', async () => {
+    const { store } = await openTestStore({
+      start: `${DAY}T10:00:00.000Z`,
+      newId: () => crypto.randomUUID(),
+    });
+    const { dayPlans, rawLogs, tasks } = store.repos;
+    const from = { source: 'desktop_text', capturedTz: 'UTC' } as const;
+    await store.write(async (tx) => {
+      await rawLogs.capture(tx, buildCaptureInput('a day', from));
+      const secret = await rawLogs.capture(tx, buildCaptureInput('pay Zorblax !private', from));
+      const { id: taskId } = await tasks.create(tx, { title: 'Pay Zorblax', rawLogId: secret.id });
+      const place = { startMin: 600, lengthMin: 30, fixed: false, part: null };
+      const item = { taskId, title: null, kind: 'work', lengthSource: 'given', ...place } as const;
+      await dayPlans.save(tx, { planDate: DAY, freeHours: [], items: [item] });
+    });
+    const missed = async (includePrivate: boolean) =>
+      (await collectBriefFacts(store, { day: DAY, timeZone: 'UTC', includePrivate }))?.missed;
+    expect((await missed(true))?.notDone).toEqual(['Pay Zorblax']);
+    expect((await missed(false))?.notDone).toEqual([]);
+  });
 });
