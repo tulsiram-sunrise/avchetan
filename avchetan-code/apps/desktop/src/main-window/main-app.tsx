@@ -40,6 +40,8 @@ type Target = {
   personId: string | null;
   tagPath: string | null;
   projectId: string | null;
+  /** *Plan my day* opens with what is left placed again. */
+  replan: boolean;
 };
 
 const NO_TARGET: Target = {
@@ -48,6 +50,7 @@ const NO_TARGET: Target = {
   personId: null,
   tagPath: null,
   projectId: null,
+  replan: false,
 };
 
 /** The full window. Hidden (not closed) when the user closes it. */
@@ -155,8 +158,8 @@ export function MainApp(props: {
             requestedDay={target.day}
             requestedEntry={target.entryId}
             onOpenTag={openTag}
-            onPlan={(day) => {
-              setTarget({ ...NO_TARGET, day });
+            onPlan={(day, replan) => {
+              setTarget({ ...NO_TARGET, day, replan });
               setView('plan-day');
             }}
           />
@@ -218,7 +221,7 @@ export function MainApp(props: {
       case 'check':
         return <CheckPage />;
       case 'plan-day':
-        return <PlanDayPage requestedDay={target.day} onDone={openDay} />;
+        return <PlanDayPage requestedDay={target.day} replan={target.replan} onDone={openDay} />;
     }
   })();
 

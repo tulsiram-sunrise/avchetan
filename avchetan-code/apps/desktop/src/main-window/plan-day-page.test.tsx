@@ -45,6 +45,16 @@ function show(ui: ReactNode) {
   );
 }
 
+const atMidnight = {
+  taskId: null,
+  kind: 'break' as const,
+  startMin: 0,
+  lengthMin: 1,
+  fixed: false,
+  lengthSource: 'given' as const,
+  part: null,
+};
+
 const planned = async () =>
   ((await store.repos.dayPlans.on(store.db, day))?.items ?? []).map(planItemTitle);
 const openTasks = async () =>
@@ -57,6 +67,53 @@ async function type(title: string, minutes = '') {
   fireEvent.change(screen.getByLabelText('Minutes (optional)'), { target: { value: minutes } });
   fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 }
+
+describe('the plan during the day', () => {
+  const save = (titles: string[]) =>
+    runWrite(writeContext(store), 'plan.save', {
+      days: [
+        {
+          planDate: day,
+          freeHours: [{ from: 0, to: 600 }],
+          items: titles.map((title, at) => ({
+            ...atMidnight,
+            title,
+            startMin: at * 60,
+            lengthMin: 60,
+          })),
+        },
+      ],
+    });
+
+  it('ticks an item, and keeps a length only once it is corrected', async () => {
+    await save(['Walk']);
+    show(<PlanCard day={day} today={day} onPlan={() => undefined} />);
+    fireEvent.click(await screen.findByLabelText('Walk'));
+    const took = await screen.findByRole('button', { name: 'Correct how long Walk took' });
+    expect(took.textContent).toBe('took about 1 h');
+    const actual = async () =>
+      (await store.repos.dayPlans.on(store.db, day))?.items[0]?.item.actualMin;
+    expect(await actual()).toBeNull();
+    fireEvent.click(took);
+    const field = screen.getByLabelText('Minutes Walk took');
+    fireEvent.change(field, { target: { value: '40' } });
+    fireEvent.blur(field);
+    await screen.findByText('took 40 min');
+    expect(await actual()).toBe(40);
+  });
+
+  it('asks to replan what is left, and removes the plan with Undo', async () => {
+    await save(['Walk', 'Read']);
+    const onPlan = vi.fn();
+    show(<PlanCard day={day} today={day} onPlan={onPlan} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Replan from now' }));
+    expect(onPlan).toHaveBeenCalledWith(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove plan' }));
+    await waitFor(async () => expect(await planned()).toEqual([]));
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect(await planned()).toEqual(['Walk', 'Read']));
+  });
+});
 
 describe('Plan my day', () => {
   it('plans typed items and a ticked task, saves them, and Undo takes it all back', async () => {
@@ -89,6 +146,25 @@ describe('Plan my day', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(async () => expect(await planned()).toEqual([]));
     expect(await openTasks()).toEqual(['Order the seeds']);
+  });
+
+  it('opens with what was missed placed from now on', async () => {
+    const today = addDays(day, -1);
+    const now = store.clock.now().slice(11, 16);
+    await runWrite(writeContext(store), 'plan.save', {
+      days: [
+        {
+          planDate: today,
+          freeHours: [{ from: 0, to: 2160 }],
+          items: [{ ...atMidnight, title: 'Missed' }],
+        },
+      ],
+    });
+    show(<PlanDayPage requestedDay={today} replan onDone={() => undefined} />);
+    await screen.findByRole('heading', { name: 'Replan from now' });
+    const time = (await screen.findByLabelText('Time of Missed')) as HTMLInputElement;
+    expect(time.value >= now).toBe(true);
+    expect(screen.queryByText('This day already has a plan')).toBeNull();
   });
 
   it('says what doesn’t fit and lets it go to another day', async () => {

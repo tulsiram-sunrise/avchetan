@@ -7,7 +7,7 @@ import {
   offeredTasks,
   type PlanDraft,
   type PlanSource,
-  planUndoSchema,
+  replanDraft,
   startDraft,
   tickOffered,
   viewDraft,
@@ -24,7 +24,7 @@ import { PlanDayOffers } from './plan-day-offers';
 import { PlanDayPreview } from './plan-day-preview';
 import { PlanDayLater } from './plan-day-unplaced';
 import { ActionError, fieldClass, QuietButton } from './ui';
-import { useUndo } from './undo-bar';
+import { useOfferPlanUndo } from './use-undoable-plan';
 
 const dayText = (day: string, today: string) => {
   const date = formatLocalDate(day, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -38,6 +38,8 @@ const dayText = (day: string, today: string) => {
  */
 export function PlanDayPage(props: {
   requestedDay?: string | null;
+  /** **Replan from now**: today's plan with what is left placed again. */
+  replan?: boolean;
   /** Saved or cancelled: back to the day. */
   onDone: (day: string) => void;
 }) {
@@ -47,18 +49,27 @@ export function PlanDayPage(props: {
   const day = chosen < today ? today : chosen;
   const dates = useMemo(() => [day], [day]);
   const source = usePlanSource(dates);
+  const now = usePlanMinute(day);
+  const replanning = props.replan === true && day === props.requestedDay;
   const [draft, setDraft] = useState<PlanDraft | null>(null);
 
   // The draft follows the day shown, once that day is read.
   if (source.data && draft?.days[0]?.date !== day) {
-    setDraft(draft ? moveDraft(draft, source.data) : startDraft(source.data));
+    const started = draft ? moveDraft(draft, source.data) : startDraft(source.data);
+    setDraft(replanning && !draft ? replanDraft(started, 0, now) : started);
   }
   const ready = source.data && draft?.days[0]?.date === day;
 
   return (
     <div className="flex max-w-3xl flex-col gap-5">
       <header className="flex flex-col gap-2">
-        <h1 className="text-lg font-semibold">Plan my day</h1>
+        <h1 className="text-lg font-semibold">{replanning ? 'Replan from now' : 'Plan my day'}</h1>
+        {replanning ? (
+          <p className="text-sm text-ink-muted">
+            What is left goes into the hours that are left. What is done, on now or at a time you
+            set stays where it is. Nothing changes until you save.
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <label className="flex items-center gap-2">
             Day
@@ -80,6 +91,8 @@ export function PlanDayPage(props: {
         <PlanForm
           draft={draft}
           source={source.data}
+          now={now}
+          replanning={replanning}
           onDraft={setDraft}
           onDone={() => props.onDone(day)}
         />
@@ -90,16 +103,11 @@ export function PlanDayPage(props: {
 
 function useSavePlan(onDone: () => void) {
   const save = useAction('plan.save');
-  const undo = useAction('plan.undo');
-  const { offer } = useUndo();
+  const offerUndo = useOfferPlanUndo();
   const run = (args: WriteArgs<'plan.save'>) =>
     save.mutate(args, {
       onSuccess: (value) => {
-        // It crossed between windows, so it is checked before it is used.
-        const before = planUndoSchema.safeParse(value);
-        if (before.success) {
-          offer({ message: 'Plan saved', undo: () => undo.mutateAsync(before.data) });
-        }
+        offerUndo('Plan saved', value);
         onDone();
       },
     });
@@ -109,20 +117,21 @@ function useSavePlan(onDone: () => void) {
 function PlanForm(props: {
   draft: PlanDraft;
   source: PlanSource;
+  now: number;
+  replanning: boolean;
   onDraft: (next: PlanDraft) => void;
   onDone: () => void;
 }) {
   const { draft, source, onDraft } = props;
   const [first] = draft.days;
-  const now = usePlanMinute(first?.date ?? '');
-  const nows = [now];
+  const nows = [props.now];
   const view = viewDraft(draft, source, nows);
-  const toSave = draftToSave(draft, view);
+  const toSave = draftToSave(view);
   const save = useSavePlan(props.onDone);
   if (!first) return null;
   return (
     <>
-      {first.plan && first.plan.items.length > 0 ? (
+      {first.plan && first.plan.items.length > 0 && !props.replanning ? (
         <ExistingPlan
           replace={first.replace}
           onReplace={(replace) => onDraft(changeDay(draft, 0, { replace }))}

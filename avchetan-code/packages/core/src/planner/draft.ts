@@ -39,6 +39,8 @@ export type DraftItem = {
   dueDate: LocalDate | null;
   /** A ticked task, not something typed: it never pushes out what was typed. */
   offered: boolean;
+  /** Being replanned: it goes in the order it was planned, not before the rest as a due task. */
+  keepsOrder: boolean;
   /** Which of the days; null for the first with room. */
   day: number | null;
   done: boolean;
@@ -71,6 +73,7 @@ function savedItems(plan: PlanOnDay, day: number): DraftItem[] {
     part: item.part,
     dueDate: task?.dueDate ?? null,
     offered: false,
+    keepsOrder: false,
     day,
     done: planItemDone({ item, task }),
     later: null,
@@ -152,6 +155,7 @@ const unplacedItem = {
   startMin: null,
   fixed: false,
   part: null,
+  keepsOrder: false,
   done: false,
   later: null,
 } as const;

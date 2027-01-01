@@ -77,7 +77,7 @@ If the day already has a plan, the preview says so and offers **Add to it** or *
 
 - **Done is one tap.** It marks the item and its task done. Done from elsewhere (the Tasks page, `/done`, an entry), the task's item in the plan is done too, since the plan reads it from the task.
 - **How long it took:** a small line under it, *took about 1 h 30 min*, can be tapped to correct. The number runs from the item's start to your tap when that is between half and twice the planned length, else it is the planned length. **Only a length you corrected is stored**, so a late tap never spoils later guesses. It isn't logged as an activity and doesn't change day coverage.
-- **Replan from now** moves what is left into the hours that are left, and shows the preview first. Done items stay. A fixed item that hasn't started keeps its time, and one in progress stays where it is. One whose time has passed is placed like any other.
+- **Replan from now** moves what is left into the hours that are left, and shows the preview first. Done items stay. A fixed item that hasn't started keeps its time, and one in progress stays where it is. One whose time has passed is placed like any other. The rest keeps the order it was planned in. What has no room any more leaves the plan when you save, as the preview says; its task stays open.
 - **Edit** opens the same preview. **Remove plan** has Undo and leaves the tasks alone.
 - **Notify me at each start** is a switch on each plan, off at first. Only devices set to ring use it. With the [app lock](app-lock.md) on, or for a private task, the notification doesn't name it. On the phone these share the next 50 that are handed to Android with the task reminders.
 
@@ -124,7 +124,7 @@ One line, counted by the app: *Your plan: 4 of 6 done.* A planned task that wasn
 | Two devices change one item | The last change wins, for that item only |
 | Two devices plan the same day offline | One plan with the items of both. Overlaps are marked, and **Replan from now** sorts them out |
 | A routine changed after saving | Today shows the routine's new time and marks an overlap. The plan isn't changed by itself |
-| Everything is too long for the day | All of it is listed under *Didn't fit*, and Save is off until something is placed |
+| Everything is too long for the day | All of it is listed under *Didn't fit*, and Save is off until something is placed. A plan that exists can still be saved when something in it is done or goes to another day |
 
 ## Errors
 
@@ -144,7 +144,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 | 2 | Placing and lengths in `packages/core`, with no screen: free hours, blocks, order, breaks, guesses, replanning ✅ 2027-01-01 |
 | 3 | *Tasks can go here* on the Routines page of both apps, and the break setting ✅ 2027-01-01 |
 | 4 | The PC: *Plan my day* by hand, the preview, the plan on Today and in the Days view ✅ 2027-01-01 |
-| 5 | The PC during the day: done, *took about*, Replan from now, edit, remove, Undo |
+| 5 | The PC during the day: done, *took about*, Replan from now, edit, remove, Undo ✅ 2027-01-01 |
 | 6 | The AI: the prompt, `/plan`, `POST /v2/plan`, the live test with a free model |
 | 7 | A regular schedule, on the PC |
 | 8 | The phone: all of steps 4 to 7 |
