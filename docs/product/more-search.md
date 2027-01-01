@@ -1,6 +1,6 @@
 # Search in the phone's More tab (v0.11.1)
 
-**Status:** planned and built 2026-12-31 ([R49](../open-questions.md#resolved)). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted), as its own PR beside the encryption steps.
+**Status:** planned and built 2026-12-31 ([R49](../open-questions.md#resolved)); released 2027-01-01 as [v0.11.1](https://github.com/tulsiram-sunrise/avchetan/releases/tag/v0.11.1). Roadmap: [v0.11.1](../roadmap.md#v0111--the-hubs-data-encrypted), as its own PR beside the encryption steps.
 
 ## Why
 
