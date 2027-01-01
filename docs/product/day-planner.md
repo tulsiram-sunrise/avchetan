@@ -56,7 +56,7 @@ Code does this, the same way each time for the same input:
 1. Items with a fixed time go at that time, also outside the free hours (*call Mum at 8 pm*).
 2. Then tasks that are overdue or due that day, then the rest in the order typed. Each takes the first gap it fits in whole.
 3. *In the morning*, *afternoon* or *evening* keeps an item to 06:00–12:00, 12:00–17:00 or 17:00–22:00. An item said to be in the evening may go there even when your free hours end earlier, but not before you are free that evening.
-4. **A break of 10 minutes** follows an item of an hour or more. None follows a short one, and none is needed before a routine. A break is left out when an item wouldn't fit otherwise. A setting changes the length or turns breaks off.
+4. **A break of 10 minutes** follows an item of an hour or more. None follows a short one, and none is needed before a routine. A break is left out when an item wouldn't fit otherwise. **Breaks in a day plan** on the Routines page changes the length or turns breaks off, on every device.
 5. Starts are rounded to 5 minutes.
 
 **What doesn't fit is said**, never squeezed in, with *Another day*. For a new item that sets the day its task is due. For an existing task it asks before changing its due day. An item isn't split by itself: a 3-hour one with two 2-hour gaps doesn't fit, and you can enter it as two.
@@ -142,7 +142,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 |---|---|
 | 1 | Storage: the `day_plans` and `plan_items` tables and the routine switch's column in both dialects, repositories, shared write actions, sync tests (also with an edit from an app that lacks the new column) ✅ 2027-01-01 |
 | 2 | Placing and lengths in `packages/core`, with no screen: free hours, blocks, order, breaks, guesses, replanning ✅ 2027-01-01 |
-| 3 | *Tasks can go here* on the Routines page of both apps, and the break setting |
+| 3 | *Tasks can go here* on the Routines page of both apps, and the break setting ✅ 2027-01-01 |
 | 4 | The PC: *Plan my day* by hand, the preview, the plan on Today and in the Days view |
 | 5 | The PC during the day: done, *took about*, Replan from now, edit, remove, Undo |
 | 6 | The AI: the prompt, `/plan`, `POST /v2/plan`, the live test with a free model |

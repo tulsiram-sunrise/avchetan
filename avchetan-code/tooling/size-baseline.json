@@ -8,7 +8,6 @@
     "apps/desktop/src/main-window/hub-checklist.tsx": 315,
     "apps/desktop/src/main-window/people-page.tsx": 370,
     "apps/desktop/src/main-window/recovery-key.tsx": 331,
-    "apps/desktop/src/main-window/routines-page.tsx": 400,
     "apps/desktop/src/main-window/search-page.tsx": 408,
     "apps/desktop/src/main-window/settings-page.tsx": 344,
     "apps/desktop/src/main-window/task-actions.tsx": 329,
