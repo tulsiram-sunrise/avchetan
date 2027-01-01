@@ -18,6 +18,7 @@ import { retryNote, willRetry } from './retry-note';
 import { StatusBadge } from './status-badge';
 import { TaskCheck } from './task-row';
 import { Text } from './text';
+import { useUndo } from './undo-bar';
 
 /** How Today draws its entries in the theme shown (docs/product/new-look.md §1). */
 export type EntryLook = Theme['pages']['today'];
@@ -54,6 +55,8 @@ export function EntryRow(props: EntryProps) {
     : undefined;
   const time = formatTime(rawLog.capturedAt);
   const frame = FRAMES[look];
+  // Deleted, and waiting for Undo.
+  if (useUndo().isHidden(rawLog.id)) return null;
   return (
     <Pressable
       accessibilityRole="button"

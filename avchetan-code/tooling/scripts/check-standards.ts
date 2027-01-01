@@ -12,7 +12,13 @@ import { isCounted } from './check-size.ts';
 
 const workspace = resolve(import.meta.dirname, '..', '..');
 
-export type Rule = 'wall-clock' | 'vendor-ai' | 'model-id' | 'barrel' | 'log-content';
+export type Rule =
+  | 'wall-clock'
+  | 'vendor-ai'
+  | 'model-id'
+  | 'barrel'
+  | 'log-content'
+  | 'danger-button';
 
 /** What each rule asks, shown with its problems. */
 const FIX: Record<Rule, string> = {
@@ -22,6 +28,8 @@ const FIX: Record<Rule, string> = {
   barrel: 'import by path inside a package; index.ts only for package.json exports (code-style.md)',
   'log-content':
     'log IDs, counts and durations, never content or error.message (errors-and-logging.md)',
+  'danger-button':
+    'use the shared danger button, which has its bin and its question (ui.md#buttons)',
 };
 
 /** Deliberate exceptions: rule and path → why. */
@@ -45,6 +53,21 @@ export const EXCEPTIONS: ReadonlyArray<{ rule: Rule; path: string; reason: strin
     rule: 'barrel',
     path: 'packages/core/src/screen-time/index.ts',
     reason: 'the screen-time folder’s public names, re-exported only by the package root',
+  },
+  {
+    rule: 'danger-button',
+    path: 'apps/desktop/src/main-window/buttons.tsx',
+    reason: 'the shared button itself (PC)',
+  },
+  {
+    rule: 'danger-button',
+    path: 'apps/mobile/src/ui/parts.tsx',
+    reason: 'the shared button itself (phone)',
+  },
+  {
+    rule: 'danger-button',
+    path: 'apps/desktop/src/database-locked.tsx',
+    reason: 'the last step of Start fresh, before the app and its theme are running',
   },
 ];
 
@@ -104,6 +127,9 @@ const FINDERS: Record<Rule, (path: string, text: string) => number[]> = {
           )
           .map((call) => call.index)
       : [],
+  // The colour of words on solid red is used for nothing else.
+  'danger-button': (path, text) =>
+    path.endsWith('.tsx') ? indexes(text, /\btext-on-?danger\b/gi) : [],
 };
 
 /** What breaks the rules in one file, before exceptions: one problem per rule and line. */

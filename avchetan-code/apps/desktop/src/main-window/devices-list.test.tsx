@@ -14,6 +14,7 @@ vi.mock('../queries/sync', () => ({
   }),
   useRemoveHubDevice: () => ({ mutate: vi.fn(), isPending: false, error: null }),
 }));
+vi.mock('./frame/icon', () => ({ Icon: () => null }));
 vi.mock('../queries/recovery-key', () => ({
   useMakeNewRecoveryKey: () => ({ mutate: vi.fn(), isPending: false, error: null }),
 }));

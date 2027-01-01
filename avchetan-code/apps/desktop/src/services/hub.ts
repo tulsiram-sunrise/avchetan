@@ -1,5 +1,6 @@
 import {
   loadSlotModel,
+  MODEL_PRESETS,
   type ModelPreset,
   saveAnalysisMode,
   saveExtractionMode,
@@ -51,6 +52,20 @@ export function hubModels(preset: ModelPreset): Omit<HubConfig, 'enabled' | 'por
     analysis: slot(preset.analysisModel),
     embedding: slot(preset.embeddingModel),
   };
+}
+
+/** The set of models this hub is set up with, or undefined when it is none of them. */
+export function presetOf(config: HubConfig): ModelPreset | undefined {
+  const same = (a: HubConfig['extraction'], b: HubConfig['extraction']) =>
+    a?.provider === b?.provider && a?.model === b?.model;
+  return MODEL_PRESETS.find((preset) => {
+    const models = hubModels(preset);
+    return (
+      same(models.extraction, config.extraction) &&
+      same(models.analysis, config.analysis) &&
+      same(models.embedding, config.embedding)
+    );
+  });
 }
 
 export type HubDeps = {

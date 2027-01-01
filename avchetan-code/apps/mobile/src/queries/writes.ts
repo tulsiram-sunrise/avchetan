@@ -49,8 +49,12 @@ export const useEditActivityNumbers = () =>
     runWrite(writeContext(store), 'activity.edit', args),
   );
 
-export const useDeleteActivity = () =>
-  useWrite((store, id: string) => runWrite(writeContext(store), 'activity.delete', { id }));
+/** As deleteTaskNow: an activity, once the undo message is gone. */
+export async function deleteActivityNow(services: AppServices, id: string): Promise<void> {
+  await runWrite(writeContext(services.store), 'activity.delete', { id });
+  refreshAll();
+  services.sync.schedule();
+}
 
 /** Stops an entry being an example for the AI, on every device. */
 export const useForgetExample = () =>
@@ -61,5 +65,9 @@ export const useRequeueLog = () =>
 
 export const useEditLog = () => useAction('log.editContent');
 
-export const useDeleteLog = () =>
-  useWrite((store, id: string) => runWrite(writeContext(store), 'log.delete', { id }));
+/** As deleteTaskNow: an entry with what was made from it. */
+export async function deleteEntryNow(services: AppServices, id: string): Promise<void> {
+  await runWrite(writeContext(services.store), 'log.delete', { id });
+  refreshAll();
+  services.sync.schedule();
+}

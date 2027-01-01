@@ -131,6 +131,16 @@ export function useTags() {
   });
 }
 
+/** The tags something carries, or that hold one that does: for filters, where others find nothing. */
+export function useUsedTags() {
+  const all = useTags().data ?? [];
+  return all.filter((tag) =>
+    all.some(
+      ({ uses, path }) => uses > 0 && (path === tag.path || path.startsWith(`${tag.path}/`)),
+    ),
+  );
+}
+
 /** Keyed by `raw_logs`: each organized entry refreshes it. */
 export function useMonthlyUsage() {
   const { store, timeZone } = useServices();

@@ -102,7 +102,7 @@ export function PlanDayAdd(props: {
         <button
           type="submit"
           disabled={!title.trim()}
-          className="rounded-lg bg-accent px-3 py-1 text-on-accent disabled:opacity-50"
+          className="rounded-lg border border-line px-3 py-1 hover:bg-surface disabled:opacity-50"
         >
           Add
         </button>

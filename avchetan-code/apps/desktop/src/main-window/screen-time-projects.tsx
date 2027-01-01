@@ -10,10 +10,11 @@ import { useState } from 'react';
 import { useScreenGoals } from '../queries/days';
 import { useAction } from '../queries/organize';
 import { AppIcon } from './app-icon';
+import { DangerButton } from './buttons';
 import { GoalForm } from './screen-goal-form';
 import { ProjectGoal } from './screen-goals';
 import { AssignApp } from './screen-time-assign';
-import { ActionError, dangerSmallClass, QuietButton } from './ui';
+import { ActionError, QuietButton } from './ui';
 
 /** A project on the Screen time card; opened, its apps: the PCs' first, then the phone's. */
 export function ProjectRow(props: {
@@ -176,16 +177,15 @@ function IgnoreApp(props: { app: ScreenCardApp; name: string; onDone: () => void
         all your devices. You can take it off the list in Settings → Screen time.
       </p>
       <div className="flex gap-2">
-        <button
-          type="button"
-          className={dangerSmallClass}
+        <DangerButton
+          solid
           disabled={ignore.isPending}
           onClick={() =>
             ignore.mutate({ app: app.app, appName: app.appName }, { onSuccess: onDone })
           }
         >
           {ignore.isPending ? 'Ignoring…' : 'Ignore and delete'}
-        </button>
+        </DangerButton>
         <QuietButton focusOnShow disabled={ignore.isPending} onClick={onDone}>
           Cancel
         </QuietButton>

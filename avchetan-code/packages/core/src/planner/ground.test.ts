@@ -38,6 +38,21 @@ describe('checking a reading against the words', () => {
     }
   });
 
+  it('gives a time only to the thing it was typed for', () => {
+    const times = (words: string, titles: string[], time: string) =>
+      ground(
+        words,
+        titles.map((title) => item({ title, at: time })),
+      ).items.map((each) => each.at);
+    const three = ['write report', 'gym', 'call the bank'];
+    expect(
+      times('free 10 to 6: write report 2h, gym 1h at 5pm, call the bank', three, '17:00'),
+    ).toEqual(['', '17:00', '']);
+    // The time stands alone, or the title isn't in the words: nothing says whose it is.
+    expect(times('at 5pm, gym', ['gym'], '17:00')).toEqual(['17:00']);
+    expect(times('gym at 5pm, ring mum', ['gym', 'Call Mum'], '17:00')).toEqual(['17:00', '17:00']);
+  });
+
   it('drops minutes nobody typed', () => {
     expect(at('sleep by 11', '23:30')).toBe('23:00');
     expect(at('sleep at half past 11', '23:30')).toBe('23:30');

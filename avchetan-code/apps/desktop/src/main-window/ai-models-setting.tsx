@@ -1,11 +1,14 @@
 import {
   type AnalysisMode,
   type LlmMayCreate,
+  listOllamaModels,
+  MODEL_PRESETS,
   type ModelSlot,
   PROVIDER_ADAPTERS,
 } from '@avchetan/core';
 import type { ExtractionMode } from '@avchetan/db';
 import { toAppError } from '@avchetan/shared';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { HelpLink } from '../help-link';
 import {
@@ -18,6 +21,7 @@ import {
 } from '../queries/ai-models';
 import { useMayCreate, useSetMayCreate } from '../queries/settings';
 import { useConnection } from '../queries/sync';
+import { useServices } from '../services-context';
 import { AiModelsForm } from './ai-models-form';
 
 type Choice<M extends string> = { mode: M; label: string; hint: string };
@@ -174,16 +178,42 @@ function HubModelLine({ job, connected }: { job: 'organizing' | 'answers'; conne
   );
 }
 
+/** With no model saved yet: Ollama, when it runs on this PC and has one of the sets' models. */
+function useOllamaFound(slot: ModelSlot, enabled: boolean) {
+  const { platform } = useServices();
+  return useQuery({
+    queryKey: ['ollama', 'suggested', slot],
+    enabled,
+    retry: false,
+    queryFn: async () => {
+      // Ollama answering with an error only means there is nothing to suggest.
+      const ollama = await listOllamaModels(platform.fetch).catch(
+        () => ({ running: false }) as const,
+      );
+      if (!ollama.running) return null;
+      const model = ollamaPresetModels(slot).find((each) => each && ollama.models.includes(each));
+      return { provider: 'ollama' as const, model: model ?? ollamaPresetModels(slot)[0] ?? '' };
+    },
+  });
+}
+
+const ollamaPresetModels = (slot: ModelSlot) =>
+  MODEL_PRESETS.filter((preset) => preset.provider === 'ollama').map((preset) =>
+    slot === 'extraction' ? preset.extractionModel : preset.analysisModel,
+  );
+
 function SlotSetting({ slot }: { slot: ModelSlot }) {
   const saved = useSlotModel(slot);
   // Kept here: saving changes the saved model, which remounts the form below, and *Saved.*
   // has to outlive that.
   const [justSaved, setJustSaved] = useState(false);
+  const found = useOllamaFound(slot, saved.isSuccess && !saved.data);
   // Remounts once loaded, so the form starts from the saved model.
-  return saved.isSuccess ? (
+  return saved.isSuccess && (saved.data || !found.isPending) ? (
     <AiModelsForm
       key={`${saved.data?.provider}:${saved.data?.model}`}
       slot={slot}
+      suggested={found.data ?? undefined}
       savedProvider={saved.data?.provider}
       savedModel={saved.data?.model}
       savedBaseUrl={saved.data?.baseUrl}

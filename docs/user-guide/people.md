@@ -47,7 +47,7 @@ A task you're waiting on someone for isn't your work, so:
 
 "Rahul" and "Rahul Sharma", or a misspelled "Pria", can show up as two people. Avchetan suggests likely pairs at the top of the People list (**Same person?**), but never joins them by itself.
 
-- **Merge into …** moves everything to one person. Both names are kept, so new entries that use either name land there. Merging can't be undone.
+- **Merge into …** moves everything to one person. Both names are kept, so new entries that use either name land there. Merging can't be undone, so Avchetan asks first.
 - **No** hides that suggestion for good on this device.
 
 On a person's page you can also:

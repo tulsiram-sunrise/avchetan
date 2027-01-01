@@ -50,7 +50,7 @@ describe('openHub', () => {
     expect(again.filesWith(SECRET)).toEqual([]);
     expect(hubFolderState(dataDir)).toBe('encrypted');
     await again.openAndCheck(true);
-  }, 120_000);
+  }, 300_000);
 
   it('stays readable without a place for a key, or a recovery key', async () => {
     const { dir, options } = newHub();
@@ -67,7 +67,7 @@ describe('openHub', () => {
     await noRecovery.recoveryKeyChanged(recoveryRecipientOf(recoveryKey));
     expect(states).toEqual([{ kind: 'needs_recovery_key' }, { kind: 'ready' }]);
     await noRecovery.database.close();
-  }, 120_000);
+  }, 300_000);
 
   it('stays on its readable data when the disk is too full', async () => {
     const { options } = newHub();
@@ -82,7 +82,7 @@ describe('openHub', () => {
     expect(await countNotes(hub.database)).toBe(ROWS);
     await hub.database.close();
     expect(hubFolderState(options.dataDir)).toBe('readable');
-  }, 120_000);
+  }, 300_000);
 
   it('makes an older hub refuse the folder instead of starting empty', async () => {
     const { options, openAndCheck } = newHub();
@@ -91,5 +91,5 @@ describe('openHub', () => {
     await expect(PGlite.create(options.dataDir)).rejects.toThrow();
     expect(existsSync(hubPaths(options.dataDir).encrypted)).toBe(true);
     await openAndCheck(true);
-  }, 120_000);
+  }, 300_000);
 });

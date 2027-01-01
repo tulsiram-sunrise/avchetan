@@ -14,7 +14,7 @@ import {
   useSlotModel,
   useTestModel,
 } from '../queries/ai-models';
-import { Button, Failure, Field } from './parts';
+import { AskFirst, Button, Failure, Field } from './parts';
 import { Text } from './text';
 
 /** Offered in this order: free first. */
@@ -224,10 +224,12 @@ function ModelForm({ slot, saved }: { slot: ModelSlot; saved: ModelConfig | null
           }}
         />
         {takesKey && hasKey.data ? (
-          <Button
-            label="Remove key"
+          <AskFirst
+            button="Remove key"
+            question={`Remove this key from this phone? To use ${adapter.label} again, you paste it again.`}
+            action="Remove key"
             disabled={busy || removeKey.isPending}
-            onPress={() => removeKey.mutate()}
+            onConfirm={() => removeKey.mutate()}
           />
         ) : null}
       </View>

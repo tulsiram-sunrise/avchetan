@@ -149,7 +149,11 @@ function DeleteDay({ day }: { day: string }) {
   if (!confirming) {
     return (
       <View className="flex-row">
-        <Button label="Delete this day’s screen time" onPress={() => setConfirming(true)} />
+        <Button
+          danger="plain"
+          label="Delete this day’s screen time"
+          onPress={() => setConfirming(true)}
+        />
       </View>
     );
   }
@@ -161,7 +165,7 @@ function DeleteDay({ day }: { day: string }) {
       </Text>
       <View className="flex-row gap-2">
         <Button
-          primary
+          danger="solid"
           label={remove.isPending ? 'Deleting…' : 'Delete'}
           disabled={remove.isPending}
           onPress={() => remove.mutate({ day }, { onSuccess: () => setConfirming(false) })}

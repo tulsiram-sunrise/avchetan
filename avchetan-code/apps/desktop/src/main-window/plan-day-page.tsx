@@ -97,7 +97,10 @@ export function PlanDayPage(props: {
   const now = usePlanMinute(day);
   const replanning = props.replan === true && day === props.requestedDay;
   if (source.data) {
-    const settled = settlePlanPage(page, source.data, replanning ? now : null);
+    const settled = settlePlanPage(page, source.data, replanning ? now : null, {
+      today,
+      minute: now,
+    });
     if (settled !== page) setPage(settled);
   }
   const draft = planPageDraft(page, days);

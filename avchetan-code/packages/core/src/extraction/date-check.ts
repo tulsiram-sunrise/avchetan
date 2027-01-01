@@ -119,6 +119,40 @@ function fits(word: DayWord, date: LocalDate, today: LocalDate, ahead: boolean):
 const contentWords = (text: string) =>
   new Set(((text.toLowerCase().match(WORD) ?? []) as string[]).filter((word) => word.length > 2));
 
+const clausesOf = (entry: string) =>
+  entry.split(/[,.;!?\n]+|\s(?:and|but|then|also)\s/i).filter((clause) => clause.trim() !== '');
+
+/** Words that say nothing of their own beside a day: "last Thursday", "On Friday evening". */
+const BESIDE_A_DAY = new Set(
+  'the last this next past coming morning afternoon evening night'.split(' '),
+);
+
+/** A clause that only names a day, as in "On Thursday, I ran 5 km": it dates what follows. */
+const isOnlyADay = (clause: string) =>
+  dayWords(clause).length > 0 &&
+  [...contentWords(clause)].every((word) => dayWords(word).length > 0 || BESIDE_A_DAY.has(word));
+
+/**
+ * The entry's words for an item whose own part names no day. A weekday said of something else
+ * ("met Priya, slides by Monday") may lie ahead or behind, so it doesn't date this item.
+ */
+function wordsElsewhere(clause: string, entry: string): DayWord[] {
+  // This part has a date of its own ("pay rent on the 12th"), which the model read.
+  if (OTHER_DAY_HINTS.test(clause)) return [];
+  const clauses = clausesOf(entry);
+  if (clauses.length < 2) return dayWords(entry);
+  const unclear = clauses.some(
+    (each) => !isOnlyADay(each) && dayWords(each).some((word) => word.kind === 'weekday'),
+  );
+  return unclear ? [] : dayWords(entry);
+}
+
+/** A weekday still to come, whatever the sentence around it: "by Monday", "due on Friday". */
+const WEEKDAY_AHEAD = new RegExp(
+  `(?<![\\p{L}\\p{M}])(?:by|before|until|till|due|for|coming)\\s+(?:on\\s+)?(?:${Object.keys(WEEKDAY_NAMES).join('|')})(?![\\p{L}\\p{M}])`,
+  'giu',
+);
+
 /**
  * The part of the entry an item came from: the clause sharing the most words with its title
  * ("Send quarterly report to Meera" ← "Need to send the quarterly report to Meera by Friday"),
@@ -128,8 +162,7 @@ const contentWords = (text: string) =>
 function clauseFor(own: string, entry: string): string {
   const title = contentWords(own);
   if (title.size === 0) return '';
-  const clauses = entry.split(/[,.;!?\n]+|\s(?:and|but|then|also)\s/i);
-  const scored = clauses
+  const scored = clausesOf(entry)
     .map((clause) => {
       const words = contentWords(clause);
       return { clause, score: [...title].filter((word) => words.has(word)).length };
@@ -155,19 +188,45 @@ export function checkDate(options: {
   const { date, today, ahead } = options;
   if (date === null) return null;
   const meaning = (word: DayWord) => (ahead ? futureDate(word, today) : pastDate(word, today));
-  const relevant = (text: string) =>
-    dayWords(text)
+  const relevant = (found: DayWord[]) =>
+    found
       .filter((word) => meaning(word) !== null)
       .filter((word, index, all) => all.findIndex((other) => sameWord(other, word)) === index);
+  const readable = (text: string) => (ahead ? text : text.replace(WEEKDAY_AHEAD, ' '));
 
-  const own = relevant(options.own);
-  const clause = own.length > 0 ? [] : relevant(clauseFor(options.own, options.entry));
-  const words = own.length > 0 ? own : clause.length > 0 ? clause : relevant(options.entry);
+  const entry = readable(options.entry);
+  const clause = clauseFor(options.own, entry);
+  const own = relevant(dayWords(readable(options.own)));
+  const beside = own.length > 0 ? own : relevant(dayWords(clause));
+  const words = beside.length > 0 ? beside : relevant(wordsElsewhere(clause, entry));
   if (words.length === 0) return date;
   if (words.some((word) => fits(word, date, today, ahead))) return date;
   // Several different days and none fits: the app can't tell which one the model meant.
   if (words.length > 1) return date;
   return meaning(words[0] as DayWord) ?? date;
+}
+
+/**
+ * Whether an activity was probably moved to a past weekday by the check before v0.12.0, which
+ * took a weekday from any part of the entry: it sits on that weekday, and nothing said of the
+ * activity itself puts it there.
+ */
+export function movedByOldCheck(options: {
+  loggedDate: LocalDate;
+  own: string;
+  entry: string;
+  /** The day the entry was written. */
+  today: LocalDate;
+}): boolean {
+  const { loggedDate, own, entry, today } = options;
+  const named = dayWords(entry).some(
+    (word) => word.kind === 'weekday' && pastDate(word, today) === loggedDate,
+  );
+  return (
+    loggedDate !== today &&
+    named &&
+    checkDate({ date: today, own, entry, today, ahead: false }) === today
+  );
 }
 
 /** A day word under the capture box, with the dates it can mean (capture-box-redesign.md §5). */

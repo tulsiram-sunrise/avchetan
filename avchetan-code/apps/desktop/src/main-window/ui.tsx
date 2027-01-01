@@ -5,8 +5,6 @@ import { type ReactNode, useState } from 'react';
 import { HelpLink, SetupCheckLink } from '../help-link';
 
 export const panelClass = 'flex flex-col divide-y divide-line panel';
-export const dangerSmallClass =
-  'rounded-lg bg-danger px-3 py-1 text-xs text-on-danger disabled:opacity-50';
 /** A label with its field under it. */
 export const fieldLabelClass = 'flex flex-col gap-1';
 export const fieldClass = 'rounded-lg border border-line bg-surface-raised px-2 py-1 text-sm';
@@ -99,30 +97,6 @@ export function EditableText(props: {
         if (event.key === 'Escape') setDraft(null);
       }}
     />
-  );
-}
-
-/** "Merge into…" picker: choosing an option is the action. */
-export function MergeSelect(props: {
-  options: readonly { id: string; label: string }[];
-  onMerge: (intoId: string) => void;
-}) {
-  return (
-    <select
-      aria-label="Merge into"
-      className={`${fieldClass} text-xs`}
-      value=""
-      onChange={(event) => {
-        if (event.target.value) props.onMerge(event.target.value);
-      }}
-    >
-      <option value="">Merge into…</option>
-      {props.options.map((option) => (
-        <option key={option.id} value={option.id}>
-          {option.label}
-        </option>
-      ))}
-    </select>
   );
 }
 

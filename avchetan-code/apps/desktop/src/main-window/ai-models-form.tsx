@@ -3,6 +3,7 @@ import { describeError, toAppError } from '@avchetan/shared';
 import { useState } from 'react';
 import { HelpLink } from '../help-link';
 import { useHasApiKey, useRemoveApiKey, useSaveModel, useTestModel } from '../queries/ai-models';
+import { AskFirst } from './buttons';
 
 /** This PC's own models: provider, model and key for organizing and for answers. */
 
@@ -34,10 +35,26 @@ const SLOTS = {
 const suggestedModel = (provider: LlmProvider, slot: ModelSlot) =>
   MODEL_PRESETS.find((preset) => preset.provider === provider)?.[SLOTS[slot].presetField] ?? '';
 
+/** Where your words go with this provider, for what this model does. */
+function whereItGoes(provider: LlmProvider, slot: ModelSlot): string {
+  const { local, needsBaseUrl, label } = PROVIDER_ADAPTERS[provider];
+  const organizes = slot === 'extraction';
+  if (local) {
+    const what = organizes ? 'an entry' : 'an answer';
+    return `Your entries stay on this PC. On a PC without a graphics card, ${what} can take up to a minute.`;
+  }
+  const to = needsBaseUrl ? 'the service at this address' : label;
+  return organizes
+    ? `Your entries are sent to ${to} to be organized.`
+    : `Your questions, and the entries needed to answer them, are sent to ${to}.`;
+}
+
 const fieldClass = 'rounded-lg border border-line bg-surface-raised px-3 py-1.5 text-sm';
 
 export function AiModelsForm(props: {
   slot: ModelSlot;
+  /** Chosen at first when nothing is saved: what was found on this PC. */
+  suggested?: { provider: LlmProvider; model: string } | undefined;
   savedProvider: LlmProvider | undefined;
   savedModel: string | undefined;
   savedBaseUrl: string | undefined;
@@ -45,8 +62,12 @@ export function AiModelsForm(props: {
   justSaved: boolean;
   onSavedChange: (saved: boolean) => void;
 }) {
-  const [provider, setProvider] = useState<LlmProvider>(props.savedProvider ?? 'groq');
-  const [model, setModel] = useState(props.savedModel ?? suggestedModel(provider, props.slot));
+  const [provider, setProvider] = useState<LlmProvider>(
+    props.savedProvider ?? props.suggested?.provider ?? 'groq',
+  );
+  const [model, setModel] = useState(
+    props.savedModel ?? props.suggested?.model ?? suggestedModel(provider, props.slot),
+  );
   const [apiKey, setApiKey] = useState('');
   const [baseUrl, setBaseUrl] = useState(props.savedBaseUrl ?? '');
   const adapter = PROVIDER_ADAPTERS[provider];
@@ -177,13 +198,7 @@ export function AiModelsForm(props: {
         </label>
       ) : null}
 
-      <p className="text-sm text-ink-muted">
-        {adapter.local
-          ? 'Your entries stay on this PC. On a PC without a graphics card, an entry can take up to a minute.'
-          : adapter.needsBaseUrl
-            ? 'Your entries are sent to the service at this address to be organized.'
-            : `Your entries are sent to ${adapter.label} to be organized.`}
-      </p>
+      <p className="text-sm text-ink-muted">{whereItGoes(provider, props.slot)}</p>
 
       {adapter.preview ? (
         <p role="note" className="text-sm text-ink-muted">
@@ -232,14 +247,13 @@ export function AiModelsForm(props: {
           {save.isPending ? 'Saving…' : 'Save'}
         </button>
         {takesKey && hasKey.data ? (
-          <button
-            type="button"
-            className="px-2 py-1.5 text-sm text-ink-muted underline disabled:opacity-50"
+          <AskFirst
+            button="Remove key"
+            question={`Remove this key from this PC? To use ${adapter.label} again, you paste it again.`}
+            action="Remove key"
             disabled={busy || removeKey.isPending}
-            onClick={() => removeKey.mutate()}
-          >
-            Remove key
-          </button>
+            onConfirm={() => removeKey.mutate()}
+          />
         ) : null}
       </div>
 

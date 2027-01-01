@@ -132,7 +132,7 @@ function AppRow(props: { app: ScreenCardApp; unassigned: boolean; today: string 
           </Text>
           <View className="flex-row gap-2">
             <Button
-              primary
+              danger="solid"
               label={ignore.isPending ? 'Ignoring…' : 'Ignore and delete'}
               disabled={ignore.isPending}
               onPress={() =>

@@ -12,7 +12,7 @@ import {
   useRecheckPromises,
 } from '../../src/queries/people';
 import { usePalette } from '../../src/theme/theme';
-import { Button, Failure, ShowMore } from '../../src/ui/parts';
+import { AskFirst, Button, Failure, ShowMore } from '../../src/ui/parts';
 import { shortDay } from '../../src/ui/task-promises';
 import { Text, TextInput } from '../../src/ui/text';
 
@@ -142,10 +142,12 @@ function Suggestions() {
             Same person? {a.name} / {b.name}
           </Text>
           <View className="flex-row flex-wrap gap-2">
-            <Button
-              label={`Merge into ${b.name}`}
+            <AskFirst
+              button={`Merge into ${b.name}…`}
+              question={`Merge ${a.name} into ${b.name}? Everything moves there, and this can't be undone.`}
+              action="Merge"
               disabled={merge.isPending}
-              onPress={() => merge.mutate({ id: a.id, intoId: b.id })}
+              onConfirm={() => merge.mutate({ id: a.id, intoId: b.id })}
             />
             <Button
               label="No"

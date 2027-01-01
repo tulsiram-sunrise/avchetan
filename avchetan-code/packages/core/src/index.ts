@@ -333,6 +333,7 @@ export {
   type PendingProcessorDeps,
 } from './extraction/pending-processor';
 export { waitsForLocalAi } from './extraction/private';
+export { MOVED_DAYS_SETTING, recheckMovedDaysOnce } from './extraction/recheck-moved-days';
 export { RECHECK_SETTING, recheckOlderEntriesOnce } from './extraction/recheck-older';
 export { type ExtractionResult, extractionResultSchema } from './extraction/schema';
 export {
@@ -419,6 +420,7 @@ export * from './planner/draft-view';
 export { interpretPlan } from './planner/interpret';
 export * from './planner/lengths';
 export { planMinute, planTime } from './planner/minutes';
+export { notInPlan } from './planner/not-in-plan';
 export * from './planner/page';
 export * from './planner/place';
 export { planBriefText } from './planner/plan-brief';

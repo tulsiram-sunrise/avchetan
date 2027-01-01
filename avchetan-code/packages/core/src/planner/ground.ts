@@ -75,9 +75,11 @@ function typedLengths(text: string): Set<number> {
   return lengths;
 }
 
+const partsOf = (text: string) => text.split(/[,;.](?!\d)|\n/);
+
 /** The one length typed between the same commas as the item, as in "25 minutes of piano". */
 function lengthBeside(title: string, text: string): number | null {
-  const parts = text.split(/[,;.](?!\d)|\n/).filter((each) => each.includes(title.toLowerCase()));
+  const parts = partsOf(text).filter((each) => each.includes(title.toLowerCase()));
   const lengths = parts.length === 1 ? [...typedLengths(parts[0] ?? '')] : [];
   return lengths.length === 1 ? (lengths[0] ?? null) : null;
 }
@@ -94,8 +96,25 @@ function missedLength(item: PlanReplyItem, text: string, free: Set<number>): num
   return length;
 }
 
+/**
+ * Whether the time's hour stands only beside other things: in "gym at 5pm, call the bank" the 5
+ * is the gym's. An item whose own words don't say where it stands keeps its time.
+ */
+function isAnothersTime(time: LocalTime | '', item: PlanReplyItem, all: Parts): boolean {
+  if (!time) return false;
+  const own = all.parts.filter((part) => part.includes(item.title.toLowerCase()));
+  if (own.length === 0 || own.some((part) => saysHour(time, part))) return false;
+  const others = all.titles.filter((title) => title !== item.title.toLowerCase());
+  return all.parts
+    .filter((part) => saysHour(time, part))
+    .every((part) => others.some((title) => part.includes(title)));
+}
+
+type Parts = { parts: string[]; titles: string[] };
+
 function groundItem(
   item: PlanReplyItem,
+  all: Parts,
   text: string,
   today: LocalDate,
   free: Set<number>,
@@ -103,8 +122,8 @@ function groundItem(
   return {
     ...item,
     minutes: missedLength(item, text, free),
-    at: saidTime(item.at, text),
-    until: saidTime(item.until, text),
+    at: isAnothersTime(item.at, item, all) ? '' : saidTime(item.at, text),
+    until: isAnothersTime(item.until, item, all) ? '' : saidTime(item.until, text),
     day: isMadeUpToday(item.day, text, today) ? '' : item.day,
   };
 }
@@ -126,10 +145,14 @@ const SAYS_TODAY = /\b(?:today|tonight|now|this (?:morning|afternoon|evening))\b
 export function groundReply(reply: PlanReply, words: string, today: LocalDate): PlanReply {
   const text = words.toLowerCase();
   const lengths = typedLengths(text);
+  const all = {
+    parts: partsOf(text),
+    titles: reply.items.map((item) => item.title.toLowerCase()),
+  };
   for (const { minutes } of reply.items) lengths.delete(minutes);
   return {
     ...reply,
     days: reply.days.filter((day) => !isMadeUpToday(day, text, today)),
-    items: reply.items.map((item) => groundItem(item, text, today, lengths)),
+    items: reply.items.map((item) => groundItem(item, all, text, today, lengths)),
   };
 }

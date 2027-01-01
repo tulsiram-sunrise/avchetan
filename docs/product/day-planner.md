@@ -53,7 +53,7 @@ A length you typed is used as it is. One you didn't type is marked `~`, and one 
 
 Code does this, the same way each time for the same input:
 
-1. Items with a fixed time go at that time, also outside the free hours (*call Mum at 8 pm*).
+1. Items with a fixed time go at that time, also outside the free hours (*call Mum at 8 pm*). A time the model gives is dropped when your words say it only of another item (*gym at 5pm, call the bank*).
 2. Then tasks that are overdue or due that day, then the rest in the order typed. Each takes the first gap it fits in whole.
 3. *In the morning*, *afternoon* or *evening* keeps an item to 06:00–12:00, 12:00–17:00 or 17:00–22:00. An item said to be in the evening may go there even when your free hours end earlier, but not before you are free that evening.
 4. **A break of 10 minutes** follows an item of an hour or more. None follows a short one, and none is needed before a routine. A break is left out when an item wouldn't fit otherwise. **Breaks in a day plan** on the Routines page changes the length or turns breaks off, on every device.

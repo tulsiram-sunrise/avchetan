@@ -12,6 +12,7 @@ import { useToday } from '../queries/days';
 import { useAction } from '../queries/organize';
 import { useTaskRules } from '../queries/routines';
 import { useServices } from '../services-context';
+import { DangerButton, MainButton } from './buttons';
 import { RuleEditor } from './rule-editor';
 import { ReminderPanel, useReminderText } from './task-reminder';
 import { ActionError, fieldClass, QuietButton } from './ui';
@@ -173,7 +174,7 @@ export function useTaskMenu(task: Task) {
         >
           Cancel task
         </QuietButton>
-        <QuietButton onClick={remove}>Delete</QuietButton>
+        <DangerButton onClick={remove}>Delete</DangerButton>
       </div>
     ) : (
       <div className="flex flex-wrap items-center gap-2">
@@ -183,7 +184,7 @@ export function useTaskMenu(task: Task) {
         >
           Reopen
         </QuietButton>
-        <QuietButton onClick={remove}>Delete</QuietButton>
+        <DangerButton onClick={remove}>Delete</DangerButton>
       </div>
     );
   } else if (mode === 'note') {
@@ -207,13 +208,7 @@ export function useTaskMenu(task: Task) {
             if (event.key === 'Escape') close();
           }}
         />
-        <button
-          type="submit"
-          disabled={finish.isPending}
-          className="rounded-lg bg-accent px-2 py-1 text-xs text-on-accent disabled:opacity-50"
-        >
-          Mark done
-        </button>
+        <MainButton disabled={finish.isPending}>Mark done</MainButton>
         <QuietButton onClick={() => setMode('menu')}>Back</QuietButton>
       </form>
     );
@@ -235,13 +230,7 @@ export function useTaskMenu(task: Task) {
             : result.problem}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="submit"
-            disabled={!result.ok || repeat.isPending}
-            className="rounded-lg bg-accent px-2 py-1 text-xs text-on-accent disabled:opacity-50"
-          >
-            Save
-          </button>
+          <MainButton disabled={!result.ok || repeat.isPending}>Save</MainButton>
           {parsedRule.success ? (
             <QuietButton
               disabled={stopRepeating.isPending}
@@ -284,13 +273,7 @@ export function useTaskMenu(task: Task) {
           />
           %
         </label>
-        <button
-          type="submit"
-          disabled={!valid || partly.isPending}
-          className="rounded-lg bg-accent px-2 py-1 text-xs text-on-accent disabled:opacity-50"
-        >
-          Save
-        </button>
+        <MainButton disabled={!valid || partly.isPending}>Save</MainButton>
         <QuietButton onClick={() => setMode('menu')}>Back</QuietButton>
         {valid ? null : (
           <span className="text-xs text-danger">

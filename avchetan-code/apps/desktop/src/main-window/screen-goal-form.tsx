@@ -9,7 +9,8 @@ import { SCREEN_GOAL_DEVICES, SCREEN_GOAL_DIRECTIONS } from '@avchetan/db';
 import { useId, useState } from 'react';
 import { useGoalApps, useToday } from '../queries/days';
 import { useAction, useProjects } from '../queries/organize';
-import { ActionError, dangerSmallClass, fieldClass, QuietButton } from './ui';
+import { AskFirst, MainButton } from './buttons';
+import { ActionError, fieldClass, QuietButton } from './ui';
 
 const NEW_GOAL_MIN = 60;
 
@@ -74,7 +75,7 @@ export function GoalForm(props: {
         <p className="text-danger">Whole numbers, from 1 minute to 24 hours a day.</p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <QuietButton
+        <MainButton
           disabled={pending || about === null || total === null}
           onClick={() => {
             if (about === null || total === null) return;
@@ -88,19 +89,18 @@ export function GoalForm(props: {
           }}
         >
           {save.isPending ? 'Saving…' : 'Save goal'}
-        </QuietButton>
+        </MainButton>
         <QuietButton focusOnShow disabled={pending} onClick={props.onDone}>
           Cancel
         </QuietButton>
         {current ? (
-          <button
-            type="button"
-            className={dangerSmallClass}
+          <AskFirst
+            button="Remove goal"
+            question="Remove this goal on all your devices? The screen time itself stays."
+            action="Remove goal"
             disabled={pending}
-            onClick={() => remove.mutate({ id: current.goal.id }, done)}
-          >
-            {remove.isPending ? 'Removing…' : 'Remove goal'}
-          </button>
+            onConfirm={() => remove.mutate({ id: current.goal.id }, done)}
+          />
         ) : null}
       </div>
       <ActionError errors={[save.error, remove.error]} />

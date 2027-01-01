@@ -22,7 +22,7 @@ A fix you make on your phone also teaches your PC and your hub, once they sync.
 
 ## Fix an entry
 
-- **Windows:** in **Today**, under the entry, pick another category from the list next to the activity, click its title to change it, or click **Delete**. Change or delete tasks in **Tasks**.
+- **Windows:** in **Today**, under the entry, pick another category from the list next to the activity, click its title to change it, or click **Delete** (**Undo** brings it back for 10 seconds). Change or delete tasks in **Tasks**.
 - **Android:** tap the entry. Under **Activities**, tap **Edit** to change the title or pick another category, or tap **Delete**. Tap a task to change its title or due date, or to delete it.
 
 ### Fix the numbers
