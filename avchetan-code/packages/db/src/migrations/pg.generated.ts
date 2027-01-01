@@ -257,5 +257,18 @@ export const pgMigrations: readonly Migration[] = [
       "ALTER TABLE \"recipes\" ENABLE ROW LEVEL SECURITY;",
       "CREATE INDEX \"recipes_server_seq_idx\" ON \"recipes\" USING btree (\"server_seq\");"
     ]
+  },
+  {
+    "tag": "0025_day_plans",
+    "statements": [
+      "CREATE TABLE \"day_plans\" (\n\t\"id\" uuid PRIMARY KEY NOT NULL,\n\t\"created_at\" timestamp(3) with time zone NOT NULL,\n\t\"updated_at\" timestamp(3) with time zone NOT NULL,\n\t\"updated_by_device\" text NOT NULL,\n\t\"deleted_at\" timestamp(3) with time zone,\n\t\"server_seq\" bigint DEFAULT nextval('sync_seq') NOT NULL,\n\t\"created_on_server_at\" timestamp(3) with time zone DEFAULT now() NOT NULL,\n\t\"plan_date\" date NOT NULL,\n\t\"free_hours\" jsonb NOT NULL,\n\t\"notify\" boolean DEFAULT false NOT NULL\n);",
+      "ALTER TABLE \"day_plans\" ENABLE ROW LEVEL SECURITY;",
+      "CREATE TABLE \"plan_items\" (\n\t\"id\" uuid PRIMARY KEY NOT NULL,\n\t\"created_at\" timestamp(3) with time zone NOT NULL,\n\t\"updated_at\" timestamp(3) with time zone NOT NULL,\n\t\"updated_by_device\" text NOT NULL,\n\t\"deleted_at\" timestamp(3) with time zone,\n\t\"server_seq\" bigint DEFAULT nextval('sync_seq') NOT NULL,\n\t\"created_on_server_at\" timestamp(3) with time zone DEFAULT now() NOT NULL,\n\t\"plan_id\" uuid NOT NULL,\n\t\"task_id\" uuid,\n\t\"title\" text,\n\t\"kind\" text NOT NULL,\n\t\"start_min\" integer NOT NULL,\n\t\"length_min\" integer NOT NULL,\n\t\"fixed\" boolean NOT NULL,\n\t\"length_source\" text NOT NULL,\n\t\"done_at\" timestamp(3) with time zone,\n\t\"actual_min\" integer\n);",
+      "ALTER TABLE \"plan_items\" ENABLE ROW LEVEL SECURITY;",
+      "ALTER TABLE \"routines\" ADD COLUMN \"holds_tasks\" boolean;",
+      "CREATE INDEX \"day_plans_server_seq_idx\" ON \"day_plans\" USING btree (\"server_seq\");",
+      "CREATE INDEX \"plan_items_server_seq_idx\" ON \"plan_items\" USING btree (\"server_seq\");",
+      "CREATE INDEX \"plan_items_plan_id_idx\" ON \"plan_items\" USING btree (\"plan_id\");"
+    ]
   }
 ];

@@ -4,13 +4,8 @@ import { openTestStore } from '../../../testing';
 import type { RemoteChange } from '../apply-remote';
 import type { ClientStore } from '../store';
 import { getById, SYNCED_TABLES } from '../synced';
-import {
-  madeDayVersion,
-  type RoutineFields,
-  routineDayId,
-  routineRule,
-  starterRoutineId,
-} from './routines';
+import { type RoutineFields, routineHoldsTasks, starterRoutineId } from './routine-fields';
+import { madeDayVersion, routineDayId, routineRule } from './routines';
 
 // Tuesday 17 November 2026, mid-morning UTC.
 const START = '2026-11-17T09:00:00.000Z';
@@ -382,5 +377,36 @@ describe('pausing and resuming', () => {
     expect(await routines.daysOn(store.db, TODAY)).toHaveLength(1);
     expect(afterResume.map((day) => day.scheduledDate)).toEqual(['2026-11-19']);
     expect((await routines.getById(store.db, water.id))?.pausedAt).toBeNull();
+  });
+});
+
+describe('Tasks can go here (ADR-0046)', () => {
+  const daily: RoutineFields = {
+    title: 'Work hours',
+    kind: 'assumed',
+    repeatRule: { freq: 'daily', start: '2026-10-01' },
+    windowStart: '09:00',
+    windowEnd: '17:00',
+  };
+
+  it('is on for the Work hours starter only, until it is set', async () => {
+    const { store } = await openTestStore();
+    const work = await store.write((tx) =>
+      store.repos.routines.addStarter(tx, 'work-hours', daily),
+    );
+    const sleep = await store.write((tx) => store.repos.routines.addStarter(tx, 'sleep', daily));
+    const own = await store.write((tx) => store.repos.routines.create(tx, daily));
+    expect([work, sleep, own].map(routineHoldsTasks)).toEqual([true, false, false]);
+  });
+
+  it('stays as set when an edit doesn’t name it', async () => {
+    const { store } = await openTestStore();
+    const { id } = await store.write((tx) =>
+      store.repos.routines.addStarter(tx, 'work-hours', { ...daily, holdsTasks: false }),
+    );
+    const edited = await store.write((tx) =>
+      store.repos.routines.update(tx, id, { ...daily, title: 'Office' }),
+    );
+    expect(edited).toMatchObject({ title: 'Office', holdsTasks: false });
   });
 });

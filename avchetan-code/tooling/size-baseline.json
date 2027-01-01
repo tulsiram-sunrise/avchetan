@@ -26,7 +26,7 @@
     "packages/db/src/client/conflicts.ts": 326,
     "packages/db/src/client/queries/entries.ts": 327,
     "packages/db/src/client/repos/extraction.ts": 307,
-    "packages/db/src/client/repos/routines.ts": 343,
+    "packages/db/src/client/repos/routines.ts": 306,
     "packages/shared/src/repeat-rule.ts": 367,
     "packages/sync/src/api-client.ts": 314,
     "packages/sync/src/pairing.ts": 392,

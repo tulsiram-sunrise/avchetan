@@ -273,6 +273,8 @@ export const routines = pgTable(
     categoryId: uuid('category_id'),
     tagId: uuid('tag_id'),
     pausedAt: instant('paused_at'),
+    /** *Tasks can go here* (ADR-0046); null is the default. */
+    holdsTasks: boolean('holds_tasks'),
   },
   (t) => [seqIndex('routines', t)],
 ).enableRLS();
@@ -415,6 +417,37 @@ export const recipes = pgTable(
     enabled: boolean('enabled').notNull().default(true),
   },
   (t) => [seqIndex('recipes', t)],
+).enableRLS();
+
+/** The plan for one date (ADR-0046). */
+export const dayPlans = pgTable(
+  'day_plans',
+  {
+    ...syncColumns(),
+    planDate: localDate('plan_date').notNull(),
+    freeHours: jsonb('free_hours').$type<unknown>().notNull(),
+    notify: boolean('notify').notNull().default(false),
+  },
+  (t) => [seqIndex('day_plans', t)],
+).enableRLS();
+
+/** One thing in a day plan (ADR-0046). */
+export const planItems = pgTable(
+  'plan_items',
+  {
+    ...syncColumns(),
+    planId: uuid('plan_id').notNull(),
+    taskId: uuid('task_id'),
+    title: text('title'),
+    kind: text('kind', { enum: E.PLAN_ITEM_KINDS }).notNull(),
+    startMin: integer('start_min').notNull(),
+    lengthMin: integer('length_min').notNull(),
+    fixed: boolean('fixed').notNull(),
+    lengthSource: text('length_source', { enum: E.PLAN_LENGTH_SOURCES }).notNull(),
+    doneAt: instant('done_at'),
+    actualMin: integer('actual_min'),
+  },
+  (t) => [seqIndex('plan_items', t), index('plan_items_plan_id_idx').on(t.planId)],
 ).enableRLS();
 
 // ------------------------------------------------------------ server-only tables

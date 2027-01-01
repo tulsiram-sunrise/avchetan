@@ -2,6 +2,7 @@ export * from './metrics/metric-keys';
 export * from './metrics/metrics';
 export * from './migrations/runner';
 export * from './schema/app-icon';
+export * from './schema/day-plans';
 export * from './schema/enums';
 export * from './schema/late-hours';
 export * from './schema/preferences';

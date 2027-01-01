@@ -404,6 +404,7 @@ describe('push and pull', () => {
       categoryId: null,
       tagId: null,
       pausedAt: null,
+      holdsTasks: true,
     };
     const day = {
       id: crypto.randomUUID(),

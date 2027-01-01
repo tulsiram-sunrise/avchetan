@@ -344,3 +344,54 @@ describe('recipe rows (ADR-0044)', () => {
     expect(accepts({ text: 'x'.repeat(4096) })).toBe(false);
   });
 });
+
+describe('day plan rows (ADR-0046)', () => {
+  const sync = {
+    id: '01900000-0000-5000-8000-000000000004',
+    createdAt: '2027-01-01T10:00:00.000Z',
+    updatedAt: '2027-01-01T10:00:00.000Z',
+    updatedByDevice: 'pc-1',
+    deletedAt: null,
+  };
+  const item = {
+    ...sync,
+    planId: '01900000-0000-5000-8000-000000000005',
+    taskId: null,
+    title: 'Walk',
+    kind: 'break',
+    startMin: 1500,
+    lengthMin: 30,
+    fixed: true,
+    lengthSource: 'given',
+    doneAt: null,
+    actualMin: null,
+  };
+
+  it('passes on free hours and kinds this version doesn’t know', () => {
+    const plan = { ...sync, planDate: '2027-01-02', freeHours: [{ every: 'noon' }], notify: true };
+    expect(SYNCED_ROW_SCHEMAS.day_plans?.parse(plan)).toEqual(plan);
+    const newer = { ...item, kind: 'travel', lengthSource: 'calendar' };
+    expect(SYNCED_ROW_SCHEMAS.plan_items?.parse(newer)).toEqual(newer);
+  });
+
+  it('refuses times outside a plan', () => {
+    const accepts = (over: object) =>
+      SYNCED_ROW_SCHEMAS.plan_items?.safeParse({ ...item, ...over }).success;
+    expect(accepts({ startMin: 2160 })).toBe(true);
+    expect(accepts({ startMin: 2161 })).toBe(false);
+    expect(accepts({ startMin: -1 })).toBe(false);
+    expect(accepts({ lengthMin: 0 })).toBe(false);
+  });
+
+  it('leaves out a routine’s switch that an older app didn’t send', () => {
+    const routine = {
+      ...sync,
+      title: 'Work hours',
+      kind: 'assumed',
+      repeatRule: { freq: 'daily', start: '2027-01-01' },
+    };
+    const schema = SYNCED_ROW_SCHEMAS.routines;
+    expect(schema?.parse(routine)).not.toHaveProperty('holdsTasks');
+    expect(schema?.parse({ ...routine, holdsTasks: null })).toMatchObject({ holdsTasks: null });
+  });
+});

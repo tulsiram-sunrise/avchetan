@@ -219,6 +219,8 @@ export const routines = sqliteTable('routines', {
   categoryId: text('category_id'),
   tagId: text('tag_id'),
   pausedAt: text('paused_at'),
+  /** *Tasks can go here* (ADR-0046); null is the default, read with `routineHoldsTasks`. */
+  holdsTasks: bool('holds_tasks'),
 });
 
 export const routineDays = sqliteTable(
@@ -340,6 +342,34 @@ export const recipes = sqliteTable('recipes', {
   body: text('body', { mode: 'json' }).$type<unknown>().notNull(),
   enabled: bool('enabled').notNull().default(true),
 });
+
+/** The plan for one date (ADR-0046). */
+export const dayPlans = sqliteTable('day_plans', {
+  ...syncColumns(),
+  planDate: text('plan_date').notNull(),
+  /** Read with `readFreeHours`. */
+  freeHours: text('free_hours', { mode: 'json' }).$type<unknown>().notNull(),
+  notify: bool('notify').notNull().default(false),
+});
+
+/** One thing in a day plan (ADR-0046); an item with a task reads its title and done from it. */
+export const planItems = sqliteTable(
+  'plan_items',
+  {
+    ...syncColumns(),
+    planId: text('plan_id').notNull(),
+    taskId: text('task_id'),
+    title: text('title'),
+    kind: text('kind', { enum: E.PLAN_ITEM_KINDS }).notNull(),
+    startMin: integer('start_min').notNull(),
+    lengthMin: integer('length_min').notNull(),
+    fixed: bool('fixed').notNull(),
+    lengthSource: text('length_source', { enum: E.PLAN_LENGTH_SOURCES }).notNull(),
+    doneAt: text('done_at'),
+    actualMin: integer('actual_min'),
+  },
+  (t) => [index('plan_items_plan_id_idx').on(t.planId)],
+);
 
 // ----------------------------------------------------------- client-local tables
 

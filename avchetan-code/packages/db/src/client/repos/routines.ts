@@ -5,7 +5,6 @@ import {
   derivedId,
   isOccurrence,
   isValidLocalDate,
-  isValidLocalTime,
   type LocalDate,
   nextOccurrence,
   type RepeatRule,
@@ -13,7 +12,7 @@ import {
   ValidationError,
 } from '@avchetan/shared';
 import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm';
-import type { RoutineDayStatus, RoutineKind } from '../../schema/enums';
+import type { RoutineDayStatus } from '../../schema/enums';
 import { routineDays, routines, tasks } from '../../schema/sqlite/tables';
 import type { ClientDb, Tx } from '../database';
 import {
@@ -26,6 +25,7 @@ import {
   updateSynced,
   upsertSynced,
 } from '../synced';
+import { cleanRoutine, type RoutineFields, starterRoutineId } from './routine-fields';
 
 const log = createLogger('routines');
 
@@ -33,25 +33,11 @@ const log = createLogger('routines');
 export type Routine = Row<typeof routines>;
 export type RoutineDay = Row<typeof routineDays>;
 
-export type RoutineFields = {
-  title: string;
-  kind: RoutineKind;
-  repeatRule: RepeatRule;
-  /** Local `HH:MM`; both or neither. The end may be earlier than the start (past midnight). */
-  windowStart?: string | null;
-  windowEnd?: string | null;
-  categoryId?: string | null;
-  tagId?: string | null;
-};
-
 /** A day of a routine with its routine, for the day's checklist. */
 export type RoutineOnDay = { routine: Routine; day: RoutineDay };
 
 export const routineDayId = (routineId: string, date: LocalDate) =>
   derivedId('routine_day', routineId, date);
-
-/** A starter's ID comes from its key, so two devices adding it make one routine. */
-export const starterRoutineId = (key: string) => derivedId('routine', 'starter', key);
 
 /**
  * The version a newly made day carries: midnight UTC at the start of the day before its date.
@@ -65,34 +51,6 @@ export const madeDayVersion = (date: LocalDate) => `${addDays(date, -1)}T00:00:0
 export function routineRule(routine: Pick<Routine, 'repeatRule'>): RepeatRule | null {
   const parsed = repeatRuleSchema.safeParse(routine.repeatRule);
   return parsed.success ? parsed.data : null;
-}
-
-function clean(fields: RoutineFields) {
-  const title = fields.title.trim();
-  if (!title) throw new ValidationError('invalid_title', 'Title is empty');
-  const rule = repeatRuleSchema.safeParse(fields.repeatRule);
-  if (!rule.success) {
-    throw new ValidationError('invalid_repeat', 'Invalid repeat rule', {
-      details: { issues: rule.error.issues.map((issue) => issue.path.join('.')) },
-    });
-  }
-  const windowStart = fields.windowStart ?? null;
-  const windowEnd = fields.windowEnd ?? null;
-  const bad = (time: string | null) => time !== null && !isValidLocalTime(time);
-  if ((windowStart === null) !== (windowEnd === null) || bad(windowStart) || bad(windowEnd)) {
-    throw new ValidationError('invalid_time', 'Invalid time window', {
-      details: { windowStart, windowEnd },
-    });
-  }
-  return {
-    title,
-    kind: fields.kind,
-    repeatRule: rule.data,
-    windowStart,
-    windowEnd,
-    categoryId: fields.categoryId ?? null,
-    tagId: fields.tagId ?? null,
-  };
 }
 
 function checkDate(date: string) {
@@ -118,7 +76,7 @@ export function routinesRepo(deps: RepoDeps) {
     },
 
     create: (tx: Tx, fields: RoutineFields) =>
-      insertSynced(tx, deps, routines, { ...clean(fields), pausedAt: null }),
+      insertSynced(tx, deps, routines, { ...cleanRoutine(fields), pausedAt: null }),
 
     /**
      * Add a routine from the starter list. Adding the same starter again (on this device or
@@ -129,11 +87,11 @@ export function routinesRepo(deps: RepoDeps) {
       const existing = await getById(tx, routines, id);
       if (existing && existing.deletedAt === null) return existing;
       // Inserts, or brings a deleted one back.
-      return upsertSynced(tx, deps, routines, { ...clean(fields), pausedAt: null, id });
+      return upsertSynced(tx, deps, routines, { ...cleanRoutine(fields), pausedAt: null, id });
     },
 
     update: (tx: Tx, id: string, fields: RoutineFields) =>
-      updateSynced(tx, deps, routines, id, clean(fields)),
+      updateSynced(tx, deps, routines, id, cleanRoutine(fields)),
 
     /**
      * Make a task repeat, or change how it repeats (§6). The rule becomes a routine of kind
@@ -154,7 +112,7 @@ export function routinesRepo(deps: RepoDeps) {
       const current = task.routineId ? await getById(tx, routines, task.routineId) : undefined;
       if (current && current.deletedAt === null && current.kind === 'task') {
         await updateSynced(tx, deps, routines, current.id, {
-          ...clean({
+          ...cleanRoutine({
             title: current.title,
             kind: 'task',
             repeatRule,
@@ -164,7 +122,12 @@ export function routinesRepo(deps: RepoDeps) {
         return task;
       }
       const routine = await insertSynced(tx, deps, routines, {
-        ...clean({ title: task.title, kind: 'task', repeatRule, categoryId: task.categoryId }),
+        ...cleanRoutine({
+          title: task.title,
+          kind: 'task',
+          repeatRule,
+          categoryId: task.categoryId,
+        }),
         pausedAt: null,
       });
       const date =

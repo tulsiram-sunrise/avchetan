@@ -7,6 +7,7 @@ import * as queries from '../queries';
 import * as search from '../search';
 import type { ClientStore } from '../store';
 import { SYNCED_TABLES, type SyncedTableName } from '../synced';
+import type { PlanItemFields } from './day-plans';
 import { definePreference } from './preferences';
 import type { RecipeFields } from './recipes';
 import { screenDayId } from './screen-time';
@@ -32,6 +33,21 @@ const recipeNamed = (name: string, text = 'Done for today'): RecipeFields => ({
   kind: 'command',
   name,
   body: { steps: [{ do: 'log', text }] },
+});
+const planItem = (over: Partial<PlanItemFields> = {}): PlanItemFields => ({
+  taskId: null,
+  title: 'Walk',
+  kind: 'break',
+  startMin: 600,
+  lengthMin: 30,
+  fixed: false,
+  lengthSource: 'given',
+  ...over,
+});
+const planOf = (...items: PlanItemFields[]) => ({
+  planDate: TODAY,
+  freeHours: [{ from: 540, to: 1020 }],
+  items,
 });
 const UTC = 'UTC';
 const scope = { includePrivate: true };
@@ -143,7 +159,11 @@ async function fixtures(store: Store) {
     if (!appIcon) throw new Error('no app icon');
     const goal = await store.repos.screenGoals.save(tx, TEST_GOAL);
     const recipe = await store.repos.recipes.save(tx, recipeNamed('shutdown'));
+    await store.repos.dayPlans.save(tx, planOf(planItem()));
+    const planned = (await store.repos.dayPlans.on(tx, TODAY))?.items[0];
+    if (!planned) throw new Error('no plan item');
     return {
+      planItem: planned.item,
       recipe,
       goal,
       appIcon,
@@ -341,6 +361,16 @@ const WRITES: Record<string, Write> = {
     s.repos.recipes.save(tx, recipeNamed('goodbye'), f.recipe.id),
   'recipes.setEnabled': (s, tx, f) => s.repos.recipes.setEnabled(tx, f.recipe.id, false),
   'recipes.remove': (s, tx, f) => s.repos.recipes.remove(tx, f.recipe.id),
+  'dayPlans.save (new)': (s, tx) => s.repos.dayPlans.save(tx, planOf(planItem({ title: 'Nap' }))),
+  'dayPlans.save (changed)': (s, tx, f) =>
+    s.repos.dayPlans.save(tx, planOf(planItem({ id: f.planItem.id, startMin: 700 }))),
+  'dayPlans.save (removed)': (s, tx, f) =>
+    s.repos.dayPlans.save(tx, { ...planOf(), remove: [f.planItem.id] }),
+  'dayPlans.remove': (s, tx) => s.repos.dayPlans.remove(tx, TODAY),
+  'dayPlans.restore': (s, tx) => s.repos.dayPlans.restore(tx, TODAY, null),
+  'dayPlans.setDone': (s, tx, f) => s.repos.dayPlans.setDone(tx, f.planItem.id, true),
+  'dayPlans.setActual': (s, tx, f) => s.repos.dayPlans.setActual(tx, f.planItem.id, 45),
+  'dayPlans.setNotify': (s, tx) => s.repos.dayPlans.setNotify(tx, TODAY, true),
   'screenGoals.removeApp': (s, tx) => s.repos.screenGoals.removeApp(tx, 'CODE.EXE'),
   'screenTime.unignoreApp': (s, tx) => s.repos.screenTime.unignoreApp(tx, 'SPOTIFY.EXE'),
   'screenTime.setFocusBlockActivity': (s, tx, f) =>
@@ -543,6 +573,11 @@ const READS: Record<string, DeletedCase> = {
     remove: (s, tx, f) => s.repos.recipes.remove(tx, f.recipe.id),
     read: (s) => s.repos.recipes.list(s.db),
     id: (f) => f.recipe.id,
+  },
+  'dayPlans.on': {
+    remove: (s, tx, f) => s.repos.dayPlans.save(tx, { ...planOf(), remove: [f.planItem.id] }),
+    read: async (s) => (await s.repos.dayPlans.on(s.db, TODAY))?.items.map(({ item }) => item),
+    id: (f) => f.planItem.id,
   },
   'screenGoals.list': {
     remove: (s, tx, f) => s.repos.screenGoals.remove(tx, f.goal.id),

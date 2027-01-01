@@ -13,6 +13,8 @@ import { devices, tasks as serverTasks } from '@avchetan/db/pg';
 import {
   type ClientStore,
   type ExtractionPlan,
+  planItemDone,
+  planItemTitle,
   SYNCED_TABLES,
   seedCategoryId,
   setSyncState,
@@ -364,6 +366,64 @@ describe('two devices and a server', () => {
     await runWrite(byHand(phone), 'recipe.remove', { id: renamed.id });
     await converge(phone, desktop);
     expect(await desktop.store.repos.recipes.list(desktop.store.db)).toEqual([]);
+  });
+
+  it('shows a plan made on the PC on the phone, where done finishes the task on both', async () => {
+    const [desktop, phone] = [await device(), await device()];
+    const planDate = '2026-10-26';
+    await runWrite(byHand(desktop), 'plan.save', {
+      planDate,
+      freeHours: [{ from: 600, to: 1080 }],
+      items: [
+        {
+          newTask: true,
+          title: 'Report',
+          startMin: 600,
+          lengthMin: 60,
+          fixed: false,
+          lengthSource: 'given',
+        },
+      ],
+    });
+    await converge(desktop, phone);
+    const onPhone = await phone.store.repos.dayPlans.on(phone.store.db, planDate);
+    expect(onPhone?.items.map(planItemTitle)).toEqual(['Report']);
+
+    const id = onPhone?.items[0]?.item.id ?? '';
+    await runWrite(byHand(phone), 'planItem.setDone', { id, done: true });
+    await converge(phone, desktop);
+    const onDesktop = await desktop.store.repos.dayPlans.on(desktop.store.db, planDate);
+    expect(onDesktop?.items.map(planItemDone)).toEqual([true]);
+  });
+
+  it('makes one plan of two made offline for the same day', async () => {
+    const [desktop, phone] = [await device(), await device()];
+    const planDate = '2026-10-26';
+    for (const [each, title] of [
+      [desktop, 'Walk'],
+      [phone, 'Read'],
+    ] as const) {
+      await runWrite(byHand(each), 'plan.save', {
+        planDate,
+        freeHours: [{ from: 600, to: 1080 }],
+        items: [
+          {
+            taskId: null,
+            title,
+            kind: 'break',
+            startMin: 600,
+            lengthMin: 30,
+            fixed: false,
+            lengthSource: 'given',
+          },
+        ],
+      });
+    }
+    await converge(desktop, phone);
+    for (const { store } of [desktop, phone]) {
+      const plan = await store.repos.dayPlans.on(store.db, planDate);
+      expect(plan?.items.map(planItemTitle).sort()).toEqual(['Read', 'Walk']);
+    }
   });
 
   it('runs what the PC taught on the phone, and one undo there takes it back on both', async () => {
