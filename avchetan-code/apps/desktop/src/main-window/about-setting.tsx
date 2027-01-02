@@ -6,10 +6,11 @@ import { useServices } from '../services-context';
 import { DetailedLogSetting } from './detailed-log-setting';
 import { NewVersionAbout, NewVersionSwitch } from './new-version';
 import { ActionError, QuietButton } from './ui';
+import { WhatYouUse } from './what-you-use';
 
 const log = createLogger('settings');
 
-/** Settings → General → About: the version, the guide, a problem report and the log. */
+/** Settings → General → About: the version, the guide, what you use, and the log. */
 export function AboutSetting() {
   const { files } = useServices().platform;
   const version = useInstalledVersion();
@@ -27,6 +28,7 @@ export function AboutSetting() {
         <QuietButton onClick={open(`${GUIDE_URL}/`)}>User guide</QuietButton>
         <QuietButton onClick={open(REPORT_PROBLEM_URL)}>Report a problem</QuietButton>
       </div>
+      <WhatYouUse />
       <p className="pt-2 text-sm text-ink-muted">
         The log records what Avchetan did and any error codes, never what you wrote. Attach it to a
         problem report when asked.

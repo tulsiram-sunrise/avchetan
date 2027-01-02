@@ -184,5 +184,11 @@ export const sqliteMigrations: readonly Migration[] = [
     "statements": [
       "ALTER TABLE `plan_items` ADD `part` text;"
     ]
+  },
+  {
+    "tag": "0020_usage_counts",
+    "statements": [
+      "CREATE TABLE `usage_counts` (\n\t`day` text NOT NULL,\n\t`name` text NOT NULL,\n\t`count` integer NOT NULL,\n\tPRIMARY KEY(`day`, `name`)\n);"
+    ]
   }
 ];

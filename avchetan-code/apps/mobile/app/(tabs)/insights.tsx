@@ -7,8 +7,8 @@ export default function InsightsScreen() {
   return (
     <Segments
       pages={[
-        { title: 'Trends', page: TrendsScreen },
-        { title: 'Screen time', page: ScreenTimePage },
+        { title: 'Trends', page: TrendsScreen, counts: 'trends' },
+        { title: 'Screen time', page: ScreenTimePage, counts: 'screen-time' },
       ]}
     />
   );

@@ -569,7 +569,7 @@ Scheduled 2026-12-31 ([R48](open-questions.md#resolved)). **Planned in detail 20
 
 ## v0.13.0 — Simpler
 
-Decided 2027-01-02 ([R53](open-questions.md#resolved)) from the review [a simpler Avchetan](product/simpler-avchetan.md). **Planned in detail 2027-01-02** ([R54](open-questions.md#resolved), spec [simpler](product/simpler-v0.13.0.md)); fourteen steps, one PR each.
+Decided 2027-01-02 ([R53](open-questions.md#resolved)) from the review [a simpler Avchetan](product/simpler-avchetan.md). **Planned in detail 2027-01-02** ([R54](open-questions.md#resolved), spec [simpler](product/simpler-v0.13.0.md)); fourteen steps, one PR each. Step 1 (What you use) ✅ 2027-01-02.
 
 - **Five menu items** on both apps: Today, Plan, Ask, Insights, Library, with tabs inside. The PC keeps its four layouts.
 - **One tab bar** on the phone in every theme: Today, Plan, **+**, Ask, More.

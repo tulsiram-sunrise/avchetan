@@ -418,6 +418,11 @@ export const TABLES = {
       created_at: req('instant'),
     },
   },
+  /** How often a page was opened or a command used here, per day (simpler-v0.13.0.md §9). */
+  usage_counts: {
+    scope: 'local',
+    columns: { day: req('local_date'), name: req('text'), count: req('int') },
+  },
   extraction_corrections: {
     scope: 'local',
     columns: {

@@ -60,6 +60,7 @@ import {
 } from './set-aside';
 import { markUserTransaction, type RepoDeps } from './synced';
 import * as trends from './trends';
+import * as usage from './usage-counts';
 
 export type OpenClientStoreOptions = {
   executor: SqliteExecutor;
@@ -146,6 +147,7 @@ export async function openClientStore(options: OpenClientStoreOptions) {
     search,
     collections,
     trends,
+    usage,
     /** Edits made on two devices to show, newest first (ADR-0034). */
     conflicts: (): Promise<Conflict[]> => write((tx) => currentConflicts(tx, deviceId)),
     recordLlmRun: (run: Omit<NewLlmRun, 'id' | 'createdAt'>): Promise<void> =>

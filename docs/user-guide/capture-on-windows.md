@@ -116,6 +116,7 @@ On **General**:
 - **Start with Windows:** leave this on so the shortcut works right after you sign in.
 - **Time zone:** Avchetan follows Windows. Choose a zone here if your entries should use a different one. A day ends at midnight. Only this PC: the phone has its own ([Time zone](capture-on-android.md#time-zone)).
 - **Check for new versions** (under About, on from the start): once a day, Avchetan asks GitHub for the latest version number, and says on Today when there is a newer one ([Update](install-and-update.md#update)).
+- **What you use** (under About, *since v0.13.0*): how many entries, plans, ticked routines and questions you made on this PC in the last 30 days, which pages you opened and which commands you used, and which you didn't. Only the counts are kept, on this PC only ([Privacy](privacy.md#what-you-use)). Untick **Count what I use** to stop counting pages and commands; **Clear** forgets those counts.
 - **Open log folder** (under About): the log of what Avchetan did, to attach to a problem report ([Send a log](troubleshooting.md#send-a-log)).
 - **Detailed log for 1 hour** (under About): adds each request, sync step and entry organized to the log, for this PC and its built-in hub, when you are asked for a detailed log. It turns itself off after an hour.
 

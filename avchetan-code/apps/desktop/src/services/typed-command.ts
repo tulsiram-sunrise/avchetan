@@ -7,6 +7,8 @@ import {
   type PlannedRun,
   parseCommand,
   rankSuggestions,
+  type UsageCommand,
+  usedCommand,
 } from '@avchetan/core';
 import type { Recipe, Task } from '@avchetan/db/sqlite';
 import { type CommandDeps, planCommand } from './commands';
@@ -43,6 +45,15 @@ export function readTyped(draft: string, context: CommandContext): TypedCommand 
   const names = own.map((each) => each.name);
   const suggestions = typingName ? rankSuggestions(parsed.word, aliases, names) : [];
   return { parsed, taught, plan, suggestions };
+}
+
+/** What Enter runs for the typed command, and what it counts as in *What you use*. */
+export function typedRun(
+  typed: TypedCommand | null,
+  choice: number,
+): (PlannedRun & { used: UsageCommand }) | null {
+  const run = typed && runnerOf(typed.plan, choice);
+  return run ? { ...run, used: usedCommand(typed.parsed, typed.taught) } : null;
 }
 
 /** Where a plan's Enter leads: one thing to run, or none. */

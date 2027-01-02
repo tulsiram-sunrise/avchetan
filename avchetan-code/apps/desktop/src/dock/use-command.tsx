@@ -6,6 +6,8 @@ import {
   loadCommandLearning,
   opensPage,
   readCommand,
+  type UsageCommand,
+  usedCommand,
 } from '@avchetan/core';
 import { createLogger, toAppError } from '@avchetan/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -13,7 +15,7 @@ import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { emitAppEvent } from '../native/events';
 import { useOpenTasks, useRecipes } from '../queries/organize';
 import { commandDeps, confirmReading, planFor } from '../services/commands';
-import { type CommandContext, readTyped, runnerOf } from '../services/typed-command';
+import { type CommandContext, readTyped, runnerOf, typedRun } from '../services/typed-command';
 import { useServices } from '../services-context';
 import { isHidden, useLockStatus } from '../use-lock';
 import { CommandPanel, type CommandReadingShown, type CommandResult } from './command-panel';
@@ -71,7 +73,7 @@ export function useCommand(
     () => readTyped(draft, context),
     [draft, tasks, aliases, taughtRows, locked, deps],
   );
-  const planned = typed ? runnerOf(typed.plan, choice) : null;
+  const planned = typedRun(typed, choice);
   const armed = planned !== null && confirming === confirmKey(draft, choice, planned);
 
   // A new text starts over: no reading, no stale error, first choice.
@@ -90,7 +92,11 @@ export function useCommand(
     return () => clearTimeout(timer);
   }, [result]);
 
-  async function execute(run: () => Promise<CommandOutcome>, fromReading: Reading | null) {
+  async function execute(
+    run: () => Promise<CommandOutcome>,
+    fromReading: Reading | null,
+    used: UsageCommand,
+  ) {
     const ranOn = current.current;
     setBusy('running');
     setError(null);
@@ -99,6 +105,7 @@ export function useCommand(
       const outcome = fromReading
         ? await confirmReading(store, fromReading.input, fromReading.reading, run)
         : { ...(await run()), alias: null };
+      services.usage.command(used);
       setResult(outcome);
       // Text typed while it ran is new: keep it.
       if (current.current === ranOn) setDraft('');
@@ -131,7 +138,7 @@ export function useCommand(
       if (next.kind === 'error') setError({ code: next.code, message: next.message });
       // Opening a page writes nothing: it opens without the second Enter (new-look.md §3).
       else if (next.kind === 'run' && opensPage(read.command)) {
-        await execute(next.run, { input, reading: read, plan: next });
+        await execute(next.run, { input, reading: read, plan: next }, read.command);
       } else setReading({ input, reading: read, plan: next });
     } catch (thrown) {
       const { code, message } = toAppError(thrown);
@@ -146,13 +153,13 @@ export function useCommand(
     if (busy) return;
     if (reading) {
       const next = runnerOf(reading.plan, choice);
-      if (next) await execute(next.run, reading);
+      if (next) await execute(next.run, reading, reading.reading.command);
       return;
     }
     if (typed?.plan.kind === 'ask_ai') return ask(typed.plan.input);
     if (!planned) return;
     if (planned.confirm && !armed) setConfirming(confirmKey(draft, choice, planned));
-    else await execute(planned.run, null);
+    else await execute(planned.run, null, planned.used);
   }
 
   /** Esc cancels a reading, ↑↓ pick among matching tasks. True when the key was used. */
@@ -185,10 +192,13 @@ export function useCommand(
    */
   async function runNamed(name: string): Promise<void> {
     if (busy) return;
-    const next = readTyped(`/${name}`, context)?.plan;
+    const named = readTyped(`/${name}`, context);
+    const next = named?.plan;
     // Several tasks fit: the person picks one first.
     const run = next?.kind === 'run' ? next : null;
-    if (run && !run.confirm) return execute(run.run, null);
+    if (named && run && !run.confirm) {
+      return execute(run.run, null, usedCommand(named.parsed, named.taught));
+    }
     setDraft(`/${name} `);
     if (run) setConfirming(confirmKey(`/${name}`, 0, run));
   }

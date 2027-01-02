@@ -568,6 +568,16 @@ export {
   setNewVersionCheck,
 } from './updates/new-version';
 export {
+  clearUsageCounts,
+  createUsageCounter,
+  setUsageCounting,
+  USAGE_COUNT_SETTING,
+  USAGE_KEPT_DAYS,
+  type UsageCounter,
+} from './usage/counter';
+export { type UsageCommand, type UsagePage, usedCommand } from './usage/names';
+export { USAGE_SHOWN_DAYS, type UsageSection, whatYouUse } from './usage/what-you-use';
+export {
   DEFAULT_VOICE_SETTINGS,
   insertDictation,
   loadVoiceSettings,
