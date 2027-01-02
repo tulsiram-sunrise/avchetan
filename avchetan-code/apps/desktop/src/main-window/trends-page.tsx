@@ -43,7 +43,6 @@ export function TrendsPage(props: { onOpenEntry: (day: string, entryId: string |
 
   return (
     <div className="flex max-w-4xl flex-col gap-5">
-      <h1 className="text-xl font-semibold">Trends</h1>
       <TrendControls
         keys={available.map((row) => row.key)}
         value={key}

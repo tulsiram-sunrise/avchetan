@@ -1,15 +1,9 @@
-import type { MainView } from '../../native/events';
 import { Icon } from './icon';
-import { groupOf, NAV_GROUPS, type NavGroup, SETTINGS_ITEM } from './navigation';
-import { ACTIVE, type FrameProps, GroupTabs, PageArea, SearchBox, TopBar } from './parts';
+import { groupOf, NAV_GROUPS, SETTINGS_ITEM } from './navigation';
+import { openGroup } from './open-group';
+import { ACTIVE, type FrameProps, PageArea, SearchBox } from './parts';
 
-/** A group opens on its first page; inside the group already, it stays where it is. */
-function openGroup(group: NavGroup, view: MainView, onOpen: (view: MainView) => void) {
-  if (groupOf(view) === group) return;
-  onOpen(group.items[0]?.view ?? 'timeline');
-}
-
-/** Focus's and Bento's frame: the groups as icons, the page's name and search on top. */
+/** Focus's and Bento's frame: the menu as icons, the search box on top. */
 export function IconRail(props: FrameProps) {
   const current = groupOf(props.view);
   const railButton = (active: boolean) =>
@@ -36,7 +30,7 @@ export function IconRail(props: FrameProps) {
             title={group.label}
             aria-current={current === group ? 'page' : undefined}
             className={railButton(current === group)}
-            onClick={() => openGroup(group, props.view, props.onOpen)}
+            onClick={() => openGroup(group, props)}
           >
             <Icon name={group.icon} size={20} />
           </button>
@@ -64,19 +58,21 @@ export function IconRail(props: FrameProps) {
         </button>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar view={props.view} onOpen={props.onOpen} onPalette={props.onPalette} />
-        <PageArea>{props.children}</PageArea>
+        <header className="flex justify-end border-b border-line px-6 py-2.5">
+          <SearchBox onPalette={props.onPalette} compact />
+        </header>
+        <PageArea {...props} />
       </div>
     </div>
   );
 }
 
-/** Journal's frame: the groups as tabs across the top, the group's pages under them. */
+/** Journal's frame: the menu across the top. */
 export function TopTabs(props: FrameProps) {
   const current = groupOf(props.view);
   return (
     <div className="flex h-screen flex-col">
-      <header className="flex flex-col gap-2 border-b border-line px-6 pt-3 pb-2">
+      <header className="border-b border-line px-6 pt-3 pb-2">
         <div className="flex items-center gap-6">
           <p className="font-heading text-lg italic">Avchetan</p>
           <nav aria-label="Sections" className="flex gap-1">
@@ -88,7 +84,7 @@ export function TopTabs(props: FrameProps) {
                 className={`rounded-lg px-3 py-1 text-sm ${
                   current === group ? ACTIVE : 'text-ink-muted hover:text-ink'
                 }`}
-                onClick={() => openGroup(group, props.view, props.onOpen)}
+                onClick={() => openGroup(group, props)}
               >
                 {group.label}
               </button>
@@ -117,9 +113,8 @@ export function TopTabs(props: FrameProps) {
             <Icon name="keyboard" size={20} />
           </button>
         </div>
-        <GroupTabs view={props.view} onOpen={props.onOpen} />
       </header>
-      <PageArea>{props.children}</PageArea>
+      <PageArea {...props} />
     </div>
   );
 }

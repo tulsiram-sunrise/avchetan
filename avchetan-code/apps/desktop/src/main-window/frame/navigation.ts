@@ -2,8 +2,9 @@ import type { IconName, LayoutId } from '@avchetan/shared';
 import type { MainView } from '../../native/events';
 
 /**
- * The menus, the same in every layout (docs/product/new-look.md §2): Today · Plan · People ·
- * Insights · Library, then Settings. Search is the box at the top (Ctrl+K), not a menu item.
+ * The menus, the same in every layout (docs/product/simpler-v0.13.0.md §1): Today · Plan ·
+ * Insights · Library, then Settings; the pages of one item are tabs in the page. Search is the box
+ * at the top (Ctrl+K), not a menu item.
  */
 export type NavItem = { view: MainView; label: string; icon: IconName };
 export type NavGroup = { id: string; label: string; icon: IconName; items: readonly NavItem[] };
@@ -26,12 +27,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     ],
   },
   {
-    id: 'people',
-    label: 'People',
-    icon: 'users',
-    items: [{ view: 'people', label: 'People', icon: 'users' }],
-  },
-  {
     id: 'insights',
     label: 'Insights',
     icon: 'chart',
@@ -46,6 +41,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     label: 'Library',
     icon: 'folder',
     items: [
+      { view: 'people', label: 'People', icon: 'users' },
       { view: 'projects', label: 'Projects', icon: 'folder' },
       { view: 'tags', label: 'Tags', icon: 'tag' },
       { view: 'categories', label: 'Categories', icon: 'grid' },
@@ -58,9 +54,22 @@ export const SETTINGS_ITEM: NavItem = { view: 'settings', label: 'Settings', ico
 /** Every page a menu opens, in menu order, Settings last. */
 export const NAV_ITEMS: readonly NavItem[] = [...NAV_GROUPS.flatMap((g) => g.items), SETTINGS_ITEM];
 
-/** The group a page belongs to; Search, Setup and the Setup check belong to none. */
+const holds = (group: NavGroup, view: MainView) => group.items.some((item) => item.view === view);
+
+/**
+ * The group a page belongs to; Search, Setup and the Setup check belong to none. *Plan my day* is
+ * Plan's, though it isn't a tab.
+ */
 export function groupOf(view: MainView): NavGroup | undefined {
-  return NAV_GROUPS.find((group) => group.items.some((item) => item.view === view));
+  if (view === 'plan-day') return NAV_GROUPS.find((group) => group.id === 'plan');
+  return NAV_GROUPS.find((group) => holds(group, view));
+}
+
+/** What a menu item opens: the tab already open, else the one last used in it, else its first. */
+export function groupTarget(group: NavGroup, view: MainView, lastTab: string | null): MainView {
+  if (holds(group, view)) return view;
+  const last = group.items.find((item) => item.view === lastTab);
+  return (last ?? group.items[0])?.view ?? 'timeline';
 }
 
 const OTHER_TITLES: Partial<Record<MainView, string>> = {

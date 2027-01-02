@@ -1,6 +1,6 @@
 # Simpler (v0.13.0)
 
-> **Status: planned in detail 2027-01-02** ([R53](../open-questions.md#resolved), [R54](../open-questions.md#resolved)). Being built: step 1 is done. The reasons are in the review [a simpler Avchetan](simpler-avchetan.md). The menus were approved from a clickable drawing on 2027-01-02.
+> **Status: planned in detail 2027-01-02** ([R53](../open-questions.md#resolved), [R54](../open-questions.md#resolved)). Being built: steps 1 and 2 are done. The reasons are in the review [a simpler Avchetan](simpler-avchetan.md). The menus were approved from a clickable drawing on 2027-01-02.
 
 The same app with less to see, name and choose between. No feature is removed and no data changes: this release moves, groups and renames.
 
@@ -133,7 +133,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 | Step | What |
 |---|---|
 | 1 | **What you use** and its counter on both apps, first so that it counts the whole release. ✅ 2027-01-02: table `usage_counts` (SQLite migration `0020`), `packages/core/src/usage/` |
-| 2 | The PC's menus in all four layouts, with the tabs in the page |
+| 2 | The PC's menus in all four layouts, with the tabs in the page. ✅ 2027-01-02: `main-window/frame/`. **Ask** joins the menu in step 3 with its page; Insights keeps Review and Trends until steps 3, 5 and 8 |
 | 3 | The PC's Ask page and This week |
 | 4 | The phone's one bar, and More in the new groups |
 | 5 | **Needs you**: the list in core, the page and the line on both apps |

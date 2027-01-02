@@ -70,7 +70,7 @@ export function CollectionPage(props: {
               style={{ backgroundColor: props.color }}
             />
           ) : null}
-          <h1 className="text-xl font-semibold">{props.title}</h1>
+          <h2 className="text-xl font-semibold">{props.title}</h2>
         </div>
         <p className="text-sm text-ink-muted">{facts.join(' · ')}</p>
         {totals.length > 0 || data?.screenLine ? (
