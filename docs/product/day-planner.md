@@ -1,6 +1,6 @@
 # Day planner
 
-> **Status: planned in detail** on 2027-01-01 ([R52](../open-questions.md#resolved)) for [v0.12.0](../roadmap.md#v0120--the-day-planner); being built, see [the steps](#plan). The idea and its main choices are from 2026-12-31 ([R48](../open-questions.md#resolved)). Storage and the split between AI and code: [ADR-0046](../decisions/0046-day-plans-synced-tables.md).
+> **Status: released** in [v0.12.0](../roadmap.md#v0120--the-day-planner) on 2027-01-02; planned in detail on 2027-01-01 ([R52](../open-questions.md#resolved)), built in [these steps](#plan). The idea and its main choices are from 2026-12-31 ([R48](../open-questions.md#resolved)). Storage and the split between AI and code: [ADR-0046](../decisions/0046-day-plans-synced-tables.md).
 
 Say what you have to do and when you are free, and Avchetan makes a timetable from it.
 
@@ -153,7 +153,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 | 8 | The phone: all of steps 4 to 7 ✅ 2027-01-01 (tried on the emulator with granite4.2:8b; a real phone is part of step 11) |
 | 9 | Notifications on both apps, the brief's line ✅ 2027-01-01 |
 | 10 | The guide ([Plan my day](../user-guide/day-planner.md), linked from the page in both apps), privacy, troubleshooting; a review ✅ 2027-01-02 |
-| 11 | Test build, release v0.12.0 |
+| 11 | Test build, release v0.12.0 ✅ 2027-01-02 |
 
 ## Done when
 
