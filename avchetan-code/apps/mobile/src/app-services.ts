@@ -1,5 +1,6 @@
 import {
   createUndoStack,
+  createUsageCounter,
   createUsageRecorder,
   type DeviceDeps,
   type PendingProcessor,
@@ -7,6 +8,7 @@ import {
   recheckOlderEntriesOnce,
   startScreenTimeFolding,
   type UndoStack,
+  type UsageCounter,
   type UsageRecorder,
 } from '@avchetan/core';
 import { type ClientStore, openClientStore, startRoutineDays } from '@avchetan/db/sqlite';
@@ -40,6 +42,8 @@ export type AppServices = {
   device: DeviceDeps;
   /** What `/undo` can take back, while the app runs (docs/product/command-mode.md). */
   undo: UndoStack;
+  /** What *What you use* counts, on this phone only. */
+  uses: UsageCounter;
 };
 
 /** Wires the packages: native database → client store → services. */
@@ -95,6 +99,11 @@ async function openAppServices(platform: Platform): Promise<AppServices> {
     sync,
     device,
     undo: createUndoStack(),
+    uses: createUsageCounter({
+      store,
+      today: () => localDate(store.clock.now(), appTimeZone()),
+      nowMs: () => Date.now(),
+    }),
     usage: createUsageRecorder({
       store,
       usage: androidUsage,

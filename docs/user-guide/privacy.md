@@ -42,6 +42,10 @@ API keys and each device's own sync key are stored in Windows' Credential Manage
 
 **Finding your PC over Bluetooth** (from v0.10.1, off until you turn it on on the PC): the PC sends its local address and a code that changes every 15 minutes, for 5 minutes at a time, never entries or keys. Someone nearby could read the address, which is of no use outside your network. The phone listens only when you tap **Find my PC nearby**, for at most 10 seconds, and only for your own hub. Android's *Nearby devices* permission is used for nothing else, and never for your location ([how it works](setup-home-hub.md#let-your-phone-find-the-pc-over-bluetooth)).
 
+## What you use
+
+**What you use** (from v0.13.0, in **Settings → General → About** on Windows and **More → About** on Android) is a page for you, not for us. It counts what is already on the device, such as entries typed or spoken, and keeps one small list: the name of each Avchetan page opened and command used, with how many times each day. **Never in it:** anything you typed, the names of commands you taught, or other apps. The list is kept for 90 days on that device only. It is never synced, sent, logged or put in an export. A [backup](backup-and-restore.md) is a copy of the whole database, so it includes the list. Turn it off with **Count what I use**, or empty it with **Clear**.
+
 ## Your data on your devices
 
 Your entries are stored on each device you use, and on your hub or server if you sync. You can [export everything or back it up](backup-and-restore.md) at any time, and [uninstalling](install-and-update.md#uninstall) explains how to remove it.

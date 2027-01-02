@@ -1,4 +1,11 @@
-import { type CommandOutcome, findTaught, type OpenDeps, parseCommand } from '@avchetan/core';
+import {
+  type CommandOutcome,
+  findTaught,
+  type OpenDeps,
+  parseCommand,
+  type UsageCommand,
+  usedCommand,
+} from '@avchetan/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { View } from 'react-native';
@@ -38,8 +45,15 @@ export function CommandPanel(props: {
   });
   const recipes = useRecipes(!locked);
   const run = useMutation({
-    mutationFn: (args: { start: () => Promise<CommandOutcome>; ranOn: string }) => args.start(),
-    onSuccess: (outcome, { ranOn }) => onOutcome(outcome, ranOn),
+    mutationFn: (args: {
+      start: () => Promise<CommandOutcome>;
+      ranOn: string;
+      used: UsageCommand;
+    }) => args.start(),
+    onSuccess: (outcome, { ranOn, used }) => {
+      services.uses.command(used);
+      onOutcome(outcome, ranOn);
+    },
   });
 
   if (locked) {
@@ -58,7 +72,9 @@ export function CommandPanel(props: {
   const parsed = parseCommand(text);
   if (!parsed || !openTasks.data || !recipes.data) return null;
   const plan = planPhoneCommand(deps, PHONE_OPEN, parsed, openTasks.data, recipes.data);
-  const whole = parsed.command || findTaught(parsed, recipes.data);
+  const taught = findTaught(parsed, recipes.data) !== undefined;
+  const whole = parsed.command || taught;
+  const used = usedCommand(parsed, taught);
   const suggestions = whole ? [] : phoneSuggestions(parsed.word, recipes.data);
 
   return (
@@ -80,7 +96,7 @@ export function CommandPanel(props: {
         text={text}
         plan={plan}
         busy={run.isPending}
-        onRun={(start) => run.mutate({ start, ranOn: text })}
+        onRun={(start) => run.mutate({ start, ranOn: text, used })}
       />
       <Failure error={run.error} />
     </View>

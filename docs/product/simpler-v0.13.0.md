@@ -1,6 +1,6 @@
 # Simpler (v0.13.0)
 
-> **Status: planned in detail 2027-01-02** ([R53](../open-questions.md#resolved), [R54](../open-questions.md#resolved)). Nothing is built yet. The reasons are in the review [a simpler Avchetan](simpler-avchetan.md). The menus were approved from a clickable drawing on 2027-01-02.
+> **Status: planned in detail 2027-01-02** ([R53](../open-questions.md#resolved), [R54](../open-questions.md#resolved)). Being built: step 1 is done. The reasons are in the review [a simpler Avchetan](simpler-avchetan.md). The menus were approved from a clickable drawing on 2027-01-02.
 
 The same app with less to see, name and choose between. No feature is removed and no data changes: this release moves, groups and renames.
 
@@ -124,6 +124,7 @@ For new installs only.
 - **Counted by a small new daily counter:** pages opened, commands used. It holds a name from a fixed list, a day and a number; never words, titles or apps.
 - The counter is a setting of this device: **not synced, not sent, not logged, not in exports**, kept for 90 days, with a switch and **Clear**.
 - Nothing is hidden or removed because of it.
+- **As built:** a command the user taught counts as *Your own commands*, without its name. A plan or a ticked routine keeps only the device that changed it last, so it counts there. Goals, own commands and own shortcuts are shown as how many there are now, on all devices. Coming back to the same page within a minute isn't opening it again. The counter is part of the database, so a **backup** of this device holds it; an export doesn't.
 
 ## Plan
 
@@ -131,7 +132,7 @@ One PR per step, merged before the next. Each visible step is tried in the demo 
 
 | Step | What |
 |---|---|
-| 1 | **What you use** and its counter on both apps, first so that it counts the whole release |
+| 1 | **What you use** and its counter on both apps, first so that it counts the whole release. ✅ 2027-01-02: table `usage_counts` (SQLite migration `0020`), `packages/core/src/usage/` |
 | 2 | The PC's menus in all four layouts, with the tabs in the page |
 | 3 | The PC's Ask page and This week |
 | 4 | The phone's one bar, and More in the new groups |

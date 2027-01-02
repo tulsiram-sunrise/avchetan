@@ -34,6 +34,7 @@ import { useReduceMotion } from '../src/theme/motion';
 import { AppTheme, DefaultAppTheme } from '../src/theme/theme';
 import { useWidgetFollowsTheme } from '../src/theme/widget-follows-theme';
 import { lockedScreenLayout } from '../src/ui/lock-screen';
+import { PageCounts } from '../src/ui/page-counts';
 import { HelpLink } from '../src/ui/parts';
 import { Text } from '../src/ui/text';
 import { UndoProvider } from '../src/ui/undo-bar';
@@ -218,6 +219,7 @@ function AppRoutes({ startup }: { startup: Startup }) {
         </ThemeFromAppearance>
         <OpenTappedReminder />
         <OpenShared />
+        <PageCounts />
       </QueryClientProvider>
     </ServicesProvider>
   );

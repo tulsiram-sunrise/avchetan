@@ -7,7 +7,7 @@ Single logical schema implemented twice: SQLite (clients) and Postgres (server).
 | Class | Tables | Synced? |
 |---|---|---|
 | **Synced entities** | `raw_logs`, `categories`, `projects`, `activities`, `tasks`, `tags`, `entity_tags`, `entities`, `entity_mentions`, `context_rules` | Yes |
-| **Client-local** | `sync_outbox`, `sync_set_aside`, `screen_catch_up`, `sync_conflicts`, `sync_state`, `settings`, `llm_runs`, `ask_history`, `extraction_corrections`; the search index `search_rows` + `search_index` (FTS5, made by migration and triggers, not in the Drizzle schema: [ADR-0029](../decisions/0029-local-search-index.md)) | No |
+| **Client-local** | `sync_outbox`, `sync_set_aside`, `screen_catch_up`, `sync_conflicts`, `sync_state`, `settings`, `llm_runs`, `ask_history`, `usage_counts`, `extraction_corrections`; the search index `search_rows` + `search_index` (FTS5, made by migration and triggers, not in the Drizzle schema: [ADR-0029](../decisions/0029-local-search-index.md)) | No |
 | **Server-only** | `devices`, `pairing_codes`, `server_meta`, `recovery_key_copies`, `log_embeddings`, `server_jobs` | No (server) |
 
 ## Common sync columns (every synced table)
@@ -330,6 +330,7 @@ IDs use `newId()`. An item whose task is cancelled or deleted isn't shown.
 | `settings` | `key` PK, `value` JSON | Non-secret settings (model slots, hotkeys, server URL). Secrets are in the keychain. Each setting is declared once with `defineSetting(key, schema, default)` (`@avchetan/db/sqlite`), and read and written only through it: a value its schema doesn't read gives the default (logged by key), a value it doesn't take is refused. Settings that fall back field by field use `defineSettingGroup` |
 | `llm_runs` | `id`, `raw_log_id?`, `purpose`, `provider`, `model`, `latency_ms`, `input_tokens`, `output_tokens`, `ok`, `error_code`, `created_at` | Local audit/cost view; no prompt content |
 | `ask_history` | `id`, `question`, `answer`, `cited_ids`, `created_at` | Local only by design |
+| `usage_counts` | `day`, `name` (PK pair), `count` | *What you use* ([spec](../product/simpler-v0.13.0.md#9-what-you-use)): how often a page was opened or a command used that day. `name` is `page:<id>` or `command:<name>` from the fixed list in `packages/core/src/usage/names.ts` (a taught command is `command:taught`), never words, titles or apps. Kept for 90 days; never synced, sent, logged or exported |
 | `extraction_corrections` | `id`, `raw_log_id`, `target_type` (`activity`/`task`), `target_id`, `field`, `before`, `after`, `created_at` | Field-by-field record of each hand edit or delete of an extracted row, for export and for writing synthetic fixtures. Never sent to a model; prompt examples come from synced rows ([ADR-0027](../decisions/0027-corrections-from-synced-edits.md)) |
 
 ## Server-only tables

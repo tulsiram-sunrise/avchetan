@@ -30,6 +30,7 @@ import { TagsPage } from './tags-page';
 import { TasksPage } from './tasks-page';
 import { TrendsPage } from './trends-page';
 import { UndoProvider } from './undo-bar';
+import { usePageCounts } from './use-page-counts';
 
 const log = createLogger('main');
 
@@ -90,6 +91,7 @@ export function MainApp(props: {
   const lock = useLockStatus();
   const hidden = isHidden(lock);
   const recovery = useRecoveryState();
+  usePageCounts(view, hidden);
 
   useEffect(() => {
     if (hidden) return;

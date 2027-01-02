@@ -7,8 +7,8 @@ export default function PlanScreen() {
   return (
     <Segments
       pages={[
-        { title: 'Tasks', page: TasksScreen },
-        { title: 'Routines', page: RoutinesScreen },
+        { title: 'Tasks', page: TasksScreen, counts: 'tasks' },
+        { title: 'Routines', page: RoutinesScreen, counts: 'routines' },
       ]}
     />
   );

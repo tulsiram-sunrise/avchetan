@@ -1,11 +1,13 @@
 import {
   createTimeZoneCache,
+  createUsageCounter,
   type DeviceDeps,
   type PendingProcessor,
   type TimeZoneCache,
+  type UsageCounter,
 } from '@avchetan/core';
 import { type ClientStore, openClientStore } from '@avchetan/db/sqlite';
-import { createLogger } from '@avchetan/shared';
+import { createLogger, localDate } from '@avchetan/shared';
 import type { SyncEngine } from '@avchetan/sync';
 import { tauriActionBus } from './native/action-bus';
 import type { Platform } from './platform';
@@ -30,6 +32,8 @@ export type AppServices = {
   device: DeviceDeps;
   /** Started by the dock only. */
   brief: BriefService;
+  /** What *What you use* counts, on this PC only. */
+  usage: UsageCounter;
 };
 
 /** Wires the packages for one window: native database → client store → services. */
@@ -61,5 +65,10 @@ export async function openAppServices(platform: Platform): Promise<AppServices> 
     extraction,
     sync,
     brief: createBriefService({ device, platform, sync }),
+    usage: createUsageCounter({
+      store,
+      today: () => localDate(store.clock.now(), timeZone.current()),
+      nowMs: () => Date.now(),
+    }),
   };
 }

@@ -1,11 +1,17 @@
+import type { UsagePage } from '@avchetan/core';
+import { useIsFocused } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { usePageCount } from './page-counts';
 import { Chip } from './parts';
 
 /** A tab that holds several pages (Plan, Insights): their names as chips, the chosen one below. */
-export function Segments(props: { pages: readonly { title: string; page: () => ReactNode }[] }) {
+export function Segments(props: {
+  pages: readonly { title: string; page: () => ReactNode; counts: UsagePage }[];
+}) {
   const [shown, setShown] = useState(0);
+  usePageCount(useIsFocused() ? (props.pages[shown]?.counts ?? null) : null);
   const Page = props.pages[shown]?.page ?? (() => null);
   return (
     <View className="flex-1 bg-surface">

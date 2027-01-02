@@ -463,6 +463,21 @@ export const askHistory = sqliteTable('ask_history', {
   createdAt: text('created_at').notNull(),
 });
 
+/**
+ * How often a page was opened or a command used on this device, per day, for *What you use*
+ * (docs/product/simpler-v0.13.0.md §9). `name` is from core's fixed list, never anything typed.
+ * Never synced, sent, logged or exported; kept for 90 days.
+ */
+export const usageCounts = sqliteTable(
+  'usage_counts',
+  {
+    day: text('day').notNull(),
+    name: text('name').notNull(),
+    count: integer('count').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.name] })],
+);
+
 export const extractionCorrections = sqliteTable(
   'extraction_corrections',
   {

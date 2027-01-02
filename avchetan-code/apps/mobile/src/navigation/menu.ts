@@ -259,9 +259,13 @@ export const MENU: readonly MenuGroup[] = [
       screen(
         'about',
         'About',
-        'Your version, and checking for new ones.',
+        'Your version, checking for new ones, and what you use.',
         ['version', 'update'],
-        [setting('Check for new versions', 'updates')],
+        [
+          setting('Check for new versions', 'updates'),
+          setting('What you use', 'usage', 'counts', 'statistics'),
+          setting('Count what I use'),
+        ],
       ),
       {
         id: 'setup',
