@@ -1,55 +1,95 @@
-import { NAV_GROUPS, NAV_ITEMS, SETTINGS_ITEM } from './navigation';
-import { Brand, type FrameProps, KeysButton, NavButton, PageArea, SearchBox } from './parts';
+import type { IconName } from '@avchetan/shared';
+import { Fragment } from 'react';
+import { Icon } from './icon';
+import { groupOf, NAV_GROUPS, type NavGroup, SETTINGS_ITEM } from './navigation';
+import { openGroup } from './open-group';
+import { ACTIVE, Brand, type FrameProps, KeysButton, PageArea, SearchBox } from './parts';
 
-/** Classic's frame: every page in one list, no headings, no icons. */
+/** Classic's frame: the menu as a list of names, no icons. */
 export function FlatSidebar(props: FrameProps) {
+  return <Sidebar {...props} width="w-48" />;
+}
+
+/** Calm's and Mica's frame: the menu with icons, and the open item's pages under it. */
+export function GroupedSidebar(props: FrameProps) {
+  return <Sidebar {...props} width="w-56" detailed />;
+}
+
+function Sidebar(props: FrameProps & { width: string; detailed?: boolean }) {
+  const { width, detailed = false, ...frame } = props;
+  const { view, onOpen } = frame;
+  const open = groupOf(view);
+  const icon = (name: IconName) => (detailed ? name : null);
   return (
     <div className="flex h-screen">
-      <nav aria-label="Sections" className="flex w-48 flex-col gap-1 border-r border-line p-3">
+      <nav
+        aria-label="Sections"
+        className={`flex ${width} flex-col gap-1 border-r border-line p-3`}
+      >
         <Brand />
         <div className="pb-2">
-          <SearchBox onPalette={props.onPalette} />
+          <SearchBox onPalette={frame.onPalette} />
         </div>
-        {NAV_ITEMS.filter((item) => item !== SETTINGS_ITEM).map((item) => (
-          <NavButton key={item.view} item={item} view={props.view} onOpen={props.onOpen} />
+        {NAV_GROUPS.map((group) => (
+          <Fragment key={group.id}>
+            <MenuButton
+              label={group.label}
+              icon={icon(group.icon)}
+              active={group === open}
+              onClick={() => openGroup(group, frame)}
+            />
+            {detailed && group === open ? <SubMenu group={group} {...frame} /> : null}
+          </Fragment>
         ))}
         <span className="flex-1" />
-        <NavButton item={SETTINGS_ITEM} view={props.view} onOpen={props.onOpen} />
-        <KeysButton onKeys={props.onKeys} />
+        <MenuButton
+          label={SETTINGS_ITEM.label}
+          icon={icon(SETTINGS_ITEM.icon)}
+          active={view === 'settings'}
+          onClick={() => onOpen('settings')}
+        />
+        <KeysButton onKeys={frame.onKeys} />
       </nav>
-      <PageArea>{props.children}</PageArea>
+      <PageArea {...frame} />
     </div>
   );
 }
 
-/** Calm's and Mica's frame: the groups under small headings, with icons. */
-export function GroupedSidebar(props: FrameProps) {
+function MenuButton(props: {
+  label: string;
+  icon: IconName | null;
+  active: boolean;
+  onClick: () => void;
+}) {
   return (
-    <div className="flex h-screen">
-      <nav aria-label="Sections" className="flex w-56 flex-col gap-1 border-r border-line p-3">
-        <Brand />
-        <div className="pb-2">
-          <SearchBox onPalette={props.onPalette} />
-        </div>
-        {NAV_GROUPS.map((group) => {
-          const buttons = group.items.map((item) => (
-            <NavButton key={item.view} item={item} view={props.view} onOpen={props.onOpen} icons />
-          ));
-          if (group.items.length < 2) return buttons;
-          return (
-            <div key={group.id} className="flex flex-col gap-1">
-              <p className="px-2 pt-3 pb-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">
-                {group.label}
-              </p>
-              {buttons}
-            </div>
-          );
-        })}
-        <span className="flex-1" />
-        <NavButton item={SETTINGS_ITEM} view={props.view} onOpen={props.onOpen} icons />
-        <KeysButton onKeys={props.onKeys} />
-      </nav>
-      <PageArea>{props.children}</PageArea>
-    </div>
+    <button
+      type="button"
+      aria-current={props.active ? 'page' : undefined}
+      className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm ${
+        props.active ? ACTIVE : 'hover:bg-surface-raised'
+      }`}
+      onClick={props.onClick}
+    >
+      {props.icon ? <Icon name={props.icon} /> : null}
+      <span className="flex-1">{props.label}</span>
+    </button>
   );
+}
+
+/** The open item's pages in the sidebar, as the tabs in the page. */
+function SubMenu({ group, view, onOpen }: FrameProps & { group: NavGroup }) {
+  if (group.items.length < 2) return null;
+  return group.items.map((item) => (
+    <button
+      key={item.view}
+      type="button"
+      aria-current={view === item.view ? 'page' : undefined}
+      className={`rounded-lg py-1 pr-2 pl-9 text-left text-sm ${
+        view === item.view ? 'font-medium text-accent' : 'text-ink-muted hover:text-ink'
+      }`}
+      onClick={() => onOpen(item.view)}
+    >
+      {item.label}
+    </button>
+  ));
 }

@@ -201,13 +201,13 @@ function PersonPage(props: { id: string; onBack: () => void; onOpen: (id: string
           ← People
         </button>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-xl font-semibold">
+          <h2 className="text-xl font-semibold">
             <EditableText
               value={entity.name}
               label="name"
               onSave={(name) => rename.mutate({ id: entity.id, name })}
             />
-          </h1>
+          </h2>
           {others.length > 0 ? (
             <MergeSelect
               options={others}

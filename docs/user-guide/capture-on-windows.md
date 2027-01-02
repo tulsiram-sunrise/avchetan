@@ -156,7 +156,7 @@ You can add your own: `/teach` and what you want makes a command such as `/leavi
 
 ## See what was organized
 
-Open Avchetan (tray icon → **Open Avchetan**). The menu has **Today**, **Plan** (Tasks, Routines), **People**, **Insights** (Review, Trends, Screen time) and **Library** (Projects, Tags, Categories), then **Settings**. How the menu looks depends on your [layout](appearance.md#layout). The box at the top (or **Ctrl+K** anywhere in the window) opens any page or Settings tab by its name, or searches your entries for what you type.
+Open Avchetan (tray icon → **Open Avchetan**). The menu has **Today**, **Plan** (Tasks, Routines), **Insights** (Review, Trends, Screen time) and **Library** (People, Projects, Tags, Categories), then **Settings**. Click one and its pages show as tabs at the top of the page; it opens on the tab you used last. **Plan my day** is beside Plan's tabs. How the menu looks depends on your [layout](appearance.md#layout). The box at the top (or **Ctrl+K** anywhere in the window) opens any page or Settings tab by its name, or searches your entries for what you type.
 
 
 - **Today** (called *Days* before v0.9.0): one day at a time, under its week, which stays at the top while you scroll. Click the month and year above the week (or press M) to see the whole month; pick a day or press Esc to close it. Each date has dots in its categories' colours (grey: not organized yet). The day shows its [daily brief](daily-brief.md) (on Sundays also the [Your week](daily-brief.md#your-week-sundays) card), or until there is one a summary such as *3 entries · Workout 45 min*, its tasks (due, done, and on today the overdue ones, folded into one red line such as **▸ 3 overdue** until you click it; Avchetan remembers whether you left it open), and its entries with the activities and tasks found in them. Use ← and → for the day before or after, ‹ and › for a week, Page Up and Page Down for a month, and T for today. An entry about another day ("yesterday I ran") shows on that day too, marked *added on*. Click a title to change it, change the category next to it, or click **Edit numbers** to fix its minutes, km and other numbers ([Fix the numbers](corrections.md#fix-the-numbers)). Avchetan never overwrites what you changed, and learns from it for similar entries ([Teach Avchetan with your fixes](corrections.md)). **Options** under an entry lets you organize it again (what you edited or added stays, and Options says so), edit its text, or delete it.
@@ -199,7 +199,7 @@ A tag's page includes the tags nested under it: `#health` also shows entries tag
 
 ## Trends
 
-**Trends** in the sidebar draws one of your numbers over time as bars.
+**Insights → Trends** draws one of your numbers over time as bars.
 
 - **Pick a number** from the ones in your entries (distance, sleep, body weight…), most used first. With [screen time](screen-time.md#trends-patterns-and-project-pages) on, **screen time** and **screen time after 23:00** come last; clicking their bar opens that day. **In** narrows it to one category or one tag (with the tags under it).
 - **Pick a range:** **4 weeks** (a bar per day), **3 months** (a bar per week, from Monday) or **1 year** (a bar per month). The last bar is today, this week or this month so far.

@@ -17,7 +17,6 @@ export function ScreenTimePage() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
-      <h1 className="text-xl font-semibold">Screen time</h1>
       <div className="flex items-center gap-2">
         <button
           type="button"

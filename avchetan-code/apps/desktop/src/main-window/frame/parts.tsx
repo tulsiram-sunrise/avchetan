@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import type { MainView } from '../../native/events';
 import { useShownTheme } from '../../queries/appearance';
+import { QuietButton } from '../ui';
 import { Icon } from './icon';
-import { groupOf, type NavItem } from './navigation';
+import { groupOf } from './navigation';
 
 /** What every layout gets from the main window (docs/product/new-look.md §1). */
 export type FrameProps = {
@@ -45,29 +46,6 @@ export function SearchBox({
   );
 }
 
-/** A menu entry in a sidebar: the page's name, with its icon when the layout shows icons. */
-export function NavButton(props: {
-  item: NavItem;
-  view: MainView;
-  onOpen: (view: MainView) => void;
-  icons?: boolean;
-}) {
-  const active = props.view === props.item.view;
-  return (
-    <button
-      type="button"
-      aria-current={active ? 'page' : undefined}
-      className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm ${
-        active ? ACTIVE : 'hover:bg-surface-raised'
-      }`}
-      onClick={() => props.onOpen(props.item.view)}
-    >
-      {props.icons ? <Icon name={props.item.icon} /> : null}
-      <span className="flex-1">{props.item.label}</span>
-    </button>
-  );
-}
-
 export function KeysButton({ onKeys }: { onKeys: () => void }) {
   return (
     <button
@@ -81,50 +59,51 @@ export function KeysButton({ onKeys }: { onKeys: () => void }) {
   );
 }
 
-/** The pages of the open group (Plan: Tasks, Routines), for the layouts without a full menu. */
-export function GroupTabs({ view, onOpen }: { view: MainView; onOpen: (view: MainView) => void }) {
+/** The open menu item's name, *Plan my day* beside Plan's, and its pages as tabs. */
+function GroupHeader({ view, onOpen }: Pick<FrameProps, 'view' | 'onOpen'>) {
   const group = groupOf(view);
-  if (!group || group.items.length < 2) return null;
+  // One page has its own heading, and so does a page that isn't a tab (*Plan my day*).
+  if (!group || group.items.length < 2 || !group.items.some((item) => item.view === view)) {
+    return null;
+  }
   return (
-    <nav aria-label={group.label} className="flex gap-1">
-      {group.items.map((item) => (
-        <button
-          key={item.view}
-          type="button"
-          aria-current={view === item.view ? 'page' : undefined}
-          className={`rounded-lg px-2.5 py-1 text-sm ${
-            view === item.view ? ACTIVE : 'text-ink-muted hover:text-ink'
-          }`}
-          onClick={() => onOpen(item.view)}
-        >
-          {item.label}
-        </button>
-      ))}
-    </nav>
-  );
-}
-
-/** The open group's pages and the search box, above the page (which has its own heading). */
-export function TopBar(props: {
-  view: MainView;
-  onOpen: (view: MainView) => void;
-  onPalette: () => void;
-}) {
-  return (
-    <header className="flex items-center gap-4 border-b border-line px-6 py-2.5">
-      <GroupTabs view={props.view} onOpen={props.onOpen} />
-      <span className="flex-1" />
-      <SearchBox onPalette={props.onPalette} compact />
+    <header className="mb-5 flex max-w-3xl flex-col gap-2">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold">{group.label}</h1>
+        {group.id === 'plan' ? (
+          <QuietButton onClick={() => onOpen('plan-day')}>Plan my day</QuietButton>
+        ) : null}
+      </div>
+      <nav aria-label={`${group.label} pages`} className="flex gap-1 border-b border-line">
+        {group.items.map((item) => (
+          <button
+            key={item.view}
+            type="button"
+            aria-current={view === item.view ? 'page' : undefined}
+            className={`-mb-px border-b-2 px-3 py-1.5 text-sm ${
+              view === item.view
+                ? 'border-accent font-medium text-accent'
+                : 'border-transparent text-ink-muted hover:text-ink'
+            }`}
+            onClick={() => onOpen(item.view)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </nav>
     </header>
   );
 }
 
-/** The page; a theme with a reading column keeps it to a comfortable line length. */
-export function PageArea({ children }: { children: ReactNode }) {
+/** The page under its tabs; a theme with a reading column keeps it to a comfortable line length. */
+export function PageArea({ view, onOpen, children }: FrameProps) {
   const reading = useShownTheme().theme?.pages.column === 'reading';
   return (
     <main className="min-w-0 flex-1 overflow-y-auto p-6">
-      <div className={reading ? 'mx-auto w-full max-w-2xl' : 'contents'}>{children}</div>
+      <div className={reading ? 'mx-auto w-full max-w-2xl' : 'contents'}>
+        <GroupHeader view={view} onOpen={onOpen} />
+        {children}
+      </div>
     </main>
   );
 }

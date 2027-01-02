@@ -42,12 +42,12 @@ On the PC, how the menus sit around the page, for this PC only:
 
 | Layout | What it is |
 |---|---|
-| **Flat sidebar** | every page in one list on the left (Classic's) |
-| **Grouped sidebar** | the pages under small headings, with icons (Calm's and Mica's) |
-| **Icon rail** | a narrow column of icons; the open group's pages are tabs above the page (Focus's and Bento's) |
-| **Top tabs** | the groups as tabs across the top, the group's pages under them (Journal's) |
+| **Flat sidebar** | the menu as a list of names on the left (Classic's) |
+| **Grouped sidebar** | the menu with icons, and the open item's pages listed under it (Calm's and Mica's) |
+| **Icon rail** | the menu as a narrow column of icons (Focus's and Bento's) |
+| **Top tabs** | the menu across the top (Journal's) |
 
-**The theme's own** follows the theme you pick; choose one of the four to keep it whatever the theme. In every layout the menu is the same: **Today**, **Plan** (Tasks, Routines), **People**, **Insights** (Review, Trends, Screen time), **Library** (Projects, Tags, Categories), then **Settings**. The search box at the top, or **Ctrl+K**, opens any page or Settings tab by name, or searches your entries.
+**The theme's own** follows the theme you pick; choose one of the four to keep it whatever the theme. In every layout the menu is the same: **Today**, **Plan** (Tasks, Routines), **Insights** (Review, Trends, Screen time), **Library** (People, Projects, Tags, Categories), then **Settings**. Click one and its pages show as tabs at the top of the page; it opens on the tab you used last. **Plan my day** is beside Plan's tabs. The search box at the top, or **Ctrl+K**, opens any page or Settings tab by name, or searches your entries.
 
 ## Tabs on the phone
 
